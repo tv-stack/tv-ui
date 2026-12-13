@@ -53,6 +53,10 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   row by `id` (`<For keyed={(item) => item.id}>`, `ContentRail`). When the focused node does go
   (fewer items), give the focus to its list (focusing a `List` lands on its selected child), as
   `CardGrid` does; `useActiveNode()` turns null once the focused node is taken off the stage.
+- Focus given back on Back (focus memory) lands in place (owner rule 13 in `AGENTS.md`): the
+  previous screen shows on its first frame already scrolled to the kept item, which is focused,
+  with no scroll animation and no focus transition; only the user's later moves animate. Restore
+  the lists' offsets and the focus before the screen is drawn, never by animating a reveal.
 - Focus that lands without a list's own arrows (a key into a rail the pointer scrolled, focus memory,
   `useFocus` to a far item) never stays hidden: the solidtv adapter scrolls every list around the
   focused node that leaves it hidden to where its arrows would rest it, and selects it there, so the
@@ -136,9 +140,14 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
 
 In the styled kit, focus is a `theme.focus.ringWidth` border in `theme.colors.ring` plus
 `scale: theme.focus.scale`, on the `$focus` state of the style sheet, animated with `theme.motion`.
-`focus.scale` is 1 in `darkTheme` and `lightTheme`: by default focus does not scale, and the ring
-shows it without moving anything. An app that wants focused controls to grow sets `focus.scale`
-above 1 in its theme; components, blocks, previews and apps never hard-code a focus scale.
+`focus.scale` is 1 in `darkTheme` and `lightTheme`: focused items never scale (owner rule 3 in
+`AGENTS.md`), and the ring (or outline) with a fill or brightness change shows focus without moving
+anything. Components, blocks, previews and apps never hard-code a focus scale or raise
+`focus.scale` above 1. Which look shows focus depends on the control (owner rule 12): a
+button-like control (a button, a menu or nav item, a key, a chip, a tab) changes its background to
+the theme's focus fill and draws no ring; a content tile (a card, a poster, artwork) and any other
+focusable take an outer ring, outside the element with a small offset, following its corner radius,
+never an inner border (an inner ring is only a theme's opt-in).
 Give a base value for every key `$focus` sets (`scale: 1`, `border: { width: 0, … }`), so losing
 focus restores it. When the platform asks for reduced motion, check `useReducedMotion()`
 (`packages/base/src/motion/index.ts`).
@@ -248,4 +257,10 @@ adapter must pass go in `test/conformance.tsx`. `@tv-ui/adapter-tvstack` keeps t
 own focus engine (`packages/adapter-tvstack/src/adapter.ts`) and the same extensions (`scroll`,
 `reveal`, `dragScroll`, `touch`, `nearestVisible`, `focusVisible`, one module each in
 `packages/adapter-tvstack/src`): a change to them changes it too, with a spec in `test/features.tsx`,
-which both browser adapters run.
+which both browser adapters run, in the same PR: every focus rule and extension works on every
+adapter (owner rule 1).
+
+Lists derived from data keep their identity (owner rule 10): when items are appended to a grid or a
+rail, the made rows and the focused node stay the same nodes, so the focus and each list's
+`selected` do not move. Rebuilding the array of rows on every change remakes the focused node and
+drops the focus.
