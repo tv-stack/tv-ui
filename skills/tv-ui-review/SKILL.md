@@ -106,6 +106,7 @@ files, not only the hunks.
 ## Commands
 
 ```bash
+pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build

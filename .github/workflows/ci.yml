@@ -23,6 +23,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Fails on errors only; warnings are reported.
+      - run: pnpm lint
       # Every package, the OTT app (apps/ott) and the docs site.
       - run: pnpm build
       - run: pnpm typecheck

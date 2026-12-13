@@ -1,6 +1,6 @@
 import { omit, type Element } from "solid-js";
 import type { ThemeTokens } from "@tv-ui/core";
-import { Box, Keyboard as BaseKeyboard, type KeyboardLook, type KeyboardProps as BaseKeyboardProps, type OmitProps } from "@tv-ui/base";
+import { Box, Keyboard as BaseKeyboard, type KeyboardLook, type KeyboardProps as BaseKeyboardProps } from "@tv-ui/base";
 import { useTheme } from "../theme";
 
 export {

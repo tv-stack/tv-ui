@@ -8,7 +8,7 @@ import { LONG_PRESS, type TextField } from "./createTextField";
 async function setup(props: Partial<InputProps> = {}) {
   let field!: TextField;
   const mounted = await mount(() => <Input label="Name" width={200} fontSize={20} lineHeight={30} fieldRef={(f) => (field = f)} {...props} />);
-  const { root, host } = mounted;
+  const { root } = mounted;
   const viewport = root.find((n) => n.kind === "box" && !!n.props.clip)!;
   root.focus();
   return { ...mounted, field, viewport, lines: () => texts(viewport), caretBox: () => viewport.children.at(-1)! };
@@ -435,7 +435,6 @@ describe("scrolling and lines", () => {
     host.type("more");
     expect(root.get("height")).toBe(120);
     expect(field.scroll().y).toBeGreaterThan(0);
-    root.label;
   });
 
   test("selection rectangles cover each line", async () => {

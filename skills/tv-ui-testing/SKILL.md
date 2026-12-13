@@ -184,6 +184,7 @@ fails `pnpm test`.
 ## Before a PR
 
 ```bash
+pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build

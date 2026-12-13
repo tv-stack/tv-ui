@@ -124,9 +124,8 @@ function nearestRow(moved: Set<ElementNode>, focused: ElementNode): ElementNode 
  * the pointer scrolled the card that shows nearest the focus (set just before, by `enterNearest`).
  */
 function remembered(node: ElementNode, page: ElementNode, row: Place[]): ElementNode | undefined {
-  let child = node;
   let list = node.parent;
-  while (list && list !== page && !isList(list)) [child, list] = [list, list.parent];
+  while (list && list !== page && !isList(list)) list = list.parent;
   if (!list || list === page) return undefined;
   const kept = list.children[list.selected ?? 0];
   for (const p of row) for (let n: ElementNode | undefined = p.node; n && n !== list; n = n.parent) if (n === kept) return p.node;
