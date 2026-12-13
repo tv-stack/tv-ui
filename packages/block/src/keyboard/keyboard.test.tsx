@@ -1,7 +1,11 @@
+import { createSignal } from "solid-js";
 import { expect, test, vi } from "vitest";
+import { symbolsLayout, symbolsMoreLayout } from "@tv-ui/component";
+import { vietnameseLayout } from "@tv-ui/component/keyboard/layouts";
 import { mount } from "@tv-ui/adapter-test";
 import { OnScreenKeyboard } from ".";
 import { SearchPanel } from "../search";
+import { searchKeyboard } from "../search/keyboard";
 
 test("Enter types the focused key; Space, Delete and Clear; a hardware keyboard types too", async () => {
   const onInput = vi.fn();
@@ -50,4 +54,25 @@ test("SearchPanel: no results shows the empty line", async () => {
   const { root } = await mount(() => <SearchPanel query="zz" onQueryChange={() => {}} results={[]} />);
   const texts = [...root.walk()].filter((n) => n.kind === "text").map((n) => n.text);
   expect(texts).toContain('No results for "zz"');
+});
+
+test("SearchPanel: searchKeyboard types with the Keyboard's layouts; Vietnamese types a word, then its tone", async () => {
+  const [query, setQuery] = createSignal("");
+  const onBack = vi.fn();
+  const { root, host } = await mount(() => (
+    <SearchPanel query={query()} onQueryChange={setQuery} results={[]} keyboard={searchKeyboard([vietnameseLayout, symbolsLayout, symbolsMoreLayout])} onBack={onBack} />
+  ));
+  await Promise.resolve();
+  const press = (label: string) => {
+    const key = [...root.walk()].find((n) => n.kind === "focusable" && n.label === label);
+    expect(key, label).toBeDefined();
+    key!.focus();
+    host.key("enter");
+  };
+  for (const label of ["v", "i", "ê", "t", "Nặng tone"]) press(label);
+  expect(query()).toBe("việt");
+  host.keyDown("Backspace");
+  expect(query()).toBe("việ");
+  host.keyDown("Escape");
+  expect(onBack).toHaveBeenCalledOnce();
 });

@@ -10,5 +10,9 @@
   "plain-component": {
     "min": 42349,
     "gzip": 15355
+  },
+  "block-search": {
+    "min": 29327,
+    "gzip": 10657
   }
 }

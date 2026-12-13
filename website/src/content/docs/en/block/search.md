@@ -33,6 +33,30 @@ const results = createMemo(() =>
 
 Without a query, show something useful in `results` (popular titles): the heading then reads "Popular".
 
+## Keyboard layouts
+
+By default the keyboard is a to z and 0 to 9, six to a row, with Space, Delete and Clear. To type with the [Keyboard](/components/keyboard)'s layouts instead, give `keyboard` a `searchKeyboard(layouts)` from `@tv-ui/block/search/keyboard`: the first layout shows, and its layout keys (`?123`, `ABC`) switch between them. An app in Vietnamese passes `vietnameseLayout`: type a word, then its tone (`v`, `i`, `ê`, `t`, then the nặng key gives `việt`).
+
+```tsx
+import { symbolsLayout, symbolsMoreLayout } from "@tv-ui/component";
+import { vietnameseLayout } from "@tv-ui/component/keyboard/layouts";
+import { SearchPanel } from "@tv-ui/block/search";
+import { searchKeyboard } from "@tv-ui/block/search/keyboard";
+
+<SearchPanel
+  query={query()}
+  onQueryChange={setQuery}
+  results={results()}
+  keyboard={searchKeyboard([
+    vietnameseLayout,
+    symbolsLayout,
+    symbolsMoreLayout,
+  ])}
+/>;
+```
+
+Both are opt-in: an app that keeps the default keyboard ships neither the Keyboard nor any layout. The keyboard is as wide as the layouts' widest row, with the default's key size, and the results take the rest of the width. Back calls `onBack` and a hardware keyboard types, as on the default keyboard.
+
 ## Props
 
 | Prop | Type | Default | Description |
@@ -44,6 +68,7 @@ Without a query, show something useful in `results` (popular titles): the headin
 | `placeholder` | `string` | `"Search titles"` | Shown while the query is empty. |
 | `resultsTitle` | `string` | `Results for "…"` or `"Popular"` | Heading over the results. |
 | `empty` | `Element` | a "No results" line | Shown when there are no results. |
+| `keyboard` | `SearchKeyboard` | a to z, 0 to 9 | Another keyboard: `searchKeyboard(layouts)` from `@tv-ui/block/search/keyboard`, which types with the [Keyboard](/components/keyboard)'s layouts. Read once. |
 | `onBack` | `() => void` | | Back or Escape on the keyboard. |
 | `variant` | `"poster" \| "landscape"` | `"poster"` | Result card shape. |
 | `columns` | `number` | `4` | Results per row. |
