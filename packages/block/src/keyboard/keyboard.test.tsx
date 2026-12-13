@@ -76,3 +76,22 @@ test("SearchPanel: searchKeyboard types with the Keyboard's layouts; Vietnamese 
   host.keyDown("Escape");
   expect(onBack).toHaveBeenCalledOnce();
 });
+
+test("new keys relabel the keys in place: the focused key keeps the focus", async () => {
+  const [keys, setKeys] = createSignal("abcdefgh");
+  const onInput = vi.fn();
+  const { host } = await mount(() => <OnScreenKeyboard autofocus keys={keys()} columns={4} onInput={onInput} />);
+  await Promise.resolve();
+  host.key("down");
+  host.key("right");
+  const key = host.focused()!;
+  expect(key.label).toBe("f");
+  setKeys("ABCDEFGHIJ");
+  await Promise.resolve();
+  expect(host.focused()).toBe(key);
+  expect(key.label).toBe("F");
+  host.key("enter");
+  expect(onInput).toHaveBeenLastCalledWith("F");
+  host.key("down");
+  expect(host.focused()!.label).toBe("J");
+});

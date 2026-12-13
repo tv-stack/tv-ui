@@ -1,8 +1,8 @@
-import { For, Show, createMemo, createSignal, omit, untrack, type Element } from "solid-js";
-import { Box, Focusable, List, Text, ringReach, useTheme, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
+import { For, Repeat, Show, createSignal, omit, onCleanup, untrack, type Element } from "solid-js";
+import { Box, Focusable, List, Text, ringReach, useActiveNode, useFocus, useTheme, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
 import { Card, cardHeight, cardSize, type CardItem, type CardVariant } from "../card";
 import { useRowWindow } from "../shared/row-window";
-import { chunk, lineOf, textOf } from "../shared/style";
+import { lineOf, textOf } from "../shared/style";
 
 export interface CardGridProps<T extends CardItem = CardItem> extends OmitProps<ListProps, "children" | "orientation" | "selected" | "onSelectedChange"> {
   /** Heading above the grid. */
@@ -66,7 +66,6 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
     props.columns ?? (props.width !== undefined ? Math.max(1, Math.floor((props.width + gap()) / (least() + gap()))) : props.variant === "landscape" ? 4 : 6);
   // With a width, the cards fill it: no leftover after the last column.
   const cardWidth = () => (props.width === undefined ? props.cardWidth : Math.max(least(), (props.width - (columns() - 1) * gap()) / columns()));
-  const rows = createMemo(() => chunk(props.items, columns()));
   // The column the focus is in, so moving to another row lands in the same column.
   const [column, setColumn] = createSignal(0);
   const rowHeight = () => cardHeight(theme, props.variant, cardWidth(), props.showText);
@@ -83,35 +82,92 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
     </Show>
   );
   const rowGap = () => props.rowGap ?? theme.spacing.lg;
+  // Rows and cards are kept by place, not by item: new items (a next page appended, a list
+  // refreshed) fill the rows and cards already made, so the focused card keeps its node and the focus.
+  const rowCount = () => Math.ceil(props.items.length / columns());
+  const rowItems = (r: number) => props.items.slice(r * columns(), (r + 1) * columns());
+  // Each row's list, and where the focus is, to give the focus back when its card goes while focused
+  // (fewer items, or `renderItem` drawing a new item in its place): the row's list at that place (or
+  // the last row), which lands on the card in the focus's column, so the next arrow works.
+  const rowLists: HostNode[] = [];
+  const focusNode = useFocus();
+  const activeNode = useActiveNode();
+  let focusedRow = -1;
+  let gone = false;
+  onCleanup(() => (gone = true));
+  const restore = () =>
+    queueMicrotask(() => {
+      const count = untrack(rowCount);
+      if (gone || count === 0) return;
+      const r = Math.min(focusedRow, count - 1);
+      const list = rowLists[r];
+      if (list) focusNode(list);
+      // A row not made: make it, and it takes the focus.
+      else rowWindow.enter(r);
+    });
   // Flat, the first row's box holds the title above its cards, and each later one `rowGap` above them.
   const slotHeight = (r: number) => (untrack(() => props.flat) ? (r === 0 ? top() : rowGap()) : 0) + rowHeight();
   // The rows near the view, the focused row and the rows next to it are made; the others are empty
   // boxes of their height, so the grid is as long as all its rows.
-  const rowWindow = useRowWindow({ count: () => rows().length, heightOf: slotHeight, buffer: () => rowHeight() + rowGap() });
+  const rowWindow = useRowWindow({ count: rowCount, heightOf: slotHeight, buffer: () => rowHeight() + rowGap() });
   // `autofocus` focuses the first row when the grid is made, not when the row is made again later.
   let autofocused = false;
-  const rowOf = (row: T[], r: () => number, autofocus?: boolean) => {
-    const take = (autofocus && !autofocused) || rowWindow.takesFocus(untrack(r));
+  const rowOf = (r: number, autofocus?: boolean) => {
+    const take = (autofocus && !autofocused) || rowWindow.takesFocus(r);
     if (autofocus) autofocused = true;
+    const row = () => rowItems(r);
+    let rowList: HostNode | undefined;
+    const rowRef = (node: HostNode) => (rowLists[r] = rowList = node);
+    onCleanup(() => rowLists[r] === rowList && delete rowLists[r]);
+    const onSelectedChange = (c: number) => {
+      setColumn(c);
+      focusedRow = r;
+      rowWindow.focus(r);
+    };
     return (
-      <List orientation="horizontal" autofocus={take} height={rowHeight()} gap={gap()} selected={Math.min(column(), row.length - 1)} onSelectedChange={setColumn}>
-        <For each={row}>
+      <List ref={rowRef} orientation="horizontal" autofocus={take} height={rowHeight()} gap={gap()} selected={Math.min(column(), row().length - 1)} onSelectedChange={onSelectedChange}>
+        <For each={row()} keyed={false}>
           {(item, c) => {
-            const index = () => r() * columns() + c();
-            return props.renderItem ? (
-              props.renderItem(item, index())
-            ) : (
+            const index = () => r * columns() + c;
+            if (props.renderItem)
+              // A new item in this place is drawn anew: `renderItem` reads its item once.
+              return (
+                <Show when={item()} keyed>
+                  {(it) => {
+                    // A card of its own tells nothing of its focus: it held it when the adapter had a
+                    // focused node as it went and none once it is gone (an adapter drops it in a
+                    // microtask after the node's cleanup: read it after that).
+                    onCleanup(
+                      () =>
+                        activeNode() &&
+                        queueMicrotask(() =>
+                          queueMicrotask(() => {
+                            if (activeNode()) return;
+                            focusedRow = r;
+                            restore();
+                          }),
+                        ),
+                    );
+                    return untrack(() => props.renderItem!(it, index()));
+                  }}
+                </Show>
+              );
+            let focused = false;
+            onCleanup(() => focused && restore());
+            return (
               <Card
-                item={item}
+                item={item()}
                 variant={props.variant}
                 width={cardWidth()}
                 showText={props.showText}
-                onPress={() => props.onSelect?.(item, index())}
-                onFocusChange={(focused) => {
-                  if (!focused) return;
-                  setColumn(c());
-                  rowWindow.focus(r());
-                  props.onFocusItem?.(item, index());
+                onPress={() => props.onSelect?.(item(), index())}
+                onFocusChange={(on) => {
+                  focused = on;
+                  if (!on) return;
+                  setColumn(c);
+                  focusedRow = r;
+                  rowWindow.focus(r);
+                  props.onFocusItem?.(item(), index());
                 }}
               />
             );
@@ -124,13 +180,13 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
   // given back to a far row lands on it), makes the row, and hands the focus to it. Draws nothing.
   const standIn = (r: number) => <Focusable width={0} height={0} alpha={0} onFocusChange={(focused) => focused && rowWindow.enter(r)} />;
   // Row `r` in its box: made when near the view or the focus, else its stand-in.
-  const rowIn = (row: T[], r: () => number, autofocus?: boolean) =>
+  const rowIn = (r: number, autofocus?: boolean) =>
     rowWindow.windowed ? (
-      <Show when={rowWindow.near(r())} fallback={standIn(untrack(r))}>
-        {rowOf(row, r, autofocus)}
+      <Show when={rowWindow.near(r)} fallback={standIn(r)}>
+        {rowOf(r, autofocus)}
       </Show>
     ) : (
-      rowOf(row, r, autofocus)
+      rowOf(r, autofocus)
     );
   // A clipping grid keeps room outside its width and height for the focus ring (and a focus scale),
   // so a focused card at an edge is never cut. Inside a box of the grid's own place and size (which a
@@ -153,17 +209,17 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
       }
     >
       <List scroll="auto" gap={rowGap()} x={at?.x} y={at?.y} padding={at ? [0, 0, at.end, 0] : undefined} {...rest} ref={ref} orientation="vertical">
-        <For each={rows()}>
-          {(row, r) => {
-            if (!rowWindow.windowed) return rowOf(row, r);
-            const place = rowWindow.place(untrack(r));
+        <Repeat count={rowCount()}>
+          {(r) => {
+            if (!rowWindow.windowed) return rowOf(r);
+            const place = rowWindow.place(r);
             return (
               <Box ref={place} height={rowHeight()}>
-                {rowIn(row, r)}
+                {rowIn(r)}
               </Box>
             );
           }}
-        </For>
+        </Repeat>
       </List>
     </Show>
   );
@@ -190,26 +246,25 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
   if (untrack(() => props.flat))
     return (
       <Show when={props.items.length > 0} fallback={props.fallback}>
-        <For each={rows()}>
-          {(row, r) => {
-            // chunk() makes new rows when the items change, so a row's place is fixed for its life.
-            const first = untrack(r) === 0;
-            const place = rowWindow.place(untrack(r));
+        <Repeat count={rowCount()}>
+          {(r) => {
+            const first = r === 0;
+            const place = rowWindow.place(r);
             return (
               <Box
                 ref={place}
                 direction="column"
                 gap={theme.spacing.sm}
                 x={props.x}
-                height={rowWindow.windowed ? slotHeight(untrack(r)) : undefined}
+                height={rowWindow.windowed ? slotHeight(r) : undefined}
                 padding={first ? undefined : [rowGap(), 0, 0, 0]}
               >
                 {first ? title() : undefined}
-                {rowIn(row, r, first && props.autofocus)}
+                {rowIn(r, first && props.autofocus)}
               </Box>
             );
           }}
-        </For>
+        </Repeat>
       </Show>
     );
   // With a scroll bar, a box holds the grid and the bar, which sits over the grid's right edge.

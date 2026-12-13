@@ -1,6 +1,6 @@
-import { For, createMemo, createSignal } from "solid-js";
+import { For, Repeat, createSignal } from "solid-js";
 import { Focusable, List, Text, useTheme, type HostKeyEvent } from "@tv-ui/component";
-import { chunk, isBack, rowStyle, textOf, useRowFocus } from "../shared/style";
+import { isBack, rowStyle, textOf, useRowFocus } from "../shared/style";
 
 export interface OnScreenKeyboardProps {
   /** A character key: append it to the query. */
@@ -49,42 +49,47 @@ export function OnScreenKeyboard(props: OnScreenKeyboardProps) {
   const size = () => props.keySize ?? 72;
   const gap = theme.spacing.xs;
   const columns = () => props.columns ?? 6;
-  const rows = createMemo(() => chunk([...(props.keys ?? DEFAULT_KEYS)], columns()));
+  const chars = () => [...(props.keys ?? DEFAULT_KEYS)];
+  // Rows and keys are kept by place: new `keys` (another layout, upper case) relabel the keys
+  // already made, so the focused key keeps its node and the focus.
+  const rowOf = (r: number) => chars().slice(r * columns(), (r + 1) * columns());
   const [column, setColumn] = createSignal(0);
   const text = textOf(theme, "md");
   const rowWidth = () => columns() * size() + (columns() - 1) * gap;
   const actionWidth = () => Math.floor((rowWidth() - 2 * gap) / 3);
   const keyDown = typingKeys(props);
-  const key = (label: string, width: number, onPress: () => void, spoken = label, col?: () => number) => {
+  const key = (label: () => string, width: number, onPress: () => void, spoken = label, col?: number) => {
     const look = useRowFocus(theme);
     return (
     <Focusable
       style={rowStyle(theme, { width, height: size(), direction: "row", justify: "center", align: "center", radius: theme.radius.sm }, theme.colors.secondary)}
-      label={spoken}
+      label={spoken()}
       onPress={onPress}
       onKeyDown={keyDown}
       onFocusChange={(focused) => {
         look.focus(focused);
-        if (focused && col) setColumn(col());
+        if (focused && col !== undefined) setColumn(col);
       }}
     >
-      <Text {...text} color={look.ink(text.color!)}>{label}</Text>
+      <Text {...text} color={look.ink(text.color!)}>{label()}</Text>
     </Focusable>
     );
   };
   return (
     <List orientation="vertical" gap={gap} width={rowWidth()} autofocus={props.autofocus}>
-      <For each={rows()}>
-        {(row) => (
-          <List orientation="horizontal" gap={gap} height={size()} selected={Math.min(column(), row.length - 1)}>
-            <For each={row}>{(char, c) => key(char.toUpperCase(), size(), () => props.onInput(char), char, c)}</For>
+      <Repeat count={Math.ceil(chars().length / columns())}>
+        {(r) => (
+          <List orientation="horizontal" gap={gap} height={size()} selected={Math.min(column(), rowOf(r).length - 1)}>
+            <For each={rowOf(r)} keyed={false}>
+              {(char, c) => key(() => char().toUpperCase(), size(), () => props.onInput(char()), char, c)}
+            </For>
           </List>
         )}
-      </For>
+      </Repeat>
       <List orientation="horizontal" gap={gap} height={size()}>
-        {key("Space", actionWidth(), () => props.onInput(" "))}
-        {key("Delete", actionWidth(), () => props.onDelete?.())}
-        {key("Clear", actionWidth(), () => props.onClear?.())}
+        {key(() => "Space", actionWidth(), () => props.onInput(" "))}
+        {key(() => "Delete", actionWidth(), () => props.onDelete?.())}
+        {key(() => "Clear", actionWidth(), () => props.onClear?.())}
       </List>
     </List>
   );
