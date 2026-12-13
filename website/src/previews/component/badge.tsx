@@ -1,7 +1,7 @@
 // Live versions of the examples on docs/component/badge.
 import { For, createSignal } from "solid-js";
 import { badgeLabel } from "@tv-ui/core";
-import { Avatar, Badge, Box, Focusable, Icon, Image, List, Text, useTheme } from "@tv-ui/component";
+import { Avatar, Badge, Box, Focusable, Icon, Image, List, Text, useTheme, focusRing, noRing } from "@tv-ui/component";
 import { badgeCheck, bell, download, mail } from "@tv-ui/component/icons";
 import { img, people } from "../assets";
 
@@ -109,8 +109,8 @@ export const inline = () => {
         padding: [12, 24],
         radius: theme.radius.md,
         color: "#00000000",
-        border: { width: 0, color: theme.colors.ring },
-        $focus: { color: theme.colors.surface, border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+        border: noRing(theme),
+        $focus: { color: theme.colors.surface, border: focusRing(theme) },
       }}
     >
       <Text fontSize={theme.typography.md.fontSize} color={theme.colors.foreground}>
@@ -139,8 +139,8 @@ export const live = () => {
     color: theme.colors.secondary,
     direction: "row",
     align: "center",
-    border: { width: 0, color: theme.colors.ring },
-    $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+    border: noRing(theme),
+    $focus: { border: focusRing(theme) },
   } as const;
   return (
     <Box direction="column" gap={40}>

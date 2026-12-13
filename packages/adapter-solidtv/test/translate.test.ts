@@ -78,3 +78,10 @@ test("onLayout reports the node's place and size, once per change", async () => 
   expect(seen).toEqual([{ x: 10, y: 0, width: 200, height: 40 }]);
   expect(toNodeLayout(undefined)).toBeUndefined();
 });
+
+test("a border goes to the renderer inside the node's edge; one with an offset outside it, with the offset as its gap", () => {
+  const ring = { width: 4, color: "#3b82f6ff" as const, offset: 3 };
+  const style = toNodeStyle({ border: { width: 2, color: "#ffffffff" }, $focus: { border: ring } }) as Record<string, any>;
+  expect(style.border).toEqual({ width: 2, color: "#ffffffff", align: 0, gap: 0 });
+  expect(style.$focus.border).toEqual({ width: 4, color: "#3b82f6ff", align: 1, gap: 3 });
+});

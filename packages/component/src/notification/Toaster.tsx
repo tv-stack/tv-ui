@@ -1,3 +1,4 @@
+import { focusRing, noRing } from "@tv-ui/core";
 import { createSignal, omit, type Element } from "solid-js";
 import {
   type OmitProps,
@@ -110,7 +111,7 @@ export function ToastCard(props: { toast: Toast; control: ToastControl; width: n
           label={[props.toast.title, props.toast.message].filter(Boolean).join(", ")}
           onPress={() => props.toast.onPress?.()}
           radius={theme.radius.sm}
-          style={{ border: { width: 0, color: theme.colors.ring }, $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } } }}
+          style={{ border: noRing(theme), $focus: { border: focusRing(theme) } }}
         >
           {text()}
         </Focusable>
@@ -130,8 +131,8 @@ export function ToastCard(props: { toast: Toast; control: ToastControl; width: n
               align: "center",
               radius: theme.radius.full,
               color: "#00000000",
-              border: { width: 0, color: theme.colors.ring },
-              $focus: { color: theme.colors.muted, border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+              border: noRing(theme),
+              $focus: { color: theme.colors.muted, border: focusRing(theme) },
             }}
           >
             <Text fontFamily={type.fontFamily} fontSize={type.md.fontSize} color={theme.colors.mutedForeground}>

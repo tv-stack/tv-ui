@@ -1,3 +1,4 @@
+import { focusRing, noRing } from "@tv-ui/core";
 import { Show, omit, type Element } from "solid-js";
 import {
   Box,
@@ -74,9 +75,9 @@ export function GridItem(props: GridItemProps) {
         radius: theme.radius.lg,
         scale: 1,
         alpha: 1,
-        border: { width: 0, color: theme.colors.ring },
-        $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
-        $pressed: { scale: 1.03, alpha: 0.92, border: { width: theme.focus.ringWidth, color: theme.colors.primary } },
+        border: noRing(theme),
+        $focus: { border: focusRing(theme) },
+        $pressed: { scale: 1.03, alpha: 0.92, border: focusRing(theme, theme.colors.primary) },
         $disabled: { alpha: 0.4 },
       }}
       transition={{ scale: { duration: theme.motion.duration, easing: theme.motion.easing } }}

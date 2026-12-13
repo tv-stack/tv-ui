@@ -5,7 +5,7 @@ group: Component
 order: 21
 ---
 
-The styled `Button` is the base [Button](/base/button) with a complete look: theme colors per variant, a height and padding from the type scale, rounded corners, and a scale-up with a focus ring when focused. Its text is its `children`, which is also what the announcer reads.
+The styled `Button` is the base [Button](/base/button) with a complete look: theme colors per variant, a height and padding from the type scale, rounded corners, and the theme's focus fill when focused (`colors.focus`, or the ring outside it with `focusStyle="ring"`). Its text is its `children`, which is also what the announcer reads.
 
 ## Import
 
@@ -70,6 +70,7 @@ Every [base Button](/base/button) prop (`onPress`, `disabled`, `label` and every
 | `children` | `string` | required | The text on the button. |
 | `variant` | `"primary" \| "secondary" \| "ghost" \| "danger"` | `"primary"` | Color scheme, see above. |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Text size, height and padding, see above. |
+| `focusStyle` | `"fill" \| "ring"` | the theme's `focus.buttons` (`"fill"`) | How focus shows: `"fill"` turns the button to `colors.focus` with its text in `colors.focusForeground`; `"ring"` draws the `focus.ringWidth` ring in `colors.ring` outside it, `focus.ringOffset` from its edge. |
 | `label` | `string` | `children` | What the announcer reads, when it should differ from the text. |
 | `onPress` | `() => void` | | Called on Enter and on a pointer click. |
 | `disabled` | `boolean` | `false` | Dims the button to 40% and removes it from navigation; it ignores Enter, hover and click. |
@@ -80,7 +81,7 @@ Props you pass override the built-in style, for example `width={320}` for a fixe
 
 | State | Look |
 | --- | --- |
-| `$focus` | Draws a `focus.ringWidth` border in `colors.ring`. No scale: the size stays the same, so nothing around it moves. A theme with `focus.scale` above 1 makes it grow ([Theme](/components/theme)). |
+| `$focus` | `colors.focus` fill, text in `colors.focusForeground`; with `focusStyle="ring"`, the `focus.ringWidth` ring in `colors.ring` outside the button, `focus.ringOffset` from its edge. No scale: the size stays the same, so nothing around it moves. A theme with `focus.scale` above 1 makes it grow ([Theme](/components/theme)). |
 | `$disabled` | 40% opacity. |
 
 ## Focus and remote keys

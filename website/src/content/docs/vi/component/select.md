@@ -307,7 +307,7 @@ Nhận mọi prop của [Select của base](/base/select) trừ `style` (`items`
 | `$focus` | Viền dày `focus.ringWidth` màu `colors.ring`. |
 | lỗi | Viền màu `colors.destructive`, và thông báo bên dưới cũng màu đó. |
 | `$disabled` | Độ mờ đục 40%. |
-| menu | Một thẻ `colors.surface` với viền `colors.border` dày 2 px; lựa chọn có focus tô màu `colors.ring`, và một chấm `colors.ring` đánh dấu lựa chọn đang chọn. |
+| menu | Một thẻ `colors.surface` với viền `colors.border` dày 2 px; lựa chọn có focus tô màu `colors.focus` (chữ `colors.focusForeground`), và một chấm `colors.ring` đánh dấu lựa chọn đang chọn. |
 
 ## Focus và phím remote
 

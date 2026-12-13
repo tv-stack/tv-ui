@@ -25,7 +25,9 @@ test("icon, title, description and actions in the theme's look", async () => {
   expect(title!.props.fontSize).toBe(t.typography.lg.fontSize);
   expect(description!.props.color).toBe(t.colors.mutedForeground);
   expect(actions!.kind).toBe("list");
-  expect(actions!.children[0]!.get("color")).toBe(t.colors.primary);
+  // The first action has focus: the focus fill over its primary.
+  expect(actions!.children[0]!.get("color")).toBe(t.colors.focus);
+  expect(actions!.children[0]!.props.style.color).toBe(t.colors.primary);
   expect(actions!.children[1]!.get("color")).toBe(t.colors.secondary);
   expect(host.spoken).toEqual(["No results. Try another search."]);
   await Promise.resolve();

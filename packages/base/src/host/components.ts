@@ -1,4 +1,5 @@
 import { createComponent, merge, untrack, type Component, type Element } from "solid-js";
+import { focusRing, noRing } from "@tv-ui/core";
 import { useProvidedTheme } from "../theme/Theme";
 import { useHost } from "./context";
 import type {
@@ -34,21 +35,22 @@ export function Text(props: TextProps): Element {
 
 /**
  * A box that takes focus and is pressed with Enter or a pointer click. Under a theme, a style sheet
- * without a `$hover` look gets the theme's: a border half the ring's width in `mutedForeground`,
- * which the pointer shows on the focusable under it and which stays distinct from the focus ring.
+ * without a `$hover` look gets the theme's: a ring half the focus ring's width in `mutedForeground`,
+ * placed where the focus ring is (outside the edge by default, `focus.ring`), which the pointer
+ * shows on the focusable under it and which stays distinct from the focus ring.
  */
 export function Focusable(props: FocusableProps): Element {
   const theme = useProvidedTheme();
   // Whether it has a style sheet is read once.
   if (!theme || !untrack(() => props.style)) return createComponent(useHost().Focusable, props);
-  const hover = { border: { width: Math.max(2, Math.round(theme.focus.ringWidth / 2)), color: theme.colors.mutedForeground } };
+  const hover = { border: focusRing(theme, theme.colors.mutedForeground, Math.max(2, Math.round(theme.focus.ringWidth / 2))) };
   return createComponent(
     useHost().Focusable,
     merge(props, {
       get style() {
         const style = props.style;
         // A base border too, so leaving the state restores it.
-        return !style || style.$hover ? style : { border: { width: 0, color: hover.border.color }, ...style, $hover: hover };
+        return !style || style.$hover ? style : { border: noRing(theme, hover.border.color), ...style, $hover: hover };
       },
     }),
   );

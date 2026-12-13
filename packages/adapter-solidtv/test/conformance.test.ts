@@ -42,7 +42,11 @@ const probeNode = (el: ElementNode): ProbeNode & { el: ElementNode } => ({
   style: (key) => {
     const value = (el as unknown as Record<string, unknown>)[FIELD[key]];
     if (key === "color") return color(value);
-    if (key === "border" && value && typeof value === "object") return { ...value, color: color((value as { color: unknown }).color) };
+    if (key === "border" && value && typeof value === "object") {
+      // The adapter hands the renderer `align` (0 inside, 1 outside) and `gap`: read back as the kit's `offset`.
+      const b = value as { width: number; color: unknown; align?: number; gap?: number };
+      return b.align === 1 ? { width: b.width, color: color(b.color), offset: b.gap ?? 0 } : { width: b.width, color: color(b.color) };
+    }
     return value;
   },
   label: () => el.announce as string | undefined,

@@ -841,7 +841,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         tween(node, "color", toRgba((value as string | undefined) ?? 0), motion?.duration ?? 0, easing);
         return;
       case "border":
-        node.border = (value as BoxStyle["border"]) ?? null;
+        (node as KitNode).setBorder((value as BoxStyle["border"]) ?? null);
         return;
     }
     if (key === "x" || key === "y") {

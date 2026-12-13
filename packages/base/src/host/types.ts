@@ -33,9 +33,17 @@ export type StateName = "$focus" | "$hover" | "$pressed" | "$disabled";
 /** Space inside a box: all sides, `[vertical, horizontal]`, or `[top, right, bottom, left]`. */
 export type Padding = number | readonly [vertical: number, horizontal: number] | readonly [top: number, right: number, bottom: number, left: number];
 
+/**
+ * A border. Without `offset` it is drawn inside the box's edge. With `offset` it is an outer ring:
+ * drawn outside the box, `offset` pixels away from its edge, its corners following the box's
+ * `radius` (plus the offset). An outer ring takes no space: it changes neither the box's size nor
+ * the place of anything around it, and a clipping parent cuts it off like any child.
+ */
 export interface Border {
   width: number;
   color: Color;
+  /** Draws the border outside the box, this many pixels from its edge (0: touching it). */
+  offset?: number;
 }
 
 /**

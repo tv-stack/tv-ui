@@ -1,5 +1,5 @@
 import { Show, omit } from "solid-js";
-import { Box, Focusable, Text, useTheme, type FocusableProps, type OmitProps } from "@tv-ui/component";
+import { Box, Focusable, Text, useTheme, type FocusableProps, type OmitProps, focusRing, noRing } from "@tv-ui/component";
 import { motionOf, textOf } from "../shared/style";
 import { CardArtwork } from "./Artwork";
 
@@ -73,9 +73,9 @@ export function Card(props: CardProps) {
     $disabled: { alpha: 0.4 },
   };
   const frame = {
-    border: { width: 0, color: theme.colors.ring },
-    $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
-    $hover: { border: { width: Math.max(2, Math.round(theme.focus.ringWidth / 2)), color: theme.colors.mutedForeground } },
+    border: noRing(theme),
+    $focus: { border: focusRing(theme) },
+    $hover: { border: focusRing(theme, theme.colors.mutedForeground, Math.max(2, Math.round(theme.focus.ringWidth / 2))) },
   };
   return (
     <Box direction="column" gap={theme.spacing.xs} width={size().width}>

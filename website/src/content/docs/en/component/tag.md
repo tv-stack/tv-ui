@@ -205,6 +205,7 @@ Every [base Tag](/base/tag) prop except `children`, plus:
 | `tone` | `Tone` | `"secondary"` | The color. |
 | `outline` | `boolean` | `false` | Transparent, with a border in the tone's color. |
 | `size` | `"sm" \| "md"` | `"md"` | From the theme's type scale. |
+| `focusStyle` | `"fill" \| "ring"` | the theme's `focus.buttons` (`"fill"`) | How focus shows: `"fill"` turns the tag to `colors.focus` with its text in `colors.focusForeground`; `"ring"` draws the `focus.ringWidth` ring in `colors.ring` outside it, `focus.ringOffset` from its edge. |
 | `pill` | `boolean` | `false` | Fully rounded ends. |
 | `radius` | `number` | `radius.sm` | Any corner radius. |
 | `icon` | `IconData` | | An icon before the text. |
@@ -222,7 +223,7 @@ Every [base Tag](/base/tag) prop except `children`, plus:
 | State | Look |
 | --- | --- |
 | idle | The tone's fill, or transparent with its border (`outline`). |
-| `$focus` (a control) | A `focus.ringWidth` ring in `colors.ring`. No scale: the size stays the same, so nothing around it moves. A theme with `focus.scale` above 1 makes it grow ([Theme](/components/theme)). |
+| `$focus` (a control) | `colors.focus` fill, text in `colors.focusForeground`; with `focusStyle="ring"`, the `focus.ringWidth` ring in `colors.ring` outside the tag. No scale: the size stays the same, so nothing around it moves. A theme with `focus.scale` above 1 makes it grow ([Theme](/components/theme)). |
 | selected (`$pressed`) | `colors.primary` with a check before the text. |
 | `$disabled` | 40% opacity. |
 

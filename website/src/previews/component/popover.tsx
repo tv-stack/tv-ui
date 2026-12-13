@@ -1,6 +1,6 @@
 // Live versions of the examples on docs/component/popover.
 import { createSignal } from "solid-js";
-import { Box, Button, Focusable, List, Popover, Switch, Text, useOverlay, useTheme } from "@tv-ui/component";
+import { Box, Button, Focusable, List, Popover, Switch, Text, useOverlay, useTheme, focusRing, noRing } from "@tv-ui/component";
 import { Caption } from "../shared/overlays";
 
 function Choice(props: { children: string; onPick: (v: string) => void }) {
@@ -88,7 +88,7 @@ export const contextMenu = () => {
             height={340}
             radius={theme.radius.md}
             color={theme.colors.secondary}
-            style={{ border: { width: 0, color: theme.colors.ring }, $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } } }}
+            style={{ border: noRing(theme), $focus: { border: focusRing(theme) } }}
             onPress={() => p.open()}
             onContextMenu={(e) => {
               p.openAt(e.x, e.y);

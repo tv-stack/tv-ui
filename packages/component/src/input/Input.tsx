@@ -1,5 +1,5 @@
 import { createSignal, omit, onCleanup, untrack, type Element } from "solid-js";
-import { textLength, withAlpha } from "@tv-ui/core";
+import { textLength, withAlpha, focusRing, noRing } from "@tv-ui/core";
 import {
   Box,
   Button,
@@ -154,8 +154,8 @@ export function Input(props: InputProps) {
         padding: wide ? [0, theme.spacing.xs] : 0,
         radius: theme.radius.sm,
         color: TRANSPARENT,
-        border: { width: 0, color: c.ring },
-        $focus: { color: c.muted, border: { width: theme.focus.ringWidth, color: c.ring } },
+        border: noRing(theme),
+        $focus: { color: c.muted, border: focusRing(theme) },
       }}
     >
       {text(content, () => c.mutedForeground, token)}

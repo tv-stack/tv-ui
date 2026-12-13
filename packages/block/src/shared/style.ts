@@ -1,4 +1,6 @@
 // Looks every block shares, from theme tokens only. Internal: not a subpath of the package.
+import { createSignal } from "solid-js";
+import { focusFill, focusFills, focusRing, noRing, useFocusVisible } from "@tv-ui/component";
 import type { BoxProps, BoxStyleSheet, Color, Motion, TextProps, ThemeTokens } from "@tv-ui/component";
 
 /** The theme's default transition. */
@@ -11,27 +13,41 @@ export const motionOf = (theme: ThemeTokens): Motion => ({ duration: theme.motio
 export function tileStyle(theme: ThemeTokens, base: BoxStyleSheet = {}): BoxStyleSheet {
   return {
     scale: 1,
-    border: { width: 0, color: theme.colors.ring },
+    border: noRing(theme),
     alpha: 1,
     ...base,
-    $focus: { scale: theme.focus.scale, border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+    $focus: { scale: theme.focus.scale, border: focusRing(theme) },
     $disabled: { alpha: 0.4 },
   };
 }
 
 /**
- * A focusable row or chip that does not grow: a surface fill and ring on focus. `idle` is the fill
- * when not focused (transparent by default).
+ * A focusable row or chip that does not grow, button-like: on focus the theme's focus fill (with
+ * `focus.buttons` `"ring"`, a surface fill and the ring outside it). `idle` is the fill when not
+ * focused (transparent by default). Its text takes {@link useRowFocus}'s color.
  */
 export function rowStyle(theme: ThemeTokens, base: BoxStyleSheet = {}, idle: Color = "#00000000"): BoxStyleSheet {
   return {
     color: idle,
-    border: { width: 0, color: theme.colors.ring },
+    border: noRing(theme),
     alpha: 1,
     radius: theme.radius.md,
     ...base,
-    $focus: { color: theme.colors.surface, border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+    $focus: focusFills(theme) ? { color: focusFill(theme).fill } : { color: theme.colors.surface, border: focusRing(theme) },
     $disabled: { alpha: 0.4 },
+  };
+}
+
+/**
+ * The text color of a {@link rowStyle} row: `ink(idle)` is the focus fill's text while the row
+ * shows the focus fill, else `idle`. Pass `focus` to the row's `onFocusChange`. Call it once per row.
+ */
+export function useRowFocus(theme: ThemeTokens): { focus: (on: boolean) => void; ink: (idle: Color) => Color } {
+  const shown = useFocusVisible();
+  const [focused, setFocused] = createSignal(false);
+  return {
+    focus: setFocused,
+    ink: (idle) => (focused() && shown() && focusFills(theme) ? focusFill(theme).ink : idle),
   };
 }
 

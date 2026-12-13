@@ -167,6 +167,7 @@ Nhận các prop của Box trừ `children`, `direction` và `width` (vị trí,
 | `item` | `(item, state: Accessor<SidebarItemState>) => Element` | icon, nhãn, badge, dấu nhánh | Vẽ nội dung một mục. |
 | `words` | `TreeWords` | tiếng Anh | Các từ dùng khi đọc một mục. |
 | `fontFamily`, `fontSize`, `textColor`, `activeTextColor`, `mutedTextColor` | | `fontSize` 30 | Chữ của nội dung mặc định; `mutedTextColor` cho tiêu đề và badge. |
+| `focusTextColor` | `Color` | như khi không focus | Chữ của mục đang focus khi giao diện focus hiện: chữ trên màu nền focus. |
 | `itemHeight` | `number` | `fontSize * 2` | Chiều cao một mục. |
 | `iconWidth` | `number` | `collapsedWidth` | Cột icon: phần hiện ra khi thu lại. |
 | `indent` | `number` | `32` | Độ thụt vào của mục con. |

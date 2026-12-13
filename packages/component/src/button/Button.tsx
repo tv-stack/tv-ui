@@ -1,5 +1,6 @@
-import { omit } from "solid-js";
-import { Button as BaseButton, Text, type ButtonProps as BaseButtonProps, type OmitProps } from "@tv-ui/base";
+import { focusFill, focusFills, focusRing, noRing } from "@tv-ui/core";
+import { createSignal, omit } from "solid-js";
+import { Button as BaseButton, Text, useFocusVisible, type ButtonProps as BaseButtonProps, type OmitProps } from "@tv-ui/base";
 import { useTheme } from "../theme";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
@@ -10,12 +11,25 @@ export interface ButtonProps extends OmitProps<BaseButtonProps, "children"> {
   children: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
+  /**
+   * How focus shows: `"fill"` turns the button to the theme's focus fill (`colors.focus`, its text
+   * `colors.focusForeground`), `"ring"` draws the focus ring outside it. Default: the theme's
+   * `focus.buttons`, `"fill"` in the built-in themes.
+   */
+  focusStyle?: "fill" | "ring";
 }
 
-/** A styled button: theme colors per variant, size from the type scale, the ring on focus (and the theme's `focus.scale`, 1 by default). */
+/**
+ * A styled button: theme colors per variant, size from the type scale. Focus turns it to the
+ * theme's focus fill, or draws the ring outside it with `focusStyle="ring"` (and the theme's
+ * `focus.scale`, 1 by default).
+ */
 export function Button(props: ButtonProps) {
   const theme = useTheme();
-  const rest = omit(props, "children", "variant", "size", "label");
+  const rest = omit(props, "children", "variant", "size", "label", "focusStyle", "onFocusChange");
+  const shown = useFocusVisible();
+  const [focused, setFocused] = createSignal(false);
+  const fills = () => focusFills(theme, props.focusStyle);
   const colors = () => {
     const c = theme.colors;
     switch (props.variant ?? "primary") {
@@ -44,21 +58,25 @@ export function Button(props: ButtonProps) {
         color: colors()[0],
         // Base values for every key a state sets: leaving a state restores them from here.
         scale: 1,
-        border: { width: 0, color: theme.colors.ring },
+        border: noRing(theme),
         alpha: 1,
         radius: theme.radius.md,
-        $focus: { scale: theme.focus.scale, border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+        $focus: fills() ? { scale: theme.focus.scale, color: focusFill(theme).fill } : { scale: theme.focus.scale, border: focusRing(theme) },
         $disabled: { alpha: 0.4 },
       }}
       transition={{ scale: { duration: theme.motion.duration, easing: theme.motion.easing } }}
       label={props.label ?? props.children}
+      onFocusChange={(on) => {
+        setFocused(on);
+        props.onFocusChange?.(on);
+      }}
       {...rest}
     >
       <Text
         fontFamily={theme.typography.fontFamily}
         fontSize={text().fontSize}
         lineHeight={text().lineHeight}
-        color={colors()[1]}
+        color={fills() && focused() && shown() ? focusFill(theme).ink : colors()[1]}
       >
         {props.children}
       </Text>

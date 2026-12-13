@@ -1,5 +1,5 @@
 import { For, Repeat, Show, createSignal, omit, onCleanup, untrack, type Element } from "solid-js";
-import { Box, Focusable, List, Text, useActiveNode, useFocus, useTheme, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
+import { Box, Focusable, List, Text, ringReach, useActiveNode, useFocus, useTheme, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
 import { Card, cardHeight, cardSize, type CardItem, type CardVariant } from "../card";
 import { useRowWindow } from "../shared/row-window";
 import { lineOf, textOf } from "../shared/style";
@@ -194,7 +194,7 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
   // and the list `room` in; the list keeps `room` free after its last row, so the end it scrolls to
   // leaves the ring room too. The clip box stays the list's parent: the renderer stops a list's
   // scroll at its clipping parent's edge.
-  const room = theme.focus.ringWidth + theme.spacing.xs;
+  const room = Math.max(theme.focus.ringWidth, ringReach(theme)) + theme.spacing.xs;
   const rowsList = (at?: { x: number; y: number; end: number }) => (
     <Show
       when={props.items.length > 0}

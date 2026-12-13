@@ -26,12 +26,16 @@ test("Enter switches it on: track color, knob position, state and announcement f
   expect(knob.get("x")).toBeGreaterThan(offX);
 });
 
-test("focus shows the surface and the ring", async () => {
-  const { root } = await mount(() => <Switch label="Autoplay" />);
+test("focus fills the row; with focusStyle ring, the surface and the ring outside", async () => {
+  const fill = await mount(() => <Switch label="Autoplay" />);
+  fill.root.focus();
+  expect(fill.root.get("color")).toBe(c.focus);
+  expect(fill.root.find((n) => n.kind === "text")!.props.color).toBe(c.focusForeground);
+  const { root } = await mount(() => <Switch label="Autoplay" focusStyle="ring" />);
   expect(root.get("color")).toBe("#00000000");
   root.focus();
   expect(root.get("color")).toBe(c.surface);
-  expect(root.get("border")).toEqual({ width: darkTheme.focus.ringWidth, color: c.ring });
+  expect(root.get("border")).toEqual({ width: darkTheme.focus.ringWidth, color: c.ring, offset: 3 });
 });
 
 test("disabled switch ignores Enter and cannot take focus", async () => {

@@ -1,3 +1,4 @@
+import { focusFill, focusRing } from "@tv-ui/core";
 import { omit, type Element } from "solid-js";
 import type { ThemeTokens } from "@tv-ui/core";
 import { Box, Select as BaseSelect, Text, type Color, type OmitProps, type SelectLook, type SelectProps as BaseSelectProps } from "@tv-ui/base";
@@ -19,7 +20,7 @@ export interface SelectProps<V = string> extends OmitProps<BaseSelectProps<V>, "
   size?: SelectSize;
 }
 
-/** The menu's look in `theme` at `size`: a surface card with the theme's border, the focused option in the ring color. */
+/** The menu's look in `theme` at `size`: a surface card with the theme's border, the focused option in the theme's focus fill. */
 export function selectLook(theme: ThemeTokens, size: SelectSize = "md"): SelectLook {
   const c = theme.colors;
   const type = theme.typography[size];
@@ -29,8 +30,8 @@ export function selectLook(theme: ThemeTokens, size: SelectSize = "md"): SelectL
     textColor: c.foreground,
     mutedColor: c.mutedForeground,
     menuColor: c.surface,
-    focusColor: c.ring,
-    focusTextColor: "#ffffffff",
+    focusColor: focusFill(theme).fill,
+    focusTextColor: focusFill(theme).ink,
     checkColor: c.ring,
     border: { width: 2, color: c.border },
     radius: theme.radius.md,
@@ -72,7 +73,7 @@ export function Select<V = string>(props: SelectProps<V>): Element {
           color: c.surface,
           radius: theme.radius.md,
           border: { width: 2, color: invalid() ? c.destructive : c.border },
-          $focus: { border: { width: theme.focus.ringWidth, color: invalid() ? c.destructive : c.ring } },
+          $focus: { border: focusRing(theme, invalid() ? c.destructive : c.ring) },
         }}
       />
       {message() ? text(message()!, invalid() ? c.destructive : c.mutedForeground) : null}

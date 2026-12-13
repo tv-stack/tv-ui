@@ -1,6 +1,6 @@
 import { For, Repeat, createSignal } from "solid-js";
 import { Focusable, List, Text, useTheme, type HostKeyEvent } from "@tv-ui/component";
-import { isBack, rowStyle, textOf } from "../shared/style";
+import { isBack, rowStyle, textOf, useRowFocus } from "../shared/style";
 
 export interface OnScreenKeyboardProps {
   /** A character key: append it to the query. */
@@ -58,17 +58,23 @@ export function OnScreenKeyboard(props: OnScreenKeyboardProps) {
   const rowWidth = () => columns() * size() + (columns() - 1) * gap;
   const actionWidth = () => Math.floor((rowWidth() - 2 * gap) / 3);
   const keyDown = typingKeys(props);
-  const key = (label: () => string, width: number, onPress: () => void, spoken = label, col?: number) => (
+  const key = (label: () => string, width: number, onPress: () => void, spoken = label, col?: number) => {
+    const look = useRowFocus(theme);
+    return (
     <Focusable
       style={rowStyle(theme, { width, height: size(), direction: "row", justify: "center", align: "center", radius: theme.radius.sm }, theme.colors.secondary)}
       label={spoken()}
       onPress={onPress}
       onKeyDown={keyDown}
-      onFocusChange={(focused) => focused && col !== undefined && setColumn(col)}
+      onFocusChange={(focused) => {
+        look.focus(focused);
+        if (focused && col !== undefined) setColumn(col);
+      }}
     >
-      <Text {...text}>{label()}</Text>
+      <Text {...text} color={look.ink(text.color!)}>{label()}</Text>
     </Focusable>
-  );
+    );
+  };
   return (
     <List orientation="vertical" gap={gap} width={rowWidth()} autofocus={props.autofocus}>
       <Repeat count={Math.ceil(chars().length / columns())}>

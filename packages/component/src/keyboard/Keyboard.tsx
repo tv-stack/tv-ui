@@ -1,3 +1,4 @@
+import { focusFill, focusFills, focusRing } from "@tv-ui/core";
 import { omit, type Element } from "solid-js";
 import type { ThemeTokens } from "@tv-ui/core";
 import { Box, Keyboard as BaseKeyboard, type KeyboardLook, type KeyboardProps as BaseKeyboardProps } from "@tv-ui/base";
@@ -27,8 +28,8 @@ export {
 export type KeyboardSize = "sm" | "md" | "lg";
 
 /**
- * `"filled"` (the default): keys on `muted` and `secondary` fills, the focus ring on the
- * focused key. `"outline"`: keys with no fill, a `border` outline and `radius.md` corners, the
+ * `"filled"` (the default): keys on `muted` and `secondary` fills, the focused key in the theme's
+ * focus fill (or ringed, with `focusStyle="ring"`). `"outline"`: keys with no fill, a `border` outline and `radius.md` corners, the
  * focused one filled in `foreground` with its text in `background`, and action keys' text as large
  * as the characters.
  */
@@ -41,15 +42,21 @@ export interface KeyboardProps extends BaseKeyboardProps {
   variant?: KeyboardVariant;
   /** Draws the keys on a `colors.surface` panel. Default `true`. */
   panel?: boolean;
+  /**
+   * How the focused key of the `"filled"` variant shows focus: `"fill"` takes the theme's focus fill
+   * (`colors.focus`, its text `colors.focusForeground`), `"ring"` draws the focus ring outside it.
+   * Default: the theme's `focus.buttons`.
+   */
+  focusStyle?: "fill" | "ring";
 }
 
 /**
  * The keys' look in `theme` at `size`: square keys as tall as a line of `typography[size]` plus
  * `spacing.sm` above and below, `muted` character keys, `secondary` action keys, `primary` for Done
- * and Shift or Caps lock while on, and the focus ring. With `variant` `"outline"`, see
- * `KeyboardVariant`.
+ * and Shift or Caps lock while on, and the focused key in the focus fill or ringed (`focusStyle`,
+ * default the theme's `focus.buttons`). With `variant` `"outline"`, see `KeyboardVariant`.
  */
-export function keyboardLook(theme: ThemeTokens, size: KeyboardSize = "md", variant: KeyboardVariant = "filled"): KeyboardLook {
+export function keyboardLook(theme: ThemeTokens, size: KeyboardSize = "md", variant: KeyboardVariant = "filled", focusStyle?: "fill" | "ring"): KeyboardLook {
   const c = theme.colors;
   const type = theme.typography[size];
   const height = type.lineHeight + 2 * theme.spacing.sm;
@@ -66,7 +73,9 @@ export function keyboardLook(theme: ThemeTokens, size: KeyboardSize = "md", vari
     actionKeyColor: c.secondary,
     activeKeyColor: c.primary,
     activeTextColor: c.primaryForeground,
-    focus: { scale: theme.focus.scale, border: { width: theme.focus.ringWidth, color: c.ring } },
+    ...(focusFills(theme, focusStyle)
+      ? { focus: { scale: theme.focus.scale, color: focusFill(theme).fill }, focusTextColor: focusFill(theme).ink }
+      : { focus: { scale: theme.focus.scale, border: focusRing(theme) } }),
     transition: {
       scale: { duration: theme.motion.duration, easing: theme.motion.easing },
       color: { duration: theme.motion.duration, easing: theme.motion.easing },
@@ -89,13 +98,13 @@ export function keyboardLook(theme: ThemeTokens, size: KeyboardSize = "md", vari
 
 /**
  * An on-screen keyboard with the theme's look, built on the base
- * Keyboard: keys sized from the type scale on a `surface` panel, the focus ring on the
- * focused key. The arrows move by where keys are on screen, a layout switch keeps focus in place,
+ * Keyboard: keys sized from the type scale on a `surface` panel, the focused key in the theme's
+ * focus fill (or ringed). The arrows move by where keys are on screen, a layout switch keeps focus in place,
  * and OK types into the bound Input or the keyboard's own value.
  */
 export function Keyboard(props: KeyboardProps): Element {
   const theme = useTheme();
-  const rest = omit(props, "size", "variant", "panel", "look", "x", "y");
+  const rest = omit(props, "size", "variant", "panel", "look", "x", "y", "focusStyle");
   const panel = () => props.panel !== false;
   return (
     <Box
@@ -106,7 +115,7 @@ export function Keyboard(props: KeyboardProps): Element {
       color={panel() ? theme.colors.surface : "#00000000"}
       direction="row"
     >
-      <BaseKeyboard {...rest} look={{ ...keyboardLook(theme, props.size, props.variant), ...props.look }} />
+      <BaseKeyboard {...rest} look={{ ...keyboardLook(theme, props.size, props.variant, props.focusStyle), ...props.look }} />
     </Box>
   );
 }

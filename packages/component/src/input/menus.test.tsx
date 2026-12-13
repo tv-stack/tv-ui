@@ -32,7 +32,7 @@ describe("the styled menus", () => {
     expect(frame.get("border")).toEqual({ width: 2, color: lightTheme.colors.border });
     const first = frame.children[0]!.children[0]!;
     expect(host.focused()).toBe(first);
-    expect(first.get("color")).toBe(lightTheme.colors.ring);
+    expect(first.get("color")).toBe(lightTheme.colors.focus);
     const label = first.children[0]!;
     expect(label.props.fontSize).toBe(lightTheme.typography.sm.fontSize);
   });

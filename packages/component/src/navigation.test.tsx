@@ -17,7 +17,7 @@ const settle = async () => {
 };
 const texts = (n: TestNode) => [...n.walk()].filter((x) => x.kind === "text").map((x) => x.text);
 
-test("Tabs: underline marks the selected tab with primary; focus gets the ring, no scale", async () => {
+test("Tabs: underline marks the selected tab with primary; focus gets the focus fill, no scale", async () => {
   const { root } = await mount(() => <Tabs items={[{ value: "a", label: "Home" }, { value: "b", label: "Movies", badge: 3 }]} />);
   const [home, movies] = root.children as [TestNode, TestNode];
   const line = (t: TestNode) => t.children[0]!.children[1]!;
@@ -26,7 +26,12 @@ test("Tabs: underline marks the selected tab with primary; focus gets the ring, 
   expect(texts(movies)).toEqual(["Movies", "3"]);
   movies.focus();
   expect(movies.get("scale")).toBe(1);
-  expect(movies.get("border")).toEqual({ width: darkTheme.focus.ringWidth, color: c.ring });
+  expect(movies.get("color")).toBe(c.focus);
+  expect(movies.find((n) => n.kind === "text" && n.text === "Movies")!.props.color).toBe(c.focusForeground);
+  expect(movies.get("border")).toMatchObject({ width: 0 });
+  const ring = await mount(() => <Tabs focusStyle="ring" items={[{ value: "a", label: "Home" }]} />);
+  ring.root.children[0]!.focus();
+  expect(ring.root.children[0]!.get("border")).toEqual({ width: darkTheme.focus.ringWidth, color: c.ring, offset: 3 });
   expect(movies.props.transition.scale.duration).toBe(darkTheme.motion.duration);
 });
 
@@ -71,7 +76,7 @@ test("Stepper: complete steps on secondary, the current one primary, upcoming ou
 });
 
 test("Menu: the theme's look; MenuButton opens it and focus comes back on close", async () => {
-  expect(menuLook(darkTheme)).toMatchObject({ color: c.surface, focusColor: c.ring, destructiveColor: c.destructive });
+  expect(menuLook(darkTheme)).toMatchObject({ color: c.surface, focusColor: c.focus, destructiveColor: c.destructive });
   const onSelect = vi.fn();
   const { host } = await mount(() => <MenuButton autofocus items={[{ label: "Rename", onSelect }, { label: "Delete", destructive: true }]}>More</MenuButton>);
   host.key("enter");
@@ -80,7 +85,7 @@ test("Menu: the theme's look; MenuButton opens it and focus comes back on close"
   expect(overlay.children[0]!.get("color")).toBe(c.surface);
   expect(host.spoken).toContain("More, menu");
   expect(host.focused()?.label).toBe("Rename");
-  expect(host.focused()?.get("color")).toBe(c.ring);
+  expect(host.focused()?.get("color")).toBe(c.focus);
   const del = overlay.find((n) => n.label === "Delete")!;
   expect(del.find((n) => n.kind === "text" && n.text === "Delete")!.props.color).toBe(c.destructive);
   host.key("enter");
@@ -101,5 +106,6 @@ test("Sidebar: a surface panel; the current page on secondary with the foregroun
   expect(tv.find((n) => n.kind === "text" && n.text === "TV")!.props.color).toBe(c.foreground);
   expect(home.find((n) => n.kind === "text" && n.text === "Home")!.props.color).toBe(c.mutedForeground);
   home.focus();
-  expect(home.get("border")).toEqual({ width: darkTheme.focus.ringWidth, color: c.ring });
+  expect(home.get("color")).toBe(c.focus);
+  expect(home.find((n) => n.kind === "text" && n.text === "Home")!.props.color).toBe(c.focusForeground);
 });

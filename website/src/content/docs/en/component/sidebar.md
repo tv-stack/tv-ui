@@ -5,7 +5,7 @@ group: Component
 order: 52
 ---
 
-`Sidebar` is the [base Sidebar](/base/sidebar) in the theme's look: a `surface` panel, the current page on a `secondary` fill with `foreground` text, the focused item ringed. On a TV it usually sits on the left edge with icons only (`collapsed="auto"`) and opens when focus comes in from the content.
+`Sidebar` is the [base Sidebar](/base/sidebar) in the theme's look: a `surface` panel, the current page on a `secondary` fill with `foreground` text, the focused item in the theme's focus fill (or ringed, with `focusStyle="ring"`). On a TV it usually sits on the left edge with icons only (`collapsed="auto"`) and opens when focus comes in from the content.
 
 ## Import
 
@@ -156,7 +156,7 @@ A branch opens with Right or OK and closes with Left; `+` and `–` show which b
 
 ## Props
 
-Every [base Sidebar](/base/sidebar#props) prop except `itemStyle`, `itemTransition`, `fontFamily`, `fontSize`, `textColor`, `activeTextColor`, `mutedTextColor` and `duration` is accepted: `items` or `groups`, `value`, `defaultValue`, `onValueChange`, `collapsed`, `onCollapsedChange`, `expanded`, `defaultExpanded`, `onExpandedChange`, `width` (360), `collapsedWidth` (96), `side`, `header`, `footer`, `autofocus`, `item`, `itemHeight`, `indent`, `words`, and Box props such as `height`, `color` and `padding`.
+Every [base Sidebar](/base/sidebar#props) prop except `itemStyle`, `itemTransition`, `fontFamily`, `fontSize`, `textColor`, `activeTextColor`, `mutedTextColor`, `focusTextColor` and `duration` is accepted, plus `focusStyle` (`"fill"` or `"ring"`, default the theme's `focus.buttons`): `items` or `groups`, `value`, `defaultValue`, `onValueChange`, `collapsed`, `onCollapsedChange`, `expanded`, `defaultExpanded`, `onExpandedChange`, `width` (360), `collapsedWidth` (96), `side`, `header`, `footer`, `autofocus`, `item`, `itemHeight`, `indent`, `words`, and Box props such as `height`, `color` and `padding`.
 
 ## States
 
@@ -164,7 +164,7 @@ Every [base Sidebar](/base/sidebar#props) prop except `itemStyle`, `itemTransiti
 | --- | --- |
 | idle | Text in `colors.mutedForeground` on the `colors.surface` panel. |
 | current page (`$pressed`) | `colors.secondary` fill, text in `colors.foreground`. |
-| `$focus` | `colors.muted` fill (`secondary` on the current page) and the `focus.ringWidth` ring in `colors.ring`. |
+| `$focus` | `colors.focus` fill, text in `colors.focusForeground`; with `focusStyle="ring"`, a `colors.muted` fill (`secondary` on the current page) and the `focus.ringWidth` ring in `colors.ring` outside the item. |
 | `$disabled` | 40% opacity. |
 | collapsed | The width shrinks to `collapsedWidth` and the labels fade out over `motion.duration`. |
 

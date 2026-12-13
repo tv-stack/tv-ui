@@ -1,4 +1,5 @@
 // Live version of the example on docs/base/theme.
+import { focusRing, noRing } from "@tv-ui/component";
 import { Box, List, ThemeProvider, useTheme, type ThemeTokens } from "@tv-ui/base";
 
 const myTheme: ThemeTokens = {
@@ -32,7 +33,7 @@ function Tile() {
       height={170}
       color={theme.colors.surface}
       radius={theme.radius.lg}
-      style={{ border: { width: 0, color: theme.colors.ring }, $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } } }}
+      style={{ border: noRing(theme), $focus: { border: focusRing(theme) } }}
     />
   );
 }

@@ -22,6 +22,7 @@ export {
   useViewport,
   useActiveNode,
   useHasFocusable,
+  useFocusVisible,
   useOverlay,
   extendAdapter,
   createToggle,

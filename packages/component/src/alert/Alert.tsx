@@ -1,5 +1,5 @@
 import { For, omit, type Element } from "solid-js";
-import { alertLabel, withAlpha, type AlertVariant } from "@tv-ui/core";
+import { alertLabel, withAlpha, type AlertVariant, focusRing, noRing } from "@tv-ui/core";
 import {
   Alert as BaseAlert,
   AlertAction as BaseAlertAction,
@@ -97,9 +97,9 @@ function ActionButton(props: BaseAlertActionProps & { text: string; square?: boo
         height: height(),
         color: theme.colors.secondary,
         scale: 1,
-        border: { width: 0, color: theme.colors.ring },
+        border: noRing(theme),
         radius: theme.radius.md,
-        $focus: { scale: theme.focus.scale, border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+        $focus: { scale: theme.focus.scale, border: focusRing(theme) },
       }}
       width={width()}
       transition={{ scale: { duration: theme.motion.duration, easing: theme.motion.easing } }}
