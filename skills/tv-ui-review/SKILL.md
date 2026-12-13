@@ -29,17 +29,17 @@ files, not only the hunks.
       and no `@solidtv/*`. They have no colors, sizes or radii of their own.
 - [ ] Styled components wrap the base one (`import { X as BaseX } from "@tv-ui/base"`) and add
       only the look.
-- [ ] Adapter-only code is in `packages/adapter-solidtv` or `packages/adapter-tvstack`; a host contract change is in
+- [ ] Adapter-only code is in `packages/adapter-solidtv`, `packages/adapter-lightning` or `packages/adapter-tvstack`; a host contract change is in
       `packages/base/src/host/types.ts` with conformance specs in `test/conformance.tsx`.
 - [ ] No kit `package.json` (core, base, component, block) gains `@solidtv/*` in its dependencies
       or peers, and no doc or install command says the kit needs it (only the adapter does).
 
 ### Every adapter (owner rule 1)
 
-- [ ] The feature or extension works fully on `@tv-ui/adapter-solidtv` and
-      `@tv-ui/adapter-tvstack`, with the same API, as the same subpath. A solidtv-only extension,
-      or a fix to one adapter's focus rules without the other's
-      (`packages/adapter-tvstack/src/adapter.ts`), is blocking.
+- [ ] The feature or extension works fully on `@tv-ui/adapter-solidtv`, `@tv-ui/adapter-lightning` and
+      `@tv-ui/adapter-tvstack`, with the same API, as the same subpath. A single-adapter extension,
+      or a fix to one adapter's focus rules without the others'
+      (`packages/adapter-lightning/src/adapter.ts`, `packages/adapter-tvstack/src/adapter.ts`), is blocking.
 - [ ] Shared behavior is tested in `test/conformance.tsx` and, for an extension, in
       `test/features.tsx`, which both adapters run. An adapter skips only specs its renderer cannot
       draw yet (each a gap on its docs page); the PR adds no entry to a `skip` list and no new gap.

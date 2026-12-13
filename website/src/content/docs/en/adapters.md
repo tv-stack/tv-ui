@@ -10,6 +10,7 @@ tv-ui components never create a TV UI library's elements themselves. They are bu
 | Adapter | Draws with | Status |
 | --- | --- | --- |
 | `@tv-ui/adapter-solidtv` | @solidtv/solid and @solidtv/renderer (WebGL or Canvas) | Available |
+| [`@tv-ui/adapter-lightning`](/docs/adapter-lightning) | @lightningjs/renderer (WebGL or Canvas) | Available |
 | [`@tv-ui/adapter-tvstack`](/docs/adapter-tvstack) | @tv-stack/renderer (WebGL1) | Available, with [gaps](/docs/adapter-tvstack#gaps) |
 
 ## Choose an adapter
@@ -81,7 +82,7 @@ import { rightClick } from "@tv-ui/adapter-solidtv/right-click";
 const { render } = createRendererWith([overlay, rightClick]);
 ```
 
-The conformance suite checks each of them too: the overlay draws above the app, takes focus and presses and reports presses outside, stacks by `layer` and lets presses through when `inert`; a focus scope hands on leftover keys, traps the arrows and reports focus within; `bounds` gives stage coordinates, a right click reaches `onContextMenu`, hovering reaches `onHover`, the clipboard copies and reads back, and `frames` steps a looping animation and stops when asked. `scroll`, `dragScroll`, `touch`, `reveal` (with `view` and `onScroll`), `nearestVisible` and `focusVisible` read positions a layout gave, which the test adapter does not compute, so the feature suite checks them on `@tv-ui/adapter-solidtv` and `@tv-ui/adapter-tvstack`: the wheel and a bar's thumb scroll a list, OK after the wheel brings the focus back into view, a drag and a swipe scroll, a long grid makes only its near rows and a long rail its near cards, a key into a scrolled list lands on what shows, and the focus look hides under the pointer. [`@tv-ui/adapter-tvstack`](/docs/adapter-tvstack#extensions) ships the same extensions, one subpath each.
+The conformance suite checks each of them too: the overlay draws above the app, takes focus and presses and reports presses outside, stacks by `layer` and lets presses through when `inert`; a focus scope hands on leftover keys, traps the arrows and reports focus within; `bounds` gives stage coordinates, a right click reaches `onContextMenu`, hovering reaches `onHover`, the clipboard copies and reads back, and `frames` steps a looping animation and stops when asked. `scroll`, `dragScroll`, `touch`, `reveal` (with `view` and `onScroll`), `nearestVisible` and `focusVisible` read positions a layout gave, which the test adapter does not compute, so the feature suite checks them on `@tv-ui/adapter-solidtv`, `@tv-ui/adapter-lightning` and `@tv-ui/adapter-tvstack`: the wheel and a bar's thumb scroll a list, OK after the wheel brings the focus back into view, a drag and a swipe scroll, a long grid makes only its near rows and a long rail its near cards, a key into a scrolled list lands on what shows, and the focus look hides under the pointer. [`@tv-ui/adapter-lightning`](/docs/adapter-lightning#extensions) and [`@tv-ui/adapter-tvstack`](/docs/adapter-tvstack#extensions) ship the same extensions, one subpath each.
 
 ## Limits
 

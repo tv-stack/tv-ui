@@ -10,6 +10,7 @@ Component của tv-ui không bao giờ tự tạo phần tử của một thư v
 | Adapter | Vẽ bằng | Trạng thái |
 | --- | --- | --- |
 | `@tv-ui/adapter-solidtv` | @solidtv/solid và @solidtv/renderer (WebGL hoặc Canvas) | Đã có |
+| [`@tv-ui/adapter-lightning`](/docs/adapter-lightning) | @lightningjs/renderer (WebGL hoặc Canvas) | Đã có |
 | [`@tv-ui/adapter-tvstack`](/docs/adapter-tvstack) | @tv-stack/renderer (WebGL1) | Đã có, còn [thiếu sót](/docs/adapter-tvstack#thiếu-sót) |
 
 ## Chọn adapter
@@ -81,7 +82,7 @@ import { rightClick } from "@tv-ui/adapter-solidtv/right-click";
 const { render } = createRendererWith([overlay, rightClick]);
 ```
 
-Bộ kiểm tra tuân thủ cũng kiểm tra từng phần: overlay vẽ phía trên ứng dụng, nhận focus và lần nhấn, báo lần nhấn bên ngoài, xếp chồng theo `layer` và cho lần nhấn đi qua khi `inert`; focus scope chuyển tiếp các phím còn lại, giữ các phím mũi tên và báo focus bên trong; `bounds` trả về tọa độ stage; nhấp chuột phải tới được `onContextMenu`; lướt qua tới được `onHover`; clipboard sao chép rồi đọc lại được; và `frames` cho một hoạt ảnh lặp chạy rồi dừng khi được yêu cầu. `scroll`, `dragScroll`, `touch`, `reveal` (cùng `view` và `onScroll`), `nearestVisible` và `focusVisible` đọc các vị trí do bố cục tính ra, điều mà adapter kiểm thử không tính, nên bộ kiểm thử tính năng kiểm tra chúng trên `@tv-ui/adapter-solidtv` và `@tv-ui/adapter-tvstack`: con lăn và núm của thanh cuộn cuộn được danh sách, OK sau khi lăn đưa focus trở lại tầm nhìn, kéo và vuốt cuộn được, một lưới dài chỉ tạo các hàng ở gần và dãy thẻ dài chỉ tạo các thẻ ở gần, một phím đi vào danh sách đã cuộn rơi vào thứ đang hiện, và dáng focus ẩn khi dùng con trỏ. [`@tv-ui/adapter-tvstack`](/docs/adapter-tvstack#tiện-ích) cung cấp cùng các tiện ích đó, mỗi tiện ích một subpath.
+Bộ kiểm tra tuân thủ cũng kiểm tra từng phần: overlay vẽ phía trên ứng dụng, nhận focus và lần nhấn, báo lần nhấn bên ngoài, xếp chồng theo `layer` và cho lần nhấn đi qua khi `inert`; focus scope chuyển tiếp các phím còn lại, giữ các phím mũi tên và báo focus bên trong; `bounds` trả về tọa độ stage; nhấp chuột phải tới được `onContextMenu`; lướt qua tới được `onHover`; clipboard sao chép rồi đọc lại được; và `frames` cho một hoạt ảnh lặp chạy rồi dừng khi được yêu cầu. `scroll`, `dragScroll`, `touch`, `reveal` (cùng `view` và `onScroll`), `nearestVisible` và `focusVisible` đọc các vị trí do bố cục tính ra, điều mà adapter kiểm thử không tính, nên bộ kiểm thử tính năng kiểm tra chúng trên `@tv-ui/adapter-solidtv`, `@tv-ui/adapter-lightning` và `@tv-ui/adapter-tvstack`: con lăn và núm của thanh cuộn cuộn được danh sách, OK sau khi lăn đưa focus trở lại tầm nhìn, kéo và vuốt cuộn được, một lưới dài chỉ tạo các hàng ở gần và dãy thẻ dài chỉ tạo các thẻ ở gần, một phím đi vào danh sách đã cuộn rơi vào thứ đang hiện, và dáng focus ẩn khi dùng con trỏ. [`@tv-ui/adapter-lightning`](/docs/adapter-lightning#tiện-ích) và [`@tv-ui/adapter-tvstack`](/docs/adapter-tvstack#tiện-ích) cung cấp cùng các tiện ích đó, mỗi tiện ích một subpath.
 
 ## Giới hạn
 

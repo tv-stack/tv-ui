@@ -27,6 +27,10 @@
     "min": 46446,
     "gzip": 16665
   },
+  "plain-lightning": {
+    "min": 54390,
+    "gzip": 20620
+  },
   "plain-tvstack": {
     "min": 48446,
     "gzip": 18478
@@ -34,6 +38,10 @@
   "block-search": {
     "min": 30626,
     "gzip": 11147
+  },
+  "app-lightning": {
+    "min": 74914,
+    "gzip": 27994
   },
   "app-tvstack": {
     "min": 68218,

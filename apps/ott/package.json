@@ -5,15 +5,20 @@
   "type": "module",
   "scripts": {
     "dev": "vite --port 5174",
+    "dev:lightning": "OTT_ADAPTER=lightning vite --port 5174",
     "build": "vite build",
+    "build:lightning": "OTT_ADAPTER=lightning vite build --outDir dist-lightning",
     "preview": "vite preview --port 5174",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@lightningjs/renderer": "^3.15.0",
     "@solidjs/router": "2.0.1",
+    "@solidjs/universal": "^2.0.5",
     "@solidjs/web": "^2.0.5",
     "@solidtv/renderer": "^2.1.0",
     "@solidtv/solid": "2.0.0-1",
+    "@tv-ui/adapter-lightning": "workspace:*",
     "@tv-ui/adapter-solidtv": "workspace:*",
     "@tv-ui/app": "workspace:*",
     "@tv-ui/block": "workspace:*",

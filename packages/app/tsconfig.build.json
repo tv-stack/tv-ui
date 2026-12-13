@@ -4,5 +4,5 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": { "rootDir": "src", "outDir": "dist" },
   "include": ["src"],
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/tvstack.ts"]
+  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/tvstack.ts", "src/lightning.ts"]
 }
