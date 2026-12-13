@@ -1,6 +1,6 @@
 import { For, Show, omit, type Element } from "solid-js";
 import { Box, Focusable, List, Text, useTheme, useViewport, type ListProps, type OmitProps } from "@tv-ui/component";
-import { lineOf, rowStyle, textOf } from "../shared/style";
+import { lineOf, rowStyle, textOf, useRowFocus } from "../shared/style";
 
 export interface NavItem {
   id: string;
@@ -27,7 +27,7 @@ export interface TopNavProps extends OmitProps<ListProps, "children" | "orientat
 }
 
 /**
- * A horizontal menu bar for the top of a screen: tabs that take focus with a surface fill and ring,
+ * A horizontal menu bar for the top of a screen: tabs that take focus with the theme's focus fill (`focus.buttons`),
  * the active one filled. Left and Right move between tabs; Down leaves the bar when it sits in
  * a vertical `List` with the screen's content.
  */
@@ -45,15 +45,19 @@ export function TopNav(props: TopNavProps) {
         <For each={props.items}>
           {(item) => {
             const active = () => item.id === props.active;
+            const look = useRowFocus(theme);
             return (
               <Focusable
                 style={rowStyle(theme, { padding: [0, theme.spacing.md], height: tabHeight, direction: "row", align: "center" }, active() ? theme.colors.secondary : "#00000000")}
                 disabled={item.disabled}
                 label={active() ? `${item.label}, current` : item.label}
                 onPress={() => props.onActivate?.(item.id)}
-                onFocusChange={(focused) => focused && props.activateOnFocus && props.onActivate?.(item.id)}
+                onFocusChange={(focused) => {
+                  look.focus(focused);
+                  if (focused && props.activateOnFocus) props.onActivate?.(item.id);
+                }}
               >
-                <Text {...text} color={active() ? theme.colors.foreground : theme.colors.mutedForeground}>
+                <Text {...text} color={look.ink(active() ? theme.colors.foreground : theme.colors.mutedForeground)}>
                   {item.label}
                 </Text>
               </Focusable>

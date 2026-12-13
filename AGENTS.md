@@ -208,8 +208,9 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   the focus or a list's `selected`, and a real key clears it. A click or a tap focuses what it hits
   (each list around it selects it, `focusNode` in `packages/adapter-solidtv/src/press.ts`) and
   presses it. The hover look is shared: under a theme, base `Focusable`
-  (`packages/base/src/host/components.ts`) gives a style sheet without its own `$hover` a border
-  half `focus.ringWidth` wide in `colors.mutedForeground`. Never make hover move focus.
+  (`packages/base/src/host/components.ts`) gives a style sheet without its own `$hover` a ring
+  half `focus.ringWidth` wide in `colors.mutedForeground`, placed where the focus ring is (outer by
+  default). Never make hover move focus.
 - The focus look under the pointer is opt-in: the adapter's `focusVisible`
   (`@tv-ui/adapter-solidtv/focus-visible`, a pointer extension, so it runs only with `usePointer`)
   takes the `$focus` state off the focused node while the mouse moves, a button goes down, the wheel
@@ -317,10 +318,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 ### Theme tokens
 
 - `ThemeTokens` (`packages/core/src/tokens.ts`) are semantic: `colors.primary`, `colors.surface`,
-  `colors.ring`, `radius.sm`, `spacing.md`, `typography.md`, `focus.scale`, `focus.ringWidth`,
-  `motion.duration`, `motion.easing`. A component reads meanings; it never adds a token field of its
+  `colors.ring`, `colors.focus`, `radius.sm`, `spacing.md`, `typography.md`, `focus.scale`,
+  `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `motion.duration`, `motion.easing`. A component reads meanings; it never adds a token field of its
   own. Optional tokens (`success`, `warning`, `info`, `overlay`, `caret`, `scrollBar`) need a fallback
-  in the component (see `toneColors`).
+  in the component (see `toneColors`; the focus tokens through `packages/core/src/focus-look.ts`).
 - Colors are `#rrggbbaa` strings; transparent is `"#00000000"`.
 - The fills go one step apart, in this order: `background`, `surface`, `muted`, `secondary`. A
   component that puts one fill on another (a badge on a track, an active item next to a focused
@@ -330,9 +331,26 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 - Styled components read the theme with `useTheme()` from `packages/component/src/theme` (dark
   by default). Base components take a look through props and read tokens only for defaults.
 - State looks go in one style sheet: base values plus `$focus`, `$pressed`, `$disabled`
-  overrides. Give a base value for every key a state sets, so leaving the state restores it. The
-  focused look is a `theme.focus.ringWidth` border in `colors.ring`, plus
-  `scale: theme.focus.scale`; disabled is `alpha: 0.4`. A focus look that cannot go in the style
+  overrides. Give a base value for every key a state sets, so leaving the state restores it.
+  Disabled is `alpha: 0.4`. The focused look, plus `scale: theme.focus.scale`, is one of two:
+  - **The focus ring is outer by default.** Content tiles (cards, posters, thumbnails, profile
+    tiles) and every focusable that is not button-like draw `border: focusRing(theme)` (base value
+    `noRing(theme)`), from `packages/core/src/focus-look.ts`: `focus.ringWidth` in `colors.ring`,
+    outside the box `focus.ringOffset` (3) from its edge, corners following its radius, like a CSS
+    outline. It covers no content and moves nothing. `focus.ring: "inner"` draws it inside instead.
+    Never build the ring border by hand. In the host contract it is a `Border` with an `offset`
+    (`packages/base/src/host/types.ts`), drawn by every adapter (adapter-solidtv: the shader's
+    `align` 1 and `gap`, `toBorder` in `src/translate.ts`; adapter-tvstack: a ring node,
+    `KitNode.setBorder` in `src/adapter.ts`; conformance specs in `test/conformance.tsx`). A row or
+    grid that clips leaves `ringReach(theme)` (7) of room around its items (`CardGrid`); content that
+    must clip goes in a box beside the one that draws the ring (a card's artwork, a carousel slide).
+  - **Button-like controls change their fill** (Button, Tabs, Pagination, Keyboard keys, Tag, Sidebar
+    and menu items, Switch rows, the blocks' nav items, rows and keys: `rowStyle` with `useRowFocus`
+    in `packages/block/src/shared/style.ts`): `$focus` sets `color: focusFill(theme).fill` and their
+    text turns `focusFill(theme).ink` (`colors.focus`, `colors.focusForeground`) while they hold the
+    focus and `useFocusVisible()` is `true`. `focusFills(theme, props.focusStyle)` picks: a
+    `focusStyle?: "fill" | "ring"` prop, else the theme's `focus.buttons` (`"fill"` by default);
+    `"ring"` draws the outer ring instead. A focus look that cannot go in the style
   sheet (drawn from a focus signal: a border on a frame, a text color, a `focused` handed to a render
   prop) is drawn only while `useFocusVisible()` is `true`, so it hides with the ring under the pointer.
 - Focus does not scale by default: `focus.scale` is 1 in `darkTheme` and `lightTheme`, so the

@@ -83,7 +83,7 @@ Hai theme dùng chung mọi thứ trừ màu sắc.
 | `spacing` | `xs` 8, `sm` 16, `md` 24, `lg` 40, `xl` 64 |
 | `typography.fontFamily` | `"Roboto"` (tải font trong ứng dụng theo cách adapter của bạn yêu cầu; với adapter-solidtv là `loadFonts` của @solidtv/solid) |
 | `typography.sm` / `md` / `lg` | 24/32, 30/40, 40/52 (cỡ chữ / chiều cao dòng) |
-| `focus` | `ringWidth` 4, `scale` 1 (không phóng to khi focus) |
+| `focus` | `ringWidth` 4, `ring` `"outer"`, `ringOffset` 3, `buttons` `"fill"`, `scale` 1 (không phóng to khi focus) |
 | `motion` | `duration` 200 ms, `easing` `"ease-out"`; `reduced` không đặt. Đặt `reduced: true` để giảm chuyển động ở mọi chỉ báo đang tải ([Progress](/components/progress), [Spinner](/components/spinner), [Skeleton](/components/skeleton), [Shimmer](/components/shimmer)). |
 | `caret` | không đặt: con trỏ nhấp nháy 500 ms mỗi pha. Đặt `caret: { blink: false }` để con trỏ đứng yên trong mọi [Input](/components/input#nhấp-nháy-con-trỏ). |
 
@@ -103,10 +103,34 @@ Hai theme dùng chung mọi thứ trừ màu sắc.
 | `destructiveForeground` | `#fafafaff` | `#fafafaff` |
 | `border` | `#404040ff` | `#d4d4d4ff` |
 | `ring` | `#3b82f6ff` | `#2563ebff` |
+| `focus` | `#2563ebff` | `#1d4ed8ff` |
+| `focusForeground` | `#ffffffff` | `#ffffffff` |
 
 ## Focus và phím remote
 
-Theme không xử lý phím nào. `focus.ringWidth` cùng với `colors.ring` quyết định giao diện của mọi component có style khi có focus: một vòng viền, kích thước không đổi, nên không có gì quanh control đang focus dịch chuyển.
+Theme không xử lý phím nào. Nó quyết định giao diện của mọi component có style khi có focus, và không có gì đổi kích thước, nên không có gì quanh control đang focus dịch chuyển:
+
+- **Ô nội dung và các control khác** (card, poster, thumbnail, ô hồ sơ, input, slider, checkbox, carousel) vẽ một **vòng viền bên ngoài** mép của chúng: rộng `focus.ringWidth`, màu `colors.ring`, cách mép `focus.ringOffset` (3), góc bo theo bán kính của control. Giống một đường outline, nó không che ảnh và không chiếm chỗ. Các hàng và lưới có cắt (clip) chừa chỗ quanh item cho nó.
+- **Control dạng nút** (Button, Tabs, Pagination, phím Keyboard, Tag, mục Sidebar, hàng Switch, mục menu và select, mục điều hướng, hàng và phím của các block) **đổi màu nền**: `colors.focus` với chữ màu `colors.focusForeground` (chữ trắng đạt từ 4.5:1 trở lên trên nó ở cả hai theme).
+
+Hàng đầu là mặc định: vòng viền bên ngoài các ô, nút đổi màu nền khi focus. Hàng thứ hai là cùng các control đó với `{ ring: "inner", buttons: "ring" }`:
+
+<tv-preview name="component/theme/focus"></tv-preview>
+
+Để vẽ vòng viền bên trong mép, đặt `focus.ring` là `"inner"`. Để control dạng nút dùng vòng viền thay vì đổi nền, đặt `focus.buttons` là `"ring"`, hoặc truyền `focusStyle="ring"` cho từng control (`focusStyle="fill"` làm ngược lại):
+
+```tsx
+const look: ThemeTokens = {
+  ...darkTheme,
+  focus: { ...darkTheme.focus, ring: "inner", buttons: "ring" },
+};
+<ThemeProvider theme={look}>
+  <Button>Play</Button>
+  <Button focusStyle="fill">Trailer</Button>
+</ThemeProvider>;
+```
+
+Giao diện focus của riêng bạn đọc cùng các token qua `focusRing(theme)` (vòng viền dưới dạng `border`: `{ width, color, offset }`, hoặc `{ width, color }` khi ở bên trong), `noRing(theme)` (giá trị gốc của nó), `focusFill(theme)` và `focusFills(theme, focusStyle)`, đều export từ `@tv-ui/component`. `ringReach(theme)` là khoảng vòng viền vươn ra ngoài mép (mặc định 7, bằng 0 khi ở bên trong): hãy chừa ngần ấy chỗ trong một hàng có cắt.
 
 `focus.scale` là 1 trong cả hai theme, nên control có focus không to lên. Để chúng to lên (nút, tag, tab, phím, card, ô hồ sơ và mọi control có style khác), đặt nó lớn hơn 1 trong theme của bạn. Một ô to lên sẽ che một phần các ô bên cạnh và chữ phía trên, nên hãy chừa khoảng trống quanh các ô trong hàng và lưới:
 

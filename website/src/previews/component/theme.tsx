@@ -1,6 +1,6 @@
 // Live versions of the examples on docs/component/theme.
 import type { Element } from "solid-js";
-import { Box, Button, List, ThemeProvider, darkTheme, lightTheme, useTheme, type ThemeTokens } from "@tv-ui/component";
+import { Box, Button, Focusable, List, ThemeProvider, darkTheme, focusRing, lightTheme, noRing, useTheme, type ThemeTokens } from "@tv-ui/component";
 
 const brand: ThemeTokens = {
   ...darkTheme,
@@ -36,4 +36,37 @@ export const panel = () => (
       <Button variant="secondary">Add to list</Button>
     </List>
   </Panel>
+);
+
+const inner: ThemeTokens = { ...darkTheme, focus: { ...darkTheme.focus, ring: "inner", buttons: "ring" } };
+
+// A tile shows focus with the outer ring; a button with the focus fill. Below: the same under a
+// theme with `ring: "inner"` and `buttons: "ring"`.
+function Tile(props: { label: string }) {
+  const theme = useTheme();
+  return (
+    <Focusable
+      label={props.label}
+      width={200}
+      height={120}
+      style={{ color: theme.colors.secondary, radius: theme.radius.md, border: noRing(theme), $focus: { border: focusRing(theme) } }}
+    />
+  );
+}
+
+export const focus = () => (
+  <List orientation="vertical" gap={48} autofocus>
+    <List gap={32}>
+      <Tile label="Poster" />
+      <Button>Play</Button>
+      <Tile label="Poster 2" />
+    </List>
+    <ThemeProvider theme={inner}>
+      <List gap={32}>
+        <Tile label="Poster, inner ring" />
+        <Button>Play</Button>
+        <Tile label="Poster 2, inner ring" />
+      </List>
+    </ThemeProvider>
+  </List>
 );

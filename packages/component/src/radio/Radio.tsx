@@ -1,3 +1,4 @@
+import { focusRing, noRing } from "@tv-ui/core";
 import { For, createContext, createRenderEffect, createSignal, omit, onCleanup, useContext, type Element } from "solid-js";
 import {
   Box,
@@ -79,10 +80,10 @@ export function Radio<V>(props: RadioProps<V>) {
         padding: [theme.spacing.xs, theme.spacing.sm],
         // Base values for every key a state sets: leaving a state restores them from here.
         color: TRANSPARENT,
-        border: { width: 0, color: c.ring },
+        border: noRing(theme),
         alpha: 1,
         radius: theme.radius.md,
-        $focus: { color: c.surface, border: { width: theme.focus.ringWidth, color: c.ring } },
+        $focus: { color: c.surface, border: focusRing(theme) },
         $disabled: { alpha: 0.4 },
       }}
       {...rest}

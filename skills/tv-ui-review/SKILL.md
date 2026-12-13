@@ -56,7 +56,10 @@ files, not only the hunks.
 - [ ] No new component-specific token fields in `ThemeTokens` (`packages/core/src/tokens.ts`).
       A new optional token has a fallback.
 - [ ] The style sheet gives a base value for every key that `$focus`, `$pressed` or `$disabled`
-      sets. Focus uses `focus.ringWidth` with `colors.ring` and reads `focus.scale` from the theme.
+      sets. Focus reads `focus.scale` from the theme, and the ring is outer by default: `border:
+      focusRing(theme)` (never a hand-built `{ width: theme.focus.ringWidth, … }`). A button-like
+      control fills instead (`focusFill`, `focusFills(theme, props.focusStyle)`, a `focusStyle` prop).
+      A clipping row or grid leaves `ringReach(theme)` of room so the ring is not cut.
 - [ ] Focus does not scale by default: no focus scale literal in a component, block, preview or
       app, and the default themes keep `focus.scale` at 1. The ring alone shows focus clearly.
 

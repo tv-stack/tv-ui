@@ -112,7 +112,8 @@ describe("styled AlertDialog", () => {
     host.key("right");
     const del = host.focused()!;
     expect(del.label).toBe("Delete");
-    expect(del.get("color")).toBe(darkTheme.colors.destructive);
+    expect(del.props.style.color).toBe(darkTheme.colors.destructive);
+    expect(del.get("color")).toBe(darkTheme.colors.focus);
     host.key("enter");
     expect(onConfirm).toHaveBeenCalledOnce();
     expect(host.overlays).toHaveLength(2);

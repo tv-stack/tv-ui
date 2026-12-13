@@ -1,5 +1,5 @@
 // Small pieces the overlay previews share: a caption, a status line and a round icon button.
-import { Box, Text, useTheme } from "@tv-ui/component";
+import { Box, Text, useTheme, focusRing, noRing } from "@tv-ui/component";
 import { Button as BaseButton } from "@tv-ui/base";
 
 export function Caption(props: { children: string }) {
@@ -27,8 +27,8 @@ export function IconButton(props: { glyph: string; label: string; onPress?: () =
         align: "center",
         radius: theme.radius.full,
         color: theme.colors.secondary,
-        border: { width: 0, color: theme.colors.ring },
-        $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+        border: noRing(theme),
+        $focus: { border: focusRing(theme) },
       }}
     >
       <Text fontSize={theme.typography.lg.fontSize} color={theme.colors.secondaryForeground}>

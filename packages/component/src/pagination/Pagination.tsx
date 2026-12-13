@@ -1,3 +1,4 @@
+import { focusFill, focusFills, focusRing, noRing } from "@tv-ui/core";
 import { omit } from "solid-js";
 import {
   Box,
@@ -27,6 +28,12 @@ export interface PaginationProps
   variant?: PaginationVariant;
   /** Default `"md"`. */
   size?: PaginationSize;
+  /**
+   * How a focused button shows focus: `"fill"` takes the theme's focus fill (`colors.focus`, its text
+   * `colors.focusForeground`), `"ring"` draws the focus ring outside it. Default: the theme's
+   * `focus.buttons`. The dots always show the ring.
+   */
+  focusStyle?: "fill" | "ring";
 }
 
 const CLEAR: Color = "#00000000";
@@ -35,7 +42,7 @@ const GLYPHS: Record<PaginationControl, string> = { first: "|<", previous: "<", 
 
 /**
  * A styled pagination: round buttons in the type scale, the current page filled with `primary`,
- * the focused button ringed. The controls are arrows, announced with their words.
+ * the focused button in the theme's focus fill (ringed with `focusStyle="ring"`, and always as dots). The controls are arrows, announced with their words.
  */
 export function Pagination(props: PaginationProps) {
   const theme = useTheme();
@@ -44,6 +51,8 @@ export function Pagination(props: PaginationProps) {
   const text = () => theme.typography[props.size ?? "md"];
   const side = () => text().lineHeight + 2 * theme.spacing.xs;
   const dots = () => props.variant === "dots";
+  // A dot shows focus with the ring: a fill would read as the current page.
+  const fills = () => !dots() && focusFills(theme, props.focusStyle);
   const motion = () => ({ duration: theme.motion.duration, easing: theme.motion.easing });
   // A row centers what it holds only with a width of its own: at least a square, wider for a long number.
   const buttonWidth = (s: PaginationButtonState) => {
@@ -62,8 +71,10 @@ export function Pagination(props: PaginationProps) {
     radius: theme.radius.full,
     scale: 1,
     alpha: 1,
-    border: { width: 0, color: c.ring },
-    $focus: { scale: theme.focus.scale, border: { width: theme.focus.ringWidth, color: c.ring }, color: s.current && !dots() ? c.primary : c.surface },
+    border: noRing(theme),
+    $focus: fills()
+      ? { scale: theme.focus.scale, color: focusFill(theme).fill }
+      : { scale: theme.focus.scale, border: focusRing(theme), color: s.current && !dots() ? c.primary : c.surface },
     $disabled: { alpha: s.page === 0 && !s.control ? 1 : 0.4 },
   });
   const label = (content: string, color: Color) => (
@@ -71,7 +82,7 @@ export function Pagination(props: PaginationProps) {
       {content}
     </Text>
   );
-  const rest = omit(props, "variant", "size");
+  const rest = omit(props, "variant", "size", "focusStyle");
   return (
     <BasePagination
       gap={dots() ? 0 : theme.spacing.xs}
@@ -94,10 +105,10 @@ export function Pagination(props: PaginationProps) {
               transition={{ width: motion(), color: motion() }}
             />
           ) : (
-            label(String(page), s().current ? c.primaryForeground : c.foreground)
+            label(String(page), s().focused && fills() ? focusFill(theme).ink : s().current ? c.primaryForeground : c.foreground)
           ))
       }
-      renderControl={props.renderControl ?? ((control) => label(GLYPHS[control], c.foreground))}
+      renderControl={props.renderControl ?? ((control, s) => label(GLYPHS[control], s().focused && fills() ? focusFill(theme).ink : c.foreground))}
       renderEllipsis={props.renderEllipsis ?? (() => label("…", c.mutedForeground))}
       renderStatus={
         props.renderStatus ??

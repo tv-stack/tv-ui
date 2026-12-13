@@ -30,8 +30,9 @@ Test behavior and contracts, not every prop. A component's tests cover:
 - **Base**: whether it takes focus, what OK and the other keys do, which states it sets
   (`$pressed`, `$disabled`), what it announces, controlled and uncontrolled state, disabled skips
   presses (`packages/base/src/tag/Tag.test.tsx`).
-- **Component**: that the theme reaches the nodes: colors, sizes, radius, the focus ring (and
-  `scale` staying 1 on focus with the default themes), per variant, tone and size, read from `darkTheme` and never typed as literals
+- **Component**: that the theme reaches the nodes: colors, sizes, radius, the focus look (the
+  outer ring, `{ width, color, offset }`, or the focus fill and its text on a button-like control,
+  and `scale` staying 1 on focus with the default themes), per variant, tone and size, read from `darkTheme` and never typed as literals
   (`packages/component/src/tag/Tag.test.tsx`).
 - **Adapter**: that the real renderer gets what the kit asked for
   (`packages/adapter-solidtv/test/component-button.test.tsx`).

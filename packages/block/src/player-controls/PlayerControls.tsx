@@ -1,6 +1,6 @@
 import { Show, type Element } from "solid-js";
 import { withAlpha } from "@tv-ui/core";
-import { Box, Button, Focusable, List, Text, useTheme, useViewport, type FocusableProps, type HostKeyEvent } from "@tv-ui/component";
+import { Box, Button, Focusable, List, Text, useTheme, useViewport, type FocusableProps, type HostKeyEvent, focusRing, noRing } from "@tv-ui/component";
 import { isBack, lineOf, motionOf, textOf } from "../shared/style";
 
 /** What a timeline extension gets: the timeline's width, the length, and the way to seek. */
@@ -118,7 +118,7 @@ export function PlayerControls(props: PlayerControlsProps) {
         <Focusable
           height={timelineHeight}
           width={barWidth()}
-          style={{ radius: theme.radius.sm, border: { width: 0, color: theme.colors.ring }, $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } } }}
+          style={{ radius: theme.radius.sm, border: noRing(theme), $focus: { border: focusRing(theme) } }}
           label={`Timeline, ${formatTime(props.position)} of ${formatTime(props.duration)}`}
           onKeyDown={timelineKeys}
           onPress={() => props.onPlayPause?.()}

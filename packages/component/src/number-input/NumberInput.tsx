@@ -1,5 +1,5 @@
 import { createSignal, omit, type Element } from "solid-js";
-import { withAlpha } from "@tv-ui/core";
+import { withAlpha, focusRing, noRing } from "@tv-ui/core";
 import {
   Box,
   Focusable,
@@ -107,10 +107,10 @@ export function NumberInput(props: NumberInputProps): Element {
           radius: theme.radius.sm,
           color: TRANSPARENT,
           alpha: 1,
-          border: { width: 0, color: c.ring },
+          border: noRing(theme),
           $focus: {
             color: c.muted,
-            border: { width: theme.focus.ringWidth, color: c.ring },
+            border: focusRing(theme),
           },
           $disabled: { alpha: 0.4 },
         }}

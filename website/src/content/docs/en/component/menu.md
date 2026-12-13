@@ -5,7 +5,7 @@ group: Component
 order: 51
 ---
 
-`Menu` is the [base Menu](/base/menu) in the theme's look: a `surface` card with the theme's border, the focused item filled with the ring color, headings and hints in `mutedForeground`, destructive items in `destructive`. `MenuButton` is a styled [Button](/components/button) that opens one beside it. For a context menu on a poster or a row, use `createMenuTrigger` with `Menu`.
+`Menu` is the [base Menu](/base/menu) in the theme's look: a `surface` card with the theme's border, the focused item in the theme's focus fill (`colors.focus`), headings and hints in `mutedForeground`, destructive items in `destructive`. `MenuButton` is a styled [Button](/components/button) that opens one beside it. For a context menu on a poster or a row, use `createMenuTrigger` with `Menu`.
 
 The menu holds the remote's focus while it is open: Up and Down move through the items, OK chooses, Right opens a submenu, Back closes a level, and focus goes back to what opened it.
 
@@ -215,7 +215,7 @@ Past `maxHeight` the menu scrolls to keep the focused item in view. Typing a let
 | --- | --- |
 | menu | `colors.surface` fill, a 2 px `colors.border` border, `radius.lg`. |
 | item | `colors.surfaceForeground` text; hints, headings and descriptions in `colors.mutedForeground`; destructive items in `colors.destructive`. |
-| focused item | `colors.ring` fill with white text. |
+| focused item | `colors.focus` fill with its text in `colors.focusForeground`. |
 | checked | A filled square (checkbox) or circle (radio) before the label. |
 | separator | A 1 px `colors.border` line. |
 

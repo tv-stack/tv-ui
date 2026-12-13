@@ -101,6 +101,7 @@ What `@tv-stack/renderer` does not have, and what the adapter does about it:
 | A row or column puts every child at its start across the line | A box keeps its own `x` in a column (and `y` in a row), as the kit's contract says. |
 | No layout callback | `onLayout` is checked after each frame. |
 | Clips are rectangles | A rounded box clips its children to its square corners. |
+| Borders are drawn inside the node only | A border with an `offset` (the outer focus ring) is a child node outside the layout, reaching `offset + width` past the box: it follows the box's size and radius and moves nothing. A box that clips its own children clips it too, so the kit draws a ring on the box beside clipped content (a card's artwork, a carousel's slide). |
 | No hit-testing, keys or pointer | All in the adapter: the kit's focus model, and hit-testing over the nodes' boxes. |
 | `./virtual` places items by a fixed size | `VirtualList` makes every item. |
 

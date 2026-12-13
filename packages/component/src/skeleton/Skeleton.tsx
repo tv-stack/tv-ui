@@ -1,5 +1,5 @@
 import { For, omit, type Element } from "solid-js";
-import { withAlpha } from "@tv-ui/core";
+import { withAlpha, focusRing, noRing } from "@tv-ui/core";
 import { Box, Skeleton as BaseSkeleton, type OmitProps, type SkeletonProps as BaseSkeletonProps } from "@tv-ui/base";
 import { useTheme } from "../theme";
 
@@ -33,8 +33,8 @@ export function Skeleton(props: SkeletonProps): Element {
         color: color(),
         radius: radius(),
         scale: 1,
-        border: { width: 0, color: theme.colors.ring },
-        $focus: { scale: theme.focus.scale, border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+        border: noRing(theme),
+        $focus: { scale: theme.focus.scale, border: focusRing(theme) },
       }}
       transition={{ scale: { duration: theme.motion.duration, easing: theme.motion.easing } }}
       highlight={withAlpha(theme.colors.foreground, 0.08)}

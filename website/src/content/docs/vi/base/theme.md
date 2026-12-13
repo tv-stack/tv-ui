@@ -93,11 +93,11 @@ Token mang tính ngữ nghĩa: component hỏi một ý nghĩa như `primary` ha
 
 | Nhóm | Key | Ghi chú |
 | --- | --- | --- |
-| `colors` | `background`, `foreground`, `surface`, `surfaceForeground`, `primary`, `primaryForeground`, `secondary`, `secondaryForeground`, `muted`, `mutedForeground`, `destructive`, `destructiveForeground`, `border`, `ring`, `info`?, `infoForeground`?, `success`?, `successForeground`?, `warning`?, `warningForeground`? | Mỗi màu là một `Color`: chuỗi `#rrggbbaa` 8 chữ số. Adapter chuyển nó sang dạng mà renderer của nó nhận. `ring` là vòng focus. `info`, `success` và `warning` là tùy chọn, cho các màu trạng thái, mỗi màu có thêm `…Foreground` tùy chọn cho chữ và icon nằm trên nó (Alert, Badge, Tag và Icon có style có màu dự phòng riêng). |
+| `colors` | `background`, `foreground`, `surface`, `surfaceForeground`, `primary`, `primaryForeground`, `secondary`, `secondaryForeground`, `muted`, `mutedForeground`, `destructive`, `destructiveForeground`, `border`, `ring`, `info`?, `infoForeground`?, `success`?, `successForeground`?, `warning`?, `warningForeground`?, `focus`?, `focusForeground`? | Mỗi màu là một `Color`: chuỗi `#rrggbbaa` 8 chữ số. Adapter chuyển nó sang dạng mà renderer của nó nhận. `ring` là vòng focus. `info`, `success` và `warning` là tùy chọn, cho các màu trạng thái, mỗi màu có thêm `…Foreground` tùy chọn cho chữ và icon nằm trên nó (Alert, Badge, Tag và Icon có style có màu dự phòng riêng). `focus` và `focusForeground` là màu nền của control dạng nút khi có focus và màu chữ trên nó (mặc định `ring` và trắng). |
 | `radius` | `sm`, `md`, `lg`, `full` | Bán kính bo góc tính bằng pixel. |
 | `spacing` | `xs`, `sm`, `md`, `lg`, `xl` | Khoảng cách và padding tính bằng pixel. |
 | `typography` | `fontFamily`, `sm`, `md`, `lg` | Mỗi cỡ chữ là một `TextStyleToken`: `{ fontSize, lineHeight }`. |
-| `focus` | `ringWidth`, `scale` | Độ dày vòng focus tính bằng pixel và tỉ lệ phóng của control đang có focus: 1 là không phóng (theme của kit), lớn hơn 1 để control có focus to lên. |
+| `focus` | `ringWidth`, `ring`?, `ringOffset`?, `buttons`?, `scale` | Độ dày vòng focus tính bằng pixel. `ring`: `"outer"` (mặc định) vẽ vòng viền bên ngoài control, cách mép `ringOffset` (mặc định 3) pixel, giống một outline; `"inner"` vẽ bên trong. `buttons`: `"fill"` (mặc định) cho control dạng nút báo focus bằng màu nền `focus`, `"ring"` bằng vòng viền. `scale`: 1 là không phóng (theme của kit), lớn hơn 1 để control có focus to lên. |
 | `motion` | `duration`, `easing`, `reduced` (tuỳ chọn) | Transition mặc định: số mili giây và một [`Easing`](#easing). `reduced: true` yêu cầu mọi chỉ báo đang tải giảm chuyển động (xem [Host components](/base/host#chuyển-động)). |
 | `caret` (không bắt buộc) | `blink` | Con trỏ của mọi [Input](/components/input#nhấp-nháy-con-trỏ) có style: số mili giây mỗi pha nhấp nháy, hoặc `false` để con trỏ đứng yên. Mặc định 500. `caretBlink` riêng của một ô được ưu tiên. |
 
@@ -113,7 +113,7 @@ Các kiểu token, hàm trợ giúp cho `Color` (`isColor`, `colorToNumber`, `nu
 
 ## Focus và phím remote
 
-Theme không nhận focus và không xử lý phím nào.
+Theme không nhận focus và không xử lý phím nào. Vòng focus mặc định ở bên ngoài: một base component nhận `focusRing(theme)` từ `@tv-ui/core` làm `border` của `$focus` sẽ có `{ width, color, offset }`, và mọi adapter vẽ một border có `offset` bên ngoài box, không làm dịch chuyển gì (xem [Host components](/base/host)). Dưới một theme, viền hover mặc định của `Focusable` nằm cùng chỗ với vòng focus.
 
 ## Adapter
 

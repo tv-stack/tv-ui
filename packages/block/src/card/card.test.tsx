@@ -45,7 +45,7 @@ test("a poster card: focus draws the ring without scaling, Enter presses, progre
   expect(tile.get("border")).toBeUndefined();
   const frame = root.find((n) => n.props.color === darkTheme.colors.muted)!;
   const sheet = frame.props.style as { $focus: { border: unknown } };
-  expect(sheet.$focus.border).toEqual({ width: darkTheme.focus.ringWidth, color: darkTheme.colors.ring });
+  expect(sheet.$focus.border).toEqual({ width: darkTheme.focus.ringWidth, color: darkTheme.colors.ring, offset: 3 });
   const image = root.find((n) => n.props.src === item.image)!;
   expect(image.props.style).toBe(sheet);
   // Once the image shows, the placeholder is let go: the card draws the image alone.

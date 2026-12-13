@@ -72,8 +72,12 @@ Rules (see `packages/component/src/tag/Tag.tsx`):
   `size`, `variant` or `tone`, `outline`, `pill`.
 - `const theme = useTheme();` from `../theme`. Every color, size, radius, gap and duration comes
   from a token. Tones go through `toneColors(theme, tone)`.
-- One style sheet: base values, then `$focus: { scale: theme.focus.scale, border: { width:
-theme.focus.ringWidth, color: theme.colors.ring } }`, `$disabled: { alpha: 0.4 }`, and
+- One style sheet: base values (`border: noRing(theme)`), then `$focus: { scale: theme.focus.scale,
+  border: focusRing(theme) }` (the focus ring is outer by default: outside the control, from
+  `@tv-ui/core`), or for a button-like control (a button, a tab, a key, a chip, a nav or menu item,
+  a list row) the focus fill: `$focus: { color: focusFill(theme).fill }` with its text in
+  `focusFill(theme).ink`, chosen by `focusFills(theme, props.focusStyle)` and a `focusStyle?: "fill" |
+  "ring"` prop. Then `$disabled: { alpha: 0.4 }`, and
   `$pressed` when the control has a pressed state. Set a base value for every key that a state sets.
   A focus look drawn from a focus signal instead (a frame's border, a text color, `focused` handed to
   a render prop) reads `const shown = useFocusVisible()` and draws only while `shown()`: the adapter's

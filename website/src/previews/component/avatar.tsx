@@ -1,6 +1,6 @@
 // Live versions of the examples on docs/component/avatar.
 import { For, createSignal } from "solid-js";
-import { Avatar, AvatarGroup, Box, Focusable, Icon, List, Text, useTheme } from "@tv-ui/component";
+import { Avatar, AvatarGroup, Box, Focusable, Icon, List, Text, useTheme, focusRing, noRing } from "@tv-ui/component";
 import { avatarGroupLabel } from "@tv-ui/core";
 import { plus, tv } from "@tv-ui/component/icons";
 import { people } from "../assets";
@@ -67,8 +67,8 @@ function Profile(props: { name: string; src?: string; onPress: () => void }) {
         height={192}
         style={{
           radius: 96,
-          border: { width: 0, color: theme.colors.ring },
-          $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+          border: noRing(theme),
+          $focus: { border: focusRing(theme) },
         }}
       >
         <Avatar name={props.name} src={props.src} size="xl" border={{ width: 0, color: theme.colors.border }} />
@@ -102,8 +102,8 @@ export const profiles = () => {
               direction: "row",
               justify: "center",
               align: "center",
-              border: { width: 0, color: theme.colors.ring },
-              $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+              border: noRing(theme),
+              $focus: { border: focusRing(theme) },
             }}
           >
             <Icon icon={plus} size={64} tone="muted" />
@@ -132,8 +132,8 @@ export const groupLabel = () => {
           padding: [16, 24],
           radius: theme.radius.md,
           color: theme.colors.surface,
-          border: { width: 0, color: theme.colors.ring },
-          $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+          border: noRing(theme),
+          $focus: { border: focusRing(theme) },
         }}
       >
         <AvatarGroup items={watching} limit={3} size="sm" ring={{ width: 4, color: theme.colors.surface }} />

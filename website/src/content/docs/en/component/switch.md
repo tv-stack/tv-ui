@@ -58,6 +58,7 @@ Every [base Button](/base/button) prop except `children`, `onPress` and `label` 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `label` | `string` | required | Text beside the track, also announced with the state. |
+| `focusStyle` | `"fill" \| "ring"` | the theme's `focus.buttons` (`"fill"`) | How focus shows: `"fill"` turns the row to `colors.focus` with its label in `colors.focusForeground`; `"ring"` draws the `focus.ringWidth` ring in `colors.ring` outside it, `focus.ringOffset` from its edge. |
 | `pressed` | `boolean` | | Controlled state: on when true. |
 | `defaultPressed` | `boolean` | `false` | Initial state when uncontrolled. |
 | `onPressedChange` | `(pressed: boolean) => void` | | Called with the next state on every press. |
@@ -69,7 +70,7 @@ Every [base Button](/base/button) prop except `children`, `onPress` and `label` 
 | --- | --- |
 | off | Track `colors.muted`, knob `colors.mutedForeground` on the left. |
 | on (`$pressed`) | Track `colors.primary`, knob `colors.primaryForeground` on the right. The knob slides and the track color fades over `motion.duration`. |
-| `$focus` | The row gets a `colors.surface` background and a `focus.ringWidth` ring in `colors.ring`. |
+| `$focus` | The row gets the `colors.focus` fill, its label in `colors.focusForeground`; with `focusStyle="ring"`, a `colors.surface` fill and the `focus.ringWidth` ring in `colors.ring` outside the row. |
 | `$disabled` | 40% opacity. |
 
 ## Focus and remote keys
