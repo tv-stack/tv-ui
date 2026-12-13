@@ -37,6 +37,7 @@ import {
   call,
   contains,
   probeImage,
+  startOf,
   isDisabled,
   kitChildren,
   metas,
@@ -310,7 +311,6 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
   // --- lists ---
 
   const sizeOf = (n: Node, v: boolean) => (v ? n._h : n._w);
-  const startOf = (n: Node, v: boolean) => (v ? n._y : n._x);
 
   /** Where `node` starts on the stage along `o`, once the lists around it get where they are going. */
   function placeOf(node: Node, o: Orientation): number {
@@ -731,7 +731,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
   function flushLayout(): void {
     runLayout(stage.root);
     for (const l of [...layoutListeners]) {
-      const layout: HostLayout = { x: l.node._x, y: l.node._y, width: l.node._w, height: l.node._h };
+      const layout: HostLayout = { x: startOf(l.node, false), y: startOf(l.node, true), width: l.node._w, height: l.node._h };
       const key = `${layout.x},${layout.y},${layout.width},${layout.height}`;
       if (key === l.last) continue;
       l.last = key;
@@ -851,7 +851,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       else k.kitY = at;
       // In a row or column the line places it; its own offset is added across the line (see KitNode).
       if (k.parent?._layout) {
-        k[key] = key === "x" ? k.baseX : k.baseY;
+        k[key] = at;
         return;
       }
     }
@@ -933,9 +933,8 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
           node.set(rest);
           node.kitX = x;
           node.kitY = y;
-          const lay = node.parent?._layout;
-          node.x = lay ? node.baseX : x;
-          node.y = lay ? node.baseY : y;
+          node.x = x;
+          node.y = y;
         },
       );
       return node as unknown as Element;

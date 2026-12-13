@@ -1,7 +1,7 @@
 // The image extension: the kit's `Image` host component (what Image, Avatar and Icon draw pictures
 // with), as under adapter-solidtv. Opt-in: `render(app, renderer, { extensions: [image] })`, from
-// `@tv-ui/adapter-tvstack/image`. Renderer gaps it fills here (stack PR #13 fills the first three in
-// the renderer; this module gets simpler once it is in): `fit` (`contain`, `cover`), `onLoad` and
+// `@tv-ui/adapter-tvstack/image`. Renderer gaps it fills here (the pinned renderer has the first three
+// since stack PR #13; this module gets simpler once it uses them): `fit` (`contain`, `cover`), `onLoad` and
 // `onError` (the browser loads the image once more to learn them), and an SVG and a tint, which the
 // renderer cannot draw (an SVG is drawn to a bitmap at the box's size, a tint into the bitmap).
 import { createRenderEffect, untrack, type Element } from "solid-js";

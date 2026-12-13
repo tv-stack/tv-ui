@@ -113,6 +113,7 @@ runConformance(
         loadImage: (node, width, height) => step(() => metaOf(nodeOf(node))?.props.onLoad?.({ width, height })),
         failImage: (node) => step(() => metaOf(nodeOf(node))?.props.onError?.(new Error("failed"))),
         overlays: () => adapter.overlays().map(probeNode),
+        bounds: (node) => adapter.bounds!(nodeOf(node)),
         settle,
         wait: async (ms) => {
           advance(ms);

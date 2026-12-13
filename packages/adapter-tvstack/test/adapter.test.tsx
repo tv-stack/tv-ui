@@ -25,7 +25,7 @@ describe("adapter-tvstack", () => {
     expect(r.parent).toBe(a);
     expect([r._x, r._y, r._w, r._h, r._radius, r._borderWidth, r.hidden]).toEqual([-7, -7, 214, 114, 19, 4, false]);
     // The box keeps its own border off, its size, and its neighbour's place; the ring is no kit child.
-    expect([a._borderWidth, a._w, b._x]).toEqual([0, 200, 220]);
+    expect([a._borderWidth, a._w, b._x + b._lx]).toEqual([0, 200, 220]);
     expect(kitChildren(a).filter((c) => metaOf(c))).toHaveLength(0);
     adapter.keyDown(key("ArrowRight"));
     flush();

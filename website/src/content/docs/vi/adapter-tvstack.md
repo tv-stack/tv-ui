@@ -138,14 +138,14 @@ Những gì `@tv-stack/renderer` chưa có, và adapter xử lý thế nào:
 | `color` của một node là màu nền dưới ảnh, không phải màu phủ (tint) | `color` của một ảnh chỉ phủ màu lên chính ảnh: ảnh được vẽ thành bitmap nhân với màu đó (mỗi màu một lần), nên một [Icon](/components/icon) có màu không còn vẽ ra một ô vuông. Ảnh khác nguồn (cross-origin) không có CORS thì không đọc lại được và giữ nguyên màu gốc. |
 | Ảnh bị kéo giãn theo node | `contain` và `cover` được bố trí theo kích thước ảnh: chừa viền, hoặc cắt bớt. |
 | Chỉ tạo chuyển động cho `x`, `y`, `scale` và `alpha` | `width`, `height` và `color` được adapter chuyển dần theo ticker của renderer. |
-| Hàng hoặc cột đặt mọi phần tử con ở đầu theo trục ngang | Box giữ `x` của nó trong cột (và `y` trong hàng), như hợp đồng của kit. |
+| Hàng hoặc cột cộng `x` và `y` riêng của phần tử con vào chỗ đường xếp đặt nó, cả theo chiều của đường | Theo chiều của đường, chỉ đường xếp mới đặt box; theo chiều ngang của đường, box giữ `x` của nó trong cột (và `y` trong hàng), như hợp đồng của kit. Danh sách cuộn theo chỗ đường xếp đặt mỗi phần tử con cộng với độ lệch riêng của nó. |
 | Không có callback bố cục | `onLayout` được kiểm tra sau mỗi khung hình. |
 | Vùng cắt là hình chữ nhật | Box bo góc cắt phần tử con theo góc vuông. |
 | Viền chỉ được vẽ bên trong node | Viền có `offset` (vòng focus bên ngoài) là một node con nằm ngoài layout, vươn ra `offset + width` khỏi box: nó theo kích thước và bán kính của box và không làm dịch chuyển gì. Một box tự cắt con của nó thì cũng cắt vòng này, nên kit vẽ vòng viền trên box nằm cạnh nội dung bị cắt (ảnh của card, slide của carousel). |
 | Không có hit-test, phím hay con trỏ | Tất cả nằm trong adapter: mô hình focus của kit, hit-test trên khung của các node, và con lăn, kéo, cảm ứng từ sự kiện của canvas. |
 | `./virtual` đặt phần tử theo kích thước cố định | `VirtualList` tự giữ cửa sổ: nó tạo các phần tử gần phần tử được chọn, và padding thay chỗ cho phần còn lại, theo kích thước các phần tử đã tạo. |
 
-Khi renderer có danh sách ảo tự đo phần tử, `fit` của ảnh cùng sự kiện tải và lỗi, callback bố cục và vị trí của phần tử con, thì cửa sổ `VirtualList` riêng của adapter, phần dò ảnh và bố trí `contain`/`cover`, việc kiểm tra `onLayout` mỗi khung hình và một phần hình học danh sách sẽ nhường cho renderer. SVG, phủ màu và xoay giữ nguyên cho tới khi renderer có chúng.
+Renderer mà adapter đang ghim (stack PR #13) nay đã có `fit` của ảnh cùng sự kiện tải và lỗi, callback bố cục và độ lệch của phần tử con. Adapter đã đọc độ lệch này; phần dò ảnh, bố trí `contain`/`cover` và việc kiểm tra `onLayout` mỗi khung hình sẽ nhường cho renderer trong một thay đổi sau, còn cửa sổ `VirtualList` thì khi danh sách ảo của renderer tự đo phần tử. SVG, phủ màu và xoay giữ nguyên cho tới khi renderer có chúng.
 
 ## Chạy thử
 

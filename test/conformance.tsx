@@ -119,6 +119,11 @@ export interface ProbeApp {
    * then on. An adapter that never animates leaves it out.
    */
   countAnimations?(): () => number;
+  /**
+   * Where `node` shows on the stage now, in stage pixels: laid out, and moved by every list around
+   * it that scrolled. An adapter with no layout pass (the headless test adapter) leaves it out.
+   */
+  bounds?(node: ProbeNode): { x: number; y: number; width: number; height: number };
   dispose(): void;
 }
 
@@ -764,6 +769,42 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
         await app.settle();
         expect(count()).toBeGreaterThan(0);
       }
+    });
+
+    spec("a key scrolls the focused item into view: a rail past the stage's end, and a page of rails at their own x", async () => {
+      const rows = 6;
+      const app = await mount(() => (
+        <List orientation="vertical" width={1920} height={1080} gap={40}>
+          {Array.from({ length: rows }, (_, r) => (
+            <List x={64} width={1856} height={300} gap={20}>
+              {Array.from({ length: 12 }, (_, i) => (
+                <Button label={`Card ${r}.${i}`} width={200} height={300} />
+              ))}
+            </List>
+          ))}
+        </List>
+      ));
+      const { root, key, focus, focused, wait, bounds } = app;
+      if (!bounds) return;
+      const focusedCard = () => root.children().flatMap((row) => row.children()).find((card) => card.has("$focus"))!;
+      const inView = (card: ProbeNode) => {
+        const b = bounds(card);
+        return b.x >= 0 && b.x + b.width <= 1920 && b.y >= 0 && b.y + b.height <= 1080;
+      };
+      await focus(root);
+      expect(focused()).toBe("Card 0.0");
+      // A rail in a column keeps its own x: its first card starts at 64.
+      expect(bounds(focusedCard()).x).toBe(64);
+      // The rail (12 cards of 220, 2620 long) scrolls along as Right goes past the stage's end.
+      for (let i = 0; i < 9; i++) await key("right");
+      await wait(400);
+      expect(focused()).toBe("Card 0.9");
+      expect(inView(focusedCard())).toBe(true);
+      // The page scrolls down to the rail Down lands in.
+      for (let i = 0; i < rows - 1; i++) await key("down");
+      await wait(400);
+      expect(focused()).toMatch(/^Card 5\./);
+      expect(inView(focusedCard())).toBe(true);
     });
 
     spec("an Overlay calls onMount once its content can take focus; a higher layer stacks above; viewport and activeNode", async () => {

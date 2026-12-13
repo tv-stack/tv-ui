@@ -92,22 +92,24 @@ export class ListContent extends Node {
   }
 }
 
+/** Where a node starts in its parent's space: where its parent's row or column puts it (`_lx`, `_ly`) plus its own `x`, `y`. */
+export const startOf = (n: Node, vertical: boolean) => (vertical ? n._y + n._ly : n._x + n._lx);
+
 /**
- * A node the kit made. Its own `x` and `y` are kept apart from where a row or column puts it, so a
- * box in a column keeps its `x` (and one in a row its `y`): the renderer's layout puts every child at
- * the line's start across it, where the kit's contract keeps the child's own offset.
+ * A node the kit made. The renderer's row or column puts a child at `_lx`/`_ly` and adds the
+ * child's own `x`/`y` to it. The kit's contract keeps a box's own offset across the line only (a box
+ * in a column keeps its `x`, one in a row its `y`); along the line the line alone places it. So the
+ * kit's `x` and `y` are kept in `kitX`/`kitY`, and the node's own are set from them for its parent.
  */
 export class KitNode extends Node {
   declare kitX: number;
   declare kitY: number;
-  declare baseX: number;
-  declare baseY: number;
   /** An outer ring (a border with an `offset`), and the node that draws it outside this one's box. */
   declare outer: BoxStyle["border"] | null;
   declare ring: Node | null;
   constructor() {
     super();
-    this.kitX = this.kitY = this.baseX = this.baseY = 0;
+    this.kitX = this.kitY = 0;
     this.outer = this.ring = null;
   }
   /**
@@ -150,19 +152,27 @@ export class KitNode extends Node {
     super.radius = v;
     if (this.ring) this.syncRing();
   }
+  // In a row or column the node's own offset is the kit's across the line, none along it; elsewhere
+  // it is the value set (a transition sets each step).
   override get x(): number {
     return this._x;
   }
   override set x(v: number) {
-    this.baseX = v;
-    super.x = v + (this.parent?._layout === 2 ? this.kitX : 0);
+    const l = this.parent?._layout;
+    super.x = l === 1 ? 0 : l === 2 ? this.kitX : v;
   }
   override get y(): number {
     return this._y;
   }
   override set y(v: number) {
-    this.baseY = v;
-    super.y = v + (this.parent?._layout === 1 ? this.kitY : 0);
+    const l = this.parent?._layout;
+    super.y = l === 2 ? 0 : l === 1 ? this.kitY : v;
+  }
+  /** A row or column puts the node (or a parent stops being one): its own offset follows (see `x`, `y`). */
+  override place(x: number, y: number): void {
+    super.place(x, y);
+    this.x = this.kitX;
+    this.y = this.kitY;
   }
 }
 
