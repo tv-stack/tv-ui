@@ -14,7 +14,7 @@ import {
   type ToastPlacement,
   type ToastType,
 } from "@tv-ui/core/toast";
-import { Box, FocusScope, Overlay, useActiveNode, useAnnounce, useFocus, useViewport, type HostLayout, type HostNode, type Motion } from "../host";
+import { FocusScope, Overlay, useActiveNode, useAnnounce, useFocus, useViewport, type HostLayout, type HostNode, type Motion } from "../host";
 import { isBackKey } from "../overlay";
 
 export type { ToastPlacement, ToastType } from "@tv-ui/core/toast";

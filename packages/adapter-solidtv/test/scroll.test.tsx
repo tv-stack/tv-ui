@@ -1,5 +1,4 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { flush } from "solid-js";
 import { Config, activeElement, type ElementNode } from "@solidtv/solid";
 import { Box, Button, List, extendAdapter } from "@tv-ui/base";
 import { ScrollBar } from "@tv-ui/base/scroll-bar";

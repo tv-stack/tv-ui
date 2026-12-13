@@ -28,7 +28,7 @@ function Item(props: { children: string; onPick: (v: string) => void }) {
 export const usage = () => {
   const p = usePalette();
   const look = useLook(p);
-  const { body, heading, label, panel } = useOverlayKit(p);
+  const { body, label } = useOverlayKit(p);
   const [quality, setQuality] = createSignal("Auto");
   return (
     <Box direction="column" gap={24}>
@@ -53,7 +53,7 @@ export const usage = () => {
 export const sides = () => {
   const p = usePalette();
   const look = useLook(p);
-  const { body, heading, label, panel } = useOverlayKit(p);
+  const { body, label } = useOverlayKit(p);
   return (
     <List gap={24} autofocus>
       {(["top", "bottom", "left", "right"] as const).map((side) => (
@@ -77,7 +77,7 @@ export const sides = () => {
 export const atPoint = () => {
   const p = usePalette();
   const look = useLook(p);
-  const { body, heading, label, panel } = useOverlayKit(p);
+  const { body, label } = useOverlayKit(p);
   const [picked, setPicked] = createSignal("Right-click the tile, or press OK");
   return (
     <Box direction="row" gap={48} align="center">

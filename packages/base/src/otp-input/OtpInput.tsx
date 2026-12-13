@@ -221,7 +221,12 @@ export function OtpInput(props: OtpInputProps): Element {
     if (props.disabled) return false;
     const s = starts();
     let index = s.length - 1;
-    for (let i = 0; i < s.length; i++) if (e.x < s[i]! + cw() + gap() / 2) ((index = i), (i = s.length));
+    for (let i = 0; i < s.length; i++) {
+      if (e.x < s[i]! + cw() + gap() / 2) {
+        index = i;
+        break;
+      }
+    }
     apply(otpMove({ ...latest, at: 0 }, index, length()));
     openEntry();
     return true;

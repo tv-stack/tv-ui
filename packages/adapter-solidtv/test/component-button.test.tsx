@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { createRoot } from "solid-js";
 import { View, type ElementNode } from "@solidtv/solid";
 import { host, mountWithPointer } from "./harness";
 import { darkTheme } from "@tv-ui/component";
