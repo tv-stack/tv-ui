@@ -51,8 +51,9 @@ export function NavLayout(props: NavLayoutProps) {
   const width = () => navPageWidth(props.position, viewport().width);
   const height = () => viewport().height;
   const navRef = (n: HostNode) => props.navRef?.(n);
-  const pageList = (top: Element) => (
-    <Box width={width()} height={height()}>
+  // Beside a menu on the left the page clips, so a scrolled row never draws over the open menu.
+  const pageList = (top: Element, clip?: boolean) => (
+    <Box width={width()} height={height()} clip={clip}>
       <List ref={setPage} orientation="vertical" width={width()} gap={props.gap ?? theme.spacing.md} padding={[0, 0, theme.spacing.xl, 0]} scroll="edge">
         {top}
         {props.children}
@@ -70,7 +71,7 @@ export function NavLayout(props: NavLayoutProps) {
       {/* The menu widens while it has focus and pushes the page aside; the row never scrolls. */}
       <List orientation="horizontal" width={viewport().width} height={height()} scroll="none">
         <SideNav ref={navRef} items={props.items} active={props.active} onActivate={props.onActivate} header={props.start} end={props.end} height={height()} />
-        {pageList(undefined)}
+        {pageList(undefined, true)}
       </List>
     </Show>
   );

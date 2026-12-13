@@ -106,8 +106,9 @@ export function SideNav(props: SideNavProps) {
           }}
         </For>
         <Show when={props.end}>
-          {/* Apart from the items: the menu's gap above it, twice. */}
-          <Box ref={(n: HostNode) => (endBox = n)} padding={[theme.spacing.lg, 0, 0, theme.spacing.sm]}>
+          {/* Apart from the items (the menu's gap above it), and under their glyphs: a button with
+              `spacing.xs` around its glyph puts it over theirs. */}
+          <Box ref={(n: HostNode) => (endBox = n)} padding={[theme.spacing.lg, 0, 0, theme.spacing.sm + 4 + theme.spacing.md - theme.spacing.xs]}>
             {props.end}
           </Box>
         </Show>
