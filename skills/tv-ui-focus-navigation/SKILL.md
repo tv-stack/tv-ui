@@ -249,7 +249,10 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   bar with `drag` (`scrollBar({ drag: true })`, `{ snap: true }` to settle on an item). A press that
   moves more than 6 stage pixels (`DRAG_THRESHOLD`) is a drag: it stops the mouse moves and the
   click from reaching hover and press, so it presses nothing and moves no focus; a smaller move still
-  clicks. Every drag move, the glide after it (`inertiaDistance`) and the snap go through the bar's
+  clicks. Every drag move, the glide after it (`inertia` in `packages/core/src/scroll-bar/drag.ts`:
+  exponential down to `INERTIA_SETTLE`, then its speed falls evenly to 0 and it rests on a whole
+  pixel, so no frame stands still or jumps while it moves; `test/features.tsx` checks each frame's
+  step) and the snap go through the bar's
   wheel handler, so drag, wheel and keys share one offset and one end; never move the list from the
   drag code itself. Its listeners are in the bubble phase, so a field's or a bar's press (taken in
   the capture phase) never becomes a drag. It works for mouse, touch and pen; a wheel or a key

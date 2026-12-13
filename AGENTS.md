@@ -393,7 +393,13 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 - Press and drag scrolling is opt-in: a bar with `drag` (`scrollBar({ drag: true })`) and the
   adapter's `dragScroll` extension after `scroll` (`@tv-ui/adapter-solidtv/drag-scroll`). A press
   that moves more than 6 pixels is a drag that presses nothing and moves no focus; its moves and the
-  glide after it go through the bar's wheel handler, so drag, wheel and keys share one offset. A
+  glide after it go through the bar's wheel handler, so drag, wheel and keys share one offset. The
+  glide (`inertia`, `packages/core/src/scroll-bar/drag.ts`) slows down exponentially, then its speed
+  falls evenly to 0 and it rests on a whole pixel: each frame moves a little less than the one before,
+  with no frame that stands still or jumps (the spec in `test/features.tsx` checks every frame on both
+  adapters). Under `@tv-ui/adapter-tvstack` the renderer draws a moving list's translate layer to a
+  fraction of a pixel and puts it on whole pixels once it holds still, so a slow scroll does not move
+  in 1, 0, 1, 0 pixel steps. A
   finger's press becomes a drag past 10 CSS pixels (`TOUCH_SLOP`, whatever the stage's scale) and
   glides with a phone's time constant (`TOUCH_INERTIA_TIME`). `@tv-ui/app` turns it on on the
   desktop and on every touch screen (`defaultScrollBar` in `packages/app/src/scroll-bars.ts`).

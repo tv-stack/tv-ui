@@ -259,7 +259,7 @@ const bars = scrollBar({ drag: true });
 ```
 
 - Nhấn lên danh sách rồi di chuyển: khi con trỏ đã đi quá 6 pixel, đó là một lần kéo. Nội dung bám theo con trỏ 1:1, không gì bị nhấn và focus không dời đi; con trỏ hiện `grabbing`. Một lần nhấn di chuyển ít hơn vẫn click như trước. Trước khi nhấn, con trỏ là `pointer` trên một mục (click sẽ bấm nó) và `grab` trên phần còn lại của danh sách.
-- Thả ra khi đang di chuyển: danh sách trôi tiếp và chậm dần (tốc độ lấy từ 100 ms cuối, giảm theo hàm mũ), và dừng ở đầu mà nó chạm tới, không vượt qua. Một lần nhấn khi nó đang trôi làm nó dừng tại đó và không nhấn gì.
+- Thả ra khi đang di chuyển: danh sách trôi tiếp và chậm dần (tốc độ lấy từ 100 ms cuối, giảm theo hàm mũ), tới cuối thì tốc độ giảm đều về 0 nên không bao giờ dừng khựng giữa chừng, và dừng đúng một pixel nguyên, hoặc ở đầu mà nó chạm tới, không vượt qua. Mỗi khung hình của đoạn trôi đi ít hơn khung trước một chút. Một lần nhấn khi nó đang trôi làm nó dừng tại đó và không nhấn gì.
 - `drag: { snap: true }` trượt mượt về đầu mục gần nhất khi thả, thay vì trôi.
 - Một lần kéo đi qua cùng cơ chế cuộn với con lăn: nó dừng ở cùng điểm cuối, và con lăn cùng các phím mũi tên đi tiếp từ chỗ lần kéo để lại danh sách (một phím mũi tên đi tiếp từ focus, và mục nó rơi vào được cuộn vào tầm nhìn).
 - Kéo ngang thì kéo hàng trong cùng dưới chỗ nhấn; kéo lên xuống thì kéo danh sách dọc trong cùng (một rail trong một trang kéo ngang, trang kéo lên xuống).

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { DRAG_THRESHOLD, INERTIA_TIME, dragAxis, dragOffset, inertiaDistance, inertiaDone, isDrag, releaseVelocity, snapScroll } from ".";
+import { DRAG_THRESHOLD, INERTIA_SETTLE, INERTIA_TIME, dragAxis, dragOffset, inertia, isDrag, releaseVelocity, snapScroll } from ".";
 
 const m = (offset: number) => ({ content: 2000, viewport: 1000, offset });
 
@@ -38,15 +38,38 @@ test("the release velocity reads the last 100 ms", () => {
   expect(releaseVelocity([...samples, { time: 400, at: 570 }])).toBe(0);
 });
 
-test("inertia decays exponentially, travels velocity times tau in all, and stops when slow", () => {
-  expect(inertiaDistance(2, 0)).toBe(0);
-  expect(inertiaDistance(2, INERTIA_TIME)).toBeCloseTo(2 * INERTIA_TIME * (1 - Math.exp(-1)));
-  expect(inertiaDistance(2, 1e6)).toBeCloseTo(2 * INERTIA_TIME);
-  expect(inertiaDistance(-1, 1e6)).toBeCloseTo(-INERTIA_TIME);
-  expect(inertiaDone(2, 0)).toBe(false);
-  // 2 px/ms falls under 0.02 after tau * ln(100), about 1.5 s.
-  expect(inertiaDone(2, INERTIA_TIME * Math.log(100) - 10)).toBe(false);
-  expect(inertiaDone(2, INERTIA_TIME * Math.log(100) + 10)).toBe(true);
+test("a glide decays exponentially, then eases to rest on a whole pixel, about velocity times tau away", () => {
+  const g = inertia(2, 100.3);
+  expect(g.at(0)).toBe(0);
+  // Exponential while fast: 2 px/ms falls to the settle speed after tau * ln(2 / 0.06).
+  expect(g.at(INERTIA_TIME)).toBeCloseTo(2 * INERTIA_TIME * (1 - Math.exp(-1)));
+  const end = g.at(g.duration);
+  expect(Math.abs(end - (2 * INERTIA_TIME - (INERTIA_SETTLE * INERTIA_TIME) / 2))).toBeLessThan(0.5);
+  expect(Number.isInteger(Math.round((100.3 + end) * 1e6) / 1e6)).toBe(true);
+  expect(g.at(g.duration + 1000)).toBe(end);
+  // About as long as the exponential's fall to a third of the settle speed.
+  expect(g.duration).toBeGreaterThan(INERTIA_TIME * Math.log(2 / INERTIA_SETTLE) + INERTIA_TIME * 0.9);
+  expect(g.duration).toBeLessThan(INERTIA_TIME * Math.log(2 / INERTIA_SETTLE) + INERTIA_TIME * 1.1);
+  // Backwards, the same way.
+  const back = inertia(-1, 50);
+  expect(back.at(back.duration)).toBeLessThan(-INERTIA_TIME + 15);
+  expect(Number.isInteger(Math.round((50 + back.at(back.duration)) * 1e6) / 1e6)).toBe(true);
+});
+
+test("a glide's speed falls smoothly to 0: no step at the switch to the ease nor at rest", () => {
+  for (const [v, from] of [[3, 0], [0.5, 12.7], [-1.2, 400.5], [0.03, 1], [0.004, 3.2]] as const) {
+    const g = inertia(v, from);
+    const frames = Math.ceil(g.duration / 16.67);
+    const steps: number[] = [];
+    for (let i = 1; i <= frames; i++) steps.push(Math.abs(g.at(Math.min(i * 16.67, g.duration)) - g.at((i - 1) * 16.67)));
+    // Each frame moves less than the one before, by about 5% or 0.05 px (no 0 and no jump).
+    for (let i = 1; i < steps.length - 1; i++) {
+      expect(steps[i]!).toBeLessThanOrEqual(steps[i - 1]! + 1e-9);
+      expect(steps[i - 1]! - steps[i]!).toBeLessThan(Math.max(0.06 * steps[i - 1]!, 0.06));
+    }
+    // The last full frame moves a few hundredths of a pixel: it ends at rest, not mid-move.
+    expect(steps[steps.length - 2]!).toBeLessThan(0.1);
+  }
 });
 
 test("snap settles on the item start nearest to where inertia would carry the list, within the room", () => {

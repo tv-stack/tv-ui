@@ -134,7 +134,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
     };
 
     /** A 1080-tall screen with a column of five 400-tall rows (2000, 920 to scroll) and a bar at its right edge. */
-    const page = (onPress = vi.fn(), drag = false) => {
+    const page = (onPress = vi.fn(), drag = false, onScroll?: (offset: number) => void) => {
       const refs = { list: undefined as HostNode | undefined, rows: [] as HostNode[] };
       const ui = () => (
         <Box width={1920} height={1080}>
@@ -143,14 +143,14 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
               <Button ref={(n) => (refs.rows[i] = n)} label={`Row ${i}`} y={i * 400} width={1800} height={400} onPress={onPress} />
             ))}
           </List>
-          <ScrollBar target={() => refs.list} x={1904} y={0} height={1080} show="always" drag={drag} />
+          <ScrollBar target={() => refs.list} x={1904} y={0} height={1080} show="always" drag={drag} onScroll={onScroll} />
         </Box>
       );
       return { refs, ui };
     };
 
     /** Two rails of eight cards (400 wide, 500 apart) in a page, each with a sideways bar. */
-    const rails = (drag = false) => {
+    const rails = (drag = false, onScroll?: (offset: number) => void) => {
       const refs = { lists: [] as HostNode[], cards: [[], []] as HostNode[][] };
       const ui = () => (
         <Box width={1920} height={1080}>
@@ -162,7 +162,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
                     <Button ref={(n) => (refs.cards[r]![i] = n)} label={`Card ${r}.${i}`} x={i * 500} width={400} height={400} />
                   ))}
                 </List>
-                <ScrollBar target={() => refs.lists[r]} orientation="horizontal" y={384} width={1920} drag={drag} />
+                <ScrollBar target={() => refs.lists[r]} orientation="horizontal" y={384} width={1920} drag={drag} onScroll={r === 0 ? onScroll : undefined} />
               </Box>
             ))}
           </List>
@@ -518,6 +518,105 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           // Dragged 450 px and glided further without a single back-jump.
           expect(m.get().offset).toBeGreaterThan(500);
           for (let i = 1; i < m.history.length; i++) expect(m.history[i]).toBeGreaterThanOrEqual(m.history[i - 1]!);
+          m.stop();
+        }
+      } finally {
+        now.mockRestore();
+      }
+      cleanup();
+    });
+
+    spec("drag-scroll: a glide slows down smoothly, its step falling every frame, and rests on a whole pixel", async () => {
+      // Deterministic timestamps for releaseVelocity (the test harnesses fake timers, not Date.now).
+      let clock = 10_000;
+      const now = vi.spyOn(Date, "now").mockImplementation(() => clock);
+      /** Each frame's offset the bar asks for (`onScroll`), with the frame it came in (`motion` gives the clock). */
+      const follow = (a: FeatureApp) => {
+        const offsets: number[] = [];
+        let frame = 0;
+        let asked = 0;
+        const stop = a.host().frames!(() => frame++);
+        stops.push(stop);
+        return {
+          offsets,
+          stop,
+          onScroll(offset: number) {
+            // One offset a frame: a frame that asked twice (two tickers) or skipped one shows as a step.
+            if (frame === asked && offsets.length > 0) offsets[offsets.length - 1] = offset;
+            else offsets.push(offset);
+            asked = frame;
+          },
+        };
+      };
+      /** Checks the per-frame steps of a glide: no frame stands still or jumps while it moves, none speeds up. */
+      const smooth = (offsets: number[]) => {
+        const steps = offsets.slice(1).map((at, i) => at - offsets[i]!);
+        const first = steps.findIndex((s) => s !== 0);
+        let last = steps.length - 1;
+        while (last > first && steps[last] === 0) last--;
+        const moving = steps.slice(first, last + 1);
+        expect(moving.length).toBeGreaterThan(30);
+        for (let i = 1; i < moving.length; i++) {
+          const [before, step] = [moving[i - 1]!, moving[i]!];
+          // Never still, never backwards, never faster than the frame before.
+          expect(step, `frame ${i} of ${moving.length}`).toBeGreaterThan(0);
+          expect(step, `frame ${i} of ${moving.length}`).toBeLessThanOrEqual(before + 1e-6);
+          // A small part slower than the frame before (5% while fast, 0.05 px at the end), never a step.
+          expect(before - step, `frame ${i} of ${moving.length}`).toBeLessThan(Math.max(0.1 * before, 0.1));
+        }
+        // It comes to rest: the last frame that moves moves a few hundredths of a pixel.
+        expect(moving[moving.length - 1]!).toBeLessThan(0.1);
+        // On a whole pixel, where a renderer that draws a still list on whole pixels snaps nothing.
+        const end = offsets[offsets.length - 1]!;
+        expect(Math.abs(end - Math.round(end))).toBeLessThan(1e-3);
+      };
+      try {
+        // Vertical page drag + glide.
+        {
+          let f!: ReturnType<typeof follow>;
+          const { refs, ui } = page(vi.fn(), true, (offset) => f?.onScroll(offset));
+          const a = await mount(ui, ["scroll", "dragScroll", "motion"]);
+          const m = metricsOf(a, refs.list!, "vertical");
+          await a.focus(refs.rows[0]!);
+          await a.mouseDown(600, 800);
+          for (let i = 1; i <= 15; i++) {
+            clock += 16;
+            await a.mouseDrag(600, 800 - i * 20);
+          }
+          clock += 16;
+          // The drag's last offset, then every frame of the glide.
+          f = follow(a);
+          f.onScroll(m.get().offset);
+          await a.mouseUp(600, 500);
+          await a.wait(2500);
+          f.stop();
+          expect(f.offsets[f.offsets.length - 1]).toBeGreaterThan(500);
+          smooth(f.offsets);
+          // The list got there.
+          expect(m.get().offset).toBeCloseTo(f.offsets[f.offsets.length - 1]!, 0);
+          m.stop();
+        }
+        // Horizontal rail drag + glide.
+        {
+          let f!: ReturnType<typeof follow>;
+          const { refs, ui } = rails(true, (offset) => f?.onScroll(offset));
+          const a = await mount(ui, ["scroll", "dragScroll", "motion"]);
+          const m = metricsOf(a, refs.lists[0]!, "horizontal");
+          await a.focus(refs.cards[0]![0]!);
+          await a.mouseDown(1200, 200);
+          for (let i = 1; i <= 15; i++) {
+            clock += 16;
+            await a.mouseDrag(1200 - i * 30, 200);
+          }
+          clock += 16;
+          f = follow(a);
+          f.onScroll(m.get().offset);
+          await a.mouseUp(750, 200);
+          await a.wait(2500);
+          f.stop();
+          expect(f.offsets[f.offsets.length - 1]).toBeGreaterThan(700);
+          smooth(f.offsets);
+          expect(m.get().offset).toBeCloseTo(f.offsets[f.offsets.length - 1]!, 0);
           m.stop();
         }
       } finally {

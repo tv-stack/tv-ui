@@ -140,9 +140,10 @@ test("a finger's fling glides further than the mouse's", async () => {
   }
   await pointer.tapEnd(600, 900);
   await pointer.wait(4000);
-  // 0.2 px/ms carries a finger about 100 further (500 ms), where the mouse goes 65 (325 ms).
-  expect(-page().y!).toBeGreaterThan(185);
-  expect(-page().y!).toBeLessThan(205);
+  // 0.2 px/ms carries a finger about 85 further (500 ms: 100, less half its slow tail), where the
+  // mouse goes about 55 (325 ms).
+  expect(-page().y!).toBeGreaterThan(170);
+  expect(-page().y!).toBeLessThan(200);
 });
 
 test("a touch never shows the hover look; a real mouse later does", async () => {
