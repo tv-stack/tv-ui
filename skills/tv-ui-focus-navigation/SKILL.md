@@ -56,12 +56,18 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   (fewer items), give the focus to its list (focusing a `List` lands on its selected child), as
   `CardGrid` does; `useActiveNode()` turns null once the focused node is taken off the stage.
 - Focus given back on Back (focus memory) lands in place (owner rule 13 in `AGENTS.md`): the
-  previous screen shows on its first frame already scrolled to the kept item, which is focused,
-  with no scroll animation and no focus transition; only the user's later moves animate. Restore
-  the lists' offsets and the focus before the screen is drawn, never by animating a reveal. `@tv-ui/app`'s focus memory does it
-  with `focus(node, { instant: true })`: every list around the node rests in place and no scroll or
-  focus transition runs, so the first frame shows it focused. Under `@tv-ui/adapter-solidtv` it comes
-  with the `focusScope` extension. Use it only for focus that should not be seen moving.
+  previous screen shows on its first frame already scrolled to the kept position of every list on
+  the screen (every rail, vertical list, and the page list itself), with the kept item focused and
+  every list's remembered selection restored, with no scroll animation and no focus transition;
+  only the user's later moves animate. Restore the lists' offsets and the focus before the screen is
+  drawn, never by animating a reveal. `@tv-ui/app`'s focus memory does it with `listState` /
+  `restoreList` (added by the `reveal` extension on both browser adapters, and `onScroll` passing
+  the scrolled lists) and `focus(node, { instant: true })` (the `focusScope` extension on
+  `@tv-ui/adapter-solidtv`, built in on `@tv-ui/adapter-tvstack`): outer lists restore first,
+  notifying `onScroll` so windowed rails and grids build the items at the restored offsets, and
+  lists whose restored offset is past the first page keep retrying as more pages load until they
+  reach it or the user interacts. Use `focus(node, { instant: true })` only for focus that should
+  not be seen moving.
 - Focus that lands without a list's own arrows (a key into a rail the pointer scrolled, focus memory,
   `useFocus` to a far item) never stays hidden: the solidtv adapter scrolls every list around the
   focused node that leaves it hidden to where its arrows would rest it, and selects it there, so the

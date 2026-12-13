@@ -181,9 +181,11 @@ Two more optional services let a component make only what is near the view, as a
 | Member | Description |
 | --- | --- |
 | `view(node, orientation)` | The part of `node` the stage shows along `orientation`, once the lists scrolling it get where they are going (a remote key's scroll counts at its end): `{ start, end }`, in the node's own pixels from its start, cut by its clipping parents and the stage. Neither is cut to the node's size: `end` at or below 0, or `start` at or past its length, means none of it shows. |
-| `onScroll(callback)` | Calls `callback` after a list moves to a new place or is laid out: once for a remote key's scroll, and each frame the pointer scrolls one. Returns the function that stops it. Nothing runs per frame otherwise. |
+| `onScroll(callback)` | Calls `callback(lists?)` after a list moves to a new place or is laid out: once for a remote key's scroll, and each frame the pointer scrolls one, passing the lists that moved when known. Returns the function that stops it. Nothing runs per frame otherwise. |
+| `listState(node)` | Reads a list's target scroll offset, maximum scrollable offset and remembered child index (`{ offset, max, selected }`), or `null` when `node` is not a list. |
+| `restoreList(node, state)` | Places a list at `state` (`offset` and `selected`) at once with no scroll animation, clamping `offset` to the current scrollable range and notifying `onScroll` when its offset changed. Returns `true` when the list was long enough to reach `offset` and `selected`, or `false` while awaiting layout or more pages. |
 
-`@tv-ui/adapter-solidtv` adds both with its `reveal` extension (`createRendererWith([reveal])`, from `@tv-ui/adapter-solidtv/reveal`; `scroll` applies it too), so an app that does not import it ships neither. An adapter without them still runs every component: a grid then makes all its rows.
+`@tv-ui/adapter-solidtv` and `@tv-ui/adapter-tvstack` add all four with their `reveal` extension (`@tv-ui/adapter-solidtv/reveal` and `@tv-ui/adapter-tvstack/reveal`; `scroll` applies it too), so an app that does not import it ships none of them. An adapter without them still runs every component: a grid then makes all its rows, and focus memory restores only the focused item and its ancestor lists.
 
 ## Adapter-only props
 

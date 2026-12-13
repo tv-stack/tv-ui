@@ -517,6 +517,16 @@ export interface HostView {
   end: number;
 }
 
+/** A list's scroll offset and remembered child, saved when leaving a screen and restored on Back. */
+export interface HostListState {
+  /** How far the list has scrolled from its start along its axis, in stage pixels (at its target). */
+  offset: number;
+  /** Maximum offset the list can currently scroll to, in stage pixels. */
+  max: number;
+  /** Index of the child the list remembers for focus entry. */
+  selected: number;
+}
+
 export interface AnnounceOptions {
   /** Stop what is being spoken first. Default `false`: queue after it. */
   interrupt?: boolean;
@@ -635,10 +645,25 @@ export interface HostAdapter {
   view?(node: HostNode, orientation: Orientation): HostView;
   /**
    * Calls `callback` after a list moves to a new place or is laid out: once for a remote key's
-   * scroll (as it starts), and for each frame the pointer scrolls one. Nothing runs per frame for
-   * it otherwise. Returns the function that stops it. Optional, with `view`.
+   * scroll (as it starts), and for each frame the pointer scrolls one. Passes the lists that moved
+   * or laid out when known. Nothing runs per frame for it otherwise. Returns the function that stops
+   * it. Optional, with `view`.
    */
-  onScroll?(callback: () => void): () => void;
+  onScroll?(callback: (lists?: readonly HostNode[]) => void): () => void;
+  /**
+   * Reads a list's scroll offset, maximum scrollable offset and remembered child index, or `null`
+   * when `node` is not a list. Optional, with {@link restoreList}: without them, focus memory
+   * restores only the focused item and its ancestor lists, not the scroll of other lists on the screen.
+   */
+  listState?(node: HostNode): HostListState | null;
+  /**
+   * Places a list at `state` (`offset` and `selected`) at once, with no scroll animation, and notifies
+   * `onScroll` listeners when its offset changed so windowed rails and grids build the items there.
+   * Clamps `offset` to the list's current scrollable range and returns `true` when the list was long
+   * enough to reach `offset` and `selected`, or `false` when it still awaits layout or more pages.
+   * Optional, with {@link listState}.
+   */
+  restoreList?(node: HostNode, state: { offset?: number; selected?: number }): boolean;
 }
 
 /**

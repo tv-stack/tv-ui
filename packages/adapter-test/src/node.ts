@@ -102,6 +102,32 @@ export class TestNode {
     return this.#selected();
   }
 
+  /** How far a list has scrolled along its axis, in stage pixels. */
+  scrollOffset = 0;
+
+  /** Sets the selected child index of a list (for `restoreList`). */
+  setSelected(index: number): void {
+    this.#setSelected(index);
+  }
+
+  /** Maximum scrollable offset of a list, from its children's sizes and gap against its viewport. */
+  get scrollMax(): number {
+    const o = this.orientation;
+    if (!o) return 0;
+    const sizeKey = o === "vertical" ? "height" : "width";
+    const gap = typeof this.props.gap === "number" ? this.props.gap : 0;
+    const kids = this.children;
+    let content = 0;
+    for (let i = 0; i < kids.length; i++) {
+      const s = kids[i]!.get(sizeKey);
+      content += typeof s === "number" ? s : 0;
+      if (i > 0) content += gap;
+    }
+    const own = this.get(sizeKey);
+    const viewport = typeof own === "number" ? own : o === "vertical" ? 1080 : 1920;
+    return Math.max(0, content - viewport);
+  }
+
   /** Enter: calls `onPress` unless disabled, as every adapter's Focusable does. */
   press(): void {
     if (this.kind === "focusable" && !this.disabled) this.props.onPress?.();
@@ -286,6 +312,20 @@ export class TestNode {
     const next = nextListIndex({ count: kids.length, from, step, wrap: !!this.props.wrap, enabled: (i) => kids[i]!.#canTakeFocus() });
     if (next === null) return false;
     this.#setSelected(next);
+    if (this.props.scroll !== "none") {
+      const sizeKey = orientation === "vertical" ? "height" : "width";
+      const gap = typeof this.props.gap === "number" ? this.props.gap : 0;
+      let start = 0;
+      for (let i = 0; i < next; i++) {
+        const s = kids[i]!.get(sizeKey);
+        start += (typeof s === "number" ? s : 0) + gap;
+      }
+      const nextOffset = Math.min(start, this.scrollMax);
+      if (nextOffset !== this.scrollOffset) {
+        this.scrollOffset = nextOffset;
+        this.host.notifyScroll(this);
+      }
+    }
     this.props.onSelectedChange?.(next);
     return kids[next]!.focus();
   }

@@ -771,6 +771,52 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       }
     });
 
+    spec("listState and restoreList read and place a list at once, with no scroll animation", async () => {
+      let host: ReturnType<typeof useHost> | undefined;
+      let list!: HostNode;
+      let box!: HostNode;
+      const rows: HostNode[] = [];
+      const motion = { duration: 300 };
+      function Probe() {
+        host = useHost();
+        return (
+          <Box width={400} height={300} clip ref={(n: HostNode) => (box = n)}>
+            <List orientation="vertical" y={0} width={400} height={300} gap={10} transition={{ y: motion }} ref={(n: HostNode) => (list = n)}>
+              {Array.from({ length: 12 }, (_, i) => (
+                <Focusable label={`Row ${i}`} y={i * 110} width={400} height={100} ref={(n: HostNode) => (rows[i] = n)} />
+              ))}
+            </List>
+          </Box>
+        );
+      }
+      const app = await mount(() => <Probe />);
+      await app.settle();
+      expect(host!.listState?.(box)).toBeNull();
+      const initial = host!.listState?.(list);
+      expect(initial).toBeTruthy();
+      expect(initial!.offset).toBe(0);
+      expect(initial!.max).toBeGreaterThan(500);
+      expect(initial!.selected).toBe(0);
+      const seen: HostNode[][] = [];
+      const stop = host!.onScroll?.((lists) => lists && seen.push([...lists]));
+      const count = app.countAnimations?.();
+      expect(host!.restoreList!(list, { offset: 550, selected: 5 })).toBe(true);
+      await app.settle();
+      expect(count?.() ?? 0).toBe(0);
+      const after = host!.listState!(list)!;
+      expect(after.offset).toBeCloseTo(550, 0);
+      expect(after.selected).toBe(5);
+      expect(seen.some((batch) => batch.includes(list))).toBe(true);
+      // Focusing the list enters on the restored selected item without scrolling back.
+      host!.focus(list);
+      await app.settle();
+      expect(app.focused()).toBe("Row 5");
+      // Asking past max clamps and reports false (still awaiting more content).
+      expect(host!.restoreList!(list, { offset: after.max + 500, selected: 20 })).toBe(false);
+      expect(host!.listState!(list)!.offset).toBeCloseTo(after.max, 0);
+      stop?.();
+    });
+
     spec("a key scrolls the focused item into view: a rail past the stage's end, and a page of rails at their own x", async () => {
       const rows = 6;
       const app = await mount(() => (

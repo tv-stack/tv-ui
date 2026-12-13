@@ -271,7 +271,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         if (offset !== null && offset !== m.offset) setOffset(p, offset, !instant);
       }
     }
-    hooks.focused?.(node, reveal === "none");
+    hooks.focused?.(node, reveal === "none", instant);
     if (previous) call(() => metas.get(previous)?.props.onFocusChange?.(false));
     if (node) {
       const m = metas.get(node)!;
@@ -385,7 +385,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     const m = metas.get(list)!;
     m.offset = offset;
     animate(m.content!, m.vertical ? "y" : "x", -offset, animated ? (options.scrollDuration ?? 250) : 0);
-    hooks.scrolled?.();
+    hooks.scrolled?.(list);
   }
 
   const position = (list: Node) => {

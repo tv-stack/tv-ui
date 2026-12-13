@@ -175,6 +175,7 @@ runFeatures("tvstack", {
       cursor: () => canvas.style.cursor ?? "",
       touchAction: () => canvas.style.touchAction ?? "",
       async layout() {
+        flush();
         adapter.flushLayout();
         await wait(0);
       },

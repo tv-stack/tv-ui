@@ -238,7 +238,7 @@ export function List(props: ListProps): Element {
     call(props.onSelectedChange, index);
     holdWhileFits(this, vertical, props.scroll);
     // After @solidtv/solid's scrolling, which runs next: the grids that create rows near the view hear it.
-    listHooks.selected?.();
+    listHooks.selected?.(this);
   };
   const onLayout = function (this: ElementNode, node: ElementNode, ...args: unknown[]) {
     // The kit's onLayout, as toNodeProps translated it.

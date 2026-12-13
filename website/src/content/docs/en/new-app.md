@@ -122,9 +122,9 @@ Each default, what it does, and how to turn it off. The adapters columns say whe
 | Font | The theme's font (Roboto) loaded before the app draws: an MSDF atlas on WebGL, the web font on Canvas2D. | the start, the preset | `fonts` (or `fontUrl`) for your own; `tvApp({ font: false })` | yes | yes |
 | Theme and frame | The theme, a box of the stage's size in the theme's background, Back. | `AppFrame`, `nav.Frame` | Pass `theme`; leave `onBack` out | yes | yes |
 | Scroll bars | Every list a block or a screen scrolls draws a bar on a desktop (drags with a press) and on a touch screen (shows while it scrolls); none on a TV. | `AppFrame` with `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` hides them at runtime (`createScrollBarSetting()` keeps the user's choice) | yes | yes |
-| Focus given back | Back to a screen focuses what had the focus there, shown at once: the first frame has it in view and focused, with no scroll or focus animation. | `nav.Frame` (`useFocusMemory`) | Use `AppFrame` with your own `onBack` | yes | yes |
+| Focus and scroll given back | Back to a screen restores the focus and the scroll position and remembered item of every list on the screen (every rail, vertical list, and the page itself), shown at once on the first frame with no scroll or focus animation, including windowed rails and paged rails whose restored offset is past the first page. | `nav.Frame` (`useFocusMemory`) | Use `AppFrame` with your own `onBack` | yes | yes |
 | Routes for a remote | One history entry per screen: the remote's Back and the browser's Back are one step; a deep link's Back opens the route's `info.parent`; a static host's 404 page comes back through `?route=`. | `createNavigation` | Do not import `@tv-ui/app/router` | yes | yes |
-| Focus reveal | Focus that lands far away is scrolled into view; a long grid makes only the rows near the view, a long rail only the cards. | `reveal` extension | `off: ["reveal"]` | yes | yes |
+| Focus reveal | Focus that lands far away is scrolled into view; a long grid makes only the rows near the view, a long rail only the cards; `listState` and `restoreList` let focus memory restore every list's scroll on Back. | `reveal` extension | `off: ["reveal"]` | yes | yes |
 | Hover, scroll, drag | Hover looks; the wheel and the bars scroll lists; a press or a swipe drags them. | `hover`, `scroll`, `dragScroll` extensions | `off: ["hover", "scroll", "dragScroll"]` | yes | yes |
 | Nearest visible | After the pointer scrolled a list, a key into it lands on what shows instead of scrolling back. | `nearestVisible` extension | `off: ["nearestVisible"]` | yes | yes |
 | Focus visible | The focus ring hides while the pointer is in use and comes back at the next key. | `focusVisible` extension | `off: ["focusVisible"]` | yes | yes |
@@ -147,9 +147,9 @@ From the [size check](https://github.com/tv-stack/tv-ui/blob/main/scripts/size-c
 | --- | --- |
 | `@tv-ui/app` (`stage`, `setupBrowser`) | about 0.6 KB |
 | `@tv-ui/app/frame` (`AppFrame`, the scroll bars) | about 2.4 KB |
-| `@tv-ui/app/router` (`createNavigation`, the frame, the focus memory) | about 3.4 KB |
-| `@tv-ui/app/solidtv` (every default extension) and the frame | about 9.1 KB |
-| `@tv-ui/app/tvstack` (every default extension) and the frame, over an app with one styled Input on `@tv-ui/adapter-tvstack` | about 7.1 KB |
+| `@tv-ui/app/router` (`createNavigation`, the frame, the focus memory) | about 4.1 KB |
+| `@tv-ui/app/solidtv` (every default extension) and the frame | about 9.5 KB |
+| `@tv-ui/app/tvstack` (every default extension) and the frame, over an app with one styled Input on `@tv-ui/adapter-tvstack` | about 7.4 KB |
 
 An app that imports none of `@tv-ui/app` pays nothing: the kit's plain apps hold none of its code, which the size check enforces.
 

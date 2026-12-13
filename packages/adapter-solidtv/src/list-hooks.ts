@@ -8,7 +8,7 @@ export const listHooks: {
   /** A list was made: the first call starts what the extension watches. */
   made?(): void;
   /** A list moved its selection; its scrolling runs next. */
-  selected?(): void;
+  selected?(list: ElementNode): void;
   /** A list was laid out. */
   laidOut?(list: ElementNode): void;
   /** The pointer is about to give `node` the focus. */

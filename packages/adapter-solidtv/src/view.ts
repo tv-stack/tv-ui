@@ -102,21 +102,25 @@ export function view(node: unknown, o: Orientation): HostView {
   return { start: start - at, end: end - at };
 }
 
-const listeners = new Set<() => void>();
+const listeners = new Set<(lists?: readonly ElementNode[]) => void>();
+const dirty = new Set<ElementNode>();
 let queued = false;
 
 /** Tells the `onScroll` listeners, once after the current task, that a list moved or was laid out. */
-export function scrolled(): void {
+export function scrolled(list?: ElementNode): void {
+  if (list) dirty.add(list);
   if (queued || listeners.size === 0) return;
   queued = true;
   queueMicrotask(() => {
     queued = false;
-    listeners.forEach((fn) => fn());
+    const batch = dirty.size ? [...dirty] : undefined;
+    dirty.clear();
+    listeners.forEach((fn) => fn(batch));
   });
 }
 
 /** Calls `callback` after a list moves (a key's scroll, a reveal, the pointer) or is laid out. Returns the stop. */
-export function onScroll(callback: () => void): () => void {
+export function onScroll(callback: (lists?: readonly ElementNode[]) => void): () => void {
   listeners.add(callback);
   return () => void listeners.delete(callback);
 }

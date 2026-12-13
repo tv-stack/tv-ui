@@ -118,21 +118,25 @@ Rules the OTT app follows:
 - **Start over** (`reset`, after picking a profile): `history.go(-depth)`, then replace the first
   entry with the target once `popstate` has come, so Back from Home does not walk into the old
   screens.
-- **Focus given back**: `useFocusMemory` (`packages/app/src/focus-memory.ts`, run by `nav.Frame`)
-  keeps, per history entry (depth and path), the way from the frame to the focused node (child
-  indexes), through the host contract (`activeNode`, `parentNode`, `childNodes`). When an entry that
-  kept one is shown again, it focuses that node at once (`focus(node, { instant: true })`: the first
-  frame shows it focused and the lists around it in place, nothing animates), once it exists (up to
-  two seconds, for a screen whose content loads late; a key pressed meanwhile cancels it). Where a long grid has not made the far
-  row yet, the way stops at the row's stand-in (a focusable with nothing under it): it focuses that
-  once, the grid makes the row, and the next try finds the card. The adapter's focus reveal (the
-  `reveal` extension, `@tv-ui/adapter-solidtv/reveal`, a default of `startSolidTV`) scrolls
-  every list around the focus to show it and selects it there, so the page scrolls to a far row and
-  the next arrow goes on from it. Owner rule 13 in `AGENTS.md`: on Back the screen is already at
-  the right position on its first frame, focused on the item just opened, with no scroll animation
-  and no focus transition; only the user's later moves animate. A restore that shows the screen at
-  the top and then scrolls or fades the ring to the kept item breaks it. `push` and the replaces forget the target entry's focus, so a screen
-  opened anew starts at its `autofocus`.
+- **Focus and scroll given back**: `useFocusMemory` (`packages/app/src/focus-memory.ts`, run by
+  `nav.Frame`) keeps, per history entry (depth and path), both the way from the frame to the focused
+  node (child indexes) and every scrolled or non-zero-selected list's path, target scroll offset and
+  remembered item index, through the host contract (`activeNode`, `parentNode`, `childNodes`,
+  `listState`, `restoreList`, `onScroll`). Recording runs O(depth) on `activeNode` changes (ancestor
+  lists) and on `onScroll(lists)` (any list scrolled by keys, wheel, bar or drag). When an entry is
+  shown again, it restores every saved list (outer lists like the page before inner rails and grids)
+  with `restoreList` and focuses the kept node with `focus(node, { instant: true })`, all at once
+  with no scroll or focus animation, retrying across initial microtasks (for cached paged data and
+  trailing `autofocus`), on `onScroll`, and on a timer for up to two seconds (for slow-loading
+  screens or load-more pages whose restored offset is past the first page; user key, wheel or
+  pointer input meanwhile cancels it). Restoring a list notifies `onScroll` so windowed rails and
+  grids (`useRowWindow`) build only the items near each rail's restored offset on the first frame;
+  where a far item still lands on a stand-in, focusing it makes the row or card and hands focus on.
+  Owner rule 13 in `AGENTS.md`: on Back the screen is already at the right position on its first
+  frame (every rail and the page scroll included), focused on the item just opened, with no scroll
+  animation and no focus transition; only the user's later moves animate. `push` and the replaces
+  forget the target entry's focus and saved list offsets, so a screen opened anew starts at its
+  `autofocus` and scroll start.
 - **Cursor**: the adapter's pointer sets the canvas's cursor (`pointer` over what a click presses
   and over a scroll bar, `grab` and `grabbing` over a list that drags with `dragScroll`, the page's
   own elsewhere); the app adds nothing for it. The preset's CSS hides it in key mode

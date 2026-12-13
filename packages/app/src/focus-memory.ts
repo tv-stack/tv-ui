@@ -1,16 +1,31 @@
-// Going back to a screen puts the focus back where it was: the second card of the third rail, not
-// the screen's first control. A screen is mounted again when it is shown, so what is kept is the way
-// to the focused node from the screen's root (the index of each node in its parent), per entry (a
-// history entry, a screen). Opening a screen anew forgets what its entry held (`forgetFocus`).
+// Going back to a screen puts the focus back where it was (the second card of the third rail, not
+// the screen's first control) and restores the scroll position and remembered item of every list on
+// the screen (every other rail, vertical lists, the page list itself), not only the focused rail.
+// A screen is mounted again when it is shown, so what is kept is the way to each node from the
+// screen's root (the index of each node in its parent), per entry (a history entry, a screen).
+// Opening a screen anew forgets what its entry held (`forgetFocus`).
 //
-// It reads the tree through the host contract (`activeNode`, `parentNode`, `childNodes`,
-// `hasFocusable`, `focus`), so it works under every adapter that has them.
-import { createEffect } from "solid-js";
+// It reads the tree and lists through the host contract (`activeNode`, `parentNode`, `childNodes`,
+// `hasFocusable`, `focus`, `listState`, `restoreList`, `onScroll`), so it works under every adapter
+// that has them.
+import { createEffect, onCleanup, untrack } from "solid-js";
 import { useHost, type HostAdapter, type HostNode } from "@tv-ui/base";
 
-const kept = new Map<string, number[]>();
+interface SavedList {
+  path: number[];
+  offset: number;
+  selected: number;
+}
 
-/** Forgets the focus kept for `entry`: the screen opened there starts at its `autofocus`. */
+interface Kept {
+  focus?: number[];
+  lists: Map<string, SavedList>;
+}
+
+const kept = new Map<string, Kept>();
+const pathKey = (path: readonly number[]) => path.join(",");
+
+/** Forgets the focus and scroll positions kept for `entry`: the screen opened there starts at its `autofocus`. */
 export function forgetFocus(entry: string): void {
   kept.delete(entry);
 }
@@ -39,76 +54,250 @@ function follow(tree: Tree, root: HostNode, path: readonly number[]): { node: Ho
   return { node: near, near };
 }
 
-// Keys from the remote (or the keyboard) while the focus is being given back: the user moved on.
-const listenKeys = (stop: () => void) => {
-  if (typeof addEventListener !== "function") return () => {};
-  addEventListener("keydown", stop, true);
-  return () => removeEventListener("keydown", stop, true);
+// User input (remote keys, wheel, mouse press, touch) while restoring: the user moved on.
+const USER_EVENTS = ["keydown", "wheel", "pointerdown", "mousedown", "touchstart"] as const;
+const listenUser = (stop: () => void) => {
+  const target = typeof window !== "undefined" ? window : globalThis;
+  if (typeof target.addEventListener !== "function") return () => {};
+  for (const type of USER_EVENTS) target.addEventListener(type, stop, true);
+  return () => {
+    for (const type of USER_EVENTS) target.removeEventListener(type, stop, true);
+  };
 };
 
-/** How long a screen whose content comes later (a grid after its loading state) may take to show the kept node. */
+/** How long a screen whose content comes later (a grid after its loading state, or paged rails) may take to restore. */
 export const FOCUS_MEMORY_WAIT = 2000;
 
+interface Pending {
+  stop(): void;
+  attempt(): void;
+  lists: Map<string, SavedList>;
+  started: boolean;
+  applying: boolean;
+  focusRestored: boolean;
+  canCancelOnFocus: boolean;
+  focusKey?: string;
+}
+
 /**
- * Keeps the focus of the screens under `root` for each entry (`entry()` names the current one: a
- * route's depth and path), and gives it back when an entry that kept one is shown again. It gives it
- * at once (`focus(node, { instant: true })`): the screen's first frame shows the node focused and the
- * lists around it in place, with no scroll or focus animation; later moves animate. A screen
- * whose content comes later gets it once that content is there, for up to {@link FOCUS_MEMORY_WAIT}
- * ms; a key pressed meanwhile cancels it. A grid that makes only the rows near the view keeps a
- * stand-in (a focusable with nothing under it) where a far row is: the way leads to it first, it
- * takes the focus and the grid makes the row, and the focus then goes on to the card. Call it during
+ * Keeps the focus and every list's scroll position and remembered item under `root` for each entry
+ * (`entry()` names the current one: a route's depth and path), and gives them back when an entry
+ * that kept them is shown again. Everything is placed at once (`restoreList` and
+ * `focus(node, { instant: true })`): the screen's first frame shows every rail, the page and the
+ * focused card in place, with no scroll or focus animation; later moves animate. A screen whose
+ * content comes later (a loading state, paged rails whose restored offset is past the first page)
+ * is restored as each list lays out or grows, for up to {@link FOCUS_MEMORY_WAIT} ms; user input
+ * meanwhile cancels it. A grid or rail that makes only items near the view keeps a stand-in where
+ * far items are: restoring the list notifies `onScroll` so visible items build at once, and if a
+ * focus target still lands on a stand-in it makes the item and hands focus to it. Call it during
  * setup, under the adapter. Does nothing under an adapter without `activeNode`, `parentNode` and
- * `childNodes`.
+ * `childNodes`; without `listState` and `restoreList`, restores only the focused item and its
+ * ancestor lists.
  */
 export function useFocusMemory(root: () => HostNode | undefined, entry: () => string): void {
   const host = useHost();
-  const { activeNode, parentNode, childNodes } = host;
+  const { activeNode, parentNode, childNodes, listState, restoreList } = host;
   if (!activeNode || !parentNode || !childNodes) return;
   const tree: Tree = { parentNode, childNodes };
   const focusable = (node: HostNode) => host.hasFocusable?.(node) ?? true;
-  let pending: (() => void) | undefined;
+  let pending: Pending | undefined;
+
+  const slot = (key: string): Kept => {
+    let record = kept.get(key);
+    if (!record) kept.set(key, (record = { lists: new Map() }));
+    return record;
+  };
+
+  const recordList = (key: string, r: HostNode, list: HostNode, skip?: { has(id: string): boolean }) => {
+    if (!listState) return;
+    const state = listState(list);
+    if (!state) return;
+    const path = pathTo(tree, list, r);
+    if (!path) return;
+    const id = pathKey(path);
+    if (skip?.has(id)) return;
+    if (state.offset < 0.5 && state.selected === 0) {
+      kept.get(key)?.lists.delete(id);
+      return;
+    }
+    slot(key).lists.set(id, { path, offset: state.offset, selected: state.selected });
+  };
+
+  const recordAncestors = (key: string, r: HostNode, node: HostNode, skip?: { has(id: string): boolean }) => {
+    if (!listState) return;
+    for (let n: HostNode | null = parentNode(node); n && n !== r; n = parentNode(n)) recordList(key, r, n, skip);
+    recordList(key, r, r, skip);
+  };
+
+  const recordAll = (key: string, r: HostNode, skip?: { has(id: string): boolean }) => {
+    const stack: HostNode[] = [r];
+    while (stack.length) {
+      const n = stack.pop()!;
+      recordList(key, r, n, skip);
+      const kids = childNodes(n);
+      for (let i = kids.length - 1; i >= 0; i--) stack.push(kids[i]!);
+    }
+  };
+
+  if (host.onScroll && listState) {
+    onCleanup(
+      host.onScroll((lists) => {
+        if (pending) {
+          if (pending.started && !pending.applying) pending.attempt();
+          return;
+        }
+        const r = untrack(root);
+        if (!r) return;
+        const key = untrack(entry);
+        if (lists?.length) {
+          for (const list of lists) recordList(key, r, list);
+        } else {
+          recordAll(key, r);
+        }
+      }),
+    );
+  }
+
+  onCleanup(() => pending?.stop());
 
   createEffect(
     () => activeNode(),
     (node) => {
-      const r = root();
-      const path = node && r && pathTo(tree, node, r);
-      if (path) kept.set(entry(), path);
+      if (pending?.applying) return;
+      const r = untrack(root);
+      const path = node && r && untrack(() => pathTo(tree, node, r));
+      if (!path) return;
+      if (pending) {
+        // Ignore autofocus/stand-in moves while restoring (and during the initial confirming microtasks).
+        if (!pending.focusRestored || !pending.canCancelOnFocus) return;
+        if (pathKey(path) !== pending.focusKey) pending.stop();
+      }
+      const key = untrack(entry);
+      slot(key).focus = path;
+      untrack(() => recordAncestors(key, r!, node!, pending?.lists));
     },
   );
+
   createEffect(entry, (key) => {
-    pending?.();
-    const path = kept.get(key);
-    if (!path) return;
+    pending?.stop();
+    const saved = kept.get(key);
+    if (!saved || (!saved.focus && (!restoreList || saved.lists.size === 0))) return;
+    const focusPath = saved.focus;
+    const focusKey = focusPath ? pathKey(focusPath) : undefined;
+    // Restore outer lists (the page) before inner ones (the rails and grids).
+    const allLists = restoreList
+      ? [...saved.lists.entries()].sort((a, b) => a[1].path.length - b[1].path.length)
+      : [];
+    const remaining = new Map(allLists);
     const until = Date.now() + FOCUS_MEMORY_WAIT;
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let entered = false;
+    // Cached data (paged rails) and autofocus often settle over a handful of microtasks: retry in
+    // microtasks first so every rail and focus land before the renderer draws its first frame.
+    let microtasks = 8;
+    // After every list and focus match, confirm across 2 trailing microtasks so an `autofocus`
+    // queued by a mounted child cannot steal focus or pull a list back after we stop.
+    let confirm = 2;
+
     const stop = () => {
       clearTimeout(timer);
       unlisten();
-      pending = undefined;
+      if (pending === current) pending = undefined;
     };
-    const unlisten = listenKeys(stop);
-    const attempt = () => {
-      const r = root();
-      const { node, near } = r ? follow(tree, r, path) : { node: undefined, near: undefined };
-      if (node && focusable(node)) {
-        stop();
-        if (activeNode() !== node) host.focus(node, { instant: true });
-        return;
-      }
-      // The way stops at a focusable with nothing under it: a grid's stand-in for a row it has not made.
-      if (near && near !== r && !entered && childNodes(near).length === 0 && focusable(near)) {
-        entered = true;
-        host.focus(near, { instant: true });
-      }
+    const unlisten = listenUser(stop);
+
+    const schedule = () => {
+      current.canCancelOnFocus = true;
       if (Date.now() < until) timer = setTimeout(attempt, 50);
       else stop();
     };
-    pending = stop;
-    // First in a microtask: after the screen has mounted and laid out (and taken its autofocus), before
-    // the renderer draws its first frame, so the screen shows already in place.
-    queueMicrotask(() => pending === stop && attempt());
+
+    const attempt = () => {
+      if (pending !== current) return;
+      clearTimeout(timer);
+      const r = root();
+      if (!r) {
+        schedule();
+        return;
+      }
+      current.applying = true;
+      let movedAny = false;
+      try {
+        if (restoreList && allLists.length > 0) {
+          for (const [id, item] of allLists) {
+            const { node } = follow(tree, r, item.path);
+            if (!node) continue;
+            const before = listState?.(node)?.offset ?? 0;
+            const done = restoreList(node, { offset: item.offset, selected: item.selected });
+            const after = listState?.(node)?.offset ?? 0;
+            if (Math.abs(after - before) >= 0.5) movedAny = true;
+            if (done) remaining.delete(id);
+            else remaining.set(id, item);
+          }
+        }
+        if (focusPath) {
+          const { node, near } = follow(tree, r, focusPath);
+          // When a list just scrolled and the target is not mounted yet or is a 0-child stand-in,
+          // let the `onScroll` microtask build the windowed cards before focusing so focus lands
+          // directly on the real card with `{ instant: true }`.
+          const waitForWindow = movedAny && (!node || childNodes(node).length === 0);
+          if (!waitForWindow) {
+            if (node && focusable(node)) {
+              if (activeNode() !== node) {
+                host.focus(node, { instant: true });
+                movedAny = true;
+              }
+              current.focusRestored = true;
+            } else if (near && near !== r && !entered && childNodes(near).length === 0 && focusable(near)) {
+              // The way stops at a focusable with nothing under it: a grid's stand-in for a row it has not made.
+              entered = true;
+              host.focus(near, { instant: true });
+            }
+          }
+        }
+      } finally {
+        current.applying = false;
+      }
+      const focusDone = !focusPath || current.focusRestored;
+      if (focusDone && remaining.size === 0 && !movedAny) {
+        if (--confirm <= 0) {
+          stop();
+          return;
+        }
+        queueMicrotask(() => pending === current && attempt());
+        return;
+      }
+      confirm = 2;
+      if (movedAny || microtasks > 0) {
+        if (!movedAny) microtasks--;
+        queueMicrotask(() => pending === current && attempt());
+      } else {
+        schedule();
+      }
+    };
+
+    const current: Pending = {
+      stop,
+      attempt,
+      lists: remaining,
+      started: false,
+      applying: false,
+      focusRestored: !focusPath,
+      canCancelOnFocus: false,
+      focusKey,
+    };
+    pending = current;
+    // Start after the screen's own mount microtasks (such as `autofocus` on a newly mounted list)
+    // have run, still before the renderer draws its first frame, so `autofocus` never lands on a
+    // restored stand-in and steals focus after we finish.
+    queueMicrotask(
+      () =>
+        pending === current &&
+        queueMicrotask(() => {
+          if (pending !== current) return;
+          current.started = true;
+          attempt();
+        }),
+    );
   });
 }

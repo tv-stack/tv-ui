@@ -9,7 +9,7 @@
 // Opt-in: `render(app, renderer, { extensions: [reveal] })`, from `@tv-ui/adapter-tvstack/reveal`.
 // The `scroll` extension applies it too.
 import type { Node } from "@tv-stack/renderer";
-import type { HostAdapterExtension, HostView } from "@tv-ui/base";
+import type { HostAdapterExtension, HostListState, HostView } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 import { contains, internalOf, metas, type TvStackInternal } from "./kit";
 
@@ -34,66 +34,127 @@ export function viewOf(k: TvStackInternal, node: Node, o: Orientation): HostView
 }
 
 /** Moves each list around `node` that leaves it out of view to where its keys would rest it. */
-export function revealNode(k: TvStackInternal, node: Node): void {
+export function revealNode(k: TvStackInternal, node: Node, instant = false): void {
   let child = node;
   for (let list = k.kitParent(node); list; child = list, list = k.kitParent(list)) {
     if (!metas.get(list)?.content) continue;
     const next = k.restingOffset(list, child);
-    if (next !== null) k.setOffset(list, next, true);
+    if (next !== null) k.setOffset(list, next, !instant);
   }
 }
 
+/** Reads a list's target scroll offset, maximum offset and remembered child index, or `null` for other nodes. */
+export function listState(k: TvStackInternal, node: unknown): HostListState | null {
+  const n = node as Node;
+  const m = metas.get(n);
+  if (!m?.content) return null;
+  const g = k.geometry(n);
+  return {
+    offset: Math.max(0, m.offset),
+    max: g.max,
+    selected: Math.max(0, m.virtual ? m.virtual.start() + m.selected : m.selected),
+  };
+}
+
 /**
- * Adds the adapter's `view` and `onScroll` (a long Card Grid makes only the rows near the view with
- * them), and reveals a just-given focus again when a list around it lays out. `scroll` applies it too.
+ * Places a list at `state` (`offset` and `selected`) at once without animation, and notifies
+ * `onScroll` listeners when its offset changed. Returns whether the list was long enough to reach
+ * the requested offset and selected index.
+ */
+export function restoreList(k: TvStackInternal, node: unknown, state: { offset?: number; selected?: number }): boolean {
+  const n = node as Node;
+  const m = metas.get(n);
+  if (!m?.content) return false;
+  const g = k.geometry(n);
+  let offsetDone = true;
+  if (state.offset !== undefined) {
+    const target = Math.max(0, state.offset);
+    const clamped = Math.min(target, g.max);
+    if (Math.abs(clamped - m.offset) >= 0.5) k.setOffset(n, clamped, false);
+    offsetDone = g.max >= target - 1;
+  }
+  let selectedDone = true;
+  if (state.selected !== undefined) {
+    const want = Math.max(0, state.selected);
+    const count = m.virtual ? m.virtual.count() : m.content.children.length;
+    if (count > want) {
+      if (m.virtual) {
+        const child = m.virtual.show(want);
+        if (child) m.selected = m.content.children.indexOf(child);
+      } else {
+        m.selected = want;
+      }
+    } else if (want === 0) {
+      m.selected = 0;
+    } else {
+      if (count > 0) m.selected = m.virtual ? Math.max(0, m.content.children.length - 1) : count - 1;
+      selectedDone = false;
+    }
+  }
+  return offsetDone && selectedDone;
+}
+
+/**
+ * Adds the adapter's `view`, `onScroll`, `listState` and `restoreList` (a long Card Grid or Content
+ * Rail makes only the items near the view with `view`/`onScroll`, and focus memory restores every
+ * list's scroll position on Back with `listState`/`restoreList`), and reveals a just-given focus
+ * again when a list around it lays out. `scroll` applies it too.
  */
 export const reveal: HostAdapterExtension = (adapter) => {
   const k = internalOf(adapter);
   if (applied.has(k)) return adapter;
   applied.add(k);
-  const listeners = new Set<() => void>();
+  const listeners = new Set<(lists?: readonly Node[]) => void>();
+  const dirty = new Set<Node>();
   let queued = false;
   /** Tells the `onScroll` listeners, once after the current task, that a list moved or was laid out. */
-  const scrolled = () => {
+  const scrolled = (list?: Node) => {
+    if (list) dirty.add(list);
     if (queued || listeners.size === 0) return;
     queued = true;
     queueMicrotask(() => {
       queued = false;
-      listeners.forEach((fn) => fn());
+      const batch = dirty.size ? [...dirty] : undefined;
+      dirty.clear();
+      listeners.forEach((fn) => fn(batch));
     });
   };
   // The focus last given, until it settles: a list around it that lays out brings it into view again.
   // It settles after a while, or when the pointer scrolls, so a later layout never pulls a list back
   // from where the pointer left it.
   let fresh: Node | undefined;
+  let instant: Node | undefined;
   let settle: ReturnType<typeof setTimeout> | undefined;
   const { scrolled: prevScrolled, laidOut: prevLaidOut, focused: prevFocused } = k.hooks;
   const prevSettle = k.settle;
   k.settle = () => {
     prevSettle?.();
-    fresh = undefined;
+    fresh = instant = undefined;
   };
-  k.hooks.scrolled = () => {
-    prevScrolled?.();
-    scrolled();
+  k.hooks.scrolled = (list) => {
+    prevScrolled?.(list);
+    scrolled(list);
   };
   k.hooks.laidOut = (list) => {
     prevLaidOut?.(list);
-    if (fresh && contains(list, fresh)) revealNode(k, fresh);
-    scrolled();
+    if (fresh && contains(list, fresh)) revealNode(k, fresh, fresh === instant);
+    scrolled(list);
   };
-  k.hooks.focused = (node, byPointer) => {
-    prevFocused?.(node, byPointer);
+  k.hooks.focused = (node, byPointer, isInstant) => {
+    prevFocused?.(node, byPointer, isInstant);
     clearTimeout(settle);
     fresh = byPointer || !node ? undefined : node;
-    if (fresh) settle = setTimeout(() => (fresh = undefined), 2000);
+    instant = isInstant && fresh ? fresh : undefined;
+    if (fresh) settle = setTimeout(() => (fresh = instant = undefined), 2000);
   };
   return {
     ...adapter,
     view: (node, o) => viewOf(k, node as Node, o),
     onScroll(callback) {
-      listeners.add(callback);
-      return () => void listeners.delete(callback);
+      listeners.add(callback as (lists?: readonly Node[]) => void);
+      return () => void listeners.delete(callback as (lists?: readonly Node[]) => void);
     },
+    listState: (node) => listState(k, node),
+    restoreList: (node, state) => restoreList(k, node, state),
   };
 };

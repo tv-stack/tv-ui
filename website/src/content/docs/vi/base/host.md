@@ -181,9 +181,11 @@ Hai dịch vụ không bắt buộc khác cho phép một component chỉ tạo 
 | Thành phần | Mô tả |
 | --- | --- |
 | `view(node, orientation)` | Phần của `node` mà stage hiện theo `orientation`, khi các danh sách đang cuộn nó đã tới nơi (lần cuộn của một phím remote được tính ở điểm cuối): `{ start, end }`, tính bằng điểm ảnh của chính node từ đầu của nó, bị cắt bởi các cha cắt nội dung và bởi stage. Cả hai không bị cắt theo kích thước node: `end` bằng hoặc dưới 0, hay `start` bằng hoặc quá chiều dài của nó, nghĩa là không phần nào hiện. |
-| `onScroll(callback)` | Gọi `callback` sau khi một danh sách di chuyển tới chỗ mới hoặc được dàn trang: một lần cho lần cuộn của một phím remote, và mỗi khung hình con trỏ cuộn một danh sách. Trả về hàm để dừng. Ngoài ra không có gì chạy mỗi khung hình. |
+| `onScroll(callback)` | Gọi `callback(lists?)` sau khi một danh sách di chuyển tới chỗ mới hoặc được dàn trang: một lần cho lần cuộn của một phím remote, và mỗi khung hình con trỏ cuộn một danh sách, truyền kèm các danh sách vừa đổi khi biết. Trả về hàm để dừng. Ngoài ra không có gì chạy mỗi khung hình. |
+| `listState(node)` | Đọc vị trí cuộn đích, mức cuộn tối đa và chỉ số mục đã nhớ của một danh sách (`{ offset, max, selected }`), hoặc `null` khi `node` không phải danh sách. |
+| `restoreList(node, state)` | Đặt một danh sách tới `state` (`offset` và `selected`) ngay lập tức không có hoạt ảnh cuộn, giới hạn `offset` trong phạm vi cuộn hiện có và báo `onScroll` khi offset thay đổi. Trả về `true` khi danh sách đủ dài để đạt tới `offset` và `selected`, hoặc `false` khi còn chờ dàn trang hay thêm trang dữ liệu. |
 
-`@tv-ui/adapter-solidtv` thêm cả hai bằng extension `reveal` (`createRendererWith([reveal])`, từ `@tv-ui/adapter-solidtv/reveal`; `scroll` cũng áp dụng nó), nên ứng dụng không import nó thì không mang theo cái nào. Một adapter không có chúng vẫn chạy mọi component: khi đó lưới tạo tất cả các hàng.
+`@tv-ui/adapter-solidtv` và `@tv-ui/adapter-tvstack` thêm cả bốn bằng extension `reveal` (`@tv-ui/adapter-solidtv/reveal` và `@tv-ui/adapter-tvstack/reveal`; `scroll` cũng áp dụng nó), nên ứng dụng không import nó thì không mang theo cái nào. Một adapter không có chúng vẫn chạy mọi component: khi đó lưới tạo tất cả các hàng, và bộ nhớ tiêu điểm chỉ khôi phục mục đang có tiêu điểm cùng các danh sách cha của nó.
 
 ## Props riêng của adapter
 

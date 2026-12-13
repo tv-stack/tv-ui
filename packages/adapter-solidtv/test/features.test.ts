@@ -119,6 +119,7 @@ runFeatures("solidtv", {
       cursor: pointer.cursor,
       touchAction: () => win.style.touchAction ?? "",
       async layout() {
+        flush();
         flexLayout(pointer.root);
         layout(pointer.root, 0, 0);
         laidOut(pointer.root);
