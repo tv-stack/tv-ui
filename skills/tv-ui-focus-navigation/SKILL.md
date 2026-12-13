@@ -44,6 +44,15 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   adapter's `view` and `onScroll`, which the `reveal` extension adds); a row not made holds a 0x0 stand-in `Focusable` that, given focus,
   makes the row and hands focus to it. The rows next to the focused one are always made, so an arrow
   never lands on an empty row.
+- New items never drop the focus. A block that draws focusables from an `items` prop keeps the
+  focused node when `items` changes (a next page appended, the list fetched again as new objects,
+  items put in front): never derive new arrays (rows cut with a `chunk()`) into a `For` keyed by
+  object, which makes every node again and leaves the focus on a removed node (null under
+  `@tv-ui/adapter-tvstack`, a dead node under `@tv-ui/adapter-solidtv`). Rows of a grid are kept by
+  place (`<Repeat count>`, cells `<For keyed={false}>`, `CardGrid` and `OnScreenKeyboard`); a single
+  row by `id` (`<For keyed={(item) => item.id}>`, `ContentRail`). When the focused node does go
+  (fewer items), give the focus to its list (focusing a `List` lands on its selected child), as
+  `CardGrid` does; `useActiveNode()` turns null once the focused node is taken off the stage.
 - Focus given back on Back (focus memory) lands in place (owner rule 13 in `AGENTS.md`): the
   previous screen shows on its first frame already scrolled to the kept item, which is focused,
   with no scroll animation and no focus transition; only the user's later moves animate. Restore

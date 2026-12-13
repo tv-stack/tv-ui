@@ -17,7 +17,10 @@ export interface ContentRailProps<T extends CardItem = CardItem> extends OmitPro
   onSelect?: (item: T, index: number) => void;
   /** A card received focus: update a hero or a preview with it. */
   onFocusItem?: (item: T, index: number) => void;
-  /** Draws each item instead of the default {@link Card}. Give it a fixed height (`height`). */
+  /**
+   * Draws each item instead of the default {@link Card}. Give it a fixed height (`height`). Called
+   * once per `id`: an item that comes back with the same `id` keeps what it drew.
+   */
   renderItem?: (item: T, index: Accessor<number>) => Element;
   /** Height of the row of cards, with `renderItem`. Default: the card's full height. */
   height?: number;
@@ -58,18 +61,20 @@ export function ContentRail<T extends CardItem = CardItem>(props: ContentRailPro
         ref={ref}
         orientation="horizontal"
       >
-        <For each={props.items}>
+        {/* A card per id, not per object: a list fetched again (new objects, a page appended or put
+            in front) keeps the cards already made, so the focused one keeps the focus. */}
+        <For each={props.items} keyed={(item) => item.id}>
           {(item, index) =>
             props.renderItem ? (
-              props.renderItem(item, index)
+              props.renderItem(item(), index)
             ) : (
               <Card
-                item={item}
+                item={item()}
                 variant={props.variant}
                 width={props.cardWidth}
                 showText={props.showText}
-                onPress={() => props.onSelect?.(item, index())}
-                onFocusChange={(focused) => focused && props.onFocusItem?.(item, index())}
+                onPress={() => props.onSelect?.(item(), index())}
+                onFocusChange={(focused) => focused && props.onFocusItem?.(item(), index())}
               />
             )
           }

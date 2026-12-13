@@ -32,8 +32,8 @@
     "gzip": 18478
   },
   "block-search": {
-    "min": 30045,
-    "gzip": 10977
+    "min": 30626,
+    "gzip": 11147
   },
   "app-tvstack": {
     "min": 68218,

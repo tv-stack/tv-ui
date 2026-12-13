@@ -579,7 +579,10 @@ export interface HostAdapter {
    * assumes 1920x1080 without it.
    */
   viewport?(): { width: number; height: number };
-  /** The node that has focus now, to give it back when a layer closes. Optional: without it, focus is not given back. */
+  /**
+   * The node that has focus now, to give it back when a layer closes; null once the focused node is
+   * taken off the stage. Optional: without it, focus is not given back.
+   */
   activeNode?(): HostNode | null;
   /**
    * Whether giving `node` focus lands on something that takes it: the node itself, or a focusable

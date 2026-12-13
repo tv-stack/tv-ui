@@ -50,6 +50,7 @@ For a search screen with results, use [SearchPanel](/blocks/search), which is bu
 - **Enter** types the focused key.
 - On a hardware keyboard, a printable key types its character (lower case) and **Backspace** deletes.
 - **Back / Escape** call `onBack`.
+- New `keys` (another layout, upper case) relabel the keys in their places, so the focused key keeps the focus.
 
 ## Mouse and pointer
 

@@ -94,7 +94,7 @@ There is no prop to set, and a short grid that fits makes all its rows. It needs
 | `rowGap` | `number` | `spacing.lg` | Space between rows. |
 | `onSelect` | `(item: T, index: number) => void` | | Enter on a card. |
 | `onFocusItem` | `(item: T, index: number) => void` | | A card received focus. |
-| `renderItem` | `(item: T, index: number) => Element` | | Draws each item instead of a `Card`. |
+| `renderItem` | `(item: T, index: number) => Element` | | Draws each item instead of a `Card`. Called once per place and item: a new item in a place is drawn anew. |
 | `fallback` | `Element` | | Shown instead of the grid when `items` is empty. |
 | `height` | `number` | | Height of the grid, heading included; rows scroll inside it. The grid clips them with room to spare outside its `width` and `height` (the theme's `focus.ringWidth` plus `spacing.xs` on every side), so a focused card at an edge keeps its whole ring. |
 | `flat` | `boolean` | `false` | Puts the heading and the rows straight into the parent vertical `List`, so the screen scrolls as one page (see above). `x` places every row, `rowGap` adds space above each row after the first, on top of the parent's gap, and `autofocus` focuses the first card. `height`, `scrollBar` and the list props are not used. Read once. |
@@ -107,6 +107,7 @@ There is no prop to set, and a short grid that fits makes all its rows. It needs
 - **Enter** calls `onSelect`.
 - The rows scroll to keep the focused one in view. With `flat`, the screen's list scrolls instead.
 - Focus given to a far card (focus memory, `useFocus`) brings its row into view, made if it was not; Up and Down go on from it.
+- **New items keep the focus.** Rows and cards are kept by place, not by item: when `items` changes (a next page appended for infinite scroll, a list fetched again, items put in front), the cards already made show the items now in their places, so the focused card keeps its node and the focus, and the next arrow goes on into the new cards. If the focused card goes (fewer items), the focus moves to the card in the same column of its row, or of the last row. With `renderItem`, a place whose item changes is drawn anew; if it held the focus, the focus goes back to its row. This needs the adapter's `activeNode()` ([Adapters](/docs/adapters)): under `@tv-ui/adapter-solidtv`, the `focusScope` extension (`@tv-ui/adapter-solidtv/focus-scope`).
 
 ## Mouse and pointer
 
