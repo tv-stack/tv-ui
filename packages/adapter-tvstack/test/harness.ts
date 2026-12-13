@@ -1,0 +1,67 @@
+// Test harness: the adapter on a stage without WebGL. Nodes are @tv-stack/renderer's own, laid out
+// by its `runLayout`; text is measured at half the font size per character, as the kit's other
+// adapters' fallback measure does; the frame clock moves only through `advance`.
+import { flush, type Element } from "solid-js";
+import { Node } from "@tv-stack/renderer";
+import { kitChildren, tvstack, type Stage, type TvStackAdapter, type TvStackOptions } from "../src";
+
+export interface Harness {
+  adapter: TvStackAdapter;
+  /** The first node the UI rendered. */
+  root: Node;
+  /** Lets `ms` pass on the frame clock, a frame each 16 ms. */
+  advance(ms: number): void;
+  /** Runs pending updates, microtasks and layout. */
+  settle(): Promise<void>;
+  dispose(): void;
+}
+
+export function headlessStage(): Stage & { advance(ms: number): void } {
+  const tickers: ((now: number) => boolean)[] = [];
+  let now = 0;
+  return {
+    root: new Node({ w: 1920, h: 1080 }),
+    width: 1920,
+    height: 1080,
+    measureText: (text, style = {}) => {
+      const size = style.fontSize ?? 30;
+      const width = [...text].length * size * 0.5;
+      return { lines: [{ text, width, x: 0, y: 0 }], width, height: Math.round(size * 1.2), lineHeight: Math.round(size * 1.2), font: "" };
+    },
+    addTicker(tick) {
+      tickers.push(tick);
+      return () => {
+        const i = tickers.indexOf(tick);
+        if (i >= 0) tickers.splice(i, 1);
+      };
+    },
+    onFrame: () => () => {},
+    requestFrame() {},
+    advance(ms) {
+      for (const end = now + ms; now < end; ) {
+        now = Math.min(end, now + 16);
+        for (let i = 0; i < tickers.length; i++) if (!tickers[i]!(now)) tickers.splice(i--, 1);
+        flush();
+      }
+    },
+  };
+}
+
+/** Renders `ui` with the adapter on a headless stage. */
+export async function mount(ui: () => Element, options: TvStackOptions = {}): Promise<Harness> {
+  const stage = headlessStage();
+  const adapter = tvstack(stage, { animate: false, ...options });
+  const dispose = adapter.render(ui);
+  const settle = async () => {
+    for (let i = 0; i < 3; i++) {
+      flush();
+      await Promise.resolve();
+      flush();
+      adapter.flushLayout();
+    }
+  };
+  await settle();
+  const root = kitChildren(adapter.app)[0];
+  if (!root) throw new Error("mount: the UI rendered no node");
+  return { adapter, root, advance: stage.advance, settle, dispose };
+}

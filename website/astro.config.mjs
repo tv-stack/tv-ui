@@ -14,14 +14,15 @@ const base = (process.env.BASE_PATH ?? "/tv-ui") || "/";
 const prefix = base.replace(/\/$/, "");
 const src = (path) => fileURLToPath(new URL(path, import.meta.url));
 
-// Prefix root-relative Markdown links (e.g. "/docs/base/list") with the base path.
+// Prefix root-relative Markdown links (e.g. "/docs/base/list") and images with the base path.
 const baseLinks = {
   name: "base-links",
   element: {
-    filter: ["a"],
+    filter: ["a", "img"],
     visit(node, ctx) {
-      const href = node.properties?.href;
-      if (typeof href === "string" && href.startsWith("/") && !href.startsWith("//")) ctx.setProperty(node, "href", prefix + href);
+      const key = node.tagName === "img" ? "src" : "href";
+      const url = node.properties?.[key];
+      if (typeof url === "string" && url.startsWith("/") && !url.startsWith("//")) ctx.setProperty(node, key, prefix + url);
     },
   },
 };

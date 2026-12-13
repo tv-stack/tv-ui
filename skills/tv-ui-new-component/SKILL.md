@@ -110,7 +110,7 @@ See `tv-ui-testing`. At least:
 - component: that tokens reach the nodes (`darkTheme.colors.*`, the ring), and that focus does not
   scale with `darkTheme` (`scale` stays 1).
 - When the host contract changes (a new host prop or host component), add specs to
-  `test/conformance.tsx` so both adapters are tested against them.
+  `test/conformance.tsx` so every adapter is tested against them.
 
 ## 8. Docs and previews
 

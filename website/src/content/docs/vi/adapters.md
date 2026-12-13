@@ -10,6 +10,7 @@ Component của tv-ui không bao giờ tự tạo phần tử của một thư v
 | Adapter | Vẽ bằng | Trạng thái |
 | --- | --- | --- |
 | `@tv-ui/adapter-solidtv` | @solidtv/solid và @solidtv/renderer (WebGL hoặc Canvas) | Đã có |
+| [`@tv-ui/adapter-tvstack`](/docs/adapter-tvstack) | @tv-stack/renderer (WebGL1) | Đã có, còn [thiếu sót](/docs/adapter-tvstack#thiếu-sót) |
 
 ## Chọn adapter
 

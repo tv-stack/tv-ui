@@ -2,6 +2,10 @@ packages:
   - packages/*
   - apps/*
   - website
+  # @tv-stack/renderer (and @tv-stack/focus, its peer) are not on npm: they come from the
+  # tv-stack/stack git submodule, pinned to a commit, and are built with the rest.
+  - vendor/stack/packages/renderer
+  - vendor/stack/packages/focus
 
 # Security fixes for dependencies of dependencies (`pnpm audit`).
 overrides:

@@ -156,12 +156,23 @@ does not, and that a touch shows no hover.
 ## Conformance suite
 
 `test/conformance.tsx` holds `runConformance(name, probe)`: kit-level specs that every adapter
-must pass. Both adapters run it (`packages/adapter-test/src/conformance.test.ts`,
-`packages/adapter-solidtv/test/conformance.test.ts`). When you add or change the host contract (a
+must pass. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`,
+`packages/adapter-solidtv/test/conformance.test.ts`, `packages/adapter-tvstack/test/conformance.test.ts`).
+A third argument, `{ skip: [titles] }`, skips the specs an adapter's renderer cannot pass (a gap its
+docs page lists: `@tv-ui/adapter-tvstack` skips "rotation is drawn"); skip nothing else. When you add or change the host contract (a
 host prop, an optional host component, a key or pointer rule), add a spec there, and extend the
 probes if they cannot read the new thing yet. Do not test one adapter's internals in it. Focus
 rules of overlays belong there too: a Menu closed by a press outside takes focus off its items, and
 a Dialog, Sheet or Popover opened with `defaultOpen` gives focus to its trigger when it closes.
+
+## The tvstack adapter's tests
+
+`packages/adapter-tvstack/test/harness.ts` mounts a UI with `@tv-ui/adapter-tvstack` on a stage
+without WebGL: the nodes are @tv-stack/renderer's own, laid out by its `runLayout`, text is measured
+at half the font size per character, and `advance(ms)` moves the frame clock. Read a node's kit side
+with `metaOf(node)` (its kind, props, `focused()`, a list's `content` and `offset`) and its children
+with `kitChildren(node)`; drive it with `adapter.keyDown(event)` and `adapter.pointer.down/move/up`
+at stage coordinates. They need @tv-stack/renderer built (`pnpm build`), like the example app.
 
 ## Docs previews
 
