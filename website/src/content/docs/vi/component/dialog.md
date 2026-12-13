@@ -262,16 +262,16 @@ const [open, setOpen] = createSignal(false);
 
 ### Chuyển động
 
-Dialog mờ dần vào và trượt xuống một chút khi xuất hiện, theo `motion` của theme. `entrance` chọn `"slide"` (mặc định), `"fade"`, `"scale"` (lớn dần từ 95%) hoặc `"none"`; `animated={false}` hiện nó ngay lập tức:
+Dialog mờ dần vào và lớn dần từ 96% tới kích thước của nó theo `motion` của theme (200 ms, ease-out), lớp phủ mờ dần vào cùng lúc; khi đóng thì chạy ngược lại, và trong lúc rời đi nó không nhận phím hay lần nhấn nào. `entrance` chọn `"scale"` (mặc định), `"fade"`, `"slide"` (trượt xuống một chút khi mờ dần) hoặc `"none"`; `animated={false}` hiện nó ngay lập tức:
 
 <tv-preview name="component/dialog/motion"></tv-preview>
 
 ```tsx
 <List gap={24}>
   <Dialog
-    entrance="slide"
-    title="Slide"
-    trigger={(d) => <Button onPress={d.open}>slide</Button>}
+    entrance="scale"
+    title="Scale"
+    trigger={(d) => <Button onPress={d.open}>scale</Button>}
   />
   <Dialog
     entrance="fade"
@@ -279,9 +279,9 @@ Dialog mờ dần vào và trượt xuống một chút khi xuất hiện, theo 
     trigger={(d) => <Button onPress={d.open}>fade</Button>}
   />
   <Dialog
-    entrance="scale"
-    title="Scale"
-    trigger={(d) => <Button onPress={d.open}>scale</Button>}
+    entrance="slide"
+    title="Slide"
+    trigger={(d) => <Button onPress={d.open}>slide</Button>}
   />
   <Dialog
     animated={false}
@@ -291,7 +291,42 @@ Dialog mờ dần vào và trượt xuống một chút khi xuất hiện, theo 
 </List>;
 ```
 
-Trên TV chậm, hoặc cho người dùng muốn ít chuyển động, hãy truyền một theme có `motion.duration` bằng `0`.
+Khi người dùng muốn giảm chuyển động (cài đặt của nền tảng, hoặc theme có `motion.reduced`), mọi kiểu xuất hiện chỉ còn mờ dần: không gì di chuyển hay lớn dần. Trên TV chậm, hãy truyền một theme có `motion.duration` bằng `0` để dialog hiện ngay.
+
+### Kéo để đóng
+
+Trên màn hình cảm ứng, dialog có thể hoạt động như bottom sheet của điện thoại. Truyền cho nó `drag={dragToClose()}` từ `@tv-ui/component/dialog/drag`: trên màn hình cảm ứng (con trỏ chính là loại thô, `(pointer: coarse)`) nó neo ở cạnh dưới stage, rộng hết stage, trượt lên từ đó trong 200 ms, và hiện một thanh nắm (pill) ở đầu. Bảng đi theo ngón tay kéo dải trên cùng (hàng của pill) xuống; thả ra khi đã kéo quá 240 pixel stage (120 pixel CSS trên điện thoại), hoặc hất nhanh xuống, thì nó đóng (`reason` là `"dismiss"`); thả sớm hơn thì nó bật về chỗ cũ trong 250 ms. Chạm vào pill cũng đóng nó. Khi có chuột (con trỏ loại mịn, `(any-pointer: fine)`) dialog vẫn ở giữa, với hiệu ứng của nó, và hiện cùng pill đó ở đầu: chuột kéo nó xuống y như vậy, cùng khoảng cách, cú hất và cú bật về, và nhấp vào nó thì đóng. Trên TV chỉ có remote thì không có gì thay đổi.
+
+Preview truyền `touch: true` để giao diện cảm ứng hiện trên mọi màn hình; hãy kéo pill bằng chuột hoặc ngón tay. Ứng dụng thì bỏ `touch` đi:
+
+<tv-preview name="component/dialog/drag"></tv-preview>
+
+```tsx
+import { dragToClose } from "@tv-ui/component/dialog/drag";
+
+<Dialog
+  title="Continue on your phone?"
+  description="Drag the pill down to close."
+  drag={dragToClose()}
+  trigger={(d) => <Button onPress={d.open}>Open</Button>}
+  footer={<Close variant="primary">Continue</Close>}
+/>;
+```
+
+| Tùy chọn | Kiểu | Mặc định | Mô tả |
+| --- | --- | --- | --- |
+| `touch` | `boolean` | `(pointer: coarse)` | Có neo kèm pill hay không. Chỉ đọc một lần. |
+| `pointer` | `boolean` | `(any-pointer: fine)`, hoặc `touch` | Có hiện pill trên dialog ở giữa cho chuột hay không. Chỉ đọc một lần. |
+| `distance` | `number` | `240` | Kéo xuống bao xa (pixel stage) thì thả ra sẽ đóng. |
+| `label` | `string` | `"Close"` | Điều pill đọc lên; **OK** trên nó sẽ đóng. |
+| `color` | `Color` | `colors.border` | Màu của pill. |
+| `focusColor` | `Color` | màu nền focus | Màu của pill khi dải của nó có focus. |
+
+Khi có chuột mà không có màn hình cảm ứng (ở đây là `touch: false, pointer: true`, để nó hiện trên mọi màn hình):
+
+<tv-preview name="component/dialog/dragDesktop"></tv-preview>
+
+Phần kéo là một module riêng: ứng dụng không import `@tv-ui/component/dialog/drag` thì không mang theo chút nào của nó. Focus vẫn như khi không có nó: khi mở, focus đi vào nội dung của dialog (không phải pill), và quay về trigger ngay khi nó bắt đầu đóng, nên không gì đang rời đi còn giữ focus. Khi giảm chuyển động, phần kéo vẫn theo ngón tay, nhưng dialog đóng và bật về ngay lập tức.
 
 ### Tùy biến giao diện
 
@@ -330,7 +365,8 @@ Mọi prop của [Dialog base](/base/dialog#props) đều được nhận (`open
 | `bodyLabel` | `string` | `title` | Điều phần thân cuộn đọc lên khi nhận focus. |
 | `scrim` | `boolean` | `true` | Làm tối ứng dụng phía sau. |
 | `animated` | `boolean` | `true` | `false`: không có hiệu ứng vào hay ra. |
-| `entrance` | `"slide" \| "fade" \| "scale" \| "none"` | `"slide"` | Cách nó xuất hiện. |
+| `entrance` | `"scale" \| "fade" \| "slide" \| "none"` | `"scale"` | Cách nó xuất hiện; chỉ mờ dần khi giảm chuyển động. |
+| `drag` | `DialogDrag` | | Kéo để đóng trên màn hình cảm ứng hoặc bằng chuột: `dragToClose()` từ `@tv-ui/component/dialog/drag` (xem [Kéo để đóng](#kéo-để-đóng)). Chỉ đọc một lần. |
 
 `useOverlay()`, gọi bên trong dialog, trả về `{ close(reason?) }`: một nút đóng dialog bao quanh nó mà không cần signal riêng.
 
@@ -339,9 +375,10 @@ Mọi prop của [Dialog base](/base/dialog#props) đều được nhận (`open
 | Trạng thái | Giao diện |
 | --- | --- |
 | đóng | Không vẽ gì ngoài `trigger`. |
-| đang mở | Mờ dần vào (và trượt hoặc lớn dần) trong `motion.duration` của theme, lớp phủ mờ dần vào cùng lúc. |
+| đang mở | Mờ dần vào và lớn dần từ 96% (hoặc trượt) trong `motion.duration` của theme, lớp phủ mờ dần vào cùng lúc. Có kéo để đóng trên màn hình cảm ứng thì nó trượt lên từ cạnh dưới; khi giảm chuyển động thì chỉ mờ dần. |
 | mở | Một bảng tô `colors.surface`, viền 2px `colors.border`, góc `radius.lg`, đệm `spacing.lg`, phía trên ứng dụng được làm tối bằng `colors.overlay` (70% đen khi theme không có). |
-| đang đóng | Mờ dần ra; trong lúc đó nó không nhận phím hay lần nhấn nào. |
+| đang đóng | Chạy ngược kiểu xuất hiện; focus đã quay về, và trong lúc đó nó không nhận phím hay lần nhấn nào. |
+| đang kéo | Có kéo để đóng: đi theo ngón tay xuống, rồi đóng hoặc bật về. |
 
 ## Focus và phím remote
 
@@ -365,7 +402,7 @@ Khi [`usePointer`](/base/pointer) đang chạy:
 
 ## Cảm ứng
 
-Một cú chạm nhấn một nút hoặc chỉnh sửa một ô nhập, một cú chạm vào vùng tối bên ngoài đóng dialog, và vuốt trên một phần thân cuộn sẽ cuộn nó.
+Một cú chạm nhấn một nút hoặc chỉnh sửa một ô nhập, một cú chạm vào vùng tối bên ngoài đóng dialog, và vuốt trên một phần thân cuộn sẽ cuộn nó. Với [kéo để đóng](#kéo-để-đóng), dialog neo ở cạnh dưới kèm một pill: kéo nó xuống để đóng.
 
 ## Trợ năng
 

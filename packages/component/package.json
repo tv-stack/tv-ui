@@ -26,6 +26,10 @@
       "types": "./dist/input/touch-menu/index.d.ts",
       "import": "./dist/input/touch-menu/index.js"
     },
+    "./dialog/drag": {
+      "types": "./dist/dialog/drag/index.d.ts",
+      "import": "./dist/dialog/drag/index.js"
+    },
     "./input/tokens": {
       "types": "./dist/input/tokens/index.d.ts",
       "import": "./dist/input/tokens/index.js"

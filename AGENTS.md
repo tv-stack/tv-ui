@@ -202,7 +202,7 @@ does not cover it.
 - Core logic is one plain file per topic at `packages/core/src/<topic>.ts`, with
   `<topic>.test.ts` beside it, exported from `packages/core/src/index.ts`.
 - Optional features are subpath exports (`@tv-ui/component/select/search`,
-  `@tv-ui/base/input/context-menu`, `@tv-ui/core/icons`, `@tv-ui/component/keyboard/layouts`,
+  `@tv-ui/base/input/context-menu`, `@tv-ui/component/dialog/drag`, `@tv-ui/core/icons`, `@tv-ui/component/keyboard/layouts`,
   `@tv-ui/component/scroll-bar`, `@tv-ui/adapter-solidtv/image`). Each one
   is listed in `exports` of its `package.json`, and the build reads its entry points from there (see
   `packageConfig` in `rolldown.shared.js`). Every package is `"sideEffects": false`. See the
@@ -260,7 +260,24 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `isDismissKey` in `packages/core/src/feedback.ts`). Home and End
   jump to the first or last enabled item in a group (`edgeKey`, `packages/core/src/focus-group.ts`).
 - Overlays hold focus in a `FocusScope` (with `trap` for dialogs), and give it back when they
-  close.
+  close: as the exit animation starts (`Layer`'s `active` turns false), so nothing that is leaving
+  keeps the focus or takes a key or a press.
+- Overlay motion: Dialog and AlertDialog (styled) fade in growing from 96% and Sheet slides in, over
+  the theme's `motion` (200 ms, ease-out), the scrim fading with them, and leave in reverse; under
+  reduced motion (`useReducedMotion`) they only fade (`packages/base/src/dialog/Dialog.tsx`,
+  `packages/base/src/sheet/Sheet.tsx`). Drag to close is opt-in: `drag={dragToClose()}` from
+  `@tv-ui/base/dialog/drag` (styled: `@tv-ui/component/dialog/drag`) docks a Dialog, AlertDialog
+  or Sheet at the stage's bottom on a touch screen (`(pointer: coarse)`, never the user agent), and
+  with a mouse (`pointer`: `(any-pointer: fine)`) keeps a Dialog centered with the same pill (a Sheet
+  docks), which the mouse drags the same way; a TV with only its remote gets nothing. Docked it is
+  full width; the pill sits centered in a 48-pixel strip that a finger or the mouse drags down: it falls out (220 ms,
+  accelerating) past 240 stage pixels or on a flick (`dragCloses`) and springs back (250 ms,
+  decelerating) otherwise; a docked Sheet runs the theme's 200 ms, like the Dialog. The pill reads
+  the finger's stage point as its own point plus `bounds(pill)`, since an adapter reports points relative to the moving panel. A
+  value the pill reads from the panel's rect is a memo of that value alone (`width` in Dialog): a
+  new measured height must not set it again, or the renderer lays out in a loop. The spec is in
+  `test/features.tsx`; the size app `scripts/size/dialog-drag.tsx` is the only app allowed to hold it
+  (`DIALOG_DRAG` in `scripts/size-check.mjs`).
 - The key focus and the mouse stay apart. Hover only sets the `$hover` state on the focusable
   under the pointer (`packages/adapter-solidtv/src/pointer.ts`); it never moves, steals or clears
   the focus or a list's `selected`, and a real key clears it. A click or a tap focuses what it hits

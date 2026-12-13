@@ -219,6 +219,27 @@ Với `bodyHeight`, phần thân cuộn bằng **Up** và **Down**, con lăn và
 </List>;
 ```
 
+### Kéo để đóng
+
+`drag={dragToClose()}`, từ `@tv-ui/component/dialog/drag`, biến sheet thành bottom sheet trên màn hình cảm ứng (con trỏ chính là loại thô) hoặc khi có chuột (con trỏ loại mịn), bất kể `side`: nó trượt lên từ cạnh dưới, rộng hết stage, trong 200 ms (`motion` của theme, không phải 300 ms của sheet cạnh bên) với một pill ở đầu, đi theo ngón tay hoặc chuột kéo pill xuống, và đóng khi thả ra đủ xa hoặc hất nhanh xuống; nếu không thì bật về. Trên TV chỉ có remote nó vẫn ở cạnh của nó. Các tùy chọn giống [Dialog](/components/dialog#kéo-để-đóng). Preview truyền `touch: true` để giao diện cảm ứng hiện trên mọi màn hình:
+
+<tv-preview name="component/sheet/drag"></tv-preview>
+
+```tsx
+import { dragToClose } from "@tv-ui/component/dialog/drag";
+
+<Sheet
+  title="Audio and subtitles"
+  drag={dragToClose()}
+  trigger={(d) => <Button onPress={d.open}>Audio</Button>}
+>
+  <List orientation="vertical" gap={16}>
+    <Switch label="Subtitles" defaultPressed />
+    <Switch label="Audio description" />
+  </List>
+</Sheet>;
+```
+
 ## Props
 
 Mọi prop của [Sheet base](/base/sheet#props) đều được nhận (`side`, `size`, `open`, `defaultOpen`, `onOpenChange`, `trigger`, `closeOnBack`, `closeOnPressOutside`, `onBeforeClose`, `onClose`, `trap`, `restoreFocus` và các prop box của bảng), với những bổ sung sau:
@@ -239,14 +260,16 @@ Mọi prop của [Sheet base](/base/sheet#props) đều được nhận (`side`,
 | `bodyLabel` | `string` | `title` | Điều phần thân cuộn đọc lên. |
 | `scrim` | `boolean` | `true` | Làm tối ứng dụng phía sau. |
 | `animated` | `boolean` | `true` | `false`: không trượt. |
+| `drag` | `DialogDrag` | | Kéo để đóng trên màn hình cảm ứng hoặc bằng chuột: `dragToClose()` từ `@tv-ui/component/dialog/drag` (xem [Kéo để đóng](#kéo-để-đóng)). Chỉ đọc một lần. |
 
 ## Trạng thái
 
 | Trạng thái | Giao diện |
 | --- | --- |
-| đang mở | Trượt vào từ cạnh của nó trong `motion.duration` của theme, lớp phủ mờ dần vào. |
+| đang mở | Trượt vào từ cạnh của nó trong `motion.duration` của theme cộng 100 ms, lớp phủ mờ dần vào. Khi giảm chuyển động thì chỉ mờ dần. |
 | mở | Một bảng tô `colors.surface`, cạnh viền 2px `colors.border`, đệm `spacing.lg`, phía trên ứng dụng được làm tối bằng `colors.overlay`. |
-| đang đóng | Trượt ra; trong lúc đó nó không nhận phím hay lần nhấn nào. |
+| đang đóng | Trượt ra; focus đã quay về, và trong lúc đó nó không nhận phím hay lần nhấn nào. |
+| đang kéo | Có kéo để đóng: đi theo ngón tay xuống, rồi đóng hoặc bật về. |
 
 ## Focus và phím remote
 
@@ -265,7 +288,7 @@ Khi [`usePointer`](/base/pointer) đang chạy, rê chuột đánh dấu thứ n
 
 ## Cảm ứng
 
-Một cú chạm để nhấn, chạm bên ngoài để đóng, vuốt để cuộn một phần thân cuộn.
+Một cú chạm để nhấn, chạm bên ngoài để đóng, vuốt để cuộn một phần thân cuộn. Với [kéo để đóng](#kéo-để-đóng), sheet là bottom sheet kèm pill: kéo nó xuống để đóng.
 
 ## Trợ năng
 
