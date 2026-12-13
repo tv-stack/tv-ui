@@ -1,15 +1,22 @@
 import { merge, omit, runWithOwner, untrack } from "solid-js";
 import { easingToCss } from "@tv-ui/core";
-import type { BoxProps, BoxStyle, BoxStyleSheet, HostLayout, Motion, TransitionProp } from "@tv-ui/base";
+import type { Border, BoxProps, BoxStyle, BoxStyleSheet, HostLayout, Motion, TransitionProp } from "@tv-ui/base";
 import type { ElementNode, NodeProps, NodeStyles } from "@solidtv/solid";
 
 const JUSTIFY = { start: "flexStart", center: "center", end: "flexEnd", "space-between": "spaceBetween" } as const;
 const ALIGN = { start: "flexStart", center: "center", end: "flexEnd" } as const;
 
 /** The kit names that @solidtv/solid spells differently; every other prop passes through as it is. */
-const RENAMED = ["direction", "justify", "align", "grow", "radius", "clip", "style", "transition", "onLayout"] as const;
+const RENAMED = ["direction", "justify", "align", "grow", "radius", "clip", "border", "style", "transition", "onLayout"] as const;
 
 type Out = Record<string, unknown>;
+
+/**
+ * A kit border as the renderer's: `align` 0 draws it inside the node's edge, 1 outside, with `gap`
+ * between (an outer ring, which grows the node's quad and leaves its layout alone).
+ */
+const toBorder = (b: Border | undefined): object | undefined =>
+  b && { width: b.width, color: b.color, align: b.offset === undefined ? 0 : 1, gap: b.offset ?? 0 };
 
 /** Writes one kit style key onto `out` in @solidtv/solid's names. */
 function assign(out: Out, key: string, value: unknown): void {
@@ -32,6 +39,9 @@ function assign(out: Out, key: string, value: unknown): void {
       break;
     case "clip":
       out.clipping = value;
+      break;
+    case "border":
+      out.border = toBorder(value as Border | undefined);
       break;
     default:
       out[key] = value;

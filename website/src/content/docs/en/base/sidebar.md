@@ -167,6 +167,7 @@ Box props except `children`, `direction` and `width` are accepted (position, `he
 | `item` | `(item, state: Accessor<SidebarItemState>) => Element` | icon, label, badge, branch mark | Draws an item's content. |
 | `words` | `TreeWords` | English | The words an item is announced with. |
 | `fontFamily`, `fontSize`, `textColor`, `activeTextColor`, `mutedTextColor` | | `fontSize` 30 | The default content's text; `mutedTextColor` for headings and badges. |
+| `focusTextColor` | `Color` | as when not focused | The focused item's text while the focus look shows: the text on a focus fill. |
 | `itemHeight` | `number` | `fontSize * 2` | An item's height. |
 | `iconWidth` | `number` | `collapsedWidth` | The icon column: what shows while collapsed. |
 | `indent` | `number` | `32` | How far a sub-item is set in. |

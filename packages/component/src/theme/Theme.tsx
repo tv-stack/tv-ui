@@ -1,6 +1,7 @@
 import { useTheme as useBaseTheme, type ThemeTokens } from "@tv-ui/base";
 
 export { ThemeProvider, type Color, type ThemeTokens, type TextStyleToken, type Easing, type EasingName } from "@tv-ui/base";
+export { focusRing, noRing, focusFill, focusFills, ringReach, type RingBorder } from "@tv-ui/core";
 
 // Sizes for a 1920x1080 stage viewed from about three metres.
 const shared: Omit<ThemeTokens, "colors"> = {
@@ -12,8 +13,9 @@ const shared: Omit<ThemeTokens, "colors"> = {
     md: { fontSize: 30, lineHeight: 40 },
     lg: { fontSize: 40, lineHeight: 52 },
   },
-  // No scale on focus: the ring shows it. An app that wants focused controls to grow sets `scale` above 1.
-  focus: { ringWidth: 4, scale: 1 },
+  // No scale on focus: the ring (outside the control, 3 pixels from its edge) or, on button-like
+  // controls, the focus fill shows it. An app that wants focused controls to grow sets `scale` above 1.
+  focus: { ringWidth: 4, ring: "outer", ringOffset: 3, buttons: "fill", scale: 1 },
   motion: { duration: 200, easing: "ease-out" },
 };
 
@@ -40,6 +42,8 @@ export const darkTheme: ThemeTokens = {
     destructiveForeground: "#fafafaff",
     border: "#404040ff",
     ring: "#3b82f6ff",
+    focus: "#2563ebff",
+    focusForeground: "#ffffffff",
   },
 };
 
@@ -60,6 +64,8 @@ export const lightTheme: ThemeTokens = {
     destructiveForeground: "#fafafaff",
     border: "#d4d4d4ff",
     ring: "#2563ebff",
+    focus: "#1d4ed8ff",
+    focusForeground: "#ffffffff",
   },
 };
 

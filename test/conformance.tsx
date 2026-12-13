@@ -217,6 +217,39 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       expect(root.style("width")).toBe(48);
     });
 
+    spec("a border with an offset is an outer ring: drawn outside the box, it moves and resizes nothing", async () => {
+      const { root } = await mount(() => (
+        <Box direction="row" gap={10} width={400} height={100}>
+          <Box width={100} height={80} radius={12} border={{ width: 4, color: "#3b82f6ff", offset: 3 }} />
+          <Box width={100} height={80} border={{ width: 2, color: "#ffffffff" }} />
+          <Box width={100} height={80} />
+        </Box>
+      ));
+      const [outer, inner, plain] = root.children();
+      expect(outer!.style("border")).toEqual({ width: 4, color: "#3b82f6ff", offset: 3 });
+      expect(inner!.style("border")).toEqual({ width: 2, color: "#ffffffff" });
+      expect([outer!.style("width"), outer!.style("height"), outer!.style("radius")]).toEqual([100, 80, 12]);
+      expect([inner!.style("width"), plain!.style("width")]).toEqual([100, 100]);
+    });
+
+    spec("a $focus outer ring shows while focused and goes when the focus leaves", async () => {
+      const ring = { width: 4, color: "#3b82f6ff" as const, offset: 3 };
+      const { root, key, focus } = await mount(() => (
+        <List width={400} height={100}>
+          <Button label="A" width={100} height={100} style={{ border: { ...ring, width: 0 }, $focus: { border: ring } }} />
+          <Button label="B" width={100} height={100} style={{ border: { ...ring, width: 0 }, $focus: { border: ring } }} />
+        </List>
+      ));
+      await focus(root);
+      const [a, b] = root.children();
+      expect(a!.style("border")).toEqual(ring);
+      expect((b!.style("border") as { width?: number } | undefined)?.width ?? 0).toBe(0);
+      await key("right");
+      expect((a!.style("border") as { width?: number } | undefined)?.width ?? 0).toBe(0);
+      expect(b!.style("border")).toEqual(ring);
+      expect(b!.style("width")).toBe(100);
+    });
+
     spec("a $focus style applies while focused", async () => {
       const { root, focus } = await mount(() => (
         <List width={400} height={100}>

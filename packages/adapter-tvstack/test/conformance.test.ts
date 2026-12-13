@@ -6,6 +6,9 @@ import type { HostKeyEvent } from "@tv-ui/base";
 import { runConformance, type ProbeNode, type ProbeStyleKey } from "../../../test/conformance";
 import { kitChildren, metaOf } from "../src";
 import { internalOf } from "../src/kit";
+
+/** The adapter's own fields of a kit node that draws an outer ring. */
+type KitNode = Node & { outer: { width: number; offset?: number } | null; ring: Node | null };
 import { mount } from "./harness";
 
 // The renderer draws no rotation: see the docs' gaps.
@@ -23,7 +26,12 @@ const read: Record<ProbeStyleKey, (n: Node) => unknown> = {
   radius: (n) => n._radius,
   alpha: (n) => n._alpha,
   scale: (n) => n._scale,
-  border: (n) => (n._borderWidth ? { width: n._borderWidth, color: color(n._borderColor) } : undefined),
+  border: (n) => {
+    // An outer ring is drawn by a ring node outside the box (see KitNode.setBorder).
+    const outer = (n as KitNode).outer;
+    if (outer) return outer.width ? { width: outer.width, color: color((n as KitNode).ring!._borderColor), offset: outer.offset } : undefined;
+    return n._borderWidth ? { width: n._borderWidth, color: color(n._borderColor) } : undefined;
+  },
   rotation: () => undefined,
 };
 

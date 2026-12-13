@@ -5,7 +5,7 @@ group: Component
 order: 50
 ---
 
-`Tabs` là thanh tab có style cho thanh điều hướng trên cùng của một trang hoặc các phần của một màn hình: `underline` (một đường dưới tab đang chọn), `pill`, `segmented` (một rãnh mà tab đang chọn nổi lên trong đó) hoặc `outline`. Tab đang focus có viền focus của theme (không phóng to), badge được vẽ thành viên thuốc nhỏ sau nhãn, và nhãn dài bị cắt bằng dấu ba chấm. Đây là [Tabs của base](/base/tabs) với giao diện của theme, nên phím, con trỏ và câu đọc lên đều giống nhau.
+`Tabs` là thanh tab có style cho thanh điều hướng trên cùng của một trang hoặc các phần của một màn hình: `underline` (một đường dưới tab đang chọn), `pill`, `segmented` (một rãnh mà tab đang chọn nổi lên trong đó) hoặc `outline`. Tab đang focus có màu nền focus của theme (hoặc vòng viền bên ngoài, với `focusStyle="ring"`; không phóng to), badge được vẽ thành viên thuốc nhỏ sau nhãn, và nhãn dài bị cắt bằng dấu ba chấm. Đây là [Tabs của base](/base/tabs) với giao diện của theme, nên phím, con trỏ và câu đọc lên đều giống nhau.
 
 ## Import
 
@@ -144,6 +144,7 @@ Nhận mọi prop của [Tabs của base](/base/tabs#props) trừ `tabStyle`, `f
 | --- | --- | --- | --- |
 | `variant` | `"underline" \| "pill" \| "segmented" \| "outline"` | `"underline"` | Giao diện của thanh và tab đang chọn. |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Cỡ chữ và padding. |
+| `focusStyle` | `"fill" \| "ring"` | `focus.buttons` của theme (`"fill"`) | Cách báo focus: `"fill"` đổi nền tab thành `colors.focus` với chữ màu `colors.focusForeground`; `"ring"` vẽ vòng `focus.ringWidth` màu `colors.ring` bên ngoài nó, cách mép `focus.ringOffset`. |
 | `maxTabWidth` | `number` | | Chiều rộng tối đa của một tab; nhãn dài hơn bị cắt bằng dấu ba chấm. |
 
 ## Trạng thái
@@ -152,7 +153,7 @@ Nhận mọi prop của [Tabs của base](/base/tabs#props) trừ `tabStyle`, `f
 | --- | --- |
 | bình thường | Chữ màu `colors.mutedForeground`. |
 | đang chọn | `underline`: chữ `colors.foreground` và đường `colors.primary` dày 4 px bên dưới. `pill`: nền `colors.primary` với chữ `primaryForeground`. `segmented`: nổi trên `colors.background` trong rãnh `colors.secondary`. `outline`: khung `colors.border` 2 px. |
-| `$focus` | Nền `colors.surface` và viền `focus.ringWidth` màu `colors.ring`; chữ `colors.foreground`. Không phóng to: kích thước giữ nguyên nên không có gì xung quanh dịch chuyển. Theme có `focus.scale` lớn hơn 1 sẽ làm nó to lên ([Theme](/components/theme)). |
+| `$focus` | Nền `colors.focus`, chữ `colors.focusForeground`; với `focusStyle="ring"`, nền `colors.surface` và vòng `focus.ringWidth` màu `colors.ring` bên ngoài tab. Không phóng to: kích thước giữ nguyên nên không có gì xung quanh dịch chuyển. Theme có `focus.scale` lớn hơn 1 sẽ làm nó to lên ([Theme](/components/theme)). |
 | `$disabled` | Độ mờ 40%. |
 
 Màu nền chuyển dần trong `motion.duration`.

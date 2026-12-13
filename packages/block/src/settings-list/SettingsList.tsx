@@ -1,6 +1,6 @@
 import { For, Match, Show, Switch as Branch, createSignal, omit } from "solid-js";
 import { Box, Focusable, List, Switch, Text, useTheme, type HostKeyEvent, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
-import { isBack, lineOf, rowStyle, textOf } from "../shared/style";
+import { isBack, lineOf, rowStyle, textOf, useRowFocus } from "../shared/style";
 
 interface SettingBase {
   id: string;
@@ -80,11 +80,11 @@ export function SettingsList(props: SettingsListProps) {
     return false;
   };
   const muted = theme.colors.mutedForeground;
-  const labelColumn = (item: SettingsItem) => (
+  const labelColumn = (item: SettingsItem, look: ReturnType<typeof useRowFocus>) => (
     <Box direction="column" grow={1}>
-      <Text {...textOf(theme, "md")}>{item.label}</Text>
+      <Text {...textOf(theme, "md", look.ink(theme.colors.foreground))}>{item.label}</Text>
       <Show when={item.description}>
-        <Text {...textOf(theme, "sm", muted)} width={width() * 0.6} maxLines={1}>
+        <Text {...textOf(theme, "sm", look.ink(muted))} width={width() * 0.6} maxLines={1}>
           {item.description}
         </Text>
       </Show>
@@ -120,6 +120,7 @@ export function SettingsList(props: SettingsListProps) {
             <Match when={item.kind === "choice" && item}>
               {(choice) => {
                 const step = (s: 1 | -1) => choice().onChange(cycle(choice().options, choice().value, s));
+                const look = useRowFocus(theme);
                 return (
                   <Focusable
                     style={rowStyleOf(choice())}
@@ -127,6 +128,7 @@ export function SettingsList(props: SettingsListProps) {
                     disabled={choice().disabled}
                     label={`${choice().label}, ${choice().value}, ${choice().options.length} options`}
                     onPress={() => step(1)}
+                    onFocusChange={look.focus}
                     onKeyDown={(e) => {
                       if (back(e)) return true;
                       if (e.key === "ArrowRight") step(1);
@@ -135,26 +137,30 @@ export function SettingsList(props: SettingsListProps) {
                       return true;
                     }}
                   >
-                    {labelColumn(choice())}
-                    <Text {...textOf(theme, "md", muted)}>{`< ${choice().value} >`}</Text>
+                    {labelColumn(choice(), look)}
+                    <Text {...textOf(theme, "md", look.ink(muted))}>{`< ${choice().value} >`}</Text>
                   </Focusable>
                 );
               }}
             </Match>
             <Match when={item.kind === "link" && item}>
-              {(link) => (
+              {(link) => {
+                const look = useRowFocus(theme);
+                return (
                 <Focusable
                   style={rowStyleOf(link())}
                   width={width()}
                   disabled={link().disabled}
                   label={link().value ? `${link().label}, ${link().value}` : link().label}
                   onPress={() => link().onPress()}
+                  onFocusChange={look.focus}
                   onKeyDown={back}
                 >
-                  {labelColumn(link())}
-                  <Text {...textOf(theme, "md", muted)}>{link().value ? `${link().value}  >` : ">"}</Text>
+                  {labelColumn(link(), look)}
+                  <Text {...textOf(theme, "md", look.ink(muted))}>{link().value ? `${link().value}  >` : ">"}</Text>
                 </Focusable>
-              )}
+                );
+              }}
             </Match>
           </Branch>
         )}

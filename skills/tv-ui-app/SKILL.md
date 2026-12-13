@@ -7,8 +7,8 @@ description: Build or change an app made with tv-ui under apps/<name> (the OTT a
 
 Read `AGENTS.md` first. Start a new app with the `tv-ui-new-app` skill: the setup every app shares
 (the stage, the browser, the scroll bars, the focus given back, the router's screen stack, the
-renderer's start, the Vite config, the page) is `@tv-ui/app`'s, on by default; an app never copies
-it. `apps/ott` is the working example of what is left: screens, routes and data. Commands run from
+renderer's start, the Vite config, the page) is `@tv-ui/app`'s, on by default (owner rule 2 in `AGENTS.md`); an app
+never copies it, and an improvement every app should get goes into `@tv-ui/app`, not into one app. `apps/ott` is the working example of what is left: screens, routes and data. Commands run from
 the repo root.
 
 ## Layout
@@ -128,7 +128,10 @@ Rules the OTT app follows:
   once, the grid makes the row, and the next try finds the card. The adapter's focus reveal (the
   `reveal` extension, `@tv-ui/adapter-solidtv/reveal`, a default of `startSolidTV`) scrolls
   every list around the focus to show it and selects it there, so the page scrolls to a far row and
-  the next arrow goes on from it. `push` and the replaces forget the target entry's focus, so a screen
+  the next arrow goes on from it. Owner rule 13 in `AGENTS.md`: on Back the screen is already at
+  the right position on its first frame, focused on the item just opened, with no scroll animation
+  and no focus transition; only the user's later moves animate. A restore that shows the screen at
+  the top and then scrolls or fades the ring to the kept item breaks it. `push` and the replaces forget the target entry's focus, so a screen
   opened anew starts at its `autofocus`.
 - **Cursor**: the adapter's pointer sets the canvas's cursor (`pointer` over what a click presses
   and over a scroll bar, `grab` and `grabbing` over a list that drags with `dragScroll`, the page's
@@ -187,7 +190,7 @@ by every input, or fit.
 
 Every app on `@tv-ui/app` runs on a phone or a tablet too (`isTouch` in
 `packages/app/src/stage.ts`: a coarse pointer on something that is not a TV). What it does there,
-by default:
+by default (owner rule 2):
 
 - **The stage is sized for the phone** (`stageFor`): 0.5 CSS pixels per stage pixel, so the theme's
   30px body text reads at 15px, and smaller when the window cannot hold 960x540 at that scale. A

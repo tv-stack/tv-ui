@@ -98,6 +98,7 @@ Nhận mọi prop của [Pagination của base](/base/pagination#props) trừ `b
 | --- | --- | --- | --- |
 | `variant` | `"pages" \| "compact" \| "dots"` | `"pages"` | Các nút đánh số, dòng trạng thái giữa các nút điều khiển, hoặc một chấm mỗi trang. |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Cỡ chữ và kích thước nút. |
+| `focusStyle` | `"fill" \| "ring"` | `focus.buttons` của theme (`"fill"`) | Cách báo focus: `"fill"` đổi nền nút thành `colors.focus` với chữ màu `colors.focusForeground`; `"ring"` vẽ vòng `focus.ringWidth` màu `colors.ring` bên ngoài nó, cách mép `focus.ringOffset`. |
 
 ## Trạng thái
 
@@ -105,7 +106,7 @@ Nhận mọi prop của [Pagination của base](/base/pagination#props) trừ `b
 | --- | --- |
 | trang | Số màu `colors.foreground`, không có nền. |
 | trang hiện tại | Nền `colors.primary`, số màu `primaryForeground`; trong `dots`, một chấm `primary` dài. |
-| `$focus` | Nền `colors.surface` (`primary` ở trang hiện tại), viền `focus.ringWidth` màu `colors.ring`. Không phóng to: kích thước giữ nguyên nên không có gì xung quanh dịch chuyển. Theme có `focus.scale` lớn hơn 1 sẽ làm nó to lên ([Theme](/components/theme)). |
+| `$focus` | Nền `colors.focus`, chữ `colors.focusForeground`; với `focusStyle="ring"` (và luôn luôn với dấu chấm), nền `colors.surface` (`primary` ở trang hiện tại) và vòng `focus.ringWidth` màu `colors.ring` bên ngoài nút. Không phóng to: kích thước giữ nguyên nên không có gì xung quanh dịch chuyển. Theme có `focus.scale` lớn hơn 1 sẽ làm nó to lên ([Theme](/components/theme)). |
 | `$disabled` | Độ mờ 40%: Trước ở trang đầu, Sau ở trang cuối, mọi nút khi có `disabled`. |
 
 Các nút điều khiển được vẽ bằng `<`, `>`, `|<` và `>|`, font nào cũng có; `renderControl` vẽ theo cách của bạn.

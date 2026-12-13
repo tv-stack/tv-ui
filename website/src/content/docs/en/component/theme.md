@@ -83,7 +83,7 @@ Both themes share everything except colors.
 | `spacing` | `xs` 8, `sm` 16, `md` 24, `lg` 40, `xl` 64 |
 | `typography.fontFamily` | `"Roboto"` (load it in your app as your adapter requires; with adapter-solidtv, @solidtv/solid's `loadFonts`) |
 | `typography.sm` / `md` / `lg` | 24/32, 30/40, 40/52 (font size / line height) |
-| `focus` | `ringWidth` 4, `scale` 1 (no scale on focus) |
+| `focus` | `ringWidth` 4, `ring` `"outer"`, `ringOffset` 3, `buttons` `"fill"`, `scale` 1 (no scale on focus) |
 | `motion` | `duration` 200 ms, `easing` `"ease-out"`; `reduced` not set. Set `reduced: true` for less motion in every loading indicator ([Progress](/components/progress), [Spinner](/components/spinner), [Skeleton](/components/skeleton), [Shimmer](/components/shimmer)). |
 | `caret` | not set: a caret blinks 500 ms per phase. Set `caret: { blink: false }` for a steady caret in every [Input](/components/input#caret-blink). |
 
@@ -103,10 +103,34 @@ Both themes share everything except colors.
 | `destructiveForeground` | `#fafafaff` | `#fafafaff` |
 | `border` | `#404040ff` | `#d4d4d4ff` |
 | `ring` | `#3b82f6ff` | `#2563ebff` |
+| `focus` | `#2563ebff` | `#1d4ed8ff` |
+| `focusForeground` | `#ffffffff` | `#ffffffff` |
 
 ## Focus and remote keys
 
-The theme handles no keys. `focus.ringWidth` with `colors.ring` defines how every styled component looks when focused: a ring, with no change of size, so nothing around the focused control moves.
+The theme handles no keys. It decides how every styled component looks when focused, and nothing changes size, so nothing around the focused control moves:
+
+- **Content tiles and other controls** (cards, posters, thumbnails, profile tiles, inputs, sliders, checkboxes, the carousel) draw a **ring outside** their edge: `focus.ringWidth` wide in `colors.ring`, `focus.ringOffset` (3) away from the edge, its corners following the control's radius. Like an outline, it covers none of the artwork and takes no space. Rows and grids that clip leave room around their items for it.
+- **Button-like controls** (Button, Tabs, Pagination, Keyboard keys, Tag, Sidebar items, Switch rows, menu and select options, the blocks' nav items, rows and keys) **change their fill**: `colors.focus` with their text in `colors.focusForeground` (white reads on it at 4.5:1 or more in both themes).
+
+The first row shows the defaults: the tiles' ring outside them, the button's focus fill. The second row is the same under `{ ring: "inner", buttons: "ring" }`:
+
+<tv-preview name="component/theme/focus"></tv-preview>
+
+To draw the ring inside the edge instead, set `focus.ring` to `"inner"`. To give button-like controls the ring instead of the fill, set `focus.buttons` to `"ring"`, or pass `focusStyle="ring"` to one of them (`focusStyle="fill"` does the reverse):
+
+```tsx
+const look: ThemeTokens = {
+  ...darkTheme,
+  focus: { ...darkTheme.focus, ring: "inner", buttons: "ring" },
+};
+<ThemeProvider theme={look}>
+  <Button>Play</Button>
+  <Button focusStyle="fill">Trailer</Button>
+</ThemeProvider>;
+```
+
+A focus look of your own reads the same tokens through `focusRing(theme)` (the ring as a `border`: `{ width, color, offset }`, or `{ width, color }` when inner), `noRing(theme)` (its base value), `focusFill(theme)` and `focusFills(theme, focusStyle)`, all exported from `@tv-ui/component`. `ringReach(theme)` is how far the ring reaches past the edge (7 by default, 0 when inner): leave that much room inside a clipping row.
 
 `focus.scale` is 1 in both themes, so focused controls do not grow. To make them grow (buttons, tags, tabs, keys, cards, profile tiles and every other styled control), set it above 1 in your theme. A grown tile covers part of its neighbours and the text above it, so leave room around tiles in rows and grids:
 

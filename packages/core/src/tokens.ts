@@ -41,6 +41,13 @@ export interface ThemeTokens {
     infoForeground?: Color;
     /** The scrim drawn over the app behind a dialog or a sheet. Optional: default black at 70%. */
     overlay?: Color;
+    /**
+     * The fill of a focused button-like control (a button, a tab, a key, a menu or nav item) when it
+     * shows focus with a fill (`focus.buttons`, `"fill"` by default), and the text on it. Optional:
+     * without them `ring` and white. The built-in themes set a blue that white reads on at 4.5:1 or more.
+     */
+    focus?: Color;
+    focusForeground?: Color;
   };
   radius: { sm: number; md: number; lg: number; full: number };
   spacing: { xs: number; sm: number; md: number; lg: number; xl: number };
@@ -48,6 +55,21 @@ export interface ThemeTokens {
   focus: {
     /** Width of the focus ring, in pixels. */
     ringWidth: number;
+    /**
+     * Where the ring is drawn. `"outer"` (the default) draws it outside the control's edge,
+     * `ringOffset` away from it, following its corners, like an outline: it covers none of the
+     * control's content or artwork and moves nothing around it. `"inner"` draws it inside the edge.
+     */
+    ring?: "outer" | "inner";
+    /** The gap between an outer ring and the control's edge, in pixels. Optional: default 3. */
+    ringOffset?: number;
+    /**
+     * How button-like controls (buttons, tabs, keyboard keys, menu and nav items, chips, list rows)
+     * show focus: `"fill"` (the default) turns their fill to `colors.focus` and their text to
+     * `colors.focusForeground`; `"ring"` draws the focus ring as on every other control. Content
+     * tiles (cards, posters, thumbnails) and other controls always show the ring.
+     */
+    buttons?: "fill" | "ring";
     /** Scale applied to a focused control. The kit's themes use 1 (no scale); set it above 1, such as 1.08, to make focused controls grow. */
     scale: number;
   };

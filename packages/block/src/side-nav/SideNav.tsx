@@ -1,7 +1,7 @@
 import { For, Show, createSignal, omit, type Element } from "solid-js";
 import { Box, Focusable, List, Text, useTheme, useViewport, type ListProps, type OmitProps } from "@tv-ui/component";
 import type { NavItem } from "../top-nav";
-import { lineOf, motionOf, rowStyle, textOf } from "../shared/style";
+import { lineOf, motionOf, rowStyle, textOf, useRowFocus } from "../shared/style";
 
 export type { NavItem } from "../top-nav";
 
@@ -58,6 +58,7 @@ export function SideNav(props: SideNavProps) {
         <For each={props.items}>
           {(item, index) => {
             const active = () => item.id === props.active;
+            const look = useRowFocus(theme);
             return (
               <Focusable
                 style={rowStyle(theme, { direction: "row", align: "center", gap: theme.spacing.md, padding: [0, theme.spacing.sm], height: itemHeight })}
@@ -66,19 +67,20 @@ export function SideNav(props: SideNavProps) {
                 label={active() ? `${item.label}, current` : item.label}
                 onPress={() => props.onActivate?.(item.id)}
                 onFocusChange={(has) => {
+                  look.focus(has);
                   if (has) {
                     setFocused(index());
                     if (props.activateOnFocus) props.onActivate?.(item.id);
                   } else if (focused() === index()) setFocused(-1);
                 }}
               >
-                <Box width={4} height={glyph} radius={theme.radius.full} color={active() ? theme.colors.foreground : "#00000000"} />
+                <Box width={4} height={glyph} radius={theme.radius.full} color={active() ? look.ink(theme.colors.foreground) : "#00000000"} />
                 <Box width={glyph} height={glyph} direction="row" justify="center" align="center">
-                  <Text {...text} color={active() ? theme.colors.foreground : theme.colors.mutedForeground}>
+                  <Text {...text} color={look.ink(active() ? theme.colors.foreground : theme.colors.mutedForeground)}>
                     {item.icon ?? item.label.slice(0, 1).toUpperCase()}
                   </Text>
                 </Box>
-                <Text {...text} alpha={open() ? 1 : 0} color={active() ? theme.colors.foreground : theme.colors.mutedForeground}>
+                <Text {...text} alpha={open() ? 1 : 0} color={look.ink(active() ? theme.colors.foreground : theme.colors.mutedForeground)}>
                   {item.label}
                 </Text>
               </Focusable>

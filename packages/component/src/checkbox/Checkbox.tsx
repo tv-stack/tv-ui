@@ -1,5 +1,5 @@
 import { omit } from "solid-js";
-import { stateLabel } from "@tv-ui/core";
+import { stateLabel, focusRing, noRing } from "@tv-ui/core";
 import { Box, Button, Text, createToggle, type ButtonProps, type OmitProps, type ToggleStateProps } from "@tv-ui/base";
 import { useTheme } from "../theme";
 
@@ -25,10 +25,10 @@ export function Checkbox(props: CheckboxProps) {
         padding: [theme.spacing.xs, theme.spacing.sm],
         // Base values for every key a state sets: leaving a state restores them from here.
         color: "#00000000",
-        border: { width: 0, color: theme.colors.ring },
+        border: noRing(theme),
         alpha: 1,
         radius: theme.radius.md,
-        $focus: { color: theme.colors.surface, border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+        $focus: { color: theme.colors.surface, border: focusRing(theme) },
         $disabled: { alpha: 0.4 },
       }}
       {...rest}

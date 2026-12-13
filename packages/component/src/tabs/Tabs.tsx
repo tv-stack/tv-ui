@@ -1,3 +1,4 @@
+import { focusFill, focusFills, focusRing } from "@tv-ui/core";
 import { merge, omit } from "solid-js";
 import { Box, Tabs as BaseTabs, Text, useMeasureText, type BoxStyleSheet, type TabItem, type TabState, type TabsProps as BaseTabsProps, type OmitProps } from "@tv-ui/base";
 import type { Color } from "@tv-ui/core";
@@ -16,14 +17,20 @@ export interface TabsProps
   size?: TabsSize;
   /** A tab's widest; a longer label is cut short with an ellipsis. */
   maxTabWidth?: number;
+  /**
+   * How the focused tab shows focus: `"fill"` takes the theme's focus fill (`colors.focus`, its text
+   * `colors.focusForeground`), `"ring"` draws the focus ring outside it. Default: the theme's
+   * `focus.buttons`, `"fill"` in the built-in themes.
+   */
+  focusStyle?: "fill" | "ring";
 }
 
 const CLEAR: Color = "#00000000";
 
 /**
  * A styled tab bar: `underline` (a line under the selected tab, for a page's top navigation),
- * `pill`, `segmented` (a track the selected tab sits raised in) or `outline`. The focused tab gets
- * the theme's focus ring; a badge is drawn as a small pill after the label.
+ * `pill`, `segmented` (a track the selected tab sits raised in) or `outline`. The focused tab takes
+ * the theme's focus fill (or its focus ring, with `focusStyle="ring"`); a badge is drawn as a small pill after the label.
  */
 export function Tabs(props: TabsProps) {
   const theme = useTheme();
@@ -34,12 +41,15 @@ export function Tabs(props: TabsProps) {
   const padX = () => theme.spacing[props.size === "sm" ? "sm" : props.size === "lg" ? "lg" : "md"];
   const height = () => text().lineHeight + 2 * theme.spacing.xs + (variant() === "underline" ? theme.spacing.xs : 0);
   const motion = () => ({ duration: theme.motion.duration, easing: theme.motion.easing });
+  const fills = () => focusFills(theme, props.focusStyle);
   const fill = (s: TabState): Color => {
+    if (s.focused && fills()) return focusFill(theme).fill;
     if (variant() === "pill" && s.selected) return c.primary;
     if (variant() === "segmented" && s.selected) return c.background;
     return s.focused ? c.surface : CLEAR;
   };
   const ink = (s: TabState): Color => {
+    if (s.focused && fills()) return focusFill(theme).ink;
     if (variant() === "pill" && s.selected) return c.primaryForeground;
     return s.selected || s.focused ? c.foreground : c.mutedForeground;
   };
@@ -61,7 +71,7 @@ export function Tabs(props: TabsProps) {
     scale: 1,
     alpha: 1,
     border: { width: variant() === "outline" && s.selected ? 2 : 0, color: variant() === "outline" ? c.border : c.ring },
-    $focus: { scale: theme.focus.scale, border: { width: theme.focus.ringWidth, color: c.ring } },
+    $focus: fills() ? { scale: theme.focus.scale } : { scale: theme.focus.scale, border: focusRing(theme) },
     $disabled: { alpha: 0.4 },
   });
   const label = (item: TabItem, s: () => TabState) => {
@@ -101,7 +111,7 @@ export function Tabs(props: TabsProps) {
     item.badge === undefined
       ? 0
       : theme.spacing.xs + 2 * theme.spacing.xs + measure(String(item.badge), { fontFamily: theme.typography.fontFamily, fontSize: theme.typography.sm.fontSize });
-  const rest = omit(props, "variant", "size", "maxTabWidth", "tab");
+  const rest = omit(props, "variant", "size", "maxTabWidth", "tab", "focusStyle");
   const bar = () =>
     variant() === "segmented"
       ? { color: c.secondary, radius: theme.radius.lg, padding: theme.spacing.xs, gap: theme.spacing.xs }

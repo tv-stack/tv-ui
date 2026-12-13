@@ -1,6 +1,6 @@
 // Live versions of the examples on docs/component/label.
 import { For, createSignal } from "solid-js";
-import { Box, Focusable, Icon, Input, Label, List, useTheme } from "@tv-ui/component";
+import { Box, Focusable, Icon, Input, Label, List, useTheme, focusRing, noRing } from "@tv-ui/component";
 import { eye, eyeOff } from "@tv-ui/component/icons";
 
 export const usage = () => <Label>This is a label</Label>;
@@ -103,8 +103,8 @@ export const masked = () => {
           direction: "row",
           justify: "center",
           align: "center",
-          border: { width: 0, color: theme.colors.ring },
-          $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+          border: noRing(theme),
+          $focus: { border: focusRing(theme) },
         }}
       >
         <Icon icon={hidden() ? eye : eyeOff} />

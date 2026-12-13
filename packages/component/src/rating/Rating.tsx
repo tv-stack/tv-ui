@@ -1,3 +1,4 @@
+import { focusRing, noRing } from "@tv-ui/core";
 import { omit } from "solid-js";
 import { Rating as BaseRating, type Color, type OmitProps, type RatingProps as BaseRatingProps } from "@tv-ui/base";
 import { useTheme } from "../theme";
@@ -26,9 +27,9 @@ export function Rating(props: RatingProps) {
     <BaseRating
       style={{
         color: "#00000000",
-        border: { width: 0, color: c.ring },
+        border: noRing(theme),
         alpha: 1,
-        $focus: { color: c.surface, border: { width: theme.focus.ringWidth, color: c.ring } },
+        $focus: { color: c.surface, border: focusRing(theme) },
         $disabled: { alpha: 0.4 },
       }}
       radius={theme.radius.md}

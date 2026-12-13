@@ -102,6 +102,8 @@ export interface SidebarProps extends OmitProps<BoxProps, "children" | "directio
   activeTextColor?: Color;
   /** Headings and badges. Default `textColor`. */
   mutedTextColor?: Color;
+  /** The focused item's text, while the focus look shows (a focus fill under it). Default: as when not focused. */
+  focusTextColor?: Color;
   /** An item's height. Default `fontSize * 2`. */
   itemHeight?: number;
   /** The width of an item's icon column: what shows while collapsed. Default `collapsedWidth`. */
@@ -229,6 +231,7 @@ export function Sidebar(props: SidebarProps) {
     "textColor",
     "activeTextColor",
     "mutedTextColor",
+    "focusTextColor",
     "itemHeight",
     "indent",
     "iconWidth",
@@ -280,7 +283,8 @@ export function Sidebar(props: SidebarProps) {
                     collapsed: collapsed(),
                   }));
                   const look = () => styleFor(props.itemStyle, state());
-                  const color = () => (state().active ? (props.activeTextColor ?? props.textColor) : props.textColor);
+                  const color = () =>
+                    state().focused && props.focusTextColor ? props.focusTextColor : state().active ? (props.activeTextColor ?? props.textColor) : props.textColor;
                   return (
                     <Focusable
                       ref={(node: HostNode) => void nodes.set(untrack(r).item.value, node)}
@@ -315,7 +319,7 @@ export function Sidebar(props: SidebarProps) {
                           </Box>
                           <Box direction="row" align="center" gap={16} alpha={collapsed() ? 0 : 1} transition={{ alpha: motion() }}>
                             {text(r().item.label, color())}
-                            <Show when={r().item.badge !== undefined}>{text(String(r().item.badge), props.mutedTextColor ?? props.textColor, Math.round(fontSize() * 0.8))}</Show>
+                            <Show when={r().item.badge !== undefined}>{text(String(r().item.badge), state().focused && props.focusTextColor ? props.focusTextColor : (props.mutedTextColor ?? props.textColor), Math.round(fontSize() * 0.8))}</Show>
                             <Show when={r().hasChildren}>{text(r().expanded ? "–" : "+", color())}</Show>
                           </Box>
                         </>

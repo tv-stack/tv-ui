@@ -5,7 +5,7 @@ group: Component
 order: 21
 ---
 
-`Button` có style là [Button](/base/button) của base với giao diện hoàn chỉnh: màu theme theo từng variant, chiều cao và padding theo thang cỡ chữ, góc bo tròn, và phóng to kèm vòng focus khi có focus. Chữ trên nút là `children` của nó, cũng là nội dung trình đọc màn hình đọc lên.
+`Button` có style là [Button](/base/button) của base với giao diện hoàn chỉnh: màu theme theo từng variant, chiều cao và padding theo thang cỡ chữ, góc bo tròn, và màu nền focus của theme khi có focus (`colors.focus`, hoặc vòng viền bên ngoài với `focusStyle="ring"`). Chữ trên nút là `children` của nó, cũng là nội dung trình đọc màn hình đọc lên.
 
 ## Import
 
@@ -70,6 +70,7 @@ Nhận mọi prop của [Button của base](/base/button) (`onPress`, `disabled`
 | `children` | `string` | bắt buộc | Chữ trên nút. |
 | `variant` | `"primary" \| "secondary" \| "ghost" \| "danger"` | `"primary"` | Bộ màu, xem ở trên. |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Cỡ chữ, chiều cao và padding, xem ở trên. |
+| `focusStyle` | `"fill" \| "ring"` | `focus.buttons` của theme (`"fill"`) | Cách báo focus: `"fill"` đổi nền nút thành `colors.focus` với chữ màu `colors.focusForeground`; `"ring"` vẽ vòng `focus.ringWidth` màu `colors.ring` bên ngoài nó, cách mép `focus.ringOffset`. |
 | `label` | `string` | `children` | Nội dung trình đọc màn hình đọc, khi cần khác với chữ trên nút. |
 | `onPress` | `() => void` | | Được gọi khi bấm Enter và khi click bằng con trỏ. |
 | `disabled` | `boolean` | `false` | Làm mờ nút xuống 40% và loại nó khỏi việc điều hướng; nút bỏ qua Enter, hover và click. |
@@ -80,7 +81,7 @@ Props bạn truyền vào sẽ ghi đè style có sẵn, ví dụ `width={320}` 
 
 | Trạng thái | Giao diện |
 | --- | --- |
-| `$focus` | Vẽ viền dày `focus.ringWidth` màu `colors.ring`. Không phóng to: kích thước giữ nguyên nên không có gì xung quanh dịch chuyển. Theme có `focus.scale` lớn hơn 1 sẽ làm nó to lên ([Theme](/components/theme)). |
+| `$focus` | Nền `colors.focus`, chữ `colors.focusForeground`; với `focusStyle="ring"`, vòng `focus.ringWidth` màu `colors.ring` bên ngoài nút, cách mép `focus.ringOffset`. Không phóng to: kích thước giữ nguyên nên không có gì xung quanh dịch chuyển. Theme có `focus.scale` lớn hơn 1 sẽ làm nó to lên ([Theme](/components/theme)). |
 | `$disabled` | Độ mờ đục 40%. |
 
 ## Focus và phím remote

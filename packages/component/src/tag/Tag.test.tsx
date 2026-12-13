@@ -25,16 +25,17 @@ test("tones, outline, small, pill", async () => {
   expect(root.find((n) => n.kind === "text")!.props.color).toBe("#15803dff");
 });
 
-test("a filter tag: focus ring and scale; selected turns primary with a check", async () => {
+test("a filter tag: the focus fill, no scale; selected turns primary with a check", async () => {
   const { root, host } = await mount(() => <Tag defaultPressed={false}>Comedy</Tag>);
   expect(root.kind).toBe("focusable");
   expect(root.label).toBe("Comedy, not selected");
   root.focus();
   expect(root.get("scale")).toBe(1);
-  expect(root.get("border")).toEqual({ width: darkTheme.focus.ringWidth, color: darkTheme.colors.ring });
+  expect(root.get("color")).toBe(darkTheme.colors.focus);
+  expect(root.find((n) => n.kind === "text")!.props.color).toBe(darkTheme.colors.focusForeground);
   expect(host.images).toHaveLength(0);
   host.key("enter");
-  expect(root.get("color")).toBe(darkTheme.colors.primary);
+  expect(root.props.style.color).toBe(darkTheme.colors.primary);
   expect(host.images).toHaveLength(1);
   expect(root.label).toBe("Comedy, selected");
 });

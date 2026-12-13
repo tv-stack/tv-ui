@@ -9,7 +9,7 @@ const t = darkTheme.typography;
 const settle = () => new Promise((r) => setTimeout(r, 0));
 const texts = (node: TestNode) => [...node.walk()].filter((n) => n.kind === "text").map((n) => n.text);
 
-test("a framed field with its label and help; the menu is a surface card with the ring on the focused option", async () => {
+test("a framed field with its label and help; the menu is a surface card with the focus fill on the focused option", async () => {
   const { root, host } = await mount(() => (
     <Select autofocus label="Language" description="Used for menus" items={["English", "Deutsch"]} defaultValue="English" size="lg" />
   ));
@@ -19,7 +19,7 @@ test("a framed field with its label and help; the menu is a surface card with th
   expect(field.kind).toBe("focusable");
   expect(field.get("height")).toBe(t.lg.lineHeight + 2 * darkTheme.spacing.xs);
   expect(field.get("width")).toBe(480);
-  expect(field.get("border")).toEqual({ width: darkTheme.focus.ringWidth, color: c.ring });
+  expect(field.get("border")).toEqual({ width: darkTheme.focus.ringWidth, color: c.ring, offset: 3 });
   host.key("enter");
   await settle();
   const card = host.overlays[0]!.children[0]!;
@@ -27,7 +27,7 @@ test("a framed field with its label and help; the menu is a surface card with th
   expect(card.get("border")).toEqual({ width: 2, color: c.border });
   const option = [...card.walk()].find((n) => n.kind === "focusable")!;
   expect(host.focused()).toBe(option);
-  expect(option.children[0]!.get("color")).toBe(c.ring);
+  expect(option.children[0]!.get("color")).toBe(c.focus);
   expect(option.get("height")).toBe(t.lg.lineHeight + darkTheme.spacing.sm);
 });
 

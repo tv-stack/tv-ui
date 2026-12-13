@@ -1,6 +1,6 @@
 // Live versions of the examples on docs/component/icon.
 import { For, createSignal } from "solid-js";
-import { Box, Focusable, Icon, List, Text, type IconData, useTheme } from "@tv-ui/component";
+import { Box, Focusable, Icon, List, Text, type IconData, useTheme, focusRing, noRing } from "@tv-ui/component";
 import * as icons from "@tv-ui/component/icons";
 import { bell, chevronRight, heart, loaderCircle, play, search, settings, star, starHalf, user } from "@tv-ui/component/icons";
 import { img } from "../assets";
@@ -74,8 +74,8 @@ export const inButtons = () => {
     padding: [0, theme.spacing.md],
     radius: theme.radius.md,
     color: theme.colors.secondary,
-    border: { width: 0, color: theme.colors.ring },
-    $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+    border: noRing(theme),
+    $focus: { border: focusRing(theme) },
   } as const;
   return (
     <List autofocus>

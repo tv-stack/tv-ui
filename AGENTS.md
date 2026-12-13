@@ -39,7 +39,7 @@ Other folders:
 - `.github/workflows/ci.yml` runs lint, build, typecheck, tests and the size check on every pull request. `.github/workflows/pages.yml` deploys the site, built with `BASE_PATH=/tv-ui`, to this repository's own Pages on every push to `main`: https://tv-stack.github.io/tv-ui/. The org's homepage (https://tv-stack.github.io/) and its apps gallery (`/apps`) live in the `tv-stack/tv-stack.github.io` repository, which this repository does not write to. See the `tv-ui-deploy` skill.
 - `scripts/size-check.mjs`, `scripts/size/*.tsx` and `scripts/size-baseline.json`: the bundle-size check. `plain-tvstack` is the plain Input on `@tv-ui/adapter-tvstack`, budgeted like the other plain apps and holding none of its extensions; each `tvstack-<extension>` app measures one extension against it. The `app-*` apps measure `@tv-ui/app` (its start, frame, router, and every default on each adapter: `app-solidtv`, `app-tvstack`) and are held to the baseline; no other app may hold its code.
 - `test/features.tsx`: the shared feature suite, `runFeatures(name, probe, { skip })`: every opt-in extension (overlay, focus scope, image, clipboard, paste files, motion, hover, right click, reveal with `view`/`onScroll` and CardGrid windowing, scroll with the wheel and a bar's thumb, drag scrolling, touch, `nearestVisible`, `focusVisible`, instant focus, `activeNode` after unmount) driven by pointer, wheel and key events as a browser sends them. Both browser adapters run it (`packages/adapter-solidtv/test/features.test.ts`, `packages/adapter-tvstack/test/features.test.ts`, whose canvas and wheel events carry their fields as prototype getters, as a browser's do).
-- `test/conformance.tsx`: the adapter conformance suite. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`, `packages/adapter-solidtv/test/conformance.test.ts`, `packages/adapter-tvstack/test/conformance.test.ts`); `runConformance(name, probe, { skip })` skips only specs a renderer cannot pass, each a gap on the adapter's docs page.
+- `test/conformance.tsx`: the adapter conformance suite. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`, `packages/adapter-solidtv/test/conformance.test.ts`, `packages/adapter-tvstack/test/conformance.test.ts`); `runConformance(name, probe, { skip })` skips only specs a renderer cannot pass yet, each a gap on the adapter's docs page and a debt to close (owner rule 1): a new feature adds no skip.
 - `tsconfig.base.json` (compiler options), `tsconfig.source.json` (adds `paths` from every
   `@tv-ui/*` import and subpath to its `src`). Each package's `tsconfig.json`, used by
   `pnpm typecheck`, extends `tsconfig.source.json`, so typecheck reads sources and needs no build.
@@ -49,6 +49,58 @@ Other folders:
 - `pnpm-workspace.yaml` `overrides`: versions forced on dependencies of dependencies to fix
   `pnpm audit` advisories. Keep `pnpm audit` free of critical and high advisories.
 - `rolldown.shared.js`: the build config every package uses (`packageConfig`) and the Solid JSX transform (`solidJsx`). Vitest and the website previews use it too.
+
+## Owner rules
+
+The owner decided these rules. They hold over anything else in this file or in a skill; the
+sections below and the skills say how to follow them.
+
+1. **Every adapter, fully.** A kit feature or extension works on every adapter
+   (`@tv-ui/adapter-solidtv` and `@tv-ui/adapter-tvstack`), and the shared tests
+   (`test/conformance.tsx`, and `test/features.tsx` for the extensions) run against each. A change is not done while it works on one adapter
+   only. The conformance skips and the gaps on an adapter's docs page are debts to close, never a
+   place for a new feature: add no skip. A new adapter ships only when it passes the whole shared
+   suite and its comparison table with `@tv-ui/adapter-solidtv` has no gaps.
+2. **The OTT app's setup is every app's default.** The configuration and improvements of
+   `apps/ott` (stage sizing, desktop and touch handling, scroll bars, focus memory, the Vite build)
+   are the default for a new app. An app takes them from tv-ui's shared app defaults, `@tv-ui/app`
+   (its starts `startSolidTV` and `startTvStack`, `AppFrame`, `createNavigation` and the Vite preset
+   `tvApp`; see the `tv-ui-new-app` skill), never by copying files from `apps/ott`; an improvement
+   every app should get goes into `@tv-ui/app`.
+3. **Focused items never scale.** Focus shows as a fill change or a ring (rule 12 says which);
+   `focus.scale` is 1 in the kit's themes and stays 1 in every component, block, preview and app
+   here.
+4. **Opt-in costs nothing.** An optional feature is its own module behind its own subpath, every
+   package is `"sideEffects": false`, and each entry the size check measures has a budget. Any
+   growth of a plain app or of a package's core path is justified byte by byte in the PR.
+5. **Docs ship with the code.** Every component has its full docs, in English and Vietnamese, in
+   the same change. Without them it is not done.
+6. **Docs pages never scroll sideways.** No page and no element on it (a table, a code block, the
+   table of contents, a preview frame or any inner frame) scrolls horizontally, at any window
+   width; check each element, not only the page.
+7. **Guidance moves with the code.** Anything added or changed updates `AGENTS.md` and the related
+   skills in the same PR.
+8. **oxlint everywhere.** Lint with oxlint and a shared config (`.oxlintrc.json` here), in every
+   tv-stack repository, new ones included.
+9. **Names left out.** Name no other UI library, including the one the kit was first modeled on, in
+   code, docs, commits or PRs. Commits and PRs never mention the AI assistant that helped write
+   them: no `Co-Authored-By` line for it, and no "Generated with" footer.
+10. **Derived lists keep their identity.** A list of rows or items derived from data keeps its
+    entries when the data changes: never rebuild the array on every change, and appending items
+    never drops or moves the focus.
+11. **`@js-stack/*` is framework-agnostic.** The core of every package under `@js-stack/*` imports
+    no UI framework; bindings for a framework (Solid and others) go in optional subpaths.
+12. **Fill for controls, outer ring for content.** With rule 3 (no scale anywhere): buttons and
+    button-like controls (buttons, menu and nav items, keyboard keys, chips, tabs) show focus by
+    changing their background to the theme's focus fill, with no ring. Content tiles (cards,
+    posters, artwork) and every other focusable show an outer ring by default: drawn outside the
+    element with a small offset, following its corner radius, never an inner border. An inner ring
+    is only an opt-in option of a theme. The `$focus` border described under Theme tokens is what
+    the kit draws today; the change that implements this rule updates that section and the skills.
+13. **Back lands in place.** Focus memory on Back shows the previous screen already at the right
+    scroll position on its first frame, with the focus on the item that was just opened: no scroll
+    animation and no focus transition on the way back. Only the user's later moves animate. It is
+    part of the shared app defaults (rule 2).
 
 ## Commands
 
@@ -129,6 +181,8 @@ The linter is oxlint (`oxlint` at the root, version pinned), set in `.oxlintrc.j
 `correctness` rules are errors, the `suspicious` ones warnings, with the typescript, unicorn, import
 and jsx-a11y plugins (no React rules: they misfire on Solid). A rule that misfires on this code is
 turned off there with a one-line comment saying why, never inline. Prettier stays the formatter.
+Every tv-stack repository lints with oxlint and the same shared settings (owner rule 8): a new
+repository starts from this `.oxlintrc.json` and runs `oxlint` in its CI.
 Before a PR, run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `pnpm size`. GitHub
 runs the same five on every pull request (`.github/workflows/ci.yml`); the Pages deploy runs only
 after merge.
@@ -212,8 +266,9 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   the focus or a list's `selected`, and a real key clears it. A click or a tap focuses what it hits
   (each list around it selects it, `focusNode` in `packages/adapter-solidtv/src/press.ts`) and
   presses it. The hover look is shared: under a theme, base `Focusable`
-  (`packages/base/src/host/components.ts`) gives a style sheet without its own `$hover` a border
-  half `focus.ringWidth` wide in `colors.mutedForeground`. Never make hover move focus.
+  (`packages/base/src/host/components.ts`) gives a style sheet without its own `$hover` a ring
+  half `focus.ringWidth` wide in `colors.mutedForeground`, placed where the focus ring is (outer by
+  default). Never make hover move focus.
 - The focus look under the pointer is opt-in: the adapter's `focusVisible`
   (`@tv-ui/adapter-solidtv/focus-visible`, a pointer extension, so it runs only with `usePointer`)
   takes the `$focus` state off the focused node while the mouse moves, a button goes down, the wheel
@@ -296,6 +351,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   350 ms after it settles, so the scroll's frames stay free; any other scroll (the wheel, a bar, a drag,
   a swipe and its glide) makes the buffer at once, so a glide never shows an empty row. A new
   block whose rows can outgrow the screen uses `useRowWindow` the same way.
+- Rows and items derived from data keep their identity (owner rule 10): a block that cuts items
+  into rows or maps data to items reuses the entries that did not change (keyed by the item, not
+  rebuilt as a new array on every change), so appending items (a page loaded at the end of a grid)
+  keeps every made row, and the focus and each list's `selected` stay where they were.
 - A `CardGrid` given a `width` fills it: its cards grow, keeping their shape, so the columns end at
   the width (the space after the last column is the space before the first), `cardWidth` is the
   least width, and without `columns` it fits as many as it can. Give a grid on a screen the width
@@ -321,10 +380,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 ### Theme tokens
 
 - `ThemeTokens` (`packages/core/src/tokens.ts`) are semantic: `colors.primary`, `colors.surface`,
-  `colors.ring`, `radius.sm`, `spacing.md`, `typography.md`, `focus.scale`, `focus.ringWidth`,
-  `motion.duration`, `motion.easing`. A component reads meanings; it never adds a token field of its
+  `colors.ring`, `colors.focus`, `radius.sm`, `spacing.md`, `typography.md`, `focus.scale`,
+  `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `motion.duration`, `motion.easing`. A component reads meanings; it never adds a token field of its
   own. Optional tokens (`success`, `warning`, `info`, `overlay`, `caret`, `scrollBar`) need a fallback
-  in the component (see `toneColors`).
+  in the component (see `toneColors`; the focus tokens through `packages/core/src/focus-look.ts`).
 - Colors are `#rrggbbaa` strings; transparent is `"#00000000"`.
 - The fills go one step apart, in this order: `background`, `surface`, `muted`, `secondary`. A
   component that puts one fill on another (a badge on a track, an active item next to a focused
@@ -334,17 +393,34 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 - Styled components read the theme with `useTheme()` from `packages/component/src/theme` (dark
   by default). Base components take a look through props and read tokens only for defaults.
 - State looks go in one style sheet: base values plus `$focus`, `$pressed`, `$disabled`
-  overrides. Give a base value for every key a state sets, so leaving the state restores it. The
-  focused look is a `theme.focus.ringWidth` border in `colors.ring`, plus
-  `scale: theme.focus.scale`; disabled is `alpha: 0.4`. A focus look that cannot go in the style
+  overrides. Give a base value for every key a state sets, so leaving the state restores it.
+  Disabled is `alpha: 0.4`. The focused look, plus `scale: theme.focus.scale`, is one of two:
+  - **The focus ring is outer by default.** Content tiles (cards, posters, thumbnails, profile
+    tiles) and every focusable that is not button-like draw `border: focusRing(theme)` (base value
+    `noRing(theme)`), from `packages/core/src/focus-look.ts`: `focus.ringWidth` in `colors.ring`,
+    outside the box `focus.ringOffset` (3) from its edge, corners following its radius, like a CSS
+    outline. It covers no content and moves nothing. `focus.ring: "inner"` draws it inside instead.
+    Never build the ring border by hand. In the host contract it is a `Border` with an `offset`
+    (`packages/base/src/host/types.ts`), drawn by every adapter (adapter-solidtv: the shader's
+    `align` 1 and `gap`, `toBorder` in `src/translate.ts`; adapter-tvstack: a ring node,
+    `KitNode.setBorder` in `src/adapter.ts`; conformance specs in `test/conformance.tsx`). A row or
+    grid that clips leaves `ringReach(theme)` (7) of room around its items (`CardGrid`); content that
+    must clip goes in a box beside the one that draws the ring (a card's artwork, a carousel slide).
+  - **Button-like controls change their fill** (Button, Tabs, Pagination, Keyboard keys, Tag, Sidebar
+    and menu items, Switch rows, the blocks' nav items, rows and keys: `rowStyle` with `useRowFocus`
+    in `packages/block/src/shared/style.ts`): `$focus` sets `color: focusFill(theme).fill` and their
+    text turns `focusFill(theme).ink` (`colors.focus`, `colors.focusForeground`) while they hold the
+    focus and `useFocusVisible()` is `true`. `focusFills(theme, props.focusStyle)` picks: a
+    `focusStyle?: "fill" | "ring"` prop, else the theme's `focus.buttons` (`"fill"` by default);
+    `"ring"` draws the outer ring instead. A focus look that cannot go in the style
   sheet (drawn from a focus signal: a border on a frame, a text color, a `focused` handed to a render
   prop) is drawn only while `useFocusVisible()` is `true`, so it hides with the ring under the pointer.
-- Focus does not scale by default: `focus.scale` is 1 in `darkTheme` and `lightTheme`, so the
-  ring (and any fill change) shows focus and nothing around the control moves. An app opts in by
-  setting `focus.scale` above 1 in its theme (`{ ...darkTheme, focus: { ...darkTheme.focus, scale:
-1.08 } }`). Never hard-code a focus scale in a component, a block, a preview or an app; read
-  `theme.focus.scale` (a base default has none). Animate with `transition` using `motion.duration` and
-  `motion.easing`.
+- Focused items never scale (owner rule 3); button-like controls change their fill and content
+  tiles take an outer ring (owner rule 12). `focus.scale` is 1 in `darkTheme` and `lightTheme`, so
+  the ring (and a fill or brightness change) shows focus and nothing around the control moves. The
+  style sheet still reads `theme.focus.scale` (a base default has none), so the token keeps working,
+  but no component, block, preview or app in this repo sets it above 1 or writes a focus scale
+  literal. Animate with `transition` using `motion.duration` and `motion.easing`.
 
 ### Accessibility
 
@@ -412,6 +488,11 @@ Commit `Number Input and OTP Input` on `main` is a complete example.
   `website/src/previews/base/look.ts`, so they read in dark and light. See the
   `tv-ui-component-docs` skill.
 - Pages describe tv-ui only. Do not compare it with, or name, other UI libraries.
+- No page scrolls horizontally, and neither does any element on it (owner rule 6): tables, code
+  blocks, the table of contents, preview frames and every inner frame wrap or shrink to the column at
+  every window width, a phone's included. No build step checks this: before a docs or site-style PR,
+  open the changed pages in the dev server at a phone width and a desktop width and check each
+  element, not only the page.
 - Install commands list exactly what each package needs: the kit with `solid-js` only
   (`pnpm add @tv-ui/component solid-js`), and the adapter as its own step
   (`pnpm add @tv-ui/adapter-solidtv @solidtv/solid@^2.0.0-1 @solidtv/renderer`). Never say or imply that
@@ -426,12 +507,16 @@ Commit `Number Input and OTP Input` on `main` is a complete example.
 - The PR body opens with a paragraph on what the PR adds and why. Then come sections such as
   `## Host contract`, `## What's added` (by package: core, base, component, docs) and what was found
   while testing, and finally the commands that were run.
-- Say in the body when the plain apps' sizes changed and why; otherwise say that they did not.
+- Say in the body when the plain apps' sizes changed and why, byte by byte (owner rule 4); otherwise
+  say that they did not.
+- Commits and PRs never mention the AI assistant that helped write them: no `Co-Authored-By` line
+  for it and no "Generated with" footer (owner rule 9).
 - Review a PR with the `tv-ui-review` skill.
 
 ## Keep this guidance current
 
-AGENTS.md and the skills describe the repo as it is, so they change in the same PR as the code:
+AGENTS.md and the skills describe the repo as it is, so they change in the same PR as the code
+(owner rule 7):
 
 - A change that adds or alters a command, script, package, folder, convention, component
   pattern, test setup or docs rule updates `AGENTS.md` and every affected

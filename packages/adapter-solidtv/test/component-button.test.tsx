@@ -12,7 +12,7 @@ test("primary md button: theme colors, size, focus style, label and Enter", () =
   const el = host(() => <Button onPress={onPress}>Play</Button>);
   expect(el.color).toBe(c.primary);
   expect(el.height).toBe(darkTheme.typography.md.lineHeight + 2 * darkTheme.spacing.xs);
-  expect(el.style?.$focus).toMatchObject({ scale: 1, border: { color: c.ring } });
+  expect(el.style?.$focus).toMatchObject({ scale: 1, color: c.focus });
   expect(el.announce).toBe("Play");
   enter(el);
   expect(onPress).toHaveBeenCalledOnce();

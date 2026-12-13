@@ -146,9 +146,9 @@ Theo [kiểm tra kích thước](https://github.com/tv-stack/tv-ui/blob/main/scr
 | Import | Thêm |
 | --- | --- |
 | `@tv-ui/app` (`stage`, `setupBrowser`) | khoảng 0,6 KB |
-| `@tv-ui/app/frame` (`AppFrame`, thanh cuộn) | khoảng 2,5 KB |
+| `@tv-ui/app/frame` (`AppFrame`, thanh cuộn) | khoảng 2,4 KB |
 | `@tv-ui/app/router` (`createNavigation`, khung, bộ nhớ tiêu điểm) | khoảng 3,4 KB |
-| `@tv-ui/app/solidtv` (mọi extension mặc định) và khung | khoảng 9,2 KB |
+| `@tv-ui/app/solidtv` (mọi extension mặc định) và khung | khoảng 9,1 KB |
 | `@tv-ui/app/tvstack` (mọi extension mặc định) và khung, so với một ứng dụng có một Input có style trên `@tv-ui/adapter-tvstack` | khoảng 7,1 KB |
 
 Ứng dụng không import gì từ `@tv-ui/app` thì không trả gì: các ứng dụng tối giản của kit không chứa mã của nó, và kiểm tra kích thước bắt buộc điều đó.

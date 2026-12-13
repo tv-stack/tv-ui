@@ -60,7 +60,7 @@ Một hình chữ nhật: bố cục, màu nền, viền, độ mờ, tỉ lệ,
 | `grow` | `number` | Phần chia của khoảng trống còn lại trong hàng của phần tử cha; 0 giữ nguyên kích thước của box. |
 | `color` | `Color` | Màu nền, một chuỗi `#rrggbbaa` 8 chữ số. |
 | `radius` | `number` | Bán kính bo góc tính bằng pixel. |
-| `border` | `{ width, color }` | Viền bên trong box. |
+| `border` | `{ width, color, offset? }` | Viền bên trong box. Có `offset` thì là vòng viền ngoài: vẽ bên ngoài box, cách mép `offset` pixel, góc bo theo `radius`; nó không chiếm chỗ và không làm dịch chuyển gì (cha có cắt vẫn cắt nó). Vòng focus là một vòng như vậy (`focusRing(theme)`). |
 | `alpha` | `number` | Độ mờ đục, từ 0 đến 1. |
 | `scale` | `number` | Phóng to thu nhỏ đều quanh tâm. |
 | `rotation` | `number` | Xoay quanh tâm, tính bằng radian, theo chiều kim đồng hồ. |
