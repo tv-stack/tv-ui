@@ -1,10 +1,12 @@
 // A home screen of the kit's blocks, drawn by @tv-stack/renderer: a top nav, a hero with buttons,
 // two rails of cards, and a dialog. Arrows, Enter and Escape (or a remote's Back) drive it; the
-// mouse hovers and clicks.
+// mouse hovers and clicks. @tv-ui/app starts it with the defaults every app gets: the stage covering
+// the window, the font, the pointer, the browser setup and the app's frame.
 import { createSignal } from "solid-js";
-import { createRenderer } from "@tv-stack/renderer";
-import { render } from "@tv-ui/adapter-tvstack";
-import { Box, Button, Dialog, List, Text, darkTheme, usePointer, useTheme } from "@tv-ui/component";
+import { stage } from "@tv-ui/app";
+import { AppFrame } from "@tv-ui/app/frame";
+import { startTvStack } from "@tv-ui/app/tvstack";
+import { Box, Button, Dialog, List, Text, darkTheme, useTheme } from "@tv-ui/component";
 import { TopNav } from "@tv-ui/block/top-nav";
 import { HeroBanner } from "@tv-ui/block/hero";
 import { ContentRail } from "@tv-ui/block/rail";
@@ -13,20 +15,15 @@ const photo = (seed: string, w: number, h: number) => `https://picsum.photos/see
 const titles = ["Glass Orchard", "Northern Line", "Harbor Lights", "Quiet Field", "Paper Moons", "Salt and Cedar", "Night Train", "Low Tide", "Copper Sky", "Long Winter"];
 const items = (from: number) => titles.map((title, i) => ({ id: `${from}-${i}`, title, subtitle: `${2020 + ((i + from) % 6)}`, image: photo(`${from}-${i}`, 240, 360) }));
 
-// Canvas2D draws the text: the theme's font must be loaded as a web font first.
-const font = new FontFace(darkTheme.typography.fontFamily, "url(./fonts/Roboto-Regular.woff)");
-document.fonts.add(await font.load());
-
-const renderer = createRenderer({ target: document.body, clearColor: darkTheme.colors.background });
+const { render } = await startTvStack({ theme: darkTheme });
 const inset = 64;
 
 function Home() {
   const theme = useTheme();
   const [open, setOpen] = createSignal(false);
-  usePointer();
   return (
-    <Box width={renderer.width} height={renderer.height} color={theme.colors.background}>
-      <List orientation="vertical" width={renderer.width} gap={theme.spacing.sm} padding={[0, 0, theme.spacing.xl, 0]} scroll="edge">
+    <Box width={stage.width} height={stage.height} color={theme.colors.background}>
+      <List orientation="vertical" width={stage.width} gap={theme.spacing.sm} padding={[0, 0, theme.spacing.xl, 0]} scroll="edge">
         <TopNav
           items={[
             { id: "home", label: "Home" },
@@ -53,8 +50,8 @@ function Home() {
             </>
           }
         />
-        <ContentRail x={inset} width={renderer.width - inset} title="Trending now" items={items(1)} />
-        <ContentRail x={inset} width={renderer.width - inset} title="Because you watched" items={items(2)} />
+        <ContentRail x={inset} width={stage.width - inset} title="Trending now" items={items(1)} />
+        <ContentRail x={inset} width={stage.width - inset} title="Because you watched" items={items(2)} />
       </List>
       <Dialog open={open()} onOpenChange={setOpen} title="The Glass Orchard" description="Drawn by @tv-stack/renderer." width={640}>
         <Button onPress={() => setOpen(false)}>Close</Button>
@@ -63,5 +60,8 @@ function Home() {
   );
 }
 
-const app = render(() => <Home />, renderer);
-Object.assign(globalThis, { __app: app, __renderer: renderer });
+render(() => (
+  <AppFrame theme={darkTheme}>
+    <Home />
+  </AppFrame>
+));

@@ -5,23 +5,24 @@ description: Build or change an app made with tv-ui under apps/<name> (the OTT a
 
 # Build an app with tv-ui
 
-Read `AGENTS.md` first. `apps/ott` is the working example of everything here: copy from it.
-Commands run from the repo root.
+Read `AGENTS.md` first. Start a new app with the `tv-ui-new-app` skill: the setup every app shares
+(the stage, the browser, the scroll bars, the focus given back, the router's screen stack, the
+renderer's start, the Vite config, the page) is `@tv-ui/app`'s, on by default; an app never copies
+it. `apps/ott` is the working example of what is left: screens, routes and data. Commands run from
+the repo root.
 
 ## Layout
 
 ```
 apps/<name>/
-  index.html        # the stage's host <div id="app">; picks WebGL or the Canvas2D fallback
+  index.html        # <title> and <div id="app">; the preset (tvApp) adds the page's meta, CSS and scripts
   package.json      # private; "name": "<name>"; dev, build, preview, typecheck scripts
   tsconfig.json     # extends tsconfig.base.json, "declaration": false, paths to packages/*/src
-  vite.config.js    # base path, the Solid JSX transform, hex colors, aliases to the sources
-  public/fonts/     # the MSDF font atlas (and the .woff for the Canvas2D fallback)
+  vite.config.js    # plugins: [tvApp({ name, workspace })] from @tv-ui/app's preset
   src/
-    main.tsx        # renderer, fonts, focus manager, pointer; renders <Router>
-    App.tsx         # the router's root layout: theme, the frame (`stage` from desktop.ts), scroll bars, remote Back
-    router.tsx      # routes, typed paths, push / showSection / reset / back
-    focus-memory.ts # gives the focus back when a screen is shown again
+    main.tsx        # startSolidTV (or startTvStack), then render(<Router> in nav.Frame)
+    router.tsx      # routes, typed paths; the screen stack from createNavigation (push / replace / reset / back)
+    layout.ts       # the app's own layout constants (the side inset); `stage` comes from @tv-ui/app
     data.ts state.ts
     screens/<Screen>.tsx
 ```
@@ -34,25 +35,25 @@ apps/<name>/
 
 ## Vite and the base path
 
-`apps/ott/vite.config.js` is the template:
+`tvApp` from `@tv-ui/app/vite` (`packages/app/src/vite.ts`) is the whole config
+(`apps/ott/vite.config.js`):
 
-- `solidJsx(...)` from `rolldown.shared.js` compiles the app's and the packages' `.tsx` (and
-  `@solidtv/solid`'s `.jsx`, which also stays out of `optimizeDeps`).
-- `hexColors` turns `"#rrggbbaa"` literals into the renderer's numbers.
-- The `resolve.alias` list runs the packages from `src`, so a change to a block shows at once.
-- Keep the router lean: alias `@solidjs/web/server-functions` (exact match) to
-  `src/no-server-functions.ts`, a no-op stand-in copied from `apps/ott`. The router's root
-  component reaches that module's client (subscribing to flight data at mount, form posts,
-  redirect headers), so tree-shaking keeps it: about 13 KB min that only server functions use.
-  An app on a static host has none. Do not alias `/server-functions/server` too: the router
-  imports it lazily on the server only, and the alias would split the stub into its own eager
-  chunk. Import the router only from `@solidjs/router` (its one client entry; nothing lighter
-  exists), and use only `createRouter`, `defineRoute`, `useNavigate`, `useLocation` and
-  `Router.paths`. Do not use `query`, `action`, `createAsync` against a server, or forms that
-  post to `actionBase`: they need the real module.
-- `base`: `OTT_BASE` if set; else, when `BASE_PATH` is set (the Pages build), the app's place in
-  the site, `<BASE_PATH>/apps/<name>/preview/`; else `"./"`, so the build runs from any folder
-  (a TV's local files). An absolute base is what lets a reload at a deep link find the scripts.
+- It compiles the app's and the packages' `.tsx` in Solid's universal mode (and `@solidtv/solid`'s
+  `.jsx`, which also stays out of `optimizeDeps`), and turns `"#rrggbbaa"` literals into
+  `@solidtv/renderer`'s numbers. `workspace` runs the packages from `src`, so a change to a block
+  shows at once.
+- It keeps the router lean: `@solidjs/web/server-functions` (exact match) resolves to
+  `@tv-ui/app/no-server-functions`, a no-op stand-in. The router's root component reaches that
+  module's client (subscribing to flight data at mount, form posts, redirect headers), so
+  tree-shaking keeps it: about 13 KB min that only server functions use. An app on a static host
+  has none. `/server-functions/server` is not aliased: the router imports it lazily on the server
+  only. Import the router only from `@solidjs/router`, and use only `createRouter`, `defineRoute`,
+  `useNavigate`, `useLocation` and `Router.paths`. Do not use `query`, `action`, `createAsync`
+  against a server, or forms that post to `actionBase`: they need the real module.
+- `base`: the `baseEnv` variable if set (`APP_BASE`; the OTT app passes `OTT_BASE`); else, when
+  `BASE_PATH` is set (the Pages build), the app's place in the site, `<BASE_PATH>/apps/<name>/preview/`;
+  else `"./"`, so the build runs from any folder (a TV's local files). An absolute base is what lets a
+  reload at a deep link find the scripts. The preset puts it in the page, where `appRoot()` reads it.
 
 ## Routes on a TV
 
@@ -63,9 +64,8 @@ Screens move with the router's `navigate` only. `@solidjs/router` 2.0.1 is the v
 
 ```tsx
 // router.tsx (shape; see apps/ott/src/router.tsx)
-export const appRoot = import.meta.env.BASE_URL.startsWith("/")
-  ? import.meta.env.BASE_URL
-  : location.pathname.replace(/[^/]*$/, "");
+export const nav = createNavigation({ match: (path) => Router.match(path) });
+export const appRoot = nav.root;
 
 export const Router = createRouter({
   base: appRoot,
@@ -81,14 +81,15 @@ export const Router = createRouter({
         </Show>
       ),
     }),
-    { path: "*", component: () => (replace(appRoot, 0), undefined) },
+    { path: "*", component: () => (nav.replace(appRoot, 0), undefined) },
   ],
 });
 ```
 
 ```tsx
-// main.tsx: the root layout is the router's render-prop child
-render(() => <Router>{(props) => <App>{props.children}</App>}</Router>);
+// main.tsx: the root layout is the router's render-prop child, @tv-ui/app's frame
+const { render } = await startSolidTV({ theme: darkTheme });
+render(() => <Router>{(props) => <nav.Frame theme={darkTheme}>{props.children}</nav.Frame>}</Router>);
 ```
 
 Rules the OTT app follows:
@@ -100,46 +101,47 @@ Rules the OTT app follows:
 - **URLs**: `Router.paths` builds them with the base: `paths.title(id)`. An optional param stops a
   call (`paths.watch(id)(episode)`; `paths.watch(id)(undefined)` writes `undefined`), so give such
   a route a small helper (`watchPath`). The root is `appRoot` (with its slash), not `paths()`.
-- **Navigate from handlers**: `useNavigate()` only works during a component's setup. The root
-  layout calls `bindNavigation()`, which keeps it for `push`, `showSection`, `reset` and `back`.
-  The focus manager calls key handlers under an owner where Solid refuses signal writes: run
-  navigation from a key handler with `runWithOwner(null, back)`, as `App.tsx` does (the kit's own
-  components already call `onPress` and `onSelect` that way).
-- **Screen stack**: `push(to)` opens a screen over this one, as a new history entry with
-  `state: { ott: depth + 1 }`; `showSection(name)` and the other replaces keep the depth. The
-  depth counts the entries the app added above the one it was opened at, read from
-  `history.state.ott`.
-- **Remote Back** (`onBack` and `onEscape` on the root frame, reached only when no block took the
-  key): with a depth above 0, `history.back()`, so remote Back and the browser's Back are the same
+- **Navigate from handlers**: `useNavigate()` only works during a component's setup. `nav.Frame`
+  keeps it for `nav.push`, `nav.replace`, `nav.reset` and `nav.back` (the OTT app's `showSection`
+  is a `nav.replace`). Back from a key handler runs with no owner, as the kit's own components run
+  `onPress` and `onSelect`.
+- **Screen stack** (`createNavigation`, `packages/app/src/router.tsx`): `push(to)` opens a screen
+  over this one, as a new history entry with `state: { tvDepth: depth + 1 }`; the replaces keep the
+  depth. The depth counts the entries the app added above the one it was opened at.
+- **Remote Back** (Back, Escape or Backspace on the frame's `FocusScope`, reached only when no block
+  took the key): with a depth above 0, `history.back()`, so remote Back and the browser's Back are the same
   step. At depth 0 (a deep link), open the route's parent in place: each route names it in
-  `info.parent` (typed by augmenting `RouteInfo`), found with `Router.match(location.pathname)`.
+  `info.parent` (`@tv-ui/app/router` augments `RouteInfo`), found with the `match` you give
+  `createNavigation`.
   Return `false` on a screen without a parent (Home, the profiles), so the key goes on to the
   platform.
 - **Start over** (`reset`, after picking a profile): `history.go(-depth)`, then replace the first
   entry with the target once `popstate` has come, so Back from Home does not walk into the old
   screens.
-- **Focus given back**: `focus-memory.ts` keeps, per history entry (depth and path), the way from
-  the frame to the focused node (child indexes), from `activeElement`. When an entry that kept
-  one is shown again, it focuses that node once it exists (up to two seconds, for a screen whose
-  content loads late; a key pressed meanwhile cancels it). Where a long grid has not made the far
+- **Focus given back**: `useFocusMemory` (`packages/app/src/focus-memory.ts`, run by `nav.Frame`)
+  keeps, per history entry (depth and path), the way from the frame to the focused node (child
+  indexes), through the host contract (`activeNode`, `parentNode`, `childNodes`). When an entry that
+  kept one is shown again, it focuses that node at once (`focus(node, { instant: true })`: the first
+  frame shows it focused and the lists around it in place, nothing animates), once it exists (up to
+  two seconds, for a screen whose content loads late; a key pressed meanwhile cancels it). Where a long grid has not made the far
   row yet, the way stops at the row's stand-in (a focusable with nothing under it): it focuses that
   once, the grid makes the row, and the next try finds the card. The adapter's focus reveal (the
-  `reveal` extension, `@tv-ui/adapter-solidtv/reveal`, first in the app's list) scrolls
+  `reveal` extension, `@tv-ui/adapter-solidtv/reveal`, a default of `startSolidTV`) scrolls
   every list around the focus to show it and selects it there, so the page scrolls to a far row and
   the next arrow goes on from it. `push` and the replaces forget the target entry's focus, so a screen
   opened anew starts at its `autofocus`.
 - **Cursor**: the adapter's pointer sets the canvas's cursor (`pointer` over what a click presses
   and over a scroll bar, `grab` and `grabbing` over a list that drags with `dragScroll`, the page's
-  own elsewhere); the app adds nothing for it. To hide the cursor in key mode, use CSS with
-  `!important` (`html[data-input="key"] canvas { cursor: none !important; }` in
-  `apps/ott/index.html`), since the cursor the pointer sets is inline.
-- **No page scroll**: the document never scrolls (`apps/ott/index.html`, `desktop.ts`); every
+  own elsewhere); the app adds nothing for it. The preset's CSS hides it in key mode
+  (`html[data-input="key"] canvas { cursor: none !important; }`; `!important`, since the cursor the
+  pointer sets is inline), and `setupBrowser` sets `data-input`.
+- **No page scroll**: the document never scrolls (the preset's CSS, `setupBrowser`); every
   scroll is inside the canvas. `createRouter` gets `scrollRestoration: false`, since there is no
   page scroll for the router to keep; the focus memory brings the list scroll back instead.
 - **404 restore**: a static host has no file at `/preview/title/x`. GitHub Pages serves the
   site's `404.html`, which goes back to the app with `?route=title/x`
-  (`website/src/pages/404.astro`). `router.tsx` puts the URL back with `history.replaceState`
-  at module load, before the router reads it. An unknown path falls to the `*` route, which
+  (`website/src/pages/404.astro`). `createNavigation` puts the URL back with `history.replaceState`
+  (`restoreRoute`) when it is made, before the router reads it. An unknown path falls to the `*` route, which
   replaces it with the root. The 404 page's `location.replace` drops `history.state`, so on Pages
   a reload counts as depth 0: Back then opens the parent, and the kept focus (held in memory) is
   gone. Under `pnpm dev` a reload keeps the state and Back walks the history.
@@ -148,8 +150,8 @@ Rules the OTT app follows:
 
 A screen is a few blocks from `@tv-ui/block` (one subpath each, such as
 `@tv-ui/block/rail`) and components from `@tv-ui/component` in a `Box` of the stage's size (`stage.width` x
-`stage.height`, at least 1920x1080 on a TV or a desktop and 960x540 on a phone; see
-`apps/ott/src/desktop.ts`). Give one
+`stage.height` from `@tv-ui/app`, at least 1920x1080 on a TV or a desktop and 960x540 on a phone).
+Give one
 control `autofocus`. Put a top bar and the content in one vertical `List` (`screens/Shell.tsx`)
 so Up and Down move between them. Read the block's docs page for its props and keys. Call
 `push(paths.x(...))` from `onSelect` and `onPress`, and pass `back` to a block's `onBack`.
@@ -169,8 +171,9 @@ fixed box under a fixed header. The grid makes only the rows near the view (no p
 catalog of any length costs the nodes of the rows on screen. Text keeps the theme's sizes.
 
 **Every screen scrolls by default.** The root layout gives the app's bar once:
-`<ScrollBarProvider enabled={showScrollBars()} bar={bars}>` (`apps/ott/src/App.tsx`, `bars` from
-`apps/ott/src/scrollbars.ts`, undefined on a TV). Every block's list then draws it with no
+`AppFrame` (and `nav.Frame`) wraps the screens in `ScrollBarProvider` with `defaultScrollBar()`
+from `@tv-ui/app/scroll-bars` (undefined on a TV) and `showScrollBars` (the OTT app's setting, from
+`createScrollBarSetting()`). Every block's list then draws it with no
 `scrollBar` prop (a title's page, the search results, a grid or a settings list with a `height`, the
 rails and the episodes), and a screen of the app draws it for its page list with `useScrollBar()`
 (`screens/Shell.tsx`). Each screen taller than the window scrolls by the wheel, the bar, a drag and
@@ -182,8 +185,9 @@ by every input, or fit.
 
 ## Phones and tablets
 
-The OTT app runs on a phone or a tablet too (`isTouch` in `apps/ott/src/desktop.ts`: a coarse
-pointer on something that is not a TV). What it does there, and what a new app should copy:
+Every app on `@tv-ui/app` runs on a phone or a tablet too (`isTouch` in
+`packages/app/src/stage.ts`: a coarse pointer on something that is not a TV). What it does there,
+by default:
 
 - **The stage is sized for the phone** (`stageFor`): 0.5 CSS pixels per stage pixel, so the theme's
   30px body text reads at 15px, and smaller when the window cannot hold 960x540 at that scale. A
@@ -195,13 +199,13 @@ pointer on something that is not a TV). What it does there, and what a new app s
   2560x1440 device pixels, set as `devicePhysicalPixelRatio`. A 3x phone held upright then holds a
   canvas of 780x1688 (1.3 million pixels, about 5 MB a buffer) instead of 1170x2532 (3 million,
   12 MB), and its text still reads sharp.
-- **The page never moves**: `index.html` fixes the body (no pan, rubber band or pull to refresh),
+- **The page never moves**: the preset's CSS fixes the body (no pan, rubber band or pull to refresh),
   sets `maximum-scale=1, user-scalable=no`, and leaves `viewport-fit` at `auto`, so the browser
   keeps the page out of the notch and the home bar; the body's color fills those strips.
-- **Turning the phone starts the app again** at the new size (`setupDesktop`): the renderer fixes
+- **Turning the phone starts the app again** at the new size (`setupBrowser`): the renderer fixes
   its size when it starts. Only a new width counts: the browser's bars and the on-screen keyboard
   change the height alone, and the stage stays as it is under them.
-- **Back to the remote**: the app adds `nearestVisible` (`@tv-ui/adapter-solidtv/focus-entry`,
+- **Back to the remote**: the start adds `nearestVisible` (`@tv-ui/adapter-solidtv/focus-entry`,
   after `scroll`): after the mouse or a finger scrolled a rail, a key that enters that rail lands on
   the card that shows nearest the focus instead of scrolling back to the remembered one, and an
   arrow from a row the pointer scrolled out of view focuses the nearest row that shows in full
@@ -210,7 +214,7 @@ pointer on something that is not a TV). What it does there, and what a new app s
   use and comes back at the next key; on a TV, with no pointer, it never runs. Leave
   it out to keep the default (the remembered card, scrolled into place).
 - **Touch** comes from the adapter's `touch` extension, after `scroll` and `dragScroll`
-  (`apps/ott/src/main.tsx`), and bars with `drag` and `show: "scroll"` (`apps/ott/src/scrollbars.ts`):
+  (`startSolidTV`), and bars with `drag` and `show: "scroll"` (`defaultScrollBar`):
   a tap presses with no hover look, a swipe scrolls the list under it along its axis and glides,
   and the canvas takes every gesture. A TV loads neither. Load it on anything with a touch screen,
   told by what the device can do (`hasTouch`: `navigator.maxTouchPoints > 0` or
@@ -226,7 +230,7 @@ URL it prints.
 Keep the TV path free of resize work. A TV's window never changes, so `stage` is read once at
 start and nothing tracks it: no resize listener, `ResizeObserver` or size signal that runs on a TV,
 nothing per frame, no extra nodes or larger textures. The only resize handling is the reload in
-`setupDesktop` on a desktop or a phone (the renderer fixes its size when it starts). Measure a layout change at
+`setupBrowser` on a desktop or a phone (the renderer fixes its size when it starts). Measure a layout change at
 1920x1080 with the CPU throttled (frame times, node count, texture memory) before and after.
 
 ## Check it
@@ -241,11 +245,11 @@ Then serve `website/dist` under `/tv-ui` with a server that answers a missing fi
 `404.html`, as Pages does (`astro preview` does not), and in a browser at
 `/tv-ui/apps/<name>/preview/`: open every screen; use the browser's Back and Forward; reload on a
 deep link (`.../preview/watch/<id>/<episode>`) and press Escape until Home; go back from a title
-to the rail and see the same card focused. `globalThis.__active()` (set in `main.tsx`) returns
+to the rail and see the same card focused on the first frame. `globalThis.__active()` (set by the start) returns
 the focused node, whose `announce` is its label.
 
 Report the app's bundle size from `pnpm --filter <name> build` when a dependency changes. For
-the OTT app with the router, the JS loaded at startup is `index`, `preload-helper` and `main`; a
+the OTT app with the router, the JS loaded at startup is one `index` chunk; a
 `server-*.js` chunk is built but never fetched (it holds the router's server-only flash cookie
 decoder).
 

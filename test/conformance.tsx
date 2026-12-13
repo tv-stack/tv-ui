@@ -113,6 +113,12 @@ export interface ProbeApp {
   failImage(node: ProbeNode): Promise<void>;
   /** Lets pending updates and microtasks run (an overlay attaches itself a microtask after it mounts). */
   settle(): Promise<void>;
+  /**
+   * Turns the adapter's transitions on for the rest of the app's life (a harness may run without them)
+   * and returns a counter of the animations (a prop's transition, a list's scroll) that start from
+   * then on. An adapter that never animates leaves it out.
+   */
+  countAnimations?(): () => number;
   dispose(): void;
 }
 
@@ -660,6 +666,71 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       expect(has(nodes.disabled!)).toBe(false);
       expect(has(nodes.plain!)).toBe(true);
       expect(focused()).toBe(before);
+    });
+
+    spec("parentNode and childNodes walk the kit's tree: a list's items are its children, in order", async () => {
+      const nodes: Record<string, HostNode> = {};
+      let host: ReturnType<typeof useHost> | undefined;
+      function Probe() {
+        host = useHost();
+        return (
+          <Box width={800} height={400} ref={(n: HostNode) => (nodes.root = n)}>
+            <List ref={(n: HostNode) => (nodes.list = n)} width={800} height={100} gap={10}>
+              <Button label="One" width={100} height={100} ref={(n: HostNode) => (nodes.one = n)} />
+              <Button label="Two" width={100} height={100} ref={(n: HostNode) => (nodes.two = n)} />
+            </List>
+          </Box>
+        );
+      }
+      await mount(() => <Probe />);
+      const { parentNode, childNodes } = host!;
+      expect(parentNode && childNodes).toBeTruthy();
+      expect(parentNode!(nodes.two!)).toBe(nodes.list);
+      expect(parentNode!(nodes.list!)).toBe(nodes.root);
+      expect(childNodes!(nodes.list!)).toEqual([nodes.one, nodes.two]);
+      expect(childNodes!(nodes.root!)[0]).toBe(nodes.list);
+    });
+
+    spec("an instant focus shows at once: the list around the node rests with it in view, and nothing animates", async () => {
+      let host: ReturnType<typeof useHost> | undefined;
+      const rows: HostNode[] = [];
+      const motion = { duration: 300 };
+      function Probe() {
+        host = useHost();
+        return (
+          <Box width={400} height={300} clip>
+            <List orientation="vertical" width={400} height={300} gap={10} transition={{ y: motion }}>
+              {Array.from({ length: 12 }, (_, i) => (
+                <Focusable
+                  label={`Row ${i}`}
+                  width={400}
+                  height={100}
+                  style={{ color: "#333333ff", $focus: { color: "#3b82f6ff" } }}
+                  transition={{ color: motion }}
+                  ref={(n: HostNode) => (rows[i] = n)}
+                />
+              ))}
+            </List>
+          </Box>
+        );
+      }
+      const app = await mount(() => <Probe />);
+      await app.settle();
+      const count = app.countAnimations?.();
+      host!.focus(rows[9]!, { instant: true });
+      // Before the next frame: an adapter may apply focus in a microtask.
+      await app.settle();
+      expect(app.focused()).toBe("Row 9");
+      expect(app.root.children()[0]!.children()[9]!.has("$focus")).toBe(true);
+      const shown = host!.view?.(rows[9]!, "vertical");
+      if (shown) expect(shown.start <= 0 && shown.end >= 100).toBe(true);
+      expect(count?.() ?? 0).toBe(0);
+      // A focus without `instant` animates as before.
+      if (count) {
+        host!.focus(rows[10]!);
+        await app.settle();
+        expect(count()).toBeGreaterThan(0);
+      }
     });
 
     spec("an Overlay calls onMount once its content can take focus; a higher layer stacks above; viewport and activeNode", async () => {

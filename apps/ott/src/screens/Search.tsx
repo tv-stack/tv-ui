@@ -4,7 +4,7 @@ import { SearchPanel } from "@tv-ui/block/search";
 import { titles } from "../data";
 import { back, paths, push } from "../router";
 import { Shell } from "./Shell";
-import { inset, stage } from "../desktop";
+import { inset, stage } from "../layout";
 
 // The results add columns on a wider stage: 5 on a 1920 stage, beside the keyboard.
 const columns = 5 + Math.floor((stage.width - 1920) / 240);

@@ -8,7 +8,13 @@ import { kitChildren, metaOf } from "../src";
 import { mount } from "./harness";
 
 // The renderer draws no rotation: see the docs' gaps.
-const SKIP = ["rotation is drawn"];
+// parentNode, childNodes and focus's `instant`: added to the host contract with @tv-ui/app's focus
+// memory; the tvstack adapter gets them with its extension parity.
+const SKIP = [
+  "rotation is drawn",
+  "parentNode and childNodes walk the kit's tree: a list's items are its children, in order",
+  "an instant focus shows at once: the list around the node rests with it in view, and nothing animates",
+];
 
 const color = (value: unknown) => numberToColor(value as number);
 

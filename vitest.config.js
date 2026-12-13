@@ -22,6 +22,8 @@ export default defineConfig({
       // Opt-in subpaths: a folder with an index in core, base, component and block, a file in an adapter.
       { find: /^@tv-ui\/(core|base|component|block)\/(.+)$/, replacement: src("packages/$1/src/$2/index") },
       { find: /^@tv-ui\/adapter-solidtv\/(.+)$/, replacement: src("packages/adapter-solidtv/src/$1") },
+      { find: /^@tv-ui\/app$/, replacement: src("packages/app/src/index.ts") },
+      { find: /^@tv-ui\/app\/(.+)$/, replacement: src("packages/app/src/$1") },
     ],
   },
   ssr: { resolve: { conditions: ["browser", "development"] } },

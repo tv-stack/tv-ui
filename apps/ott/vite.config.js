@@ -1,49 +1,10 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
-import { solidJsx } from "../../rolldown.shared.js";
+import { tvApp } from "../../packages/app/src/vite.ts";
 
-const src = (path) => fileURLToPath(new URL(path, import.meta.url));
-
-// The renderer takes numeric colors: "#rrggbbaa" literals in the app and the packages become
-// 0xrrggbbaa, as in the docs site's previews.
-const hexColors = {
-  name: "hex-colors",
-  transform: {
-    filter: { id: /\/(apps\/ott\/src|packages\/[^/]+\/src)\// },
-    handler: (code) => ({ code: code.replace(/(["'`])#([0-9a-fA-F]{8})\1/g, "0x$2"), map: null }),
-  },
-};
-
-// The demo runs the workspace packages from source, like the docs site, so a change to a block shows
-// at once. The JSX of the app and the packages is compiled in Solid's universal mode, for the kit
-// runtime or @solidtv/solid as rolldown.shared.js decides.
-// Where the built app is served. OTT_BASE sets it; else, in the docs site's build (BASE_PATH set, as
-// the Pages workflow does), the app is published inside the site at <base>/apps/ott/preview/ (see
-// website/astro.config.mjs); else relative URLs, so the build runs from any folder (a TV's local
-// files). An absolute base lets a reload at a deep link (/watch/<id>) find the scripts.
-const sitePath = process.env.BASE_PATH === undefined ? undefined : process.env.BASE_PATH.replace(/\/$/, "");
-const base = process.env.OTT_BASE || (sitePath === undefined ? "./" : `${sitePath}/apps/ott/preview/`);
-
+// @tv-ui/app's preset: the base (OTT_BASE, else <BASE_PATH>/apps/ott/preview/ in the docs site's
+// build, else relative), the JSX, the renderer's colors, the lean router, the page and the font. The
+// app runs the workspace packages from source, so a change to a block shows at once.
 export default defineConfig({
-  base,
-  plugins: [solidJsx(/\/(apps\/ott\/src|packages\/[^/]+\/src)\/.*\.tsx$|\/@solidtv\/solid\/.*\.jsx$/), hexColors],
-  resolve: {
-    alias: [
-      // The router imports the server-functions client for server functions the app does not
-      // have; it does not tree-shake (the Router root reaches it): a no-op module stands in.
-      { find: /^@solidjs\/web\/server-functions$/, replacement: src("src/no-server-functions.ts") },
-      { find: /^@tv-ui\/core$/, replacement: src("../../packages/core/src/index.ts") },
-      { find: /^@tv-ui\/base\/jsx-runtime$/, replacement: src("../../packages/base/src/jsx-runtime.ts") },
-      { find: /^@tv-ui\/base$/, replacement: src("../../packages/base/src/index.ts") },
-      { find: /^@tv-ui\/component$/, replacement: src("../../packages/component/src/index.ts") },
-      { find: /^@tv-ui\/block$/, replacement: src("../../packages/block/src/index.ts") },
-      { find: /^@tv-ui\/adapter-solidtv$/, replacement: src("../../packages/adapter-solidtv/src/index.ts") },
-      { find: /^@tv-ui\/(core|base|component|block)\/(.+)$/, replacement: src("../../packages/$1/src/$2/index") },
-      { find: /^@tv-ui\/adapter-solidtv\/(.+)$/, replacement: src("../../packages/adapter-solidtv/src/$1") },
-    ],
-  },
-  // @solidtv/solid ships .jsx that the plugin above compiles: keep it out of the dependency pre-bundle,
-  // which would compile it as React.
-  optimizeDeps: { exclude: ["@solidtv/solid"] },
-  build: { target: "es2022" },
+  plugins: [tvApp({ name: "ott", baseEnv: "OTT_BASE", workspace: fileURLToPath(new URL("../..", import.meta.url)) })],
 });

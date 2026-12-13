@@ -2,30 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <!-- No page zoom: on a phone a pinch or a double tap would zoom the canvas (the stage is already sized for the phone, see src/desktop.ts).
-         viewport-fit stays "auto", so the browser keeps the page out of the notch and the home bar. -->
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <title>OTT · tv-ui</title>
-    <style>
-      /* An app, not a page: the canvas covers the window and the document never scrolls (see src/desktop.ts). */
-      html, body { margin: 0; width: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: #0a0a0a; }
-      /* A phone: fixed, so no swipe moves or bounces the page, nor pulls to refresh. */
-      body { position: fixed; inset: 0; }
-      /* Every touch gesture is the app's (src/touch.ts): no pan, no pinch or double-tap zoom, no text
-         selection, no callout or context menu on a long press, no grey flash on a tap. */
-      canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-      /* Key mode hides the cursor; moving the mouse brings it back. Over the cursor the kit sets on the canvas (pointer, grab). */
-      html[data-input="key"] canvas { cursor: none !important; }
-    </style>
   </head>
   <body>
     <div id="app"></div>
-    <script type="module">
-      // @solidtv/renderer draws with WebGL; without it, its Canvas2D backend (read from this global).
-      const probe = document.createElement("canvas").getContext("webgl");
-      if (probe === null) Object.assign(globalThis, { __renderCanvas__: true });
-      else probe.getExtension("WEBGL_lose_context")?.loseContext();
-      await import("./src/main.tsx");
-    </script>
+    <script type="module" src="./src/main.tsx"></script>
   </body>
 </html>

@@ -1,15 +1,18 @@
 /** @jsxImportSource @solidtv/solid */
 // The focus-scope extension: what dialogs, sheets, popovers, tooltips and notifications need on top
 // of the overlay: a box that hears the keys its focused nodes leave (Back closes a layer) and keeps
-// the arrows in, the stage's size, and the focused node (to give focus back). Opt-in:
+// the arrows in, the stage's size, and the focused node (to give focus back). It also gives the kit's
+// tree (`parentNode`, `childNodes`) and the instant focus an app's focus memory uses. Opt-in:
 // `createRendererWith([overlay, focusScope], options, target)`, from
 // `@tv-ui/adapter-solidtv/focus-scope`.
 import { omit, runWithOwner, type Element } from "solid-js";
 import { ElementNode, activeElement } from "@solidtv/solid";
-import type { FocusScopeProps, HostAdapterExtension } from "@tv-ui/base";
+import type { FocusOptions, FocusScopeProps, HostAdapterExtension } from "@tv-ui/base";
 import { Box, boxForwardFocus, firstFocusable } from "./host";
 import { toHostKey, type KeyLike } from "./text";
 import { viewport } from "./viewport";
+import { instantly } from "./instant";
+import { listHooks } from "./list-hooks";
 
 export { viewport };
 
@@ -53,5 +56,24 @@ export function hasFocusable(node: unknown): boolean {
   return !!(n.onEnter || n.forwardFocus !== undefined);
 }
 
-/** Adds `FocusScope`, `viewport`, `activeNode` and `hasFocusable`. */
-export const focusScope: HostAdapterExtension = (adapter) => ({ ...adapter, FocusScope, viewport, activeNode, hasFocusable });
+/** The node above `node`: @solidtv/solid's tree is the kit's. */
+export const parentNode = (node: unknown) => (node as ElementNode).parent ?? null;
+
+/** The nodes under `node`, in order. */
+export const childNodes = (node: unknown) => (node as ElementNode).children as readonly ElementNode[];
+
+/**
+ * Moves the focus; with `instant`, at once: no transition runs, and the reveal (when the app has it)
+ * places the lists around the node at once too, now and when they lay out.
+ */
+export function focus(node: unknown, options?: FocusOptions): void {
+  const n = node as ElementNode;
+  if (!options?.instant) return n.setFocus();
+  instantly(() => {
+    listHooks.instant?.(n);
+    n.setFocus();
+  });
+}
+
+/** Adds `FocusScope`, `viewport`, `activeNode`, `hasFocusable`, `parentNode`, `childNodes`, and `focus` with `instant`. */
+export const focusScope: HostAdapterExtension = (adapter) => ({ ...adapter, FocusScope, viewport, activeNode, hasFocusable, parentNode, childNodes, focus });

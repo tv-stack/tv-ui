@@ -11,7 +11,9 @@ Solid 2 (`solid-js` ^2.0.5). It does not depend on any one TV renderer: it draws
 **adapter**. Two adapters run it: `@tv-ui/adapter-solidtv` on `@solidtv/solid` and
 `@solidtv/renderer`, and `@tv-ui/adapter-tvstack` on `@tv-stack/renderer` (WebGL1, from the
 `vendor/stack` submodule). The kit packages (core, base, component, block) list only `solid-js` as a
-peer and never import a renderer; only the adapters depend on one.
+peer and never import a renderer; only the adapters depend on one. `@tv-ui/app` holds the setup
+every app shares (see below): renderer-agnostic too, except its two starts, `@tv-ui/app/solidtv` and
+`@tv-ui/app/tvstack`, which take their adapter and renderer as optional peers.
 
 The packages are published under the `@tv-ui` scope. Each layer depends only on the layers
 below it:
@@ -22,6 +24,7 @@ below it:
 | `@tv-ui/base`               | `packages/base`            | Unstyled behavior: focus, keys, state, accessibility and the host contract (`src/host`), with the DOM helpers every browser adapter shares (`src/host/dom.ts`: `toHostKey`, `openTextInput`). Its components draw only through host components (`Box`, `Text`, `Focusable`, `HostList`, …). Their look comes from the props you pass.                                                  |
 | `@tv-ui/component`          | `packages/component`       | The styled kit: each base component with the theme's look (`darkTheme`, `lightTheme`, `useTheme` in `src/theme/Theme.tsx`).                                                                                                                                                       |
 | `@tv-ui/block`              | `packages/block`           | OTT screen blocks built from the styled components: `Card`, `ContentRail`, `HeroBanner`, `CardGrid`, `TopNav`, `SideNav`, `TitleDetail`, `EpisodeList`, `PlayerControls`, `SearchPanel`, `ProfilePicker`, `SettingsList`, states. One subpath per block (`@tv-ui/block/rail`); opt-in parts are subpaths of their block (`@tv-ui/block/player-controls/pointer-seek`, `@tv-ui/block/search/keyboard`). |
+| `@tv-ui/app`                | `packages/app`             | The setup every app shares, on by default, one subpath each: the stage and the browser setup (`src/stage.ts`, `src/browser.ts`: the stage covering the window on a TV, a desktop or a phone, input modes, the remote's keys, the wheel, the reload on resize), `scroll-bars` (the device's default bar, the "Show scroll bars" setting), `focus-memory` (focus given back on Back, at once, through the host contract), `frame` (`AppFrame`: theme, default scroll bars, Back), `router` (`createNavigation` on `@solidjs/router`: screen stack, deep links, the 404 restore, `nav.Frame`), the renderer starts `solidtv` (`startSolidTV`, the adapter's default extensions) and `tvstack` (`startTvStack`), `no-server-functions`, and `vite` (`tvApp`, the Vite preset: base, JSX, colors, the page's meta and CSS, the default font in `fonts/`). Docs: `website/src/content/docs/en/new-app.md`. |
 | `@tv-ui/adapter-solidtv`    | `packages/adapter-solidtv` | The adapter for `@solidtv/solid`: host components, focus, pointer, announcer, and opt-in extensions (`overlay`, `image`, `focus-scope`, `hover`, `clipboard`, `right-click`, `paste-files`, `motion`, `scroll`, `reveal`, `drag-scroll`, `focus-entry`, `focus-visible`, `touch`), one module each. `reveal` (`src/reveal.ts`, with `view`/`onScroll` from `src/view.ts`) reaches the host's lists only through the hooks in `src/list-hooks.ts`, so a plain app ships none of it.                                         |
 | `@tv-ui/adapter-tvstack`    | `packages/adapter-tvstack` | The adapter for `@tv-stack/renderer`, in one module (`src/adapter.ts`): `tvstack(renderer)` and `render(app, renderer)`. The renderer has no focus, keys or pointer, so the adapter keeps the kit's focus model itself (lists, scopes, overlays, as `adapter-test` does) over the renderer's nodes, hit-tests the pointer, and fills what the renderer lacks (image load events, SVG, `contain`/`cover`, a box's own `x` in a column). It honors the three @solidtv/solid props the blocks put on plain boxes (`src`, `onEvent`, `forwardStates`). Its gaps are listed on its docs page (`website/src/content/docs/en/adapter-tvstack.md`). |
 | `@tv-ui/adapter-test`       | `packages/adapter-test`    | A private, headless adapter for unit tests. Host nodes become plain records and a small focus engine drives Enter and the arrows. Not published.                                                                                                                                  |
@@ -29,12 +32,12 @@ below it:
 Other folders:
 
 - `vendor/stack`: a git submodule of [tv-stack/stack](https://github.com/tv-stack/stack), pinned to a commit. `@tv-stack/renderer` is not on npm: its `packages/renderer` and `packages/focus` are members of this workspace (`pnpm-workspace.yaml`), built by `pnpm build` with their own build script, and linked with `workspace:*`. Clone with `--recurse-submodules` (or run `git submodule update --init`); both workflows check out submodules. To move to a newer renderer, check out the commit in `vendor/stack` and commit the submodule.
-- `apps/tvstack/`: a small screen of blocks (top nav, hero, two rails, a dialog) on `@tv-ui/adapter-tvstack`, to check that adapter by eye (`pnpm --filter tvstack-example dev`, port 5175). Not in the apps gallery.
+- `apps/tvstack/`: a small screen of blocks (top nav, hero, two rails, a dialog) on `@tv-ui/adapter-tvstack`, started with `@tv-ui/app`'s defaults (`startTvStack`, `AppFrame`, `tvApp({ adapter: "tvstack" })`), to check that adapter by eye (`pnpm --filter tvstack-example dev`, port 5175). Not in the apps gallery.
 
 - `website/`: the docs site (Astro). Pages are in `website/src/content/docs/{en,vi}/{base,component,block}/*.md`, plus guide pages in `en/` and `vi/`. Live previews are in `website/src/previews/{base,component,block}/<page>.tsx`. The site also has the apps gallery (`/apps`, from `website/src/apps.ts`) and each app's intro page (`website/src/pages/apps/<slug>.astro` and its `vi/` twin); the built app itself is copied in at `/apps/<slug>/preview/`.
-- `apps/ott/`: the OTT app (Vite), built from the blocks. It routes with `@solidjs/router` 2 (`apps/ott/src/router.tsx`: one route per screen, `push`/`showSection`/`back` over the router's `navigate`, focus given back on Back by `apps/ott/src/focus-memory.ts`, which follows the kept child-index path and, where a grid has not made the far row yet, focuses its stand-in first; `vite.config.js` maps `@solidjs/web/server-functions` to the no-op `src/no-server-functions.ts`, which the router would otherwise bundle), and `apps/ott/vite.config.js` builds it for `<BASE_PATH>/apps/ott/preview/` when `BASE_PATH` is set (or `OTT_BASE`), relative otherwise. In a browser the stage covers the window and the document never scrolls (`apps/ott/src/desktop.ts`, `apps/ott/index.html`): every scroll happens inside the canvas. The stage is 1920x1080 or larger on a TV or a desktop (a wide or tall window grows it); on a phone or a tablet (`isTouch`, a coarse pointer) it is drawn at 0.5 CSS pixels per stage pixel and is at least 960x540 (`stageFor`), so a phone held upright lays out to a stage about 960 wide, and the canvas draws at most 2 device pixels per CSS pixel and 2560x1440 device pixels (`pixelRatioFor`). Screens lay out to `stage.width` and `stage.height`, never a fixed 1920x1080 or a TV-only width; it is read once at start (a resize reloads the page on a desktop, a new width does on a phone: the browser bars and the on-screen keyboard change only the height), so a TV does no resize work. On a phone `apps/ott/index.html` fixes the body (no pan, bounce or pull to refresh), turns off page zoom and keeps `viewport-fit` at `auto`, so the browser keeps the page out of the notch.
+- `apps/ott/`: the OTT app (Vite), built from the blocks on `@tv-ui/app`'s defaults: it holds only its screens, data, state and routes. `src/main.tsx` starts it (`startSolidTV`) and renders the router in `nav.Frame`; `src/router.tsx` has one route per screen over `createNavigation` (`push`/`showSection`/`back`, focus given back on Back by `@tv-ui/app/focus-memory`, at once: the first frame after Back shows the card focused in place); `vite.config.js` is `tvApp({ name: "ott", baseEnv: "OTT_BASE", workspace })`, which builds it for `<BASE_PATH>/apps/ott/preview/` when `BASE_PATH` is set (or `OTT_BASE`), relative otherwise, and swaps the router's server-functions client for a no-op. In a browser the stage covers the window and the document never scrolls (`@tv-ui/app`: `stage`, `setupBrowser`, the preset's CSS): every scroll happens inside the canvas. The stage is 1920x1080 or larger on a TV or a desktop (a wide or tall window grows it); on a phone or a tablet (`isTouch`, a coarse pointer) it is drawn at 0.5 CSS pixels per stage pixel and is at least 960x540 (`stageFor`), so a phone held upright lays out to a stage about 960 wide, and the canvas draws at most 2 device pixels per CSS pixel and 2560x1440 device pixels (`pixelRatioFor`). Screens lay out to `stage.width` and `stage.height`, never a fixed 1920x1080 or a TV-only width; it is read once at start (a resize reloads the page on a desktop, a new width does on a phone: the browser bars and the on-screen keyboard change only the height), so a TV does no resize work. On a phone the preset's CSS fixes the body (no pan, bounce or pull to refresh), its meta turns off page zoom and keeps `viewport-fit` at `auto`, so the browser keeps the page out of the notch.
 - `.github/workflows/ci.yml` runs lint, build, typecheck, tests and the size check on every pull request. `.github/workflows/pages.yml` deploys the site, built with `BASE_PATH=/tv-ui`, to this repository's own Pages on every push to `main`: https://tv-stack.github.io/tv-ui/. The org's homepage (https://tv-stack.github.io/) and its apps gallery (`/apps`) live in the `tv-stack/tv-stack.github.io` repository, which this repository does not write to. See the `tv-ui-deploy` skill.
-- `scripts/size-check.mjs`, `scripts/size/*.tsx` and `scripts/size-baseline.json`: the bundle-size check.
+- `scripts/size-check.mjs`, `scripts/size/*.tsx` and `scripts/size-baseline.json`: the bundle-size check. The `app-*` apps measure `@tv-ui/app` (its start, frame, router, and every default on `@tv-ui/adapter-solidtv`) and are held to the baseline; no other app may hold its code.
 - `test/conformance.tsx`: the adapter conformance suite. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`, `packages/adapter-solidtv/test/conformance.test.ts`, `packages/adapter-tvstack/test/conformance.test.ts`); `runConformance(name, probe, { skip })` skips only specs a renderer cannot pass, each a gap on the adapter's docs page.
 - `tsconfig.base.json` (compiler options), `tsconfig.source.json` (adds `paths` from every
   `@tv-ui/*` import and subpath to its `src`). Each package's `tsconfig.json`, used by
@@ -80,7 +83,7 @@ pnpm vitest run --reporter=default
 # Bundle-size check (run `pnpm build` first: it measures the built dist)
 pnpm size
 
-# Record the current sizes of the plain apps and block-search as the new baseline (only when growth is intended; commit scripts/size-baseline.json)
+# Record the current sizes of the plain apps, block-search and the app-* apps as the new baseline (only when growth is intended; commit scripts/size-baseline.json)
 node scripts/size-check.mjs --write
 ```
 
@@ -220,15 +223,15 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   and every component that draws a focus look from its own focus state reads it through
   `useFocusVisible()` (`packages/base/src/host/components.ts`; always `true` without the extension):
   Tabs, Pagination, Sidebar, Rating, Stepper, Menu, Select, the edit menu, OTP Input, Slider, Keyboard,
-  and the styled Input, Number Input, Slider and Carousel. The OTT app turns it on (`apps/ott/src/main.tsx`). Never hide the
+  and the styled Input, Number Input, Slider and Carousel. `startSolidTV` turns it on by default (`packages/app/src/solidtv.ts`). Never hide the
   focus by moving it or by a style of your own.
 - The mouse cursor is built into the adapter's pointer (`packages/adapter-solidtv/src/cursor.ts`):
   `pointer` over what a click presses (the node hover marks) and over a scroll bar, `grab` over the
   rest of a list `dragScroll` drags, `grabbing` while it drags, the page's own cursor elsewhere and
   over a disabled control (the pointer skips it). It is set on the canvas the mouse is over, in the
   hover tick and the bar and drag handlers only, and written only when it changes; a real key or
-  the mouse leaving the page gives the page's own back, so an app's key-mode CSS (`cursor: none
-  !important` in `apps/ott/index.html`) hides it. No new listener: a TV without a mouse runs none of it.
+  the mouse leaving the page gives the page's own back, so the key-mode CSS of `@tv-ui/app`'s Vite
+  preset (`cursor: none !important`, with `data-input` from `setupBrowser`) hides it. No new listener: a TV without a mouse runs none of it.
 - The wheel, the trackpad and the Scroll Bar (`@tv-ui/component/scroll-bar`, with the adapter's
   `scroll` extension) scroll a list by pixels and never move focus. The next arrow goes on from the
   focused item as if it showed (Down to the row below, Right to its neighbour; nothing scrolls back
@@ -255,7 +258,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   else on the one nearest the focus's column (`nearestRow` in `packages/adapter-solidtv/src/focus-entry.ts`,
   run from `scroll`'s key handler through `setKeyEntry`; it stops the key before the focus manager but
   not before `focusVisible`, and focuses the row after it). With no row in full view, the default holds. Inside a row
-  that still shows, an arrow still goes to the neighbour. The OTT app turns it on (`apps/ott/src/main.tsx`).
+  that still shows, an arrow still goes to the neighbour. `startSolidTV` turns it on by default.
   A row's `scrollBar()` takes the wheel and draws no bar unless `horizontal: true`; `ScrollBarProvider`
   (`enabled`) turns every bar below it off at runtime, and the wheel still scrolls.
 - Every screen scrolls by default: an app gives its bar once as `ScrollBarProvider`'s `bar`
@@ -301,16 +304,16 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   that moves more than 6 pixels is a drag that presses nothing and moves no focus; its moves and the
   glide after it go through the bar's wheel handler, so drag, wheel and keys share one offset. A
   finger's press becomes a drag past 10 CSS pixels (`TOUCH_SLOP`, whatever the stage's scale) and
-  glides with a phone's time constant (`TOUCH_INERTIA_TIME`). The OTT app turns it on on the
-  desktop and on every touch screen (`apps/ott/src/scrollbars.ts`).
+  glides with a phone's time constant (`TOUCH_INERTIA_TIME`). `@tv-ui/app` turns it on on the
+  desktop and on every touch screen (`defaultScrollBar` in `packages/app/src/scroll-bars.ts`).
 - Touch is opt-in: the adapter's `touch` extension after `scroll` and `dragScroll`
   (`@tv-ui/adapter-solidtv/touch`). It drops the mouse events a browser sends after a tap (all
   but the click, which presses), so a touch never sets `$hover` or a cursor (`pointer`, `grab`; a
   finger's drag holds no `grabbing` either), and sets `touch-action: none` on the
-  canvas (no page pan, pinch or double-tap zoom). The OTT app adds it on anything with a touch screen
-  (`hasTouch` in `apps/ott/src/desktop.ts`: `navigator.maxTouchPoints` or `any-pointer: coarse`,
+  canvas (no page pan, pinch or double-tap zoom). `startSolidTV` adds it on anything with a touch screen
+  (`hasTouch` in `packages/app/src/stage.ts`: `navigator.maxTouchPoints` or `any-pointer: coarse`,
   never the user agent or the window's size), so a phone, a tablet and a laptop with a mouse and a
-  touch screen all get it (`apps/ott/src/main.tsx`); the mouse keeps working beside it. A phone or a
+  touch screen all get it; the mouse keeps working beside it. A phone or a
   tablet (a coarse main pointer) gets bars that show while they scroll (`show: "scroll"`), a
   laptop the desktop's.
 
@@ -348,6 +351,21 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   (`packages/core/src/a11y.ts`): `"Drama, selected"`, `"Autoplay, on"`.
 - Announce changes that are not focus changes with `useAnnounce()`.
 - Respect reduced motion (`useReducedMotion`, `packages/base/src/motion/index.ts`).
+
+## Apps
+
+- What every app needs lives in `@tv-ui/app`, on by default, never in an app: an app holds its
+  screens, data, state and routes. A new app follows the `tv-ui-new-app` skill; a setup an app is
+  about to copy (a stage size, a window listener, a scroll bar choice, a focus helper, a meta tag, a
+  Vite option) goes into `@tv-ui/app` as a default with a way to turn it off, a line in the table of
+  the "New app" docs page (en and vi), a test and its cost in the size check.
+- `@tv-ui/app`'s defaults go through the host contract; a default that needs a capability one adapter
+  lacks adds an optional `HostAdapter` member, implemented in every adapter with a spec in
+  `test/conformance.tsx` (the focus memory added `parentNode`, `childNodes` and `focus(node, { instant
+  })`). The renderer starts are the only renderer code in it, and each is type-checked apart
+  (`packages/app/tsconfig.tvstack.json`): both adapters type the kit's `HostNode` as their own node.
+- A change to `@tv-ui/app` is a change to every app: build `apps/ott` and `apps/tvstack`, compare
+  screenshots before and after, and give the app-* sizes in the PR. Focus never scales.
 
 ## Adding a component
 
@@ -417,6 +435,7 @@ Skills for coding agents are in `skills/`, one folder each with a `SKILL.md`:
 - **tv-ui-opt-in-features** (`skills/tv-ui-opt-in-features/SKILL.md`): keep optional features out of apps that do not use them (subpath exports, extensions, size check).
 - **tv-ui-testing** (`skills/tv-ui-testing/SKILL.md`): unit tests with the test adapter, conformance specs and preview tests.
 - **tv-ui-review** (`skills/tv-ui-review/SKILL.md`): review a PR against these rules.
+- **tv-ui-new-app** (`skills/tv-ui-new-app/SKILL.md`): create an app on `@tv-ui/app`'s defaults (the Vite preset, the renderer's start, the frame, routes and focus memory), and change a default for every app in `@tv-ui/app` instead of in one app.
 - **tv-ui-app** (`skills/tv-ui-app/SKILL.md`): build an app with the kit under `apps/<name>`: Vite and the Pages base path, routes with `@solidjs/router` for a TV (remote Back, deep links, focus given back), the blocks, the gallery and the deploy.
 - **tv-ui-deploy** (`skills/tv-ui-deploy/SKILL.md`): how the site and the apps are published at `/tv-ui`, how the org homepage and gallery in `tv-stack/tv-stack.github.io` relate to it, and how to add an app to the galleries.
 

@@ -3,6 +3,7 @@ import { useProvidedTheme } from "../theme/Theme";
 import { useHost } from "./context";
 import type {
   AnnounceOptions,
+  FocusOptions,
   BoxProps,
   FocusableProps,
   FocusScopeProps,
@@ -74,9 +75,9 @@ export function useAnnounce(): (message: string, options?: AnnounceOptions) => v
 }
 
 /** Moves focus to a node from a `ref`. Call during setup and keep the function, like {@link useAnnounce}. */
-export function useFocus(): (node: HostNode) => void {
+export function useFocus(): (node: HostNode, options?: FocusOptions) => void {
   const host = useHost();
-  return (node) => host.focus(node);
+  return (node, options) => host.focus(node, options);
 }
 
 /**

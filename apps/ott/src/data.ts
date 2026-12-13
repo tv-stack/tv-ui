@@ -4,7 +4,7 @@
 import type { CardItem } from "@tv-ui/block/card";
 import type { Season } from "@tv-ui/block/episodes";
 import type { Profile } from "@tv-ui/block/profile-picker";
-import { stage } from "./desktop";
+import { stage } from "./layout";
 
 // The seed prefix keeps the project's former name: changing it would change every picture.
 export const photo = (seed: string, width: number, height: number) => `https://picsum.photos/seed/tvui-${seed}/${width}/${height}`;

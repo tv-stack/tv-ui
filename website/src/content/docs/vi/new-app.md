@@ -1,0 +1,157 @@
+---
+title: Ứng dụng mới
+description: Bắt đầu một ứng dụng với @tv-ui/app - stage, chế độ nhập, thanh cuộn, trả tiêu điểm khi Back, route cho remote, khởi động renderer và preset Vite, bật sẵn - và tắt từng mặc định bạn không cần.
+group: Guide
+order: 1.5
+---
+
+`@tv-ui/app` chứa những gì mọi ứng dụng dựng bằng tv-ui cần quanh các màn hình của nó: stage phủ kín cửa sổ trên TV, máy tính hay điện thoại, trình duyệt được thiết lập cho ứng dụng canvas, thanh cuộn mặc định, trả tiêu điểm khi Back, route cho remote, khởi động renderer và preset Vite. Một ứng dụng dùng tất cả chỉ với vài dòng và chỉ giữ màn hình, dữ liệu và route của riêng nó. Mọi phần đều không phụ thuộc renderer, đi qua hợp đồng adapter, trừ hai hàm khởi động, mỗi adapter một hàm. Mỗi phần là một subpath riêng, nên ứng dụng chỉ trả cho những gì nó import.
+
+## Cài đặt
+
+```bash
+pnpm add @tv-ui/app @tv-ui/component @tv-ui/block solid-js
+```
+
+Sau đó cài adapter, như một bước riêng. Với `@tv-ui/adapter-solidtv`:
+
+```bash
+pnpm add @tv-ui/adapter-solidtv @solidtv/solid@^2.0.0-1 @solidtv/renderer
+```
+
+Với `@tv-ui/adapter-tvstack`, xem [trang của adapter](/docs/adapter-tvstack). Có route thì thêm `@solidjs/router` và `@solidjs/web`.
+
+## Bắt đầu
+
+Ngoài các màn hình, ứng dụng chỉ cần bốn tệp.
+
+`vite.config.js`:
+
+```js
+import { defineConfig } from "vite";
+import { tvApp } from "@tv-ui/app/vite";
+
+export default defineConfig({ plugins: [tvApp({ name: "my-app" })] });
+```
+
+`index.html`:
+
+```html
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Ứng dụng của tôi</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>
+```
+
+`src/router.tsx`, mỗi màn hình một route:
+
+```tsx
+import { createRouter } from "@solidjs/router";
+import { createNavigation } from "@tv-ui/app/router";
+import { Home } from "./screens/Home";
+import { Title } from "./screens/Title";
+
+export const nav = createNavigation({ match: (path) => Router.match(path) });
+
+export const Router = createRouter({
+  base: nav.root,
+  scrollRestoration: false,
+  routes: [
+    { path: "/", component: Home },
+    { path: "/title/:id", component: Title, info: { parent: () => "" } },
+  ],
+});
+```
+
+`src/main.tsx`:
+
+```tsx
+import { startSolidTV } from "@tv-ui/app/solidtv";
+import { darkTheme } from "@tv-ui/component";
+import { Router, nav } from "./router";
+
+const { render } = await startSolidTV({ theme: darkTheme });
+
+render(() => (
+  <Router>
+    {(props) => <nav.Frame theme={darkTheme}>{props.children}</nav.Frame>}
+  </Router>
+));
+```
+
+Một màn hình mở màn hình khác bằng `nav.push(url)`; Back (nút Back của remote, Escape hoặc Backspace mà không block nào nhận) quay lại. Màn hình dàn theo `stage.width` và `stage.height` từ `@tv-ui/app`, không bao giờ cố định 1920x1080.
+
+Với `@tv-ui/adapter-tvstack`, hàm khởi động là `startTvStack`, và ứng dụng không có route đặt màn hình của nó trong `AppFrame`:
+
+```tsx
+import { AppFrame } from "@tv-ui/app/frame";
+import { startTvStack } from "@tv-ui/app/tvstack";
+import { darkTheme } from "@tv-ui/component";
+import { Home } from "./Home";
+
+const { render } = await startTvStack({ theme: darkTheme });
+
+render(() => (
+  <AppFrame theme={darkTheme}>
+    <Home />
+  </AppFrame>
+));
+```
+
+`apps/ott` (có route, đủ mọi mặc định) và `apps/tvstack` (một màn hình trên `@tv-ui/adapter-tvstack`) trong repository được dựng theo cách này.
+
+## Các mặc định
+
+Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho biết hôm nay nó chạy ở đâu.
+
+| Mặc định | Việc nó làm | Ở đâu | Tắt | solidtv | tvstack |
+| --- | --- | --- | --- | --- | --- |
+| Stage | 1920x1080 trở lên trên TV hoặc máy tính (cửa sổ rộng hay cao thì stage lớn theo), vừa với điện thoại trên điện thoại hoặc máy tính bảng (nửa pixel CSS cho mỗi pixel stage, tối thiểu 960x540), kèm giới hạn số pixel của canvas ở đó. Đọc một lần: TV không làm gì khi đổi kích thước. | `stage` từ `@tv-ui/app` | Truyền `stage` của bạn cho hàm khởi động | có | có |
+| Tải lại khi đổi kích thước | Trên máy tính, ứng dụng khởi động lại khi cửa sổ đổi kích thước hoặc mức zoom; trên điện thoại chỉ khi xoay máy. | `setupBrowser` | `browser: { reloadOnResize: false }` | có | có |
+| Phím remote | Mũi tên, Space, Enter và Backspace không bao giờ cuộn trang hay quay lại trang trước. | `setupBrowser` | `browser: { remoteKeys: false }` | có | có |
+| Chế độ nhập | `<html data-input="key">` sau một phím remote, `pointer` sau khi dùng chuột; con trỏ ẩn ở chế độ phím. | `setupBrowser`, CSS của preset | `browser: { inputMode: false }` | có | có |
+| Con lăn | Con lăn và trackpad cuộn canvas, không bao giờ cuộn trang. | `setupBrowser` | `browser: { wheel: false }` | có | có |
+| Con trỏ | Chuột, remote có con trỏ và ngón tay: hover, click, con lăn. | hàm khởi động | `pointer: false` | có | có |
+| Phông chữ | Phông của theme (Roboto) được tải trước khi ứng dụng vẽ: atlas MSDF trên WebGL, web font trên Canvas2D. | hàm khởi động, preset | `fonts` (hoặc `fontUrl`) cho phông của bạn; `tvApp({ font: false })` | có | có |
+| Theme và khung | Theme, một box cỡ stage màu nền của theme, phím Back. | `AppFrame`, `nav.Frame` | Truyền `theme`; bỏ `onBack` | có | có |
+| Thanh cuộn | Mọi danh sách mà block hay màn hình cuộn đều vẽ thanh cuộn trên máy tính (kéo được bằng cách nhấn) và trên màn hình cảm ứng (hiện khi đang cuộn); TV không có. | `AppFrame` với `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` ẩn chúng lúc chạy (`createScrollBarSetting()` giữ lựa chọn của người dùng) | có | khi adapter có `scroll` |
+| Trả tiêu điểm | Quay lại một màn hình thì tiêu điểm về chỗ cũ, hiện ngay: khung hình đầu tiên đã thấy nó và nó đã có tiêu điểm, không có hoạt ảnh cuộn hay tiêu điểm. | `nav.Frame` (`useFocusMemory`) | Dùng `AppFrame` với `onBack` của bạn | có | khi adapter có `parentNode`, `childNodes` và `instant` |
+| Route cho remote | Mỗi màn hình một mục lịch sử: Back của remote và Back của trình duyệt là một bước; Back từ deep link mở `info.parent` của route; trang 404 của host tĩnh quay về qua `?route=`. | `createNavigation` | Không import `@tv-ui/app/router` | có | có |
+| Hiện tiêu điểm | Tiêu điểm rơi xa được cuộn vào tầm nhìn; lưới dài chỉ tạo các hàng gần tầm nhìn. | extension `reveal` | `off: ["reveal"]` | có | với các extension của adapter |
+| Hover, cuộn, kéo | Kiểu hover; con lăn và thanh cuộn cuộn danh sách; nhấn kéo hoặc vuốt để kéo chúng. | extension `hover`, `scroll`, `dragScroll` | `off: ["hover", "scroll", "dragScroll"]` | có | với các extension của adapter |
+| Mục hiện gần nhất | Sau khi con trỏ cuộn một danh sách, phím đi vào nó dừng ở mục đang hiện thay vì cuộn về. | extension `nearestVisible` | `off: ["nearestVisible"]` | có | với các extension của adapter |
+| Viền tiêu điểm theo chế độ nhập | Viền tiêu điểm ẩn khi đang dùng con trỏ và hiện lại ở phím tiếp theo. | extension `focusVisible` | `off: ["focusVisible"]` | có | với các extension của adapter |
+| Cảm ứng | Trên mọi thiết bị có màn hình cảm ứng: chạm là nhấn, không có hover; vuốt là cuộn và trôi; trang không bao giờ trượt hay phóng to. | extension `touch`, CSS của preset | `off: ["touch"]` | có | với các extension của adapter |
+| Trang | Không zoom hay cuộn trang, canvas nhận mọi cử chỉ, body cố định trên điện thoại, base của bản build cho `appRoot()`, và WebGL hoặc phương án Canvas2D cho `@solidtv/renderer`. | `tvApp` | `tvApp({ html: false })` | có | có |
+| Router gọn | Client server-functions của router (khoảng 13 KB) được thay bằng một module rỗng: ứng dụng trên host tĩnh không có server. | `tvApp` | Tự alias `@solidjs/web/server-functions` | có | có |
+| URL gốc | `APP_BASE`, nếu không thì `<BASE_PATH>/apps/<name>/preview/` trong bản build của trang docs, nếu không thì tương đối, để bản build chạy được từ bất kỳ thư mục nào (tệp cục bộ trên TV). | `tvApp` | `base` trong cấu hình Vite của bạn được ưu tiên | có | có |
+
+Với `@tv-ui/adapter-tvstack`, con trỏ, thanh cuộn, kéo, cảm ứng, mục hiện gần nhất và viền tiêu điểm theo chế độ nhập của adapter đến dưới dạng extension trên cùng subpath với `@tv-ui/adapter-solidtv`; `startTvStack` bật chúng mặc định khi chúng có, và trước đó chúng làm đúng như [trang của adapter](/docs/adapter-tvstack) liệt kê.
+
+`off` bỏ một extension nhưng mã của nó vẫn nằm trong bundle. Để bỏ cả số byte, tự liệt kê các extension: `startSolidTV({ extensions: [focusScope, reveal] })` chỉ import những cái đó.
+
+Tiêu điểm không bao giờ phóng to: các mặc định chỉ vẽ viền tiêu điểm của theme. Ứng dụng muốn phóng to thì đặt `focus.scale` trong theme của nó.
+
+## Chi phí
+
+Theo [kiểm tra kích thước](https://github.com/tv-stack/tv-ui/blob/main/scripts/size-check.mjs), đã gzip, chỉ tính mã của kit (Solid, router và renderer không tính), so với một ứng dụng có một Button có style:
+
+| Import | Thêm |
+| --- | --- |
+| `@tv-ui/app` (`stage`, `setupBrowser`) | khoảng 0,6 KB |
+| `@tv-ui/app/frame` (`AppFrame`, thanh cuộn) | khoảng 2,5 KB |
+| `@tv-ui/app/router` (`createNavigation`, khung, bộ nhớ tiêu điểm) | khoảng 3,4 KB |
+| `@tv-ui/app/solidtv` (mọi extension mặc định) và khung | khoảng 9,2 KB |
+
+Ứng dụng không import gì từ `@tv-ui/app` thì không trả gì: các ứng dụng tối giản của kit không chứa mã của nó, và kiểm tra kích thước bắt buộc điều đó.
+
+## Kiểm tra
+
+Mở mọi màn hình ở 1920x1080, ở cửa sổ thấp (1280x720), trên điện thoại cầm dọc và ngang, và trên máy tính bảng: mỗi màn hình cuộn được đến cuối bằng mọi cách nhập, hoặc vừa khung. Quay lại từ một thẻ ở xa và thấy đúng thẻ đó có tiêu điểm ngay ở khung hình đầu tiên. Tải lại ở một deep link và nhấn Back cho đến màn hình đầu tiên.

@@ -32,11 +32,16 @@ export function packageConfig(dir) {
     const path = built.replace(/^\.\/dist\//, "src/").replace(/\.js$/, "");
     return [".ts", ".tsx"].map((ext) => path + ext).find((f) => existsSync(join(dir, f)));
   };
-  const input = Object.values(pkg.exports).map((e) => source(e.import)).filter(Boolean);
+  // Exports without an `import` entry (files shipped as they are, such as @tv-ui/app's fonts) are not built.
+  const input = Object.values(pkg.exports)
+    .filter((e) => typeof e === "object" && e.import)
+    .map((e) => source(e.import))
+    .filter(Boolean);
   return {
     input: input.map((f) => join(dir, f)),
     output: { dir: join(dir, "dist"), format: "esm", sourcemap: true, preserveModules: true, preserveModulesRoot: join(dir, "src") },
-    external: (id) => deps.some((d) => id === d || id.startsWith(d + "/")),
+    // Node's own modules too: @tv-ui/app's Vite preset runs in Node.
+    external: (id) => id.startsWith("node:") || deps.some((d) => id === d || id.startsWith(d + "/")),
     plugins: [solidJsx()],
   };
 }

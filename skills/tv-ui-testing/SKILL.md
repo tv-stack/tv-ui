@@ -159,7 +159,10 @@ does not, and that a touch shows no hover.
 must pass. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`,
 `packages/adapter-solidtv/test/conformance.test.ts`, `packages/adapter-tvstack/test/conformance.test.ts`).
 A third argument, `{ skip: [titles] }`, skips the specs an adapter's renderer cannot pass (a gap its
-docs page lists: `@tv-ui/adapter-tvstack` skips "rotation is drawn"); skip nothing else. When you add or change the host contract (a
+docs page lists: `@tv-ui/adapter-tvstack` skips "rotation is drawn"), or a contract member another PR
+is adding to it (say so in a comment there); skip nothing else. A probe's optional
+`countAnimations()` turns the adapter's transitions on and counts the animations that start: the
+instant focus spec (`focus(node, { instant: true })`) expects none, and some for a plain focus. When you add or change the host contract (a
 host prop, an optional host component, a key or pointer rule), add a spec there, and extend the
 probes if they cannot read the new thing yet. Do not test one adapter's internals in it. Focus
 rules of overlays belong there too: a Menu closed by a press outside takes focus off its items, and

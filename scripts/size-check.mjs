@@ -16,7 +16,10 @@
 //   it (block-player-controls-pointer-seek, block-search-keyboard), and a
 //   block's scroll bar only in a block app named <block>-scroll-bar.
 //
-// Run `pnpm build` first. `--write` records the current sizes of the plain apps and block-search as the baseline.
+// - The app-* apps measure @tv-ui/app: its shared start, its frame, its router and the whole default
+//   setup on @tv-ui/adapter-solidtv. They are held to the baseline too; no other app may hold its code.
+//
+// Run `pnpm build` first. `--write` records the current sizes of the plain apps, block-search and the app-* apps as the baseline.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
@@ -32,9 +35,9 @@ const write = process.argv.includes("--write");
 // and component, and the adapter's scroll, drag-scroll and touch modules), the adapter's focus reveal (reveal, view) and the adapter's image and motion modules. The overlay components
 // (dialogs, sheets, popovers, tooltips, notifications) and what they share count as features too: an
 // app that does not use one must not ship any of them. So do the navigation components (a folder in
-// base and component, a file in core).
+// base and component, a file in core), and @tv-ui/app (the app setup), which only the app-* apps import.
 const FEATURE =
-  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js/;
+  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
 // Paths of components a plain app does not use: their modules must be shaken out.
 const UNUSED = /\/(radio|slider|rating|select|number-input|otp-input|keyboard)\/|\/core\/dist\/(range|slider|choice|select|number|otp|keyboard)\.js$/;
 // The opt-in keyboard layouts: only an app named keyboard-<something> may hold them (keyboard.tsx,
@@ -56,9 +59,12 @@ const FOCUS_VISIBLE = /\/adapter-solidtv\/dist\/focus-visible\.js$/;
 // extension point itself (the `extensions` loop, the props an extension adds to the focusable, the
 // paste data argument, a caret blink that follows its prop); every feature lives in its own module.
 const NOISE = 0.01;
-// The apps held to scripts/size-baseline.json: the plain apps, and the search block with its default
-// keyboard (another keyboard is the opt-in search/keyboard module).
-const BUDGETED = /^(plain-|block-search$)/;
+// The apps held to scripts/size-baseline.json: the plain apps, the search block with its default
+// keyboard (another keyboard is the opt-in search/keyboard module), and @tv-ui/app's setups (app-*).
+const BUDGETED = /^(plain-|block-search$|app-)/;
+// The app whose defaults are the adapter's pointer extensions (drag, touch, focus entry, focus visible):
+// it may hold them without being named after each.
+const DEFAULTS = /^app-solidtv$/;
 // The folders of @tv-ui/block's dist each block may pull in: itself, the blocks it is built from,
 // and the internal shared helpers.
 const BLOCK_DEPS = {
@@ -143,19 +149,19 @@ for (const file of apps) {
     const leaked = paths.filter((m) => FEATURE.test(m) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)));
     if (leaked.length) errors.push(`${name} contains opt-in Input modules:\n    ${leaked.join("\n    ")}`);
   }
-  if (!name.startsWith("drag-scroll")) {
+  if (!name.startsWith("drag-scroll") && !DEFAULTS.test(name)) {
     const drag = r.modules.filter((m) => DRAG_SCROLL.test(m.replaceAll("\\", "/")));
     if (drag.length) errors.push(`${name} contains drag scrolling it does not import:\n    ${drag.join("\n    ")}`);
   }
-  if (!name.endsWith("-touch")) {
+  if (!name.endsWith("-touch") && !DEFAULTS.test(name)) {
     const held = r.modules.filter((m) => TOUCH.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains the touch extension it does not import:\n    ${held.join("\n    ")}`);
   }
-  if (name !== "focus-visible") {
+  if (name !== "focus-visible" && !DEFAULTS.test(name)) {
     const held = r.modules.filter((m) => FOCUS_VISIBLE.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains the focus-visible extension it does not import:\n    ${held.join("\n    ")}`);
   }
-  if (name !== "focus-entry") {
+  if (name !== "focus-entry" && !DEFAULTS.test(name)) {
     const held = r.modules.filter((m) => FOCUS_ENTRY.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains the focus-entry extension it does not import:\n    ${held.join("\n    ")}`);
   }

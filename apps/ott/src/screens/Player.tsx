@@ -7,7 +7,7 @@ import { pointerSeek } from "@tv-ui/block/player-controls/pointer-seek";
 import { byId, history } from "../data";
 import { back } from "../router";
 import { subtitles, setSubtitles } from "../state";
-import { inset, stage } from "../desktop";
+import { inset, stage } from "../layout";
 
 /**
  * The player. The "video" is a placeholder: the title's backdrop, slowly zooming, under a clock that
