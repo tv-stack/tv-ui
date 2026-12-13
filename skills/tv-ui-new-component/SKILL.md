@@ -82,18 +82,32 @@ Rules (see `packages/component/src/tag/Tag.tsx`):
   A focus look drawn from a focus signal instead (a frame's border, a text color, `focused` handed to
   a render prop) reads `const shown = useFocusVisible()` and draws only while `shown()`: the adapter's
   `focusVisible` hides it under the pointer like the ring. Focus and keys never depend on it.
-  `focus.scale` is 1 in the kit's themes, so the ring alone must show focus clearly; never write a
-  scale literal for focus (an app turns scaling on through the theme).
+  Focused items never scale (owner rule 3 in `AGENTS.md`): `focus.scale` is 1 in the kit's
+  themes, so the ring and a fill or brightness change must show focus clearly; never write a scale
+  literal for focus, and never raise `focus.scale` in a preview or an app. Which focus look
+  (owner rule 12): a button-like control (a button, a menu or nav item, a key, a chip, a tab)
+  changes its background to the theme's focus fill and draws no ring; a content tile (a card, a
+  poster, artwork) or any other focusable takes the outer ring, drawn outside it with a small offset
+  and following its radius, never an inner border (an inner ring is only a theme's opt-in). Until
+  the change that implements this lands, draw focus the way the kit's closest component does, so
+  that change moves yours too.
 - `transition` for `scale` and `color` with `theme.motion.duration` and `theme.motion.easing`.
 - Pass `label` down (the text, unless the user set one) so the control is announced.
 
 ## 5. Opt-in parts and adapter needs
 
+- The component works fully on every adapter (`@tv-ui/adapter-solidtv` and
+  `@tv-ui/adapter-tvstack`; owner rule 1). If it needs something an adapter lacks, add it to that
+  adapter in the same PR; never ship it with a new conformance skip or a new gap on an adapter's
+  docs page.
 - If the component needs an adapter capability that not every app uses (overlays, images, focus
   scopes), use the optional host component and a `useHas…()` check (`useHasImages`,
   `useHasFocusable`), and draw a fallback when the capability is missing.
 - An optional feature of the component (search in a Select, menus on an Input) is its own
   module and subpath export. See `tv-ui-opt-in-features`.
+- When the component derives items or rows from data (a grid cut into rows, options from
+  values), keep their identity: reuse unchanged entries instead of rebuilding the array on each
+  change, and test that appending data keeps the focus (owner rule 10).
 
 ## 6. Size check
 
@@ -103,7 +117,8 @@ Rules (see `packages/component/src/tag/Tag.tsx`):
   `// vs: plain-button`.
 - If the new component is one a plain app must not ship, add its paths to `FEATURE` or `UNUSED`
   in `scripts/size-check.mjs`.
-- `pnpm build && pnpm size` must pass, and the plain apps must not grow.
+- `pnpm build && pnpm size` must pass, and the plain apps must not grow. Any growth of a plain app
+  or of the component's own entry is explained byte by byte in the PR body (owner rule 4).
 
 ## 7. Tests
 
@@ -114,14 +129,16 @@ See `tv-ui-testing`. At least:
 - component: that tokens reach the nodes (`darkTheme.colors.*`, the ring), and that focus does not
   scale with `darkTheme` (`scale` stays 1).
 - When the host contract changes (a new host prop or host component), add specs to
-  `test/conformance.tsx` so every adapter is tested against them.
+  `test/conformance.tsx` so every adapter is tested against them, and make them pass on every
+  adapter (no new `skip`).
 
 ## 8. Docs and previews
 
 Follow `tv-ui-component-docs`: four pages
 (`website/src/content/docs/{en,vi}/{base,component}/<name>.md`) and two preview files
-(`website/src/previews/{base,component}/<name>.tsx`). A component without its docs page is not
-finished.
+(`website/src/previews/{base,component}/<name>.tsx`), English and Vietnamese, in the same PR
+(owner rule 5). A component without its docs pages is not finished. No page or element on it may
+scroll sideways (owner rule 6).
 
 ## 9. Check
 
@@ -133,11 +150,13 @@ pnpm build
 pnpm size
 ```
 
-All four must pass.
+All five must pass.
 
 ## 10. Update the agent guidance
 
 If the component brought something new (a new host capability, a new subpath or adapter
 extension, a new size-check pattern, a new prop naming or docs section, a new test helper),
-update `AGENTS.md` and every affected `skills/<name>/SKILL.md` in the same PR. If it introduced a
-workflow that will be repeated, add a skill for it. Then open the PR as `AGENTS.md` describes.
+update `AGENTS.md` and every affected `skills/<name>/SKILL.md` in the same PR (owner rule 7). If
+it introduced a workflow that will be repeated, add a skill for it. Then open the PR as `AGENTS.md`
+describes: no mention of the AI assistant in commits or the PR, no `Co-Authored-By` line for it
+(owner rule 9).

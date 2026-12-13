@@ -5,7 +5,12 @@ description: Build or change an app made with tv-ui under apps/<name> (the OTT a
 
 # Build an app with tv-ui
 
-Read `AGENTS.md` first. `apps/ott` is the working example of everything here: copy from it.
+Read `AGENTS.md` first. `apps/ott` is the working example of everything here, and its
+configuration and improvements are the default for every new app (owner rule 2 in `AGENTS.md`).
+An app takes them from tv-ui's shared app defaults (a setup function and a Vite preset, being built
+as `@tv-ui/app`), never by copying files out of `apps/ott`. Until a part is in the shared defaults,
+move it there rather than copy it, and put an improvement every app should get into the shared
+defaults, not into one app. The paths below say where each part lives in the OTT app today.
 Commands run from the repo root.
 
 ## Layout
@@ -34,14 +39,14 @@ apps/<name>/
 
 ## Vite and the base path
 
-`apps/ott/vite.config.js` is the template:
+`apps/ott/vite.config.js` holds what the shared Vite preset gives every app:
 
 - `solidJsx(...)` from `rolldown.shared.js` compiles the app's and the packages' `.tsx` (and
   `@solidtv/solid`'s `.jsx`, which also stays out of `optimizeDeps`).
 - `hexColors` turns `"#rrggbbaa"` literals into the renderer's numbers.
 - The `resolve.alias` list runs the packages from `src`, so a change to a block shows at once.
 - Keep the router lean: alias `@solidjs/web/server-functions` (exact match) to
-  `src/no-server-functions.ts`, a no-op stand-in copied from `apps/ott`. The router's root
+  `src/no-server-functions.ts`, a no-op stand-in (the one in `apps/ott` today; it belongs in the shared Vite preset). The router's root
   component reaches that module's client (subscribing to flight data at mount, form posts,
   redirect headers), so tree-shaking keeps it: about 13 KB min that only server functions use.
   An app on a static host has none. Do not alias `/server-functions/server` too: the router
@@ -126,7 +131,10 @@ Rules the OTT app follows:
   once, the grid makes the row, and the next try finds the card. The adapter's focus reveal (the
   `reveal` extension, `@tv-ui/adapter-solidtv/reveal`, first in the app's list) scrolls
   every list around the focus to show it and selects it there, so the page scrolls to a far row and
-  the next arrow goes on from it. `push` and the replaces forget the target entry's focus, so a screen
+  the next arrow goes on from it. Owner rule 13 in `AGENTS.md`: on Back the screen is already at
+  the right position on its first frame, focused on the item just opened, with no scroll animation
+  and no focus transition; only the user's later moves animate. A restore that shows the screen at
+  the top and then scrolls or fades the ring to the kept item breaks it. `push` and the replaces forget the target entry's focus, so a screen
   opened anew starts at its `autofocus`.
 - **Cursor**: the adapter's pointer sets the canvas's cursor (`pointer` over what a click presses
   and over a scroll bar, `grab` and `grabbing` over a list that drags with `dragScroll`, the page's
@@ -183,7 +191,7 @@ by every input, or fit.
 ## Phones and tablets
 
 The OTT app runs on a phone or a tablet too (`isTouch` in `apps/ott/src/desktop.ts`: a coarse
-pointer on something that is not a TV). What it does there, and what a new app should copy:
+pointer on something that is not a TV). What it does there, and what a new app gets by default (owner rule 2):
 
 - **The stage is sized for the phone** (`stageFor`): 0.5 CSS pixels per stage pixel, so the theme's
   30px body text reads at 15px, and smaller when the window cannot hold 960x540 at that scale. A

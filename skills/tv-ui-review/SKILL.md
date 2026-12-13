@@ -31,12 +31,20 @@ files, not only the hunks.
       only the look.
 - [ ] Adapter-only code is in `packages/adapter-solidtv` or `packages/adapter-tvstack`; a host contract change is in
       `packages/base/src/host/types.ts` with conformance specs in `test/conformance.tsx`.
-- [ ] Adapter parity: a feature or extension added to one adapter is in every browser adapter with
-      the same API, as the same subpath, with a spec in `test/features.tsx`; an adapter skips only
-      specs its renderer cannot draw (each a gap on its docs page), and the adapter comparison table
-      has no empty cell. A new adapter passes the full shared suite before it ships.
 - [ ] No kit `package.json` (core, base, component, block) gains `@solidtv/*` in its dependencies
       or peers, and no doc or install command says the kit needs it (only the adapter does).
+
+### Every adapter (owner rule 1)
+
+- [ ] The feature or extension works fully on `@tv-ui/adapter-solidtv` and
+      `@tv-ui/adapter-tvstack`, with the same API, as the same subpath. A solidtv-only extension,
+      or a fix to one adapter's focus rules without the other's
+      (`packages/adapter-tvstack/src/adapter.ts`), is blocking.
+- [ ] Shared behavior is tested in `test/conformance.tsx` and, for an extension, in
+      `test/features.tsx`, which both adapters run. An adapter skips only specs its renderer cannot
+      draw yet (each a gap on its docs page); the PR adds no entry to a `skip` list and no new gap.
+- [ ] A new adapter passes the whole shared suite with no skip, and its docs page's comparison
+      table with `@tv-ui/adapter-solidtv` has no gap or empty cell, before it is published.
 
 ### Focus and keys (see the `tv-ui-focus-navigation` skill)
 
@@ -64,8 +72,14 @@ files, not only the hunks.
       focusRing(theme)` (never a hand-built `{ width: theme.focus.ringWidth, … }`). A button-like
       control fills instead (`focusFill`, `focusFills(theme, props.focusStyle)`, a `focusStyle` prop).
       A clipping row or grid leaves `ringReach(theme)` of room so the ring is not cut.
-- [ ] Focus does not scale by default: no focus scale literal in a component, block, preview or
-      app, and the default themes keep `focus.scale` at 1. The ring alone shows focus clearly.
+- [ ] Focused items never scale (owner rule 3): no focus scale literal in a component, block,
+      preview or app, no theme here that raises `focus.scale` above 1, and the default themes keep
+      it at 1. The ring (or outline) and a fill or brightness change show focus clearly.
+- [ ] The focus look matches the kind of control (owner rule 12): a button-like control (button,
+      menu or nav item, key, chip, tab) changes its background to the theme's focus fill, with no
+      ring; a content tile (card, poster, artwork) or any other focusable has an outer ring, outside
+      the element with a small offset and following its corner radius. A new inner-border focus
+      look that is not a theme's opt-in, or a ring on a button-like control, is blocking.
 
 ### API and naming
 
@@ -76,6 +90,9 @@ files, not only the hunks.
       `untrack` and say "Read once." in their JSDoc.
 - [ ] Every new export has a JSDoc comment; new folders have `index.ts` and are re-exported from
       `src/index.ts`, in the same place in base and component.
+- [ ] Rows or items derived from data keep their identity (owner rule 10): no array of rows or
+      items rebuilt on every change; appending data keeps the made rows, the focus and each list's
+      `selected`, and a test shows it.
 
 ### Bundle size (see `tv-ui-opt-in-features`)
 
@@ -84,7 +101,9 @@ files, not only the hunks.
 - [ ] A new subpath is in `package.json` `exports`, and a new optional component or feature has
       a `scripts/size/<name>.tsx` app and is matched by `FEATURE` or `UNUSED` in
       `scripts/size-check.mjs`.
-- [ ] `pnpm size` passes. If `scripts/size-baseline.json` changed, the PR body says why.
+- [ ] `pnpm size` passes, and every new entry has a size app (its budget). If a plain app or a
+      package's core path grew, or `scripts/size-baseline.json` changed, the PR body justifies the
+      growth byte by byte (owner rule 4).
 
 ### Tests (see `tv-ui-testing`)
 
@@ -99,16 +118,30 @@ files, not only the hunks.
 - [ ] Every `<tv-preview>` has a preview, every preview is used, and the code under each
       preview matches it.
 - [ ] `status: coming-soon` is gone from a page that is now real, in both languages.
-- [ ] Pages describe tv-ui on its own terms and name no other UI library.
+- [ ] Pages describe tv-ui on its own terms and name no other UI library (owner rule 9).
+- [ ] No changed page, and no element on it (tables, code blocks, the table of contents, preview
+      and inner frames), scrolls horizontally at a phone or a desktop width (owner rule 6).
+- [ ] A new component without its full docs in `en` and `vi` is blocking (owner rule 5).
 
 ### PR
 
-- [ ] Title and commits are plain sentences with no `feat:`/`fix:` prefix.
+- [ ] Title and commits are plain sentences with no `feat:`/`fix:` prefix, and neither they nor the
+      body mention the AI assistant: no `Co-Authored-By` line for it, no "Generated with" footer
+      (owner rule 9).
 - [ ] The body says what was added by package, what was found while testing, and what the size
       check reported.
 - [ ] If the change adds or alters a command, script, package, folder, convention, component
       pattern, test setup or docs rule, `AGENTS.md` and every affected `skills/<name>/SKILL.md`
-      are updated in the same PR, and a new recurring workflow has a new skill.
+      are updated in the same PR, and a new recurring workflow has a new skill (owner rule 7).
+
+### Apps (owner rule 2)
+
+- [ ] A new or changed app takes the OTT app's setup from tv-ui's shared app defaults (being built
+      as `@tv-ui/app`), not from files copied out of `apps/ott`; an improvement every app should get
+      goes into the shared defaults, not into one app.
+- [ ] Back lands in place (owner rule 13): the previous screen is at the right position on its
+      first frame, focused on the item just opened, with no scroll animation and no focus
+      transition. A restore that visibly scrolls or animates the ring to the kept item is blocking.
 
 ## Commands
 
@@ -120,5 +153,5 @@ pnpm build
 pnpm size
 ```
 
-GitHub runs these four on every pull request (`.github/workflows/ci.yml`); run them too, and
+GitHub runs these five on every pull request (`.github/workflows/ci.yml`); run them too, and
 report failures with their output.

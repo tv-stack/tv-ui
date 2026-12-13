@@ -124,7 +124,16 @@ display-only component); never rename one.
 - Internal links have no locale or base path: `/components/<page>` for a Component page,
   `/base/<page>` for a Base page, `/docs/<page>` for a guide. `check-links.mjs` fails the build on a
   broken link or `#fragment`.
-- Describe tv-ui on its own terms: do not name or compare with other UI libraries.
+- Describe tv-ui on its own terms: do not name or compare with other UI libraries (owner rule 9 in
+  `AGENTS.md`).
+
+## No sideways scroll
+
+No docs page scrolls horizontally, and neither does any element on it (owner rule 6): a props
+table, a code block, the table of contents, a preview frame or any frame inside it. Long cells and
+code wrap or shrink to the column at every window width. No build step checks this, so check each
+element of the pages you changed in the dev server, at a phone width and at a desktop width, not
+only the page as a whole.
 
 ## Vietnamese pages
 
@@ -143,5 +152,6 @@ pnpm --filter website check:translations
 pnpm --filter "website..." build
 ```
 
-Then open the page in the dev server (`pnpm --filter website dev`, then http://localhost:4321/tv-ui/components/<name>) and
-move through the previews with the arrow keys.
+Then open the page in the dev server (`pnpm --filter website dev`, then http://localhost:4321/tv-ui/components/<name>),
+move through the previews with the arrow keys, and check that nothing on it scrolls sideways at a
+phone width and a desktop width.

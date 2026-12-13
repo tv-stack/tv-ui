@@ -5,8 +5,20 @@ description: Keep optional features of tv-ui opt-in so an app that does not use 
 
 # Opt-in features cost nothing until imported
 
-A TV app ships to low-power devices, so every byte counts. The rule in tv-ui: **an app that does not
-import a feature ships none of its code.** The size check in `scripts/size-check.mjs` enforces this.
+A TV app ships to low-power devices, so every byte counts. The rule in tv-ui (owner rule 4 in
+`AGENTS.md`): **an app that does not import a feature ships none of its code.** An optional feature
+is its own module behind its own subpath, every package is `"sideEffects": false`, every entry has a
+size app in `scripts/size/` that is its budget, and any growth of a plain app or of a package's core
+path is justified byte by byte in the PR. The size check in `scripts/size-check.mjs` enforces this.
+
+An opt-in adapter extension is not done until every adapter has it (owner rule 1): a feature added
+as a `HostAdapterExtension` of `@tv-ui/adapter-solidtv` gets its counterpart in
+`@tv-ui/adapter-tvstack` (the same API, as the same subpath, one module in
+`packages/adapter-tvstack/src`) in the same PR, with a spec in `test/features.tsx`, which both
+adapters run, and a `tvstack-<extension>` size app measured against `plain-tvstack`.
+
+Packages under `@js-stack/*` follow the same shape for frameworks (owner rule 11): their core imports
+no UI framework, and each framework binding (Solid or another) is an optional subpath.
 
 ## How the build makes it possible
 
@@ -98,7 +110,8 @@ When you add an optional feature:
    ```
 
    It must end with `Size check passed: the plain apps hold no opt-in feature code, and each block app only its own blocks.` and list your
-   app's `+N over plain-component`. Put that number in the PR body.
+   app's `+N over plain-component`. Put that number in the PR body, and explain any growth of a
+   plain app or a core path byte by byte.
 
    The Keyboard's opt-in layouts have a rule of their own: a `keyboard/layouts` or
    `keyboard-layouts` module may appear only in an app named `keyboard-<something>.tsx`
