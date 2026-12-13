@@ -18,6 +18,7 @@ export default defineConfig({
       { find: /^@tv-ui\/component$/, replacement: src("../../packages/component/src/index.ts") },
       { find: /^@tv-ui\/block$/, replacement: src("../../packages/block/src/index.ts") },
       { find: /^@tv-ui\/adapter-tvstack$/, replacement: src("../../packages/adapter-tvstack/src/index.ts") },
+      { find: /^@tv-ui\/adapter-tvstack\/(.+)$/, replacement: src("../../packages/adapter-tvstack/src/$1.ts") },
       { find: /^@tv-ui\/(core|base|component|block)\/(.+)$/, replacement: src("../../packages/$1/src/$2/index") },
     ],
   },
