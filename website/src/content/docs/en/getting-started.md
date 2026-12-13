@@ -75,7 +75,7 @@ render(() => {
 });
 ```
 
-`useFocusManager` is @solidtv/solid's: it sends the remote's keys to the focused component. Rounded corners and borders draw through @solidtv/solid's default shaders: register them at startup with `registerDefaultShaders` from `@solidtv/solid/shaders`. Fonts load with @solidtv/solid's `loadFonts`.
+`useFocusManager` is @solidtv/solid's: it sends the remote's keys to the focused component. Rounded corners and borders draw through @solidtv/solid's default shaders: register them at startup with `registerDefaultShaders` from `@solidtv/solid/shaders`. Fonts load with @solidtv/solid's `loadFonts`. Set `textBaselineMode: "cap"` in `Config.rendererOptions` before `createRenderer` (as `startSolidTV` from [`@tv-ui/app`](/docs/new-app) does): each text line's capitals then sit in the middle of the line, so a label is centered top to bottom in its button.
 
 To keep @solidtv/solid's own `createRenderer`, wrap the app in `HostProvider` instead:
 

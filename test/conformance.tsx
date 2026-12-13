@@ -53,7 +53,7 @@ import {
   Sheet,
   useOverlay,
 } from "@tv-ui/base";
-import { Switch, darkTheme, Button as StyledButton } from "@tv-ui/component";
+import { Switch, darkTheme, Button as StyledButton, Tag as StyledTag } from "@tv-ui/component";
 
 /** A style property as the probe reports it: colors as lowercase `#rrggbbaa`. */
 export type ProbeStyleKey = "x" | "y" | "width" | "height" | "gap" | "color" | "radius" | "alpha" | "scale" | "border" | "rotation";
@@ -124,6 +124,13 @@ export interface ProbeApp {
    * it that scrolled. An adapter with no layout pass (the headless test adapter) leaves it out.
    */
   bounds?(node: ProbeNode): { x: number; y: number; width: number; height: number };
+  /**
+   * Where a text node's first line draws its capitals on the stage, in stage pixels: `top` at the
+   * top of `H`, `bottom` at the baseline, as the adapter's renderer lays the line out (with the
+   * settings the app's start gives it). An adapter that draws no glyphs (the headless test adapter)
+   * leaves it out.
+   */
+  capBand?(node: ProbeNode): { top: number; bottom: number };
   dispose(): void;
 }
 
@@ -483,6 +490,37 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       expect(root.style("radius")).toBe(darkTheme.radius.md);
       await focus(root);
       expect(root.style("scale")).toBe(1);
+    });
+
+    spec("a label's capitals are centered top to bottom in its Button and Tag, at every size", async () => {
+      // The first text node under `node`: the label.
+      const textOf = (node: ProbeNode): ProbeNode | undefined => {
+        const kids = node.children();
+        if (!kids.length) return node.text() ? node : undefined;
+        for (const kid of kids) {
+          const found = textOf(kid);
+          if (found) return found;
+        }
+        return undefined;
+      };
+      const cases = [
+        ...(["sm", "md", "lg"] as const).map((size) => () => <StyledButton size={size}>DETAILS</StyledButton>),
+        () => <StyledButton>{"▶ TRAILER"}</StyledButton>,
+        () => <StyledButton width={400}>DETAILS</StyledButton>,
+        ...(["sm", "md"] as const).map((size) => () => <StyledTag size={size}>DRAMA</StyledTag>),
+      ];
+      for (const ui of cases) {
+        const { root, settle, bounds, capBand } = await mount(() => <Box width={800} height={200}>{ui()}</Box>);
+        if (!bounds || !capBand) return;
+        await settle();
+        const box = root.children()[0]!;
+        const text = textOf(box)!;
+        const b = bounds(box);
+        const band = capBand(text);
+        // The capitals' middle is the box's middle, within a pixel (the line's rounding).
+        expect(Math.abs((band.top + band.bottom) / 2 - (b.y + b.height / 2))).toBeLessThanOrEqual(1);
+        expect(band.bottom - band.top).toBeGreaterThan(0);
+      }
     });
 
     spec("the styled Switch turns its track on with Enter", async () => {

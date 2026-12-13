@@ -92,6 +92,10 @@ Rules (see `packages/component/src/tag/Tag.tsx`):
   the change that implements this lands, draw focus the way the kit's closest component does, so
   that change moves yours too.
 - `transition` for `scale` and `color` with `theme.motion.duration` and `theme.motion.easing`.
+- A label in a box (a button, a tag, a tab, a chip) is centered top to bottom by the box alone: the
+  row's `align: "center"` and the `Text`'s `lineHeight` from `theme.typography`, as `Button` does.
+  Both adapters put a line's capitals in the middle of its line, so never nudge a label with a `y`,
+  an uneven padding or a box taller than the line.
 - Pass `label` down (the text, unless the user set one) so the control is announced.
 
 ## 5. Opt-in parts and adapter needs

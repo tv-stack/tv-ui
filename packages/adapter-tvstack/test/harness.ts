@@ -1,8 +1,9 @@
 // Test harness: the adapter on a stage without WebGL. Nodes are @tv-stack/renderer's own, laid out
-// by its `runLayout`; text is measured at half the font size per character, as the kit's other
-// adapters' fallback measure does; the frame clock moves only through `advance`.
+// by its `runLayout`; text is laid out by its `layoutText`, measured at half the font size per
+// character, as the kit's other adapters' fallback measure does; the frame clock moves only through
+// `advance`.
 import { flush, type Element } from "solid-js";
-import { Node } from "@tv-stack/renderer";
+import { Node, layoutText, type NodeOwner } from "@tv-stack/renderer";
 import type { HostAdapterExtension } from "@tv-ui/base";
 import { kitChildren, tvstack, type Stage, type TvStackAdapter, type TvStackOptions } from "../src";
 import { overlay } from "../src/overlay";
@@ -33,18 +34,56 @@ export interface Harness {
   dispose(): void;
 }
 
+/** A string's width at half the font size per character, the font's size read from its CSS font. */
+const halfEm = (text: string, font: string) => [...text].length * Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1] ?? 30) * 0.5;
+
 export function headlessStage(): Stage & { advance(ms: number): void } {
   const tickers: ((now: number) => boolean)[] = [];
   let now = 0;
+  const root = new Node({ w: 1920, h: 1080 });
+  // The renderer's text layout on every text node, as a renderer's root has it: a Text takes the
+  // size of its lines and knows where it draws its baseline.
+  const owner: NodeOwner = {
+    requestFrame() {},
+    invalidateDisplay() {},
+    attach() {},
+    detach() {},
+    measureText: (node) =>
+      node._text === null
+        ? undefined
+        : layoutText(
+            node._text,
+            {
+              fontSize: node._fontSize,
+              fontFamily: node._fontFamily,
+              fontWeight: node._fontWeight,
+              lineHeight: node._lineHeight,
+              maxLines: node._maxLines,
+              maxWidth: node._userW ? node._w : 0,
+              align: node._textAlign,
+            },
+            halfEm,
+          ),
+  };
+  root.owner = owner;
   return {
-    root: new Node({ w: 1920, h: 1080 }),
+    root,
     width: 1920,
     height: 1080,
-    measureText: (text, style = {}) => {
-      const size = style.fontSize ?? 30;
-      const width = [...text].length * size * 0.5;
-      return { lines: [{ text, width, x: 0, y: 0 }], width, height: Math.round(size * 1.2), lineHeight: Math.round(size * 1.2), font: "" };
-    },
+    measureText: (text, style = {}) =>
+      layoutText(
+        text,
+        {
+          fontSize: style.fontSize ?? 30,
+          fontFamily: style.fontFamily ?? "sans-serif",
+          fontWeight: String(style.fontWeight ?? "normal"),
+          lineHeight: style.lineHeight ?? 0,
+          maxLines: style.maxLines ?? 0,
+          maxWidth: style.maxWidth ?? 0,
+          align: "left",
+        },
+        halfEm,
+      ),
     addTicker(tick) {
       tickers.push(tick);
       return () => {

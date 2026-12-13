@@ -18,8 +18,10 @@ import { usePointer } from "@tv-ui/component";
 import { Frame, type StageFactory } from "../frame";
 
 export const start: StageFactory = async ({ Preview, theme, target }) => {
-  // The pointer reads the ratio from here to map pointer positions onto the stage.
-  Config.rendererOptions = { appWidth: 1920, appHeight: 1080, deviceLogicalPixelRatio: innerWidth / 1920 };
+  // The pointer reads the ratio from here to map pointer positions onto the stage. `cap`: a text
+  // line's capitals sit in the middle of the line, so a label is centered in its button, as an app's
+  // start sets it (`solidTVRendererOptions` from @tv-ui/app/solidtv).
+  Config.rendererOptions = { appWidth: 1920, appHeight: 1080, deviceLogicalPixelRatio: innerWidth / 1920, textBaselineMode: "cap" };
   // Unstyled (base) text uses the app font and the theme's text color, as in an app that sets them once.
   Config.fontSettings.fontFamily = theme.typography.fontFamily;
   Config.fontSettings.color = theme.colors.foreground;
