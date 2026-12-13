@@ -58,6 +58,7 @@ Nhận mọi prop của [Button của base](/base/button) trừ `children`, `onP
 | Prop | Kiểu | Mặc định | Mô tả |
 | --- | --- | --- | --- |
 | `label` | `string` | bắt buộc | Chữ bên cạnh rãnh, cũng được đọc lên cùng với trạng thái. |
+| `focusStyle` | `"fill" \| "ring"` | `focus.buttons` của theme (`"fill"`) | Cách báo focus: `"fill"` đổi nền hàng thành `colors.focus` với nhãn màu `colors.focusForeground`; `"ring"` vẽ vòng `focus.ringWidth` màu `colors.ring` bên ngoài nó, cách mép `focus.ringOffset`. |
 | `pressed` | `boolean` | | Trạng thái controlled: bật khi là true. |
 | `defaultPressed` | `boolean` | `false` | Trạng thái ban đầu khi uncontrolled. |
 | `onPressedChange` | `(pressed: boolean) => void` | | Được gọi với trạng thái tiếp theo mỗi lần bấm. |
@@ -69,7 +70,7 @@ Nhận mọi prop của [Button của base](/base/button) trừ `children`, `onP
 | --- | --- |
 | tắt | Rãnh màu `colors.muted`, núm màu `colors.mutedForeground` ở bên trái. |
 | bật (`$pressed`) | Rãnh màu `colors.primary`, núm màu `colors.primaryForeground` ở bên phải. Núm trượt và màu rãnh chuyển dần trong `motion.duration`. |
-| `$focus` | Cả hàng có nền `colors.surface` và vòng dày `focus.ringWidth` màu `colors.ring`. |
+| `$focus` | Cả hàng có nền `colors.focus`, nhãn màu `colors.focusForeground`; với `focusStyle="ring"`, nền `colors.surface` và vòng `focus.ringWidth` màu `colors.ring` bên ngoài hàng. |
 | `$disabled` | Độ mờ đục 40%. |
 
 ## Focus và phím remote

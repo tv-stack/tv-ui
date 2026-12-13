@@ -1,7 +1,7 @@
 import { For, Show, createMemo, createSignal, untrack } from "solid-js";
 import { Box, Focusable, List, Text, useTheme, useViewport, type HostNode, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
 import { Card, cardHeight } from "../card";
-import { lineOf, rowStyle, textOf } from "../shared/style";
+import { lineOf, rowStyle, textOf, useRowFocus } from "../shared/style";
 
 export interface Episode {
   id: string | number;
@@ -76,14 +76,18 @@ export function EpisodeList(props: EpisodeListProps) {
         <For each={props.seasons}>
           {(season) => {
             const shown = () => season.id === current()?.id;
+            const look = useRowFocus(theme);
             return (
               <Focusable
                 style={rowStyle(theme, { padding: [0, theme.spacing.md], height: tabHeight, direction: "row", align: "center" }, shown() ? theme.colors.secondary : "#00000000")}
                 label={`${season.label}, ${season.episodes.length} episodes`}
-                onFocusChange={(focused) => focused && choose(season.id)}
+                onFocusChange={(focused) => {
+                  look.focus(focused);
+                  if (focused) choose(season.id);
+                }}
                 onPress={() => choose(season.id)}
               >
-                <Text {...textOf(theme, "md", shown() ? theme.colors.foreground : theme.colors.mutedForeground)}>{season.label}</Text>
+                <Text {...textOf(theme, "md", look.ink(shown() ? theme.colors.foreground : theme.colors.mutedForeground))}>{season.label}</Text>
               </Focusable>
             );
           }}

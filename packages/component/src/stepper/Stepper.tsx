@@ -1,3 +1,4 @@
+import { focusRing, noRing } from "@tv-ui/core";
 import { Show, omit } from "solid-js";
 import { Box, Stepper as BaseStepper, Text, useMeasureText, type BoxStyleSheet, type OmitProps, type StepItem, type StepState, type StepperProps as BaseStepperProps } from "@tv-ui/base";
 import type { Color } from "@tv-ui/core";
@@ -46,8 +47,8 @@ export function Stepper(props: StepperProps) {
     color: CLEAR,
     scale: 1,
     alpha: 1,
-    border: { width: 0, color: c.ring },
-    $focus: { color: c.surface, scale: theme.focus.scale, border: { width: theme.focus.ringWidth, color: c.ring } },
+    border: noRing(theme),
+    $focus: { color: c.surface, scale: theme.focus.scale, border: focusRing(theme) },
     $disabled: { alpha: props.disabled ? 0.4 : 1 },
   });
   const measure = useMeasureText();

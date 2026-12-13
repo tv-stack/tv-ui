@@ -5,7 +5,7 @@ group: Component
 order: 52
 ---
 
-`Sidebar` là [Sidebar của base](/base/sidebar) với giao diện của theme: một tấm `surface`, trang hiện tại trên nền `secondary` với chữ `foreground`, mục đang focus có viền. Trên TV nó thường nằm ở mép trái chỉ với icon (`collapsed="auto"`) và mở ra khi focus đi vào từ nội dung.
+`Sidebar` là [Sidebar của base](/base/sidebar) với giao diện của theme: một tấm `surface`, trang hiện tại trên nền `secondary` với chữ `foreground`, mục đang focus có màu nền focus của theme (hoặc có viền, với `focusStyle="ring"`). Trên TV nó thường nằm ở mép trái chỉ với icon (`collapsed="auto"`) và mở ra khi focus đi vào từ nội dung.
 
 ## Import
 
@@ -156,7 +156,7 @@ Một nhánh mở bằng Phải hoặc OK và đóng bằng Trái; `+` và `–`
 
 ## Props
 
-Nhận mọi prop của [Sidebar của base](/base/sidebar#props) trừ `itemStyle`, `itemTransition`, `fontFamily`, `fontSize`, `textColor`, `activeTextColor`, `mutedTextColor` và `duration`: `items` hoặc `groups`, `value`, `defaultValue`, `onValueChange`, `collapsed`, `onCollapsedChange`, `expanded`, `defaultExpanded`, `onExpandedChange`, `width` (360), `collapsedWidth` (96), `side`, `header`, `footer`, `autofocus`, `item`, `itemHeight`, `indent`, `words`, và các prop của Box như `height`, `color` và `padding`.
+Nhận mọi prop của [Sidebar của base](/base/sidebar#props) trừ `itemStyle`, `itemTransition`, `fontFamily`, `fontSize`, `textColor`, `activeTextColor`, `mutedTextColor`, `focusTextColor` và `duration`, cộng thêm `focusStyle` (`"fill"` hoặc `"ring"`, mặc định `focus.buttons` của theme): `items` hoặc `groups`, `value`, `defaultValue`, `onValueChange`, `collapsed`, `onCollapsedChange`, `expanded`, `defaultExpanded`, `onExpandedChange`, `width` (360), `collapsedWidth` (96), `side`, `header`, `footer`, `autofocus`, `item`, `itemHeight`, `indent`, `words`, và các prop của Box như `height`, `color` và `padding`.
 
 ## Trạng thái
 
@@ -164,7 +164,7 @@ Nhận mọi prop của [Sidebar của base](/base/sidebar#props) trừ `itemSty
 | --- | --- |
 | bình thường | Chữ `colors.mutedForeground` trên tấm `colors.surface`. |
 | trang hiện tại (`$pressed`) | Nền `colors.secondary`, chữ `colors.foreground`. |
-| `$focus` | Nền `colors.muted` (`secondary` ở trang hiện tại) và viền `focus.ringWidth` màu `colors.ring`. |
+| `$focus` | Nền `colors.focus`, chữ `colors.focusForeground`; với `focusStyle="ring"`, nền `colors.muted` (`secondary` ở trang hiện tại) và vòng `focus.ringWidth` màu `colors.ring` bên ngoài mục. |
 | `$disabled` | Độ mờ 40%. |
 | thu lại | Chiều rộng thu về `collapsedWidth` và các nhãn mờ dần trong `motion.duration`. |
 

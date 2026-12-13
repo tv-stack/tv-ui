@@ -66,3 +66,15 @@ test("text reads at 4.5:1 or more on every fill it is drawn on, in both themes",
     }
   }
 });
+
+test("the focus fill reads: its text at 4.5:1 or more, and it is none of the fills it replaces", () => {
+  for (const theme of [darkTheme, lightTheme]) {
+    const c = theme.colors;
+    expect(contrast(c.focusForeground!, c.focus!)).toBeGreaterThanOrEqual(4.5);
+    expect([c.background, c.surface, c.muted, c.secondary, c.primary]).not.toContain(c.focus);
+  }
+});
+
+test("both themes draw the focus ring outside (3 pixels off the edge), fill button-like controls, and never scale", () => {
+  for (const theme of [darkTheme, lightTheme]) expect(theme.focus).toEqual({ ringWidth: 4, ring: "outer", ringOffset: 3, buttons: "fill", scale: 1 });
+});

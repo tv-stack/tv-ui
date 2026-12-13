@@ -307,7 +307,7 @@ Every [base Select](/base/select) prop except `style` is accepted (`items`, `val
 | `$focus` | A `focus.ringWidth` border in `colors.ring`. |
 | error | The border in `colors.destructive`, and the message below in it. |
 | `$disabled` | 40% opacity. |
-| menu | A `colors.surface` card with a 2 px `colors.border` border; the focused option fills with `colors.ring`, and a `colors.ring` dot marks the selected one. |
+| menu | A `colors.surface` card with a 2 px `colors.border` border; the focused option fills with `colors.focus` (text in `colors.focusForeground`), and a `colors.ring` dot marks the selected one. |
 
 ## Focus and remote keys
 

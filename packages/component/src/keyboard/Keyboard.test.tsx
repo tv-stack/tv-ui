@@ -19,9 +19,10 @@ test("theme keys: muted characters, secondary actions, primary Done, sized from 
   const size = darkTheme.typography.lg.lineHeight + 2 * darkTheme.spacing.sm;
   expect(one.get("width")).toBe(size);
   expect(one.get("height")).toBe(size);
-  expect(one.get("color")).toBe(c.muted);
+  // The focused key takes the focus fill.
+  expect(one.get("color")).toBe(c.focus);
   expect(one.get("scale")).toBe(1);
-  expect(one.get("border")).toEqual({ width: darkTheme.focus.ringWidth, color: c.ring });
+  expect(key("2").get("color")).toBe(c.muted);
   expect(key("Space").get("color")).toBe(c.secondary);
   expect(key("Done").get("color")).toBe(c.primary);
   expect(key("q").get("scale")).toBe(1);

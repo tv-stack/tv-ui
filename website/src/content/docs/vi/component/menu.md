@@ -5,7 +5,7 @@ group: Component
 order: 51
 ---
 
-`Menu` là [Menu của base](/base/menu) với giao diện của theme: một thẻ `surface` có viền của theme, mục đang focus tô màu ring, tiêu đề và gợi ý màu `mutedForeground`, mục mang tính phá huỷ màu `destructive`. `MenuButton` là một [Button](/components/button) có style mở menu bên cạnh nó. Cho menu ngữ cảnh trên một poster hay một hàng, dùng `createMenuTrigger` với `Menu`.
+`Menu` là [Menu của base](/base/menu) với giao diện của theme: một thẻ `surface` có viền của theme, mục đang focus tô màu nền focus của theme (`colors.focus`), tiêu đề và gợi ý màu `mutedForeground`, mục mang tính phá huỷ màu `destructive`. `MenuButton` là một [Button](/components/button) có style mở menu bên cạnh nó. Cho menu ngữ cảnh trên một poster hay một hàng, dùng `createMenuTrigger` với `Menu`.
 
 Menu giữ focus của remote khi đang mở: Lên và Xuống di chuyển giữa các mục, OK chọn, Phải mở menu con, Back đóng một tầng, và focus quay về thứ đã mở nó.
 
@@ -215,7 +215,7 @@ Vượt quá `maxHeight` thì menu cuộn để giữ mục đang focus trong kh
 | --- | --- |
 | menu | Nền `colors.surface`, viền `colors.border` 2 px, `radius.lg`. |
 | mục | Chữ `colors.surfaceForeground`; gợi ý, tiêu đề và mô tả màu `colors.mutedForeground`; mục phá huỷ màu `colors.destructive`. |
-| mục đang focus | Nền `colors.ring` với chữ trắng. |
+| mục đang focus | Nền `colors.focus` với chữ màu `colors.focusForeground`. |
 | đang chọn | Một hình vuông (checkbox) hoặc hình tròn (radio) đặc trước nhãn. |
 | đường phân cách | Đường `colors.border` 1 px. |
 

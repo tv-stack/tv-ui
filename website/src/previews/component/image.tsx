@@ -1,6 +1,6 @@
 // Live versions of the examples on docs/component/image.
 import { For, createSignal } from "solid-js";
-import { Box, Focusable, Image, List, Text, useTheme } from "@tv-ui/component";
+import { Box, Focusable, Image, List, Text, useTheme, focusRing, noRing } from "@tv-ui/component";
 import { img, titles } from "../assets";
 
 function Caption(props: { children: string }) {
@@ -78,8 +78,8 @@ function Poster(props: { id: string; title: string; onPress?: () => void }) {
       height={360}
       style={{
         radius: theme.radius.md,
-        border: { width: 0, color: theme.colors.ring },
-        $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+        border: noRing(theme),
+        $focus: { border: focusRing(theme) },
       }}
     >
       <Image src={img(`${props.id}-tall.jpg`)} alt={props.title} width={240} height={360} />
@@ -116,7 +116,7 @@ export const gallery = () => {
               style={{
                 radius: theme.radius.sm,
                 border: { width: i() === selected() ? 3 : 0, color: theme.colors.primary },
-                $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+                $focus: { border: focusRing(theme) },
               }}
             >
               <Image src={img(`${t.id}-wide.jpg`)} width={144} height={81} radius={theme.radius.sm} />

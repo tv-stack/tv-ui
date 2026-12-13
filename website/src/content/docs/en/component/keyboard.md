@@ -309,6 +309,7 @@ Every [base Keyboard](/base/keyboard#props) prop, with `look` from the theme, pl
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Key and type size from the theme's scale. |
+| `focusStyle` | `"fill" \| "ring"` | the theme's `focus.buttons` (`"fill"`) | How focus shows: `"fill"` turns the focused key (`"filled"` variant) to `colors.focus` with its text in `colors.focusForeground`; `"ring"` draws the `focus.ringWidth` ring in `colors.ring` outside it, `focus.ringOffset` from its edge. |
 | `variant` | `"filled" \| "outline"` | `"filled"` | `"outline"`: keys with no fill, a `colors.border` outline and `radius.md` corners; the focused key is filled in `colors.foreground` with its text in `colors.background`. Action keys' text is as large as a character's. |
 | `panel` | `boolean` | `true` | Draws the keys on a `colors.surface` panel. |
 | `target` | `KeyboardTarget` | | The Inputs it types into, from `createKeyboardTarget()`. |
@@ -338,7 +339,7 @@ The opt-in layouts are in `@tv-ui/component/keyboard/layouts`: `alphabetLayout`,
 | --- | --- |
 | idle | Character keys `colors.muted`, other keys `colors.secondary`, text `colors.foreground`, `radius.sm` corners. |
 | active | Done, and Shift or Caps lock while on: `colors.primary` with `colors.primaryForeground` text. |
-| `$focus` | A `focus.ringWidth` border in `colors.ring`. No scale: the size stays the same, so nothing around it moves. A theme with `focus.scale` above 1 makes it grow ([Theme](/components/theme)). |
+| `$focus` | `colors.focus` fill, text in `colors.focusForeground` (`"filled"`); with `focusStyle="ring"`, the `focus.ringWidth` ring in `colors.ring` outside the key. No scale: the size stays the same, so nothing around it moves. A theme with `focus.scale` above 1 makes it grow ([Theme](/components/theme)). |
 | outline idle | `variant="outline"`: no fill, a 2 px `colors.border` outline, `radius.md` corners, text and icons `colors.foreground`. |
 | outline `$focus` | `colors.foreground` fill and outline, text and icons `colors.background`; no scale unless the theme's `focus.scale` is above 1. |
 | `$disabled` | 40% opacity. |

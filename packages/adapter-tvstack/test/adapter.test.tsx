@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { createSignal, flush } from "solid-js";
 import { Box, HostImage, Image, List, Text, Button, Icon, type HostLayout } from "@tv-ui/base";
+import type { Node } from "@tv-stack/renderer";
 import { kitChildren, metaOf } from "../src";
 import { Card } from "@tv-ui/block/card";
 import { mount } from "./harness";
@@ -8,6 +9,30 @@ import { mount } from "./harness";
 const key = (k: string) => ({ key: k, shift: false, ctrl: false, alt: false, meta: false, repeat: false });
 
 describe("adapter-tvstack", () => {
+  test("an outer ring is a node outside the box: offset + width past each edge, its corners following, no layout change", async () => {
+    const ring = { width: 4, color: "#3b82f6ff" as const, offset: 3 };
+    const { adapter, root, dispose } = await mount(() => (
+      <List gap={20} height={100}>
+        <Button label="A" width={200} height={100} style={{ radius: 12, border: { ...ring, width: 0 }, $focus: { border: ring } }} />
+        <Button label="B" width={200} height={100} style={{ radius: 12, border: { ...ring, width: 0 }, $focus: { border: ring } }} />
+      </List>
+    ));
+    const [a, b] = kitChildren(root) as [Node & { ring: Node | null }, Node];
+    adapter.focus(root);
+    flush();
+    adapter.flushLayout();
+    const r = a.ring!;
+    expect(r.parent).toBe(a);
+    expect([r._x, r._y, r._w, r._h, r._radius, r._borderWidth, r.hidden]).toEqual([-7, -7, 214, 114, 19, 4, false]);
+    // The box keeps its own border off, its size, and its neighbour's place; the ring is no kit child.
+    expect([a._borderWidth, a._w, b._x]).toEqual([0, 200, 220]);
+    expect(kitChildren(a).filter((c) => metaOf(c))).toHaveLength(0);
+    adapter.keyDown(key("ArrowRight"));
+    flush();
+    expect(r.hidden).toBe(true);
+    dispose();
+  });
+
   test("a rail past the stage's end scrolls its content to the focused card, and stops where the end mirrors its inset", async () => {
     const { adapter, root, dispose } = await mount(() => (
       <List x={64} gap={20}>

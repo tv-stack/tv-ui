@@ -205,6 +205,7 @@ Mọi prop của [Tag base](/base/tag) trừ `children`, cùng với:
 | `tone` | `Tone` | `"secondary"` | Màu. |
 | `outline` | `boolean` | `false` | Trong suốt, có viền theo màu của tone. |
 | `size` | `"sm" \| "md"` | `"md"` | Theo thang chữ của theme. |
+| `focusStyle` | `"fill" \| "ring"` | `focus.buttons` của theme (`"fill"`) | Cách báo focus: `"fill"` đổi nền tag thành `colors.focus` với chữ màu `colors.focusForeground`; `"ring"` vẽ vòng `focus.ringWidth` màu `colors.ring` bên ngoài nó, cách mép `focus.ringOffset`. |
 | `pill` | `boolean` | `false` | Hai đầu bo tròn hẳn. |
 | `radius` | `number` | `radius.sm` | Bán kính góc bất kỳ. |
 | `icon` | `IconData` | | Một icon trước chữ. |
@@ -222,7 +223,7 @@ Mọi prop của [Tag base](/base/tag) trừ `children`, cùng với:
 | Trạng thái | Giao diện |
 | --- | --- |
 | bình thường | Nền màu tone, hoặc trong suốt với viền (`outline`). |
-| `$focus` (control) | Vòng `focus.ringWidth` màu `colors.ring`. Không phóng to: kích thước giữ nguyên nên không có gì xung quanh dịch chuyển. Theme có `focus.scale` lớn hơn 1 sẽ làm nó to lên ([Theme](/components/theme)). |
+| `$focus` (control) | Nền `colors.focus`, chữ `colors.focusForeground`; với `focusStyle="ring"`, vòng `focus.ringWidth` màu `colors.ring` bên ngoài tag. Không phóng to: kích thước giữ nguyên nên không có gì xung quanh dịch chuyển. Theme có `focus.scale` lớn hơn 1 sẽ làm nó to lên ([Theme](/components/theme)). |
 | được chọn (`$pressed`) | `colors.primary` với dấu check trước chữ. |
 | `$disabled` | Độ mờ 40%. |
 

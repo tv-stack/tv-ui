@@ -16,7 +16,8 @@ test("TopNav: enters on the active tab, skips disabled ones, Enter activates", a
   const { host } = await mount(() => <TopNav items={items} active="movies" autofocus onActivate={onActivate} />);
   await Promise.resolve();
   expect(host.focused()!.label).toBe("Movies, current");
-  expect(host.focused()!.get("color")).toBe(darkTheme.colors.surface);
+  expect(host.focused()!.get("color")).toBe(darkTheme.colors.focus);
+  expect(host.focused()!.find((n) => n.kind === "text")!.props.color).toBe(darkTheme.colors.focusForeground);
   host.key("right");
   expect(host.focused()!.label).toBe("Search");
   host.key("enter");

@@ -141,6 +141,7 @@ Những gì `@tv-stack/renderer` chưa có, và adapter xử lý thế nào:
 | Hàng hoặc cột đặt mọi phần tử con ở đầu theo trục ngang | Box giữ `x` của nó trong cột (và `y` trong hàng), như hợp đồng của kit. |
 | Không có callback bố cục | `onLayout` được kiểm tra sau mỗi khung hình. |
 | Vùng cắt là hình chữ nhật | Box bo góc cắt phần tử con theo góc vuông. |
+| Viền chỉ được vẽ bên trong node | Viền có `offset` (vòng focus bên ngoài) là một node con nằm ngoài layout, vươn ra `offset + width` khỏi box: nó theo kích thước và bán kính của box và không làm dịch chuyển gì. Một box tự cắt con của nó thì cũng cắt vòng này, nên kit vẽ vòng viền trên box nằm cạnh nội dung bị cắt (ảnh của card, slide của carousel). |
 | Không có hit-test, phím hay con trỏ | Tất cả nằm trong adapter: mô hình focus của kit, hit-test trên khung của các node, và con lăn, kéo, cảm ứng từ sự kiện của canvas. |
 | `./virtual` đặt phần tử theo kích thước cố định | `VirtualList` tự giữ cửa sổ: nó tạo các phần tử gần phần tử được chọn, và padding thay chỗ cho phần còn lại, theo kích thước các phần tử đã tạo. |
 

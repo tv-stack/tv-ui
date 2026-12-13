@@ -1,3 +1,4 @@
+import { focusFill } from "@tv-ui/core";
 import { omit, type Element } from "solid-js";
 import { Box, Menu as BaseMenu, createMenuTrigger, type MenuEntry, type MenuLook, type MenuProps as BaseMenuProps, type MenuTriggerOptions, type OmitProps, type PopupPlacement } from "@tv-ui/base";
 import type { ThemeTokens } from "@tv-ui/core";
@@ -27,7 +28,7 @@ export {
 
 const MARK = 14;
 
-/** A menu's look in `theme`: a surface card with the theme's border, the focused item in the ring color. */
+/** A menu's look in `theme`: a surface card with the theme's border, the focused item in the theme's focus fill. */
 export function menuLook(theme: ThemeTokens): MenuLook {
   const c = theme.colors;
   return {
@@ -37,8 +38,8 @@ export function menuLook(theme: ThemeTokens): MenuLook {
     mutedTextColor: c.mutedForeground,
     destructiveColor: c.destructive,
     color: c.surface,
-    focusColor: c.ring,
-    focusTextColor: "#ffffffff",
+    focusColor: focusFill(theme).fill,
+    focusTextColor: focusFill(theme).ink,
     border: { width: 2, color: c.border },
     radius: theme.radius.lg,
     padding: theme.spacing.xs,

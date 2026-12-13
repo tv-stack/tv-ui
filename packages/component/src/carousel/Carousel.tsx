@@ -1,3 +1,4 @@
+import { focusRing, noRing, ringReach } from "@tv-ui/core";
 import { Show, omit, type Element } from "solid-js";
 import {
   Box,
@@ -121,8 +122,8 @@ function Control(props: { step: -1 | 1; viewport: [number, number] }) {
         color: theme.colors.surface,
         alpha: 0.85,
         scale: 1,
-        border: { width: 0, color: theme.colors.ring },
-        $focus: { alpha: 1, scale: theme.focus.scale, border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+        border: noRing(theme),
+        $focus: { alpha: 1, scale: theme.focus.scale, border: focusRing(theme) },
         $disabled: { alpha: 0 },
       }}
       transition={{ scale: { duration: theme.motion.duration }, alpha: { duration: theme.motion.duration } }}
@@ -168,7 +169,7 @@ function Strip(props: { viewport: [number, number]; dots: boolean; play: boolean
             align: "center",
             radius: theme.radius.full,
             scale: 1,
-            border: { width: 0, color: theme.colors.ring },
+            border: noRing(theme),
             $focus: { scale: theme.focus.scale, border: { width: 2, color: theme.colors.ring } },
           }}
         >
@@ -215,21 +216,16 @@ export function CarouselItem(props: CarouselItemProps) {
   const ring = () => shown() && c.focused() && c.selected() === props.index;
   const rest = omit(props, "index");
   return (
-    <BaseCarouselItem
-      radius={theme.radius.lg}
-      color={theme.colors.muted}
-      clip
-      {...rest}
-    >
+    <BaseCarouselItem radius={theme.radius.lg} color={theme.colors.muted} clip {...rest}>
       {props.children}
-      {/* The ring: the adapter draws a border outside its box, so the box is inset by the ring's width. */}
+      {/* The ring. The carousel's viewport clips its slides, so an outer ring is drawn around a box inset by its reach: it ends at the slide's edge. */}
       <Box
-        x={theme.focus.ringWidth}
-        y={theme.focus.ringWidth}
-        width={(props.width ?? c.itemSize().width) - 2 * theme.focus.ringWidth}
-        height={(props.height ?? c.itemSize().height) - 2 * theme.focus.ringWidth}
-        radius={theme.radius.lg}
-        border={{ width: ring() ? theme.focus.ringWidth : 0, color: theme.colors.ring }}
+        x={ringReach(theme)}
+        y={ringReach(theme)}
+        width={(props.width ?? c.itemSize().width) - 2 * ringReach(theme)}
+        height={(props.height ?? c.itemSize().height) - 2 * ringReach(theme)}
+        radius={Math.max(0, theme.radius.lg - ringReach(theme))}
+        border={ring() ? focusRing(theme) : noRing(theme)}
       />
     </BaseCarouselItem>
   );

@@ -60,7 +60,7 @@ A rectangle: layout, fill, border, opacity, scale, state styles and transitions.
 | `grow` | `number` | Share of the parent line's free space; 0 keeps the box's own size. |
 | `color` | `Color` | Fill, an 8-digit `#rrggbbaa` string. |
 | `radius` | `number` | Corner radius in pixels. |
-| `border` | `{ width, color }` | Border inside the box. |
+| `border` | `{ width, color, offset? }` | Border inside the box. With `offset`, an outer ring: drawn outside the box, `offset` pixels from its edge, its corners following `radius`; it takes no space and moves nothing (a clipping parent still cuts it). The focus ring is one (`focusRing(theme)`). |
 | `alpha` | `number` | Opacity, 0 to 1. |
 | `scale` | `number` | Uniform scale about the center. |
 | `rotation` | `number` | Rotation about the center, in radians, clockwise. |

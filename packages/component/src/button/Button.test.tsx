@@ -12,14 +12,34 @@ test("primary md button: theme colors, size, focus style, label and Enter", asyn
   expect(root.get("height")).toBe(darkTheme.typography.md.lineHeight + 2 * darkTheme.spacing.xs);
   expect(root.get("scale")).toBe(1);
   expect(root.label).toBe("Play");
-  root.focus();
-  expect(root.get("scale")).toBe(1);
-  expect(root.get("border")).toEqual({ width: darkTheme.focus.ringWidth, color: c.ring });
-  root.press();
-  expect(onPress).toHaveBeenCalledOnce();
   const text = root.children[0]!;
   expect(text.props.color).toBe(c.primaryForeground);
+  // Focus turns it to the focus fill and its text to the fill's text; no ring, no scale.
+  root.focus();
+  expect(root.get("scale")).toBe(1);
+  expect(root.get("color")).toBe(c.focus);
+  expect(root.get("border")).toMatchObject({ width: 0 });
+  expect(text.props.color).toBe(c.focusForeground);
+  root.press();
+  expect(onPress).toHaveBeenCalledOnce();
   expect(text.text).toBe("Play");
+});
+
+test("focusStyle ring (or the theme's focus.buttons) draws the ring outside instead of the fill", async () => {
+  const { root } = await mount(() => <Button focusStyle="ring">Play</Button>);
+  root.focus();
+  expect(root.get("color")).toBe(c.primary);
+  expect(root.get("border")).toEqual({ width: darkTheme.focus.ringWidth, color: c.ring, offset: 3 });
+  expect(root.children[0]!.props.color).toBe(c.primaryForeground);
+  const inner = { ...darkTheme, focus: { ...darkTheme.focus, buttons: "ring" as const, ring: "inner" as const } };
+  const { root: themed } = await mount(() => (
+    <ThemeProvider theme={inner}>
+      <Button>Play</Button>
+    </ThemeProvider>
+  ));
+  const button = themed.find((n) => n.kind === "focusable")!;
+  button.focus();
+  expect(button.get("border")).toEqual({ width: darkTheme.focus.ringWidth, color: c.ring });
 });
 
 test("no scale on focus by default; a theme with focus.scale above 1 opts in", async () => {

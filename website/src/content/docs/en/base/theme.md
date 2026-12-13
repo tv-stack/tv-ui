@@ -93,11 +93,11 @@ Tokens are semantic: components ask for a meaning such as `primary` or `surface`
 
 | Group | Keys | Notes |
 | --- | --- | --- |
-| `colors` | `background`, `foreground`, `surface`, `surfaceForeground`, `primary`, `primaryForeground`, `secondary`, `secondaryForeground`, `muted`, `mutedForeground`, `destructive`, `destructiveForeground`, `border`, `ring`, `info`?, `infoForeground`?, `success`?, `successForeground`?, `warning`?, `warningForeground`? | Each is a `Color`: an 8-digit `#rrggbbaa` string. The adapter converts it to what its renderer takes. `ring` is the focus ring. `info`, `success` and `warning` are optional, for status colors, each with an optional `…Foreground` for text and icons on it (the styled Alert, Badge, Tag and Icon fall back to their own). |
+| `colors` | `background`, `foreground`, `surface`, `surfaceForeground`, `primary`, `primaryForeground`, `secondary`, `secondaryForeground`, `muted`, `mutedForeground`, `destructive`, `destructiveForeground`, `border`, `ring`, `info`?, `infoForeground`?, `success`?, `successForeground`?, `warning`?, `warningForeground`?, `focus`?, `focusForeground`? | Each is a `Color`: an 8-digit `#rrggbbaa` string. The adapter converts it to what its renderer takes. `ring` is the focus ring. `info`, `success` and `warning` are optional, for status colors, each with an optional `…Foreground` for text and icons on it (the styled Alert, Badge, Tag and Icon fall back to their own). `focus` and `focusForeground` are the fill of a focused button-like control and its text (default `ring` and white). |
 | `radius` | `sm`, `md`, `lg`, `full` | Corner radii in pixels. |
 | `spacing` | `xs`, `sm`, `md`, `lg`, `xl` | Gaps and padding in pixels. |
 | `typography` | `fontFamily`, `sm`, `md`, `lg` | Each size is a `TextStyleToken`: `{ fontSize, lineHeight }`. |
-| `focus` | `ringWidth`, `scale` | Ring width in pixels and the scale of a focused control: 1 for none (the kit's themes), above 1 to make focused controls grow. |
+| `focus` | `ringWidth`, `ring`?, `ringOffset`?, `buttons`?, `scale` | Ring width in pixels. `ring`: `"outer"` (default) draws the ring outside the control, `ringOffset` (default 3) pixels from its edge, like an outline; `"inner"` draws it inside. `buttons`: `"fill"` (default) makes button-like controls show focus with the `focus` fill, `"ring"` with the ring. `scale`: 1 for none (the kit's themes), above 1 to make focused controls grow. |
 | `motion` | `duration`, `easing`, `reduced` (optional) | Default transition: milliseconds and an [`Easing`](#easing). `reduced: true` asks every loading indicator for less motion (see [Host components](/base/host#motion)). |
 | `caret` (optional) | `blink` | The caret of every styled [Input](/components/input#caret-blink): milliseconds per blink phase, or `false` for a steady caret. Default 500. A field's own `caretBlink` wins. |
 
@@ -113,7 +113,7 @@ The token types, `Color` helpers (`isColor`, `colorToNumber`, `numberToColor`, `
 
 ## Focus and remote keys
 
-The theme takes no focus and handles no keys.
+The theme takes no focus and handles no keys. The focus ring is outer by default: a base component given `focusRing(theme)` from `@tv-ui/core` as its `$focus` border gets `{ width, color, offset }`, and every adapter draws a border with an `offset` outside the box, without moving anything (see [Host components](/base/host)). Under a theme, a `Focusable`'s default hover border sits where the focus ring does.
 
 ## Adapters
 

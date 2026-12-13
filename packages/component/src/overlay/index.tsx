@@ -1,6 +1,7 @@
 // What the styled overlays share: the panel a dialog or a sheet draws (a header with a title, a
 // description and a close button, a body, a footer of buttons), moving the remote's focus between
 // those parts, and the theme's look for them. Opt-in: imported by the overlay components only.
+import { focusRing, noRing } from "@tv-ui/core";
 import { createSignal, type Element } from "solid-js";
 import {
   Box,
@@ -76,8 +77,8 @@ export function CloseButton(props: { label?: string; onPress?: () => void }) {
         radius: theme.radius.full,
         color: "#00000000",
         scale: 1,
-        border: { width: 0, color: theme.colors.ring },
-        $focus: { color: theme.colors.muted, scale: theme.focus.scale, border: { width: theme.focus.ringWidth, color: theme.colors.ring } },
+        border: noRing(theme),
+        $focus: { color: theme.colors.muted, scale: theme.focus.scale, border: focusRing(theme) },
       }}
       transition={{ scale: { duration: theme.motion.duration, easing: theme.motion.easing } }}
     >
@@ -162,7 +163,7 @@ export function Panel(props: PanelProps) {
               label={props.bodyLabel ?? props.title}
               thumbColor={theme.colors.border}
               radius={theme.radius.sm}
-              style={{ border: { width: 0, color: theme.colors.ring }, $focus: { border: { width: theme.focus.ringWidth, color: theme.colors.ring } } }}
+              style={{ border: noRing(theme), $focus: { border: focusRing(theme) } }}
             >
               {props.children}
             </ScrollBody>

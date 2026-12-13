@@ -129,8 +129,15 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
 
 ## Look of focus
 
-In the styled kit, focus is a `theme.focus.ringWidth` border in `theme.colors.ring` plus
-`scale: theme.focus.scale`, on the `$focus` state of the style sheet, animated with `theme.motion`.
+In the styled kit, the focus ring is outer by default: `border: focusRing(theme)` (from
+`@tv-ui/core`, base value `noRing(theme)`), a `theme.focus.ringWidth` ring in `theme.colors.ring`
+drawn outside the control, `theme.focus.ringOffset` (3) from its edge, plus `scale: theme.focus.scale`,
+on the `$focus` state of the style sheet, animated with `theme.motion`. Content tiles and other
+controls show it. Button-like controls (buttons, tabs, keys, chips, nav and menu items, list rows)
+change their fill instead: `focusFill(theme)` (`colors.focus`, text `colors.focusForeground`) when
+`focusFills(theme, props.focusStyle)` (`focus.buttons`, `"fill"` by default). `focus.ring: "inner"`
+moves the ring inside; `focus.buttons: "ring"` or `focusStyle="ring"` gives a button the ring. An
+outer ring takes no space but a clipping list cuts it: leave `ringReach(theme)` of room.
 `focus.scale` is 1 in `darkTheme` and `lightTheme`: focused items never scale (owner rule 3 in
 `AGENTS.md`), and the ring (or outline) with a fill or brightness change shows focus without moving
 anything. Components, blocks, previews and apps never hard-code a focus scale or raise
@@ -160,8 +167,8 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   focus look hides alike. Test it through `node.states.has("$focus")`
   (`packages/adapter-solidtv/test/focus-visible.test.tsx`).
 - The hover look: under a theme, base `Focusable` adds to a style sheet without its own `$hover`
-  a border half `focus.ringWidth` wide (at least 2) in `colors.mutedForeground`, with a base
-  border of width 0. It stays distinct from the ring; the focused node shows no hover look (its
+  a ring half `focus.ringWidth` wide (at least 2) in `colors.mutedForeground`, placed as the focus
+  ring is (`focusRing(theme, color, width)`), with a base `noRing(theme)`. It stays distinct from the ring; the focused node shows no hover look (its
   `$focus`, added later, wins). Give a style sheet its own `$hover` to change it.
 - With the adapter's `scroll` extension and a Scroll Bar on a list (`scrollBar` prop or
   `<ScrollBar target>`), the wheel and the trackpad scroll that list by pixels instead, and focus

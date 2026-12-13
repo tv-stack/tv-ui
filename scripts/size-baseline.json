@@ -1,22 +1,22 @@
 {
   "plain-base": {
-    "min": 36552,
-    "gzip": 13589
+    "min": 36847,
+    "gzip": 13663
   },
   "plain-button": {
-    "min": 18510,
-    "gzip": 7211
+    "min": 19306,
+    "gzip": 7558
   },
   "plain-component": {
-    "min": 42349,
-    "gzip": 15355
-  },
-  "block-search": {
-    "min": 29327,
-    "gzip": 10657
+    "min": 42686,
+    "gzip": 15495
   },
   "plain-tvstack": {
-    "min": 47623,
-    "gzip": 18177
+    "min": 48446,
+    "gzip": 18478
+  },
+  "block-search": {
+    "min": 30045,
+    "gzip": 10977
   }
 }
