@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vitest";
+import { createSignal, flush } from "solid-js";
 import { mount } from "@tv-ui/adapter-test";
 import { Box, List, type ScrollBarFeature, type ScrollBarSlot } from "@tv-ui/component";
 import { ContentRail } from ".";
@@ -57,4 +58,28 @@ test("a scrollBar feature gets the row and the place under the cards; without on
   const { root: plain } = await mount(() => <ContentRail title="Trending" x={64} width={1856} items={items} />);
   expect(plain.props.direction).toBe("column");
   expect(plain.props.x).toBe(64);
+});
+
+test("items fetched again keep their cards by id: the focused card keeps the focus through a refresh, an append and a prepend", async () => {
+  const page = (n: number, from = 0) => Array.from({ length: n }, (_, i) => ({ id: `m${from + i}`, title: `M${from + i}` }));
+  const [items, setItems] = createSignal(page(4));
+  const onFocusItem = vi.fn();
+  const { host } = await mount(() => <ContentRail items={items()} autofocus onFocusItem={onFocusItem} />);
+  await Promise.resolve();
+  host.key("right");
+  host.key("right");
+  const card = host.focused()!;
+  expect(card.label).toBe("M2");
+  // The same items as new objects, then a next page, then one put in front.
+  for (const next of [() => page(4), () => [...items(), ...page(4, 4)], () => [{ id: "new", title: "New" }, ...items()]]) {
+    setItems(next());
+    flush();
+    await Promise.resolve();
+    expect(host.focused()).toBe(card);
+  }
+  expect(items()).toHaveLength(9);
+  host.key("right");
+  expect(host.focused()!.label).toBe("M3");
+  // The index reported is the card's place now.
+  expect(onFocusItem).toHaveBeenLastCalledWith(expect.objectContaining({ id: "m3" }), 4);
 });

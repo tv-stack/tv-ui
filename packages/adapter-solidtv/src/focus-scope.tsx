@@ -42,8 +42,15 @@ export function FocusScope(props: FocusScopeProps): Element {
   );
 }
 
-/** The focused node, or null. */
-export const activeNode = () => activeElement() ?? null;
+/**
+ * The focused node, or null. A node taken off the stage (its card went while focused) keeps
+ * `activeElement` until something else takes the focus, but no longer has it: null then.
+ */
+export const activeNode = () => {
+  const node = activeElement();
+  for (let n = node; n?.parent; n = n.parent) if (!n.parent.children.includes(n)) return null;
+  return node ?? null;
+};
 
 /** Whether focusing the node lands on a focusable: the node itself (a Focusable, a list), or one inside a box. */
 export function hasFocusable(node: unknown): boolean {

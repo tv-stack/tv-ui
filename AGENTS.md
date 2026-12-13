@@ -292,6 +292,15 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   350 ms after it settles, so the scroll's frames stay free; any other scroll (the wheel, a bar, a drag,
   a swipe and its glide) makes the buffer at once, so a glide never shows an empty row. A new
   block whose rows can outgrow the screen uses `useRowWindow` the same way.
+- New items never drop the focus. A block that draws focusables from an `items` prop keeps the
+  focused node when `items` changes (a next page appended, the list fetched again as new objects,
+  items put in front): never derive new arrays (rows cut with a `chunk()`) into a `For` keyed by
+  object, which makes every node again and leaves the focus on a removed node (null under
+  `@tv-ui/adapter-tvstack`, a dead node under `@tv-ui/adapter-solidtv`). Rows of a grid are kept by
+  place (`<Repeat count>`, cells `<For keyed={false}>`, `CardGrid` and `OnScreenKeyboard`); a single
+  row by `id` (`<For keyed={(item) => item.id}>`, `ContentRail`). When the focused node does go
+  (fewer items), give the focus to its list (focusing a `List` lands on its selected child), as
+  `CardGrid` does; `useActiveNode()` turns null once the focused node is taken off the stage.
 - A `CardGrid` given a `width` fills it: its cards grow, keeping their shape, so the columns end at
   the width (the space after the last column is the space before the first), `cardWidth` is the
   least width, and without `columns` it fits as many as it can. Give a grid on a screen the width

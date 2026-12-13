@@ -74,13 +74,5 @@ export function imageProps(src: () => string | undefined, onLoaded?: (src: strin
   } as unknown as BoxProps;
 }
 
-/** `items` cut into rows of `columns`. */
-export function chunk<T>(items: readonly T[], columns: number): T[][] {
-  const size = Math.max(1, Math.floor(columns));
-  const rows: T[][] = [];
-  for (let i = 0; i < items.length; i += size) rows.push(items.slice(i, i + size));
-  return rows;
-}
-
 /** True for a remote's Back key or a keyboard's Escape. */
 export const isBack = (key: string): boolean => key === "Back" || key === "Escape";

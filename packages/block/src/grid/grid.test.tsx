@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vitest";
+import { createSignal, flush } from "solid-js";
 import { mount } from "@tv-ui/adapter-test";
 import { Box, Button, List, Text, type ScrollBarFeature, type ScrollBarSlot } from "@tv-ui/component";
 import { CardGrid } from ".";
@@ -109,4 +110,73 @@ test("with a width and no columns, as many cards as fit at cardWidth; a TV stage
   const plain = await mount(() => <CardGrid items={many} cardWidth={220} />);
   await Promise.resolve();
   expect(firstRow(plain.root).widths).toEqual([220, 220, 220, 220, 220, 220]);
+});
+
+test("appending items (a next page) keeps the focused card", async () => {
+  const [list, setList] = createSignal(items.slice(0, 5));
+  const { host } = await mount(() => <CardGrid items={list()} columns={3} autofocus />);
+  await Promise.resolve();
+  host.key("down");
+  host.key("right");
+  const card = host.focused()!;
+  expect(card.label).toBe("T4");
+  setList([...list(), ...items.slice(5)]);
+  flush();
+  await Promise.resolve();
+  expect(host.focused()).toBe(card);
+  host.key("right");
+  expect(host.focused()!.label).toBe("T5");
+  host.key("down");
+  expect(host.focused()!.label).toBe("T6");
+});
+
+test("prepending or replacing items keeps the focus in its place; fewer items move it to the last row", async () => {
+  const [list, setList] = createSignal(items.slice(0, 6));
+  const { host } = await mount(() => <CardGrid items={list()} columns={3} autofocus />);
+  await Promise.resolve();
+  host.key("down");
+  host.key("right");
+  const card = host.focused()!;
+  expect(card.label).toBe("T4");
+  // Prepended: the same card keeps the focus and now shows the item in its place.
+  setList([{ id: 99, title: "New" }, ...list()]);
+  flush();
+  await Promise.resolve();
+  expect(host.focused()).toBe(card);
+  expect(card.label).toBe("T3");
+  // Replaced by new objects: the same card again.
+  setList(list().map((i) => ({ ...i })));
+  flush();
+  await Promise.resolve();
+  expect(host.focused()).toBe(card);
+  // Fewer items: the focused card goes; the focus lands on the last row, in its column, and the keys go on.
+  setList(items.slice(0, 2));
+  flush();
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(host.focused()?.label).toBe("T1");
+  host.key("left");
+  expect(host.focused()?.label).toBe("T0");
+});
+
+test("renderItem: appending keeps the drawn card; a new item in the focused place gives the focus back to its row", async () => {
+  const [list, setList] = createSignal(items.slice(0, 4));
+  const { host } = await mount(() => (
+    <CardGrid items={list()} columns={3} autofocus renderItem={(item) => <Button label={item.title}>{item.title}</Button>} />
+  ));
+  await Promise.resolve();
+  host.key("down");
+  const card = host.focused()!;
+  expect(card.label).toBe("T3");
+  setList(items);
+  flush();
+  await Promise.resolve();
+  expect(host.focused()).toBe(card);
+  // T3 replaced by another item: its button is drawn anew and takes the focus back.
+  setList([...items.slice(0, 3), { id: 42, title: "X" }, ...items.slice(4)]);
+  flush();
+  for (let i = 0; i < 4; i++) await Promise.resolve();
+  expect(host.focused()?.label).toBe("X");
+  host.key("right");
+  expect(host.focused()?.label).toBe("T4");
 });
