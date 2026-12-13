@@ -1,0 +1,121 @@
+import { vi } from "vitest";
+import { flush } from "solid-js";
+import type { Node } from "@tv-stack/renderer";
+import { numberToColor } from "@tv-ui/core";
+import type { HostKeyEvent } from "@tv-ui/base";
+import { runConformance, type ProbeNode, type ProbeStyleKey } from "../../../test/conformance";
+import { kitChildren, metaOf } from "../src";
+import { mount } from "./harness";
+
+// The renderer draws no rotation: see the docs' gaps.
+const SKIP = ["rotation is drawn"];
+
+const color = (value: unknown) => numberToColor(value as number);
+
+const read: Record<ProbeStyleKey, (n: Node) => unknown> = {
+  x: (n) => n._x,
+  y: (n) => n._y,
+  width: (n) => n._w,
+  height: (n) => n._h,
+  gap: (n) => (metaOf(n)?.content ?? n)._gap,
+  color: (n) => color(n._color),
+  radius: (n) => n._radius,
+  alpha: (n) => n._alpha,
+  scale: (n) => n._scale,
+  border: (n) => (n._borderWidth ? { width: n._borderWidth, color: color(n._borderColor) } : undefined),
+  rotation: () => undefined,
+};
+
+const probeNode = (node: Node): ProbeNode & { node: Node } => {
+  const meta = () => metaOf(node)!;
+  return {
+    node,
+    children: () => kitChildren(node).filter((c) => metaOf(c)).map(probeNode),
+    text: () => node.text ?? "",
+    style: (key) => read[key](node),
+    label: () => meta().props.label,
+    has: (state) => {
+      const m = meta();
+      if (state === "$focus") return m.focused();
+      if (state === "$hover") return m.hovered();
+      if (state === "$pressed") return !!m.props.states?.$pressed;
+      return !!m.props.disabled || !!m.props.states?.$disabled;
+    },
+    image: () => {
+      const m = meta();
+      if (m.kind !== "image") return null;
+      return { src: m.props.src, fit: m.props.fit ?? "fill", tint: (m.props.color ?? "#ffffffff").toLowerCase(), svg: !!m.props.svg };
+    },
+  };
+};
+
+const nodeOf = (p: unknown) => (p as { node: Node }).node;
+
+const KEYS = { enter: "Enter", up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" } as const;
+const event = (key: string): HostKeyEvent => ({ key, shift: false, ctrl: false, alt: false, meta: false, repeat: false });
+
+runConformance(
+  "tvstack",
+  {
+    async mount(ui) {
+      let clip = "";
+      vi.stubGlobal("navigator", { clipboard: { writeText: async (t: string) => void (clip = t), readText: async () => clip } });
+      const { adapter, root, advance, settle, dispose } = await mount(ui);
+      const at = (p: unknown, x: number, y: number) => {
+        const b = adapter.bounds!(nodeOf(p));
+        return [b.x + x, b.y + y] as const;
+      };
+      let pressedAt: unknown;
+      const step = async (fn: () => unknown) => {
+        fn();
+        flush();
+      };
+      return {
+        root: probeNode(root),
+        focused: () => {
+          const active = adapter.activeNode!() as Node | null;
+          return active ? metaOf(active)?.props.label : undefined;
+        },
+        key: (key) => step(() => adapter.keyDown(event(KEYS[key]))),
+        keyDown: (name) => step(() => adapter.keyDown(event(name))),
+        click: (node, x, y) =>
+          step(() => {
+            adapter.pointer.down(...at(node, x, y));
+            adapter.pointer.up(...at(node, x, y));
+          }),
+        focus: (node) => step(() => adapter.focus(nodeOf(node))),
+        press: (node, x, y, type) => {
+          pressedAt = node;
+          return step(() => adapter.pointer.down(...at(node, x, y), { pointerType: type ?? "mouse" }));
+        },
+        drag: (x, y) => step(() => adapter.pointer.move(...at(pressedAt, x, y))),
+        release: (x, y) => step(() => adapter.pointer.up(...at(pressedAt, x, y))),
+        contextMenu: async (node, x, y) => {
+          const taken = adapter.pointer.contextMenu(...at(node, x, y));
+          flush();
+          return taken;
+        },
+        hover: (node, x = 0, y = 0) => step(() => (node ? adapter.pointer.hover(...at(node, x, y)) : adapter.pointer.hover(null))),
+        pressOutside: () =>
+          step(() => {
+            adapter.pointer.down(-100, -100);
+            adapter.pointer.up(-100, -100);
+          }),
+        loadImage: (node, width, height) => step(() => metaOf(nodeOf(node))?.props.onLoad?.({ width, height })),
+        failImage: (node) => step(() => metaOf(nodeOf(node))?.props.onError?.(new Error("failed"))),
+        overlays: () => adapter.overlays().map(probeNode),
+        settle,
+        wait: async (ms) => {
+          advance(ms);
+          await new Promise((resolve) => setTimeout(resolve, ms));
+          flush();
+        },
+        dispose: () => {
+          dispose();
+          vi.unstubAllGlobals();
+        },
+      };
+    },
+  },
+  { skip: SKIP },
+);

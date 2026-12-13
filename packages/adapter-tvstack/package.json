@@ -1,0 +1,36 @@
+{
+  "name": "@tv-ui/adapter-tvstack",
+  "version": "0.0.0",
+  "description": "Runs tv-ui on @tv-stack/renderer (WebGL1, a retained node tree): the host components (Box, Text, Focusable, List, VirtualList, Image, Overlay, FocusScope), focus, pointer and announcer for @tv-ui/base and @tv-ui/component.",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rolldown -c rolldown.config.js && tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@tv-ui/base": "workspace:*",
+    "@tv-ui/core": "workspace:*"
+  },
+  "peerDependencies": {
+    "@solidjs/universal": "^2.0.5",
+    "@tv-stack/renderer": "*",
+    "solid-js": "^2.0.5"
+  },
+  "devDependencies": {
+    "@solidjs/universal": "^2.0.5",
+    "@tv-stack/renderer": "workspace:*",
+    "@tv-ui/component": "workspace:*"
+  }
+}

@@ -8,9 +8,10 @@ Keep project rules here; `CLAUDE.md` imports this file.
 tv-ui is a UI kit for TV apps: components driven by a remote control (arrow keys, OK, Back),
 drawn on a 1920x1080 stage, with an optional pointer and touch. The kit is written for
 Solid 2 (`solid-js` ^2.0.5). It does not depend on any one TV renderer: it draws through an
-**adapter**. The adapter available today runs it on `@solidtv/solid` and `@solidtv/renderer`.
-The kit packages (core, base, component, block) list only `solid-js` as a peer and never import
-`@solidtv/*`; only `@tv-ui/adapter-solidtv` depends on it.
+**adapter**. Two adapters run it: `@tv-ui/adapter-solidtv` on `@solidtv/solid` and
+`@solidtv/renderer`, and `@tv-ui/adapter-tvstack` on `@tv-stack/renderer` (WebGL1, from the
+`vendor/stack` submodule). The kit packages (core, base, component, block) list only `solid-js` as a
+peer and never import a renderer; only the adapters depend on one.
 
 The packages are published under the `@tv-ui` scope. Each layer depends only on the layers
 below it:
@@ -18,19 +19,23 @@ below it:
 | Package                     | Folder                     | What it holds                                                                                                                                                                                                                                                                     |
 | --------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@tv-ui/core`               | `packages/core`            | Pure logic with no dependencies: theme token types (`src/tokens.ts`), easing, color, toggle, list, range, select, number, OTP, on-screen keyboard (`src/keyboard.ts`: layouts as data, key geometry, focus by position, accents; opt-in layouts in `src/keyboard-layouts`), focus-group and overlay state, accessibility labels (`src/a11y.ts`), the icon set (`src/icons`). Plain functions. |
-| `@tv-ui/base`               | `packages/base`            | Unstyled behavior: focus, keys, state, accessibility and the host contract (`src/host`). Its components draw only through host components (`Box`, `Text`, `Focusable`, `HostList`, …). Their look comes from the props you pass.                                                  |
+| `@tv-ui/base`               | `packages/base`            | Unstyled behavior: focus, keys, state, accessibility and the host contract (`src/host`), with the DOM helpers every browser adapter shares (`src/host/dom.ts`: `toHostKey`, `openTextInput`). Its components draw only through host components (`Box`, `Text`, `Focusable`, `HostList`, …). Their look comes from the props you pass.                                                  |
 | `@tv-ui/component`          | `packages/component`       | The styled kit: each base component with the theme's look (`darkTheme`, `lightTheme`, `useTheme` in `src/theme/Theme.tsx`).                                                                                                                                                       |
 | `@tv-ui/block`              | `packages/block`           | OTT screen blocks built from the styled components: `Card`, `ContentRail`, `HeroBanner`, `CardGrid`, `TopNav`, `SideNav`, `TitleDetail`, `EpisodeList`, `PlayerControls`, `SearchPanel`, `ProfilePicker`, `SettingsList`, states. One subpath per block (`@tv-ui/block/rail`); opt-in parts are subpaths of their block (`@tv-ui/block/player-controls/pointer-seek`, `@tv-ui/block/search/keyboard`). |
 | `@tv-ui/adapter-solidtv`    | `packages/adapter-solidtv` | The adapter for `@solidtv/solid`: host components, focus, pointer, announcer, and opt-in extensions (`overlay`, `image`, `focus-scope`, `hover`, `clipboard`, `right-click`, `paste-files`, `motion`, `scroll`, `reveal`, `drag-scroll`, `focus-entry`, `focus-visible`, `touch`), one module each. `reveal` (`src/reveal.ts`, with `view`/`onScroll` from `src/view.ts`) reaches the host's lists only through the hooks in `src/list-hooks.ts`, so a plain app ships none of it.                                         |
+| `@tv-ui/adapter-tvstack`    | `packages/adapter-tvstack` | The adapter for `@tv-stack/renderer`, in one module (`src/adapter.ts`): `tvstack(renderer)` and `render(app, renderer)`. The renderer has no focus, keys or pointer, so the adapter keeps the kit's focus model itself (lists, scopes, overlays, as `adapter-test` does) over the renderer's nodes, hit-tests the pointer, and fills what the renderer lacks (image load events, SVG, `contain`/`cover`, a box's own `x` in a column). It honors the three @solidtv/solid props the blocks put on plain boxes (`src`, `onEvent`, `forwardStates`). Its gaps are listed on its docs page (`website/src/content/docs/en/adapter-tvstack.md`). |
 | `@tv-ui/adapter-test`       | `packages/adapter-test`    | A private, headless adapter for unit tests. Host nodes become plain records and a small focus engine drives Enter and the arrows. Not published.                                                                                                                                  |
 
 Other folders:
+
+- `vendor/stack`: a git submodule of [tv-stack/stack](https://github.com/tv-stack/stack), pinned to a commit. `@tv-stack/renderer` is not on npm: its `packages/renderer` and `packages/focus` are members of this workspace (`pnpm-workspace.yaml`), built by `pnpm build` with their own build script, and linked with `workspace:*`. Clone with `--recurse-submodules` (or run `git submodule update --init`); both workflows check out submodules. To move to a newer renderer, check out the commit in `vendor/stack` and commit the submodule.
+- `apps/tvstack/`: a small screen of blocks (top nav, hero, two rails, a dialog) on `@tv-ui/adapter-tvstack`, to check that adapter by eye (`pnpm --filter tvstack-example dev`, port 5175). Not in the apps gallery.
 
 - `website/`: the docs site (Astro). Pages are in `website/src/content/docs/{en,vi}/{base,component,block}/*.md`, plus guide pages in `en/` and `vi/`. Live previews are in `website/src/previews/{base,component,block}/<page>.tsx`. The site also has the apps gallery (`/apps`, from `website/src/apps.ts`) and each app's intro page (`website/src/pages/apps/<slug>.astro` and its `vi/` twin); the built app itself is copied in at `/apps/<slug>/preview/`.
 - `apps/ott/`: the OTT app (Vite), built from the blocks. It routes with `@solidjs/router` 2 (`apps/ott/src/router.tsx`: one route per screen, `push`/`showSection`/`back` over the router's `navigate`, focus given back on Back by `apps/ott/src/focus-memory.ts`, which follows the kept child-index path and, where a grid has not made the far row yet, focuses its stand-in first; `vite.config.js` maps `@solidjs/web/server-functions` to the no-op `src/no-server-functions.ts`, which the router would otherwise bundle), and `apps/ott/vite.config.js` builds it for `<BASE_PATH>/apps/ott/preview/` when `BASE_PATH` is set (or `OTT_BASE`), relative otherwise. In a browser the stage covers the window and the document never scrolls (`apps/ott/src/desktop.ts`, `apps/ott/index.html`): every scroll happens inside the canvas. The stage is 1920x1080 or larger on a TV or a desktop (a wide or tall window grows it); on a phone or a tablet (`isTouch`, a coarse pointer) it is drawn at 0.5 CSS pixels per stage pixel and is at least 960x540 (`stageFor`), so a phone held upright lays out to a stage about 960 wide, and the canvas draws at most 2 device pixels per CSS pixel and 2560x1440 device pixels (`pixelRatioFor`). Screens lay out to `stage.width` and `stage.height`, never a fixed 1920x1080 or a TV-only width; it is read once at start (a resize reloads the page on a desktop, a new width does on a phone: the browser bars and the on-screen keyboard change only the height), so a TV does no resize work. On a phone `apps/ott/index.html` fixes the body (no pan, bounce or pull to refresh), turns off page zoom and keeps `viewport-fit` at `auto`, so the browser keeps the page out of the notch.
 - `.github/workflows/ci.yml` runs lint, build, typecheck, tests and the size check on every pull request. `.github/workflows/pages.yml` deploys the site, built with `BASE_PATH=/tv-ui`, to this repository's own Pages on every push to `main`: https://tv-stack.github.io/tv-ui/. The org's homepage (https://tv-stack.github.io/) and its apps gallery (`/apps`) live in the `tv-stack/tv-stack.github.io` repository, which this repository does not write to. See the `tv-ui-deploy` skill.
 - `scripts/size-check.mjs`, `scripts/size/*.tsx` and `scripts/size-baseline.json`: the bundle-size check.
-- `test/conformance.tsx`: the adapter conformance suite. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`, `packages/adapter-solidtv/test/conformance.test.ts`).
+- `test/conformance.tsx`: the adapter conformance suite. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`, `packages/adapter-solidtv/test/conformance.test.ts`, `packages/adapter-tvstack/test/conformance.test.ts`); `runConformance(name, probe, { skip })` skips only specs a renderer cannot pass, each a gap on the adapter's docs page.
 - `tsconfig.base.json` (compiler options), `tsconfig.source.json` (adds `paths` from every
   `@tv-ui/*` import and subpath to its `src`). Each package's `tsconfig.json`, used by
   `pnpm typecheck`, extends `tsconfig.source.json`, so typecheck reads sources and needs no build.
@@ -47,7 +52,8 @@ The repo uses pnpm 10 (`packageManager: pnpm@10.10.0`) and Node 22.23.4 or later
 the website's Astro refuses older Node). Run every command from the repo root.
 
 ```bash
-# Install
+# Install (the submodule first: @tv-stack/renderer comes from vendor/stack)
+git submodule update --init
 pnpm install --frozen-lockfile
 
 # Build every package and the website (the website build also checks docs formatting, translations and links)
@@ -96,6 +102,13 @@ BASE_PATH=/tv-ui pnpm --filter "website..." build
 # Dev server at http://localhost:4321/tv-ui (Astro starts it in the background; pages have no trailing slash, e.g. /tv-ui/components/tag)
 pnpm --filter website dev
 pnpm --filter website exec astro dev stop
+```
+
+Example on `@tv-ui/adapter-tvstack` (`apps/tvstack`; run `pnpm build` first, for `@tv-stack/renderer`):
+
+```bash
+# Dev server at http://localhost:5175
+pnpm --filter tvstack-example dev
 ```
 
 OTT app (`apps/ott`):

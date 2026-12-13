@@ -120,8 +120,12 @@ export interface Probe {
   mount(ui: () => Element): Promise<ProbeApp>;
 }
 
-/** Registers the suite under `describe("conformance: <name>")`. */
-export function runConformance(name: string, probe: Probe): void {
+/**
+ * Registers the suite under `describe("conformance: <name>")`. `skip` names specs the adapter
+ * cannot pass because its renderer lacks the feature (a gap its docs list); they show as skipped.
+ */
+export function runConformance(name: string, probe: Probe, options: { skip?: readonly string[] } = {}): void {
+  const spec = (title: string, fn: () => Promise<void>) => (options.skip?.includes(title) ? test.skip : test)(title, fn);
   describe(`conformance: ${name}`, () => {
     let app: ProbeApp | undefined;
     const mount = async (ui: () => Element) => {
@@ -130,7 +134,7 @@ export function runConformance(name: string, probe: Probe): void {
       return app;
     };
 
-    test("Enter presses the focused Button; its label is announced", async () => {
+    spec("Enter presses the focused Button; its label is announced", async () => {
       const onPress = vi.fn();
       const { root, key, focus, focused } = await mount(() => <Button label="Play" onPress={onPress} width={100} height={50} />);
       await focus(root);
@@ -139,7 +143,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(onPress).toHaveBeenCalledOnce();
     });
 
-    test("a disabled Button ignores Enter and has $disabled, reactively", async () => {
+    spec("a disabled Button ignores Enter and has $disabled, reactively", async () => {
       const onPress = vi.fn();
       const [disabled, setDisabled] = createSignal(true);
       const { root } = await mount(() => <Button label="Play" disabled={disabled()} onPress={onPress} width={100} height={50} />);
@@ -149,7 +153,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(root.has("$disabled")).toBe(false);
     });
 
-    test("Box draws its props and style", async () => {
+    spec("Box draws its props and style", async () => {
       const { root } = await mount(() => <Box width={200} height={100} color="#3b82f6ff" radius={12} alpha={0.5} border={{ width: 2, color: "#ffffffff" }} />);
       expect(root.style("width")).toBe(200);
       expect(root.style("height")).toBe(100);
@@ -159,7 +163,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(root.style("border")).toMatchObject({ width: 2, color: "#ffffffff" });
     });
 
-    test("a row lays out its children with gap; Text carries its text", async () => {
+    spec("a row lays out its children with gap; Text carries its text", async () => {
       const { root } = await mount(() => (
         <Box direction="row" gap={16} width={400} height={50}>
           <Text fontSize={30}>Hello</Text>
@@ -172,12 +176,12 @@ export function runConformance(name: string, probe: Probe): void {
       expect(box!.style("width")).toBe(10);
     });
 
-    test("rotation is drawn", async () => {
+    spec("rotation is drawn", async () => {
       const { root } = await mount(() => <Box width={100} height={100} rotation={Math.PI / 2} />);
       expect(root.style("rotation")).toBeCloseTo(Math.PI / 2);
     });
 
-    test("an Image draws its source fitted and tinted, and reports its load and its failure", async () => {
+    spec("an Image draws its source fitted and tinted, and reports its load and its failure", async () => {
       const onLoad = vi.fn();
       const onError = vi.fn();
       const { root, loadImage, failImage, settle } = await mount(() => (
@@ -198,7 +202,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(second!.children().some((c) => c.text() === "Missing")).toBe(true);
     });
 
-    test("an Icon is an SVG image, white and tinted", async () => {
+    spec("an Icon is an SVG image, white and tinted", async () => {
       const { root } = await mount(() => <Icon icon={{ body: '<path d="M4 12h16"/>' }} size={48} color="#22c55eff" />);
       const image = root.image()!;
       expect(image.svg).toBe(true);
@@ -207,7 +211,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(root.style("width")).toBe(48);
     });
 
-    test("a $focus style applies while focused", async () => {
+    spec("a $focus style applies while focused", async () => {
       const { root, focus } = await mount(() => (
         <List width={400} height={100}>
           <Button label="A" width={100} height={100} style={{ color: "#262626ff", $focus: { color: "#3b82f6ff" } }} />
@@ -221,7 +225,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(b!.style("color")).toBe("#262626ff");
     });
 
-    test("a horizontal List moves with Left/Right and skips disabled items", async () => {
+    spec("a horizontal List moves with Left/Right and skips disabled items", async () => {
       const { root, key, focus, focused } = await mount(() => (
         <List gap={0} width={300} height={100}>
           <Button label="One" width={100} height={100} />
@@ -237,7 +241,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(focused()).toBe("One");
     });
 
-    test("focus given deep inside a List that already held it moves its selection there: the next arrow goes on from it", async () => {
+    spec("focus given deep inside a List that already held it moves its selection there: the next arrow goes on from it", async () => {
       const { root, key, focus, focused } = await mount(() => (
         <List orientation="vertical" gap={0} width={300} height={500}>
           {[0, 1, 2, 3, 4].map((i) => (
@@ -260,7 +264,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(focused()).toBe("Row 2 A");
     });
 
-    test("a change of a List's `selected` is where focus enters it next", async () => {
+    spec("a change of a List's `selected` is where focus enters it next", async () => {
       const [selected, setSelected] = createSignal(0);
       const { root, key, focus, focused } = await mount(() => (
         <List orientation="vertical" gap={0} width={300} height={200}>
@@ -282,7 +286,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(focused()).toBe("C");
     });
 
-    test("useViewport reports the stage, and a Menu opens in the overlay and takes focus", async () => {
+    spec("useViewport reports the stage, and a Menu opens in the overlay and takes focus", async () => {
       let size: { width: number; height: number } | undefined;
       const Probe = () => {
         const stage = useViewport();
@@ -307,7 +311,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(onSelect).toHaveBeenCalledOnce();
     });
 
-    test("a press outside a Menu takes focus off its items: OK then chooses nothing, and a submenu opening does not throw", async () => {
+    spec("a press outside a Menu takes focus off its items: OK then chooses nothing, and a submenu opening does not throw", async () => {
       const [open, setOpen] = createSignal(false);
       const onSelect = vi.fn();
       const onSubSelect = vi.fn();
@@ -355,7 +359,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(onSubSelect).not.toHaveBeenCalled();
     });
 
-    test("a Dialog, Sheet or Popover opened with the screen (defaultOpen) gives focus to its trigger when it closes", async () => {
+    spec("a Dialog, Sheet or Popover opened with the screen (defaultOpen) gives focus to its trigger when it closes", async () => {
       const CloseButton = () => {
         const overlay = useOverlay();
         return <Button label="Close" width={200} height={60} onPress={() => overlay.close()} />;
@@ -400,7 +404,7 @@ export function runConformance(name: string, probe: Probe): void {
       }
     });
 
-    test("a vertical List moves with Up/Down, and nested lists hand keys up", async () => {
+    spec("a vertical List moves with Up/Down, and nested lists hand keys up", async () => {
       const { root, key, focus, focused } = await mount(() => (
         <List orientation="vertical" gap={0} width={300} height={200}>
           <List gap={0} width={300} height={100}>
@@ -420,7 +424,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(focused()).toBe("B1");
     });
 
-    test("a Toggle flips on Enter: $pressed and its label follow", async () => {
+    spec("a Toggle flips on Enter: $pressed and its label follow", async () => {
       const { root, key, focus, focused } = await mount(() => <Toggle label="Subtitles" width={100} height={50} />);
       await focus(root);
       expect(focused()).toBe("Subtitles, off");
@@ -429,7 +433,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(root.label()).toBe("Subtitles, on");
     });
 
-    test("the styled Button takes its theme look; focus does not scale", async () => {
+    spec("the styled Button takes its theme look; focus does not scale", async () => {
       const { root, focus } = await mount(() => <StyledButton>Play</StyledButton>);
       expect(root.style("color")).toBe(darkTheme.colors.primary);
       expect(root.style("radius")).toBe(darkTheme.radius.md);
@@ -437,7 +441,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(root.style("scale")).toBe(1);
     });
 
-    test("the styled Switch turns its track on with Enter", async () => {
+    spec("the styled Switch turns its track on with Enter", async () => {
       const { root, key, focus } = await mount(() => <Switch label="Autoplay" />);
       const track = root.children()[1]!;
       expect(track.style("color")).toBe(darkTheme.colors.muted);
@@ -447,7 +451,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(track.style("color")).toBe(darkTheme.colors.primary);
     });
 
-    test("onKeyDown sees a key before the adapter; true consumes it", async () => {
+    spec("onKeyDown sees a key before the adapter; true consumes it", async () => {
       const onPress = vi.fn();
       const seen: string[] = [];
       const { root, key, keyDown, focus } = await mount(() => (
@@ -469,7 +473,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(onPress).not.toHaveBeenCalled();
     });
 
-    test("a click reaches onPointerDown in the node's own coordinates; true skips onPress", async () => {
+    spec("a click reaches onPointerDown in the node's own coordinates; true skips onPress", async () => {
       const onPress = vi.fn();
       const points: HostPointerEvent[] = [];
       const [consume, setConsume] = createSignal(true);
@@ -494,7 +498,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(onPress).toHaveBeenCalledOnce();
     });
 
-    test("a press onPointerDown takes is followed by its moves and release, outside the node too", async () => {
+    spec("a press onPointerDown takes is followed by its moves and release, outside the node too", async () => {
       const onPress = vi.fn();
       const seen: [string, HostPointerEvent | HostPointerUpEvent][] = [];
       const { root, press, drag, release } = await mount(() => (
@@ -519,7 +523,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(onPress).not.toHaveBeenCalled();
     });
 
-    test("a touch press reports pointerType touch, and focuses the node", async () => {
+    spec("a touch press reports pointerType touch, and focuses the node", async () => {
       const seen: HostPointerEvent[] = [];
       const { root, press, release, focused } = await mount(() => (
         <Focusable label="Field" width={200} height={50} onPointerDown={(e) => (seen.push(e), true)} onPointerUp={(e) => void seen.push(e)} />
@@ -535,7 +539,7 @@ export function runConformance(name: string, probe: Probe): void {
     const words = () => <Input label="Words" width={300} fontSize={20} defaultValue="hello world" fieldRef={(f) => (wordsField = f)} />;
     let wordsField!: TextField;
 
-    test("an Input: a mouse drag selects from the press to the pointer, and edits", async () => {
+    spec("an Input: a mouse drag selects from the press to the pointer, and edits", async () => {
       const { root, press, drag, release } = await mount(words);
       await press(root, 11, 10);
       expect(wordsField.editing()).toBe(true);
@@ -545,7 +549,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(wordsField.selection()).toEqual({ anchor: 1, focus: 4 });
     });
 
-    test("an Input: a tap edits with the caret where it landed", async () => {
+    spec("an Input: a tap edits with the caret where it landed", async () => {
       const { root, press, release } = await mount(words);
       await press(root, 31, 10, "touch");
       expect(wordsField.editing()).toBe(false);
@@ -554,7 +558,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(wordsField.selection()).toEqual({ anchor: 3, focus: 3 });
     });
 
-    test("an Input: a long press selects a word, a drag extends it, the release edits", async () => {
+    spec("an Input: a long press selects a word, a drag extends it, the release edits", async () => {
       const { root, press, drag, release, wait } = await mount(words);
       await press(root, 71, 10, "touch");
       await wait(600);
@@ -566,7 +570,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(wordsField.handles()).not.toBeNull();
     });
 
-    test("an Overlay draws above the app at stage coordinates; its focusables work; a press outside is reported", async () => {
+    spec("an Overlay draws above the app at stage coordinates; its focusables work; a press outside is reported", async () => {
       const onPress = vi.fn();
       const onPressOutside = vi.fn();
       const { overlays, settle, focus, key, click, pressOutside, focused } = await mount(() => (
@@ -594,7 +598,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(onPressOutside).toHaveBeenCalledOnce();
     });
 
-    test("a FocusScope hears the keys its focused nodes leave, keeps the arrows with trap, and reports focus within", async () => {
+    spec("a FocusScope hears the keys its focused nodes leave, keeps the arrows with trap, and reports focus within", async () => {
       const keys: string[] = [];
       const within: boolean[] = [];
       const { root, focus, key, keyDown, focused } = await mount(() => (
@@ -629,7 +633,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(within).toEqual([true, false]);
     });
 
-    test("hasFocusable tells a box with a focusable inside from an empty one, without moving focus", async () => {
+    spec("hasFocusable tells a box with a focusable inside from an empty one, without moving focus", async () => {
       let has: (node: HostNode) => boolean = () => false;
       const nodes: Record<string, HostNode> = {};
       function Probe() {
@@ -658,7 +662,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(focused()).toBe(before);
     });
 
-    test("an Overlay calls onMount once its content can take focus; a higher layer stacks above; viewport and activeNode", async () => {
+    spec("an Overlay calls onMount once its content can take focus; a higher layer stacks above; viewport and activeNode", async () => {
       let size = { width: 0, height: 0 };
       let active: () => HostNode | null = () => null;
       let target: HostNode | undefined;
@@ -698,7 +702,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(labels.indexOf("Top")).toBeGreaterThan(-1);
     });
 
-    test("a press under an inert overlay reaches the app", async () => {
+    spec("a press under an inert overlay reaches the app", async () => {
       const onPress = vi.fn();
       const { root, click, settle } = await mount(() => (
         <Box width={800} height={400}>
@@ -713,7 +717,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(onPress).toHaveBeenCalledOnce();
     });
 
-    test("bounds is a node's place on the stage", async () => {
+    spec("bounds is a node's place on the stage", async () => {
       let inner: HostNode | undefined;
       let measured: HostLayout | null = null;
       function Probe() {
@@ -733,7 +737,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(measured).toEqual({ x: 120, y: 60, width: 30, height: 40 });
     });
 
-    test("a right click reaches onContextMenu in the node's coordinates, focusing it; true takes it", async () => {
+    spec("a right click reaches onContextMenu in the node's coordinates, focusing it; true takes it", async () => {
       const seen: HostPointerEvent[] = [];
       const [take, setTake] = createSignal(true);
       const { root, contextMenu, focused } = await mount(() => (
@@ -747,7 +751,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(await contextMenu(root, 30, 20)).toBe(false);
     });
 
-    test("hover reaches onHover while the pointer is over a node, and null when it leaves", async () => {
+    spec("hover reaches onHover while the pointer is over a node, and null when it leaves", async () => {
       const seen: (HostPointerEvent | null)[] = [];
       const { root, hover } = await mount(() => <Focusable label="Chip" width={200} height={50} onHover={(e) => void seen.push(e)} />);
       await hover(root, 40, 10);
@@ -756,7 +760,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(seen.at(-1)).toBeNull();
     });
 
-    test("the clipboard writes text and reads it back", async () => {
+    spec("the clipboard writes text and reads it back", async () => {
       let clipboard: HostClipboard | null = null;
       function Probe() {
         clipboard = useClipboard();
@@ -768,7 +772,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(await clipboard!.read()).toMatchObject({ text: "copied" });
     });
 
-    test("a Box hands focus to its first focusable", async () => {
+    spec("a Box hands focus to its first focusable", async () => {
       const { root, focus, focused } = await mount(() => (
         <Box direction="row" width={300} height={50}>
           <Box width={10} height={10} />
@@ -780,7 +784,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(focused()).toBe("A");
     });
 
-    test("measureText grows with the text and the font size", async () => {
+    spec("measureText grows with the text and the font size", async () => {
       let widths: number[] = [];
       function Measure() {
         const measure = useMeasureText();
@@ -793,7 +797,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(widths[2]).toBeGreaterThan(widths[1]!);
     });
 
-    test("frames: a looping animation steps on the adapter's frame clock, which stops when asked", async () => {
+    spec("frames: a looping animation steps on the adapter's frame clock, which stops when asked", async () => {
       let calls = 0;
       let stop: (() => void) | undefined;
       function Clock() {
@@ -811,7 +815,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(calls).toBe(after);
     });
 
-    test("a Spinner's lead dot moves with time; reducedMotion is a boolean", async () => {
+    spec("a Spinner's lead dot moves with time; reducedMotion is a boolean", async () => {
       let reduced: boolean | undefined;
       function Probe() {
         const host = useHost();
@@ -829,7 +833,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(lead()).toBe((first + 2) % 4);
     });
 
-    test("an Input: Enter starts editing, keys type and delete, Escape stops; the label follows", async () => {
+    spec("an Input: Enter starts editing, keys type and delete, Escape stops; the label follows", async () => {
       let field!: TextField;
       const { root, key, keyDown, focus, focused } = await mount(() => <Input label="Name" width={300} fieldRef={(f) => (field = f)} />);
       await focus(root);
@@ -841,7 +845,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(field.editing()).toBe(false);
       expect(focused()).toBe("Name, text field, Ada");
     });
-    test("a Slider: the arrows along it step it, the ones across it move focus, a drag moves its thumb", async () => {
+    spec("a Slider: the arrows along it step it, the ones across it move focus, a drag moves its thumb", async () => {
       let state!: SliderState;
       const { root, key, focus, focused, press, drag, release } = await mount(() => (
         <List orientation="vertical" gap={10} width={300} height={200}>
@@ -865,7 +869,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(focused()).toBe("Done");
     });
 
-    test("a RadioGroup: focus enters on the checked radio, the arrows move, OK checks", async () => {
+    spec("a RadioGroup: focus enters on the checked radio, the arrows move, OK checks", async () => {
       const [value, setValue] = createSignal("b");
       const { root, key, focus, focused } = await mount(() => (
         <RadioGroup value={value()} onValueChange={setValue}>
@@ -882,7 +886,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(focused()).toBe("C, radio button, selected, 3 of 3");
     });
 
-    test("a Select: OK opens its menu below it on the selected option; Down and OK choose; Escape closes", async () => {
+    spec("a Select: OK opens its menu below it on the selected option; Down and OK choose; Escape closes", async () => {
       const [value, setValue] = createSignal<string | null>("b");
       const { root, key, keyDown, focus, focused, overlays, settle } = await mount(() => (
         <Box width={800} height={600}>
@@ -913,7 +917,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(focused()).toBe("Pick, pop-up button, c");
     });
 
-    test("a NumberInput: Right reaches +, OK steps; a click on − steps down", async () => {
+    spec("a NumberInput: Right reaches +, OK steps; a click on − steps down", async () => {
       const [value, setValue] = createSignal<number | null>(5);
       const { root, key, focus, focused, click } = await mount(() => (
         <Box width={800} height={200}>
@@ -932,7 +936,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(value()).toBe(5);
     });
 
-    test("an OtpInput: typed digits fill its cells; Backspace goes back", async () => {
+    spec("an OtpInput: typed digits fill its cells; Backspace goes back", async () => {
       const [code, setCode] = createSignal("");
       const { root, keyDown, focus, focused } = await mount(() => (
         <Box width={800} height={200}>
@@ -949,7 +953,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(focused()).toBe("Code, one-time code, 1 of 4 entered, 1");
     });
 
-    test("a Keyboard: Up and Down go to the key under the center, a layout switch keeps focus in place, keys type into the bound Input", async () => {
+    spec("a Keyboard: Up and Down go to the key under the center, a layout switch keeps focus in place, keys type into the bound Input", async () => {
       // Row 1 is centered and shorter; row 2 has a wide key. Its switch key (bottom left) and the
       // other layout's (bottom left too) are in the same place.
       const letters: KeyboardLayout = {
@@ -995,7 +999,7 @@ export function runConformance(name: string, probe: Probe): void {
       expect(focused()).toBe("3");
     });
 
-    test("a Rating: Right raises it, a click sets it", async () => {
+    spec("a Rating: Right raises it, a click sets it", async () => {
       const [value, setValue] = createSignal(2);
       const { root, key, focus, click } = await mount(() => <Rating label="Stars" value={value()} onValueChange={setValue} size={40} spacing={10} />);
       await focus(root);
