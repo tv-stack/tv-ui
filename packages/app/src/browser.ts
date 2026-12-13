@@ -1,0 +1,95 @@
+// The app in a browser: it fills the window like a native app, and the browser's own handling of the
+// remote's keys, the wheel and a resize gives way to the app's.
+import { isTouch } from "./stage";
+
+/** How the user drives the app now: the remote's keys, or a mouse, a trackpad or a finger. */
+export type InputMode = "key" | "pointer";
+
+// The keys that switch to key mode: the remote's arrows, OK and Back.
+const MODE_KEYS = /^(Arrow|Enter$|Escape$|Backspace$|Back$|GoBack$)/;
+
+/** What `setupBrowser` takes over from the browser. Every part is on by default; `false` leaves it to the browser. */
+export interface BrowserOptions {
+  /**
+   * Keeps the browser from acting on the remote's keys (the arrows and Space scroll the page, Enter
+   * submits, Backspace goes back): they reach the app only. Default `true`.
+   */
+  remoteKeys?: boolean;
+  /**
+   * Marks the input mode on `<html data-input="key|pointer">`: moving the mouse or turning the wheel
+   * is pointer mode, a real arrow, OK or Back key is key mode. The Vite preset's CSS hides the cursor
+   * in key mode. Default `true`.
+   */
+  inputMode?: boolean;
+  /**
+   * The wheel and the trackpad scroll the canvas only: no page scroll, rubber band or swipe back.
+   * Ctrl and the wheel (a pinch on a trackpad) still zoom the page. Default `true`.
+   */
+  wheel?: boolean;
+  /**
+   * Starts the app again when the window's size or zoom changes (300 ms after the last change):
+   * renderers fix the stage's size when they start. On a phone or a tablet only a new width counts
+   * (it turned): the browser's bars and the on-screen keyboard change the height alone, and the stage
+   * stays as it is under them. A TV's window never changes, so it never runs there. Default `true`.
+   */
+  reloadOnResize?: boolean;
+}
+
+/**
+ * Sets the browser up for a canvas app, once, at start: see {@link BrowserOptions}. Adds only window
+ * listeners: nothing runs per frame, and a TV's remote keys pay one test each.
+ */
+export function setupBrowser(options: BrowserOptions = {}): void {
+  if (typeof addEventListener !== "function") return;
+  const root = document.documentElement;
+  let mode: InputMode = "key";
+  const setMode = (next: InputMode) => {
+    if (mode === next || options.inputMode === false) return;
+    mode = next;
+    root.dataset.input = next;
+  };
+  if (options.inputMode !== false) {
+    root.dataset.input = mode;
+    addEventListener("mousemove", () => setMode("pointer"), { passive: true });
+    // Real keys only: the pointer turns the wheel into synthetic arrow keys, which stay in pointer mode.
+    addEventListener("keydown", (e) => e.isTrusted && MODE_KEYS.test(e.key) && setMode("key"), { capture: true });
+  }
+  if (options.remoteKeys !== false) {
+    addEventListener("keydown", (e) => {
+      if (e.key.startsWith("Arrow") || e.key === "Enter" || e.key === " " || e.key === "Backspace") e.preventDefault();
+    });
+  }
+  if (options.wheel !== false) {
+    addEventListener(
+      "wheel",
+      (e) => {
+        setMode("pointer");
+        if (!e.ctrlKey) e.preventDefault();
+      },
+      { capture: true, passive: false },
+    );
+  }
+  if (options.reloadOnResize !== false) {
+    const touch = isTouch();
+    const size = () => (touch ? `${innerWidth}` : `${innerWidth}x${innerHeight}@${devicePixelRatio}`);
+    const started = size();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    addEventListener("resize", () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => size() !== started && location.reload(), 300);
+    });
+  }
+}
+
+/** The global the Vite preset (`@tv-ui/app/vite`) sets in the page to the build's base URL. */
+export const BASE_GLOBAL = "__TV_UI_BASE__";
+
+/**
+ * The URL the app is served from, ending in "/": the build's base when it is absolute (`base`, by
+ * default what the Vite preset put in the page; "/" under `vite dev`), otherwise (a relative build, run
+ * from any folder: a TV's local files) the folder of the page it loaded from. The router's root and
+ * where the default font is.
+ */
+export function appRoot(base: string = ((globalThis as Record<string, unknown>)[BASE_GLOBAL] as string | undefined) ?? "./"): string {
+  return base.startsWith("/") ? base : location.pathname.replace(/[^/]*$/, "");
+}

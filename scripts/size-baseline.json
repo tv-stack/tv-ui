@@ -11,6 +11,22 @@
     "min": 42686,
     "gzip": 15495
   },
+  "app-frame": {
+    "min": 26064,
+    "gzip": 9964
+  },
+  "app-router": {
+    "min": 28372,
+    "gzip": 10949
+  },
+  "app-setup": {
+    "min": 20976,
+    "gzip": 8183
+  },
+  "app-solidtv": {
+    "min": 46446,
+    "gzip": 16665
+  },
   "plain-tvstack": {
     "min": 48446,
     "gzip": 18478
@@ -18,5 +34,9 @@
   "block-search": {
     "min": 30626,
     "gzip": 11147
+  },
+  "app-tvstack": {
+    "min": 68218,
+    "gzip": 25564
   }
 }

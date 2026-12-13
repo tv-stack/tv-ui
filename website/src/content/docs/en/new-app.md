@@ -1,0 +1,158 @@
+---
+title: New app
+description: Start an app with @tv-ui/app - the stage, input modes, scroll bars, focus given back on Back, routes for a remote, the renderer's start and a Vite preset, on by default - and turn off each default you do not want.
+group: Guide
+order: 1.5
+---
+
+`@tv-ui/app` holds what every app built with tv-ui needs around its screens: the stage that covers the window on a TV, a desktop or a phone, the browser set up for a canvas app, the default scroll bars, the focus given back on Back, routes for a remote, the renderer's start and a Vite preset. An app adopts all of it in a few lines and keeps only its own screens, data and routes. Every part is renderer-agnostic, through the adapter contract, except the two starts, one per adapter. Each part is its own subpath, so an app pays only for what it imports.
+
+## Install
+
+```bash
+pnpm add @tv-ui/app @tv-ui/component @tv-ui/block solid-js
+```
+
+Then the adapter, as its own step. Under `@tv-ui/adapter-solidtv`:
+
+```bash
+pnpm add @tv-ui/adapter-solidtv @solidtv/solid@^2.0.0-1 @solidtv/renderer
+```
+
+Under `@tv-ui/adapter-tvstack`, see [the adapter's page](/docs/adapter-tvstack#install). With routes, add `@solidjs/router` and `@solidjs/web`.
+
+## Start
+
+Four files are all an app needs besides its screens.
+
+`vite.config.js`:
+
+```js
+import { defineConfig } from "vite";
+import { tvApp } from "@tv-ui/app/vite";
+
+export default defineConfig({ plugins: [tvApp({ name: "my-app" })] });
+```
+
+`index.html`:
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>My app</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>
+```
+
+`src/router.tsx`, one route per screen:
+
+```tsx
+import { createRouter } from "@solidjs/router";
+import { createNavigation } from "@tv-ui/app/router";
+import { Home } from "./screens/Home";
+import { Title } from "./screens/Title";
+
+export const nav = createNavigation({ match: (path) => Router.match(path) });
+
+export const Router = createRouter({
+  base: nav.root,
+  scrollRestoration: false,
+  routes: [
+    { path: "/", component: Home },
+    { path: "/title/:id", component: Title, info: { parent: () => "" } },
+  ],
+});
+```
+
+`src/main.tsx`:
+
+```tsx
+import { startSolidTV } from "@tv-ui/app/solidtv";
+import { darkTheme } from "@tv-ui/component";
+import { Router, nav } from "./router";
+
+const { render } = await startSolidTV({ theme: darkTheme });
+
+render(() => (
+  <Router>
+    {(props) => <nav.Frame theme={darkTheme}>{props.children}</nav.Frame>}
+  </Router>
+));
+```
+
+A screen opens another with `nav.push(url)`; Back (the remote's Back, Escape or Backspace that no block took) goes back. Screens lay out to `stage.width` and `stage.height` from `@tv-ui/app`, never a fixed 1920x1080.
+
+On `@tv-ui/adapter-tvstack` the start is `startTvStack`, and an app without routes puts its screen in `AppFrame`:
+
+```tsx
+import { AppFrame } from "@tv-ui/app/frame";
+import { startTvStack } from "@tv-ui/app/tvstack";
+import { darkTheme } from "@tv-ui/component";
+import { Home } from "./Home";
+
+const { render } = await startTvStack({ theme: darkTheme });
+
+render(() => (
+  <AppFrame theme={darkTheme}>
+    <Home />
+  </AppFrame>
+));
+```
+
+`apps/ott` (routes, every default) and `apps/tvstack` (one screen on `@tv-ui/adapter-tvstack`) in the repository are built this way.
+
+## The defaults
+
+Each default, what it does, and how to turn it off. The adapters columns say where it works.
+
+| Default | What it does | Where | Turn it off | solidtv | tvstack |
+| --- | --- | --- | --- | --- | --- |
+| Stage | 1920x1080 or more on a TV or a desktop (a wide or tall window grows it), sized for the phone on a phone or a tablet (half a CSS pixel per stage pixel, at least 960x540), with a canvas within a pixel budget there. Read once: a TV does no resize work. | `stage` from `@tv-ui/app` | Pass your own `stage` to the start | yes | yes |
+| Reload on resize | A desktop starts again when the window's size or zoom changes; a phone only when it turns. | `setupBrowser` | `browser: { reloadOnResize: false }` | yes | yes |
+| Remote keys | The arrows, Space, Enter and Backspace never scroll the page or go back. | `setupBrowser` | `browser: { remoteKeys: false }` | yes | yes |
+| Input modes | `<html data-input="key">` after a remote key, `pointer` after the mouse; the cursor hides in key mode. | `setupBrowser`, the preset's CSS | `browser: { inputMode: false }` | yes | yes |
+| Wheel | The wheel and the trackpad scroll the canvas, never the page. | `setupBrowser` | `browser: { wheel: false }` | yes | yes |
+| Pointer | The mouse, a pointer remote and a finger: hover, click, wheel. | the start | `pointer: false` | yes | yes |
+| Font | The theme's font (Roboto) loaded before the app draws: an MSDF atlas on WebGL, the web font on Canvas2D. | the start, the preset | `fonts` (or `fontUrl`) for your own; `tvApp({ font: false })` | yes | yes |
+| Theme and frame | The theme, a box of the stage's size in the theme's background, Back. | `AppFrame`, `nav.Frame` | Pass `theme`; leave `onBack` out | yes | yes |
+| Scroll bars | Every list a block or a screen scrolls draws a bar on a desktop (drags with a press) and on a touch screen (shows while it scrolls); none on a TV. | `AppFrame` with `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` hides them at runtime (`createScrollBarSetting()` keeps the user's choice) | yes | yes |
+| Focus given back | Back to a screen focuses what had the focus there, shown at once: the first frame has it in view and focused, with no scroll or focus animation. | `nav.Frame` (`useFocusMemory`) | Use `AppFrame` with your own `onBack` | yes | yes |
+| Routes for a remote | One history entry per screen: the remote's Back and the browser's Back are one step; a deep link's Back opens the route's `info.parent`; a static host's 404 page comes back through `?route=`. | `createNavigation` | Do not import `@tv-ui/app/router` | yes | yes |
+| Focus reveal | Focus that lands far away is scrolled into view; a long grid makes only the rows near the view. | `reveal` extension | `off: ["reveal"]` | yes | yes |
+| Hover, scroll, drag | Hover looks; the wheel and the bars scroll lists; a press or a swipe drags them. | `hover`, `scroll`, `dragScroll` extensions | `off: ["hover", "scroll", "dragScroll"]` | yes | yes |
+| Nearest visible | After the pointer scrolled a list, a key into it lands on what shows instead of scrolling back. | `nearestVisible` extension | `off: ["nearestVisible"]` | yes | yes |
+| Focus visible | The focus ring hides while the pointer is in use and comes back at the next key. | `focusVisible` extension | `off: ["focusVisible"]` | yes | yes |
+| Touch | On anything with a touch screen: a tap presses with no hover, a swipe scrolls and glides, the page never pans or zooms. | `touch` extension, the preset's CSS | `off: ["touch"]` | yes | yes |
+| Page | No page zoom or scroll, the canvas takes every gesture, the body fixed on a phone, the build's base for `appRoot()`, and WebGL or the Canvas2D fallback for `@solidtv/renderer`. | `tvApp` | `tvApp({ html: false })` | yes | yes |
+| Lean router | The router's server-functions client (about 13 KB) swapped for a no-op module: an app on a static host has no server. | `tvApp` | Alias `@solidjs/web/server-functions` yourself | yes | yes |
+| Base URL | `APP_BASE`, else `<BASE_PATH>/apps/<name>/preview/` in the docs site's build, else relative, so the build runs from any folder (a TV's local files). | `tvApp` | `base` in your Vite config wins | yes | yes |
+
+Under `@tv-ui/adapter-tvstack`, `startTvStack` takes the same extensions from the adapter's subpaths of the same names (`tvStackDefaults(off)`), with the same `off`, `extensions` and `add` options. The adapter's other extensions (`overlay`, `image`, `clipboard`, `motion`, `right-click`, `paste-files`) are the app's to add: `startTvStack({ add: [overlay, image] })`, as on `@tv-ui/adapter-solidtv`.
+
+`off` leaves an extension out but keeps its code in the bundle. To keep the bytes out too, list the extensions yourself: `startSolidTV({ extensions: [focusScope, reveal] })` imports only those.
+
+The focus never scales: the defaults draw the theme's focus ring only. An app that wants a scale sets `focus.scale` in its theme.
+
+## What it costs
+
+From the [size check](https://github.com/tv-stack/tv-ui/blob/main/scripts/size-check.mjs), gzipped, kit code only (Solid, the router and the renderer are left out), over an app with one styled Button:
+
+| Import | Adds |
+| --- | --- |
+| `@tv-ui/app` (`stage`, `setupBrowser`) | about 0.6 KB |
+| `@tv-ui/app/frame` (`AppFrame`, the scroll bars) | about 2.4 KB |
+| `@tv-ui/app/router` (`createNavigation`, the frame, the focus memory) | about 3.4 KB |
+| `@tv-ui/app/solidtv` (every default extension) and the frame | about 9.1 KB |
+| `@tv-ui/app/tvstack` (every default extension) and the frame, over an app with one styled Input on `@tv-ui/adapter-tvstack` | about 7.1 KB |
+
+An app that imports none of `@tv-ui/app` pays nothing: the kit's plain apps hold none of its code, which the size check enforces.
+
+## Check it
+
+Open every screen at 1920x1080, at a short window (1280x720), on a phone held both ways and on a tablet: each screen scrolls to its end by every input, or fits. Go back from a far card and see the same card focused on the first frame. Reload on a deep link and press Back until the first screen.

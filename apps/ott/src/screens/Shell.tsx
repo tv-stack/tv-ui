@@ -5,7 +5,7 @@ import { Box, Button, List, Text, useScrollBar, useTheme, type HostNode } from "
 import { TopNav } from "@tv-ui/block/top-nav";
 import { appRoot, push, showSection, type Section } from "../router";
 import { profile } from "../state";
-import { stage } from "../desktop";
+import { stage } from "../layout";
 
 const sections = [
   { id: "home", label: "Home" },

@@ -92,6 +92,9 @@ minified, the built `dist`, Solid and the renderer external) and gzips it.
   `scripts/size-baseline.json`.
 - **`block-search`** (the search block with its default keyboard) is held to
   `scripts/size-baseline.json` the same way (`BUDGETED`), so another keyboard stays opt-in.
+- **The `app-*` apps** (`app-setup`, `app-frame`, `app-router`, `app-solidtv`, `app-tvstack`) measure `@tv-ui/app`
+  and are held to the baseline too. `@tv-ui/app`'s modules count as features (`FEATURE`): no other app
+  may hold them. `app-solidtv` and `app-tvstack` hold every default extension on purpose (`DEFAULTS`).
 - **Every other app** shows what one feature or component costs on top of its plain app
   (`plain-component` by default, or the one named in a first-line `// vs: plain-button` comment).
 

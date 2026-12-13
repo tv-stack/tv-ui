@@ -29,6 +29,9 @@ importers:
       '@tv-ui/adapter-tvstack':
         specifier: workspace:*
         version: link:packages/adapter-tvstack
+      '@tv-ui/app':
+        specifier: workspace:*
+        version: link:packages/app
       '@tv-ui/base':
         specifier: workspace:*
         version: link:packages/base
@@ -77,6 +80,9 @@ importers:
       '@tv-ui/adapter-solidtv':
         specifier: workspace:*
         version: link:../../packages/adapter-solidtv
+      '@tv-ui/app':
+        specifier: workspace:*
+        version: link:../../packages/app
       '@tv-ui/block':
         specifier: workspace:*
         version: link:../../packages/block
@@ -105,6 +111,9 @@ importers:
       '@tv-ui/adapter-tvstack':
         specifier: workspace:*
         version: link:../../packages/adapter-tvstack
+      '@tv-ui/app':
+        specifier: workspace:*
+        version: link:../../packages/app
       '@tv-ui/block':
         specifier: workspace:*
         version: link:../../packages/block
@@ -181,6 +190,58 @@ importers:
       '@tv-ui/component':
         specifier: workspace:*
         version: link:../component
+
+  packages/app:
+    dependencies:
+      '@solidjs/compiler':
+        specifier: ^2.0.4
+        version: 2.0.4
+      '@tv-ui/base':
+        specifier: workspace:*
+        version: link:../base
+      '@tv-ui/component':
+        specifier: workspace:*
+        version: link:../component
+      '@tv-ui/core':
+        specifier: workspace:*
+        version: link:../core
+      solid-js:
+        specifier: ^2.0.5
+        version: 2.0.5
+    devDependencies:
+      '@solidjs/router':
+        specifier: 2.0.1
+        version: 2.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
+      '@solidjs/universal':
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
+      '@solidjs/web':
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
+      '@solidtv/renderer':
+        specifier: ^2.1.0
+        version: 2.1.0
+      '@solidtv/solid':
+        specifier: 2.0.0-1
+        version: 2.0.0-1(@solidjs/router@2.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5))(@solidtv/renderer@2.1.0)(solid-js@2.0.5)
+      '@tv-stack/renderer':
+        specifier: workspace:*
+        version: link:../../vendor/stack/packages/renderer
+      '@tv-ui/adapter-solidtv':
+        specifier: workspace:*
+        version: link:../adapter-solidtv
+      '@tv-ui/adapter-test':
+        specifier: workspace:*
+        version: link:../adapter-test
+      '@tv-ui/adapter-tvstack':
+        specifier: workspace:*
+        version: link:../adapter-tvstack
+      '@types/node':
+        specifier: ^22.20.8
+        version: 22.20.8
+      vite:
+        specifier: ^8.3.4
+        version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(yaml@2.9.1)
 
   packages/base:
     dependencies:

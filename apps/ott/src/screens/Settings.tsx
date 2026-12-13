@@ -2,8 +2,8 @@ import { SettingsList } from "@tv-ui/block/settings-list";
 import { appRoot, back, paths, push } from "../router";
 import { audio, autoplay, profile, quality, setAudio, setAutoplay, setQuality, setShowScrollBars, setSubtitles, showScrollBars, subtitles } from "../state";
 import { Shell } from "./Shell";
-import { bars } from "../scrollbars";
-import { inset } from "../desktop";
+import { hasScrollBars } from "@tv-ui/app/scroll-bars";
+import { inset } from "../layout";
 
 export function Settings() {
   return (
@@ -17,7 +17,7 @@ export function Settings() {
           { kind: "toggle", id: "autoplay", label: "Autoplay next episode", value: autoplay(), onChange: setAutoplay },
           { kind: "toggle", id: "subtitles", label: "Subtitles", value: subtitles(), onChange: setSubtitles },
           // Desktop only: a TV has no scroll bars to show.
-          ...(bars ? [{ kind: "toggle" as const, id: "scroll-bars", label: "Show scroll bars", value: showScrollBars(), onChange: setShowScrollBars }] : []),
+          ...(hasScrollBars() ? [{ kind: "toggle" as const, id: "scroll-bars", label: "Show scroll bars", value: showScrollBars(), onChange: setShowScrollBars }] : []),
           { kind: "choice", id: "quality", label: "Video quality", description: "Higher quality uses more data", options: ["Auto", "High", "Medium", "Low"], value: quality(), onChange: setQuality },
           { kind: "choice", id: "audio", label: "Audio language", options: ["English", "Spanish", "French", "Japanese"], value: audio(), onChange: setAudio },
           { kind: "link", id: "downloads", label: "Downloads", value: "None", onPress: () => push(paths.message("downloads")) },

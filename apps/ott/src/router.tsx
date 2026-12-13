@@ -1,14 +1,10 @@
 // The app's routes, on @solidjs/router. Each screen has a URL under the app's root (`appRoot`):
-// /title/<id>, /watch/<id>/<episode>, /movies... Opening a screen adds a history entry, so the
-// browser's Back and Forward work and a URL can be shared or reloaded. A static host that has no
-// file at such a URL (GitHub Pages) sends its 404 page, which comes back to the root with
-// `?route=<path>` (website/src/pages/404.astro); the URL is put back before the router reads it.
-//
-// The remote's Back walks the same history while the app has added entries; on the entry the app
-// was opened at (a deep link, a reload), it opens the screen's parent instead (`info.parent`), so
-// Back from /watch/<id> leads to the title, then home.
+// /title/<id>, /watch/<id>/<episode>, /movies... The screen stack (push, Back, deep links, the 404
+// restore, the focus given back on Back) is @tv-ui/app/router's: Back from /watch/<id> opened as a
+// deep link leads to the title (`info.parent`), then home.
 import { Show } from "solid-js";
-import { createRouter, defineRoute, useNavigate, type Navigator } from "@solidjs/router";
+import { createRouter, defineRoute } from "@solidjs/router";
+import { createNavigation } from "@tv-ui/app/router";
 import { Home } from "./screens/Home";
 import { Browse } from "./screens/Browse";
 import { TitleScreen } from "./screens/TitleScreen";
@@ -17,35 +13,20 @@ import { Search } from "./screens/Search";
 import { Settings } from "./screens/Settings";
 import { Message } from "./screens/Message";
 import { Profiles } from "./screens/Profiles";
-import { forgetFocus } from "./focus-memory";
 
 export type Section = "home" | "movies" | "series" | "search" | "settings";
 
-declare module "@solidjs/router" {
-  interface RouteInfo {
-    /** The screen under this one, relative to the root, for Back on the entry the app opened at. */
-    parent?: (params: Record<string, string | undefined>) => string;
-  }
-}
+/** The app's screen stack: `push`, `back`, `reset` and the router's root layout (`nav.Frame`). */
+export const nav = createNavigation({ match: (path) => Router.match(path) });
 
-/**
- * The URL the app is served from, ending in "/": the build's base when it is absolute
- * (`OTT_BASE`, or "/" in dev), otherwise (a relative build, run from any folder) the folder of the
- * page it loaded from, which is the root: deep links reach the app through `?route=`.
- */
-export const appRoot = import.meta.env.BASE_URL.startsWith("/")
-  ? import.meta.env.BASE_URL
-  : location.pathname.replace(/[^/]*$/, "");
-
-// Back from the 404 page: open the path it was asked for.
-const redirected = new URLSearchParams(location.search).get("route");
-if (redirected !== null) history.replaceState(history.state, "", appRoot + redirected.replace(/^\/+/, "") + location.hash);
+/** The URL the app is served from, ending in "/". */
+export const appRoot = nav.root;
 
 const home = () => "home";
 
 export const Router = createRouter({
   base: appRoot,
-  // The document never scrolls (./desktop.ts): every scroll is in the canvas, so no page scroll to keep.
+  // The document never scrolls (@tv-ui/app's page): every scroll is in the canvas, so no page scroll to keep.
   scrollRestoration: false,
   routes: [
     { path: "/", component: Profiles },
@@ -80,7 +61,7 @@ export const Router = createRouter({
       component: (p) => <Message kind={p.params.kind as "downloads" | "offline"} />,
     }),
     // Any other path opens the profiles.
-    { path: "*", component: () => (replace(appRoot, 0), undefined) },
+    { path: "*", component: () => (nav.replace(appRoot, 0), undefined) },
   ],
 });
 
@@ -90,51 +71,7 @@ export const paths = Router.paths;
 /** The player's URL: `paths.watch(id)`, or with an episode (or "trailer"). */
 export const watchPath = (id: string, episode?: string) => (episode === undefined ? paths.watch(id) : paths.watch(id)(episode));
 
-let navigate: Navigator | undefined;
-
-/** Called once in the router's root layout, where `useNavigate` can be read. */
-export function bindNavigation() {
-  navigate = useNavigate();
-}
-
-/** How many history entries the app has added above the one it was opened at. */
-export const depth = (): number => (typeof history.state?.ott === "number" ? history.state.ott : 0);
-
-const replace = (to: string, at = depth()) => {
-  forgetFocus(to, at);
-  navigate!(to, { replace: true, state: { ott: at } });
-};
-
-/** Opens `to` over the current screen; Back returns. */
-export function push(to: string | { toString(): string }) {
-  const at = depth() + 1;
-  forgetFocus(String(to), at);
-  navigate!(String(to), { state: { ott: at } });
-}
+export const { push, reset, back } = nav;
 
 /** Shows a top-bar section in place of the current screen; Back from it leads home. */
-export const showSection = (section: Section) => replace(appRoot + section);
-
-/** Starts over at `to` (picking a profile): Back from there does not return to the screens before. */
-export function reset(to: string | { toString(): string }) {
-  const steps = depth();
-  if (steps === 0) return replace(String(to), 0);
-  addEventListener("popstate", () => replace(String(to), 0), { once: true });
-  history.go(-steps);
-}
-
-/**
- * Back: the previous history entry while the app has added some; on the entry it was opened at,
- * the screen's parent in its place. Returns false on a screen without one (profiles, home).
- */
-export function back(): boolean {
-  if (depth() > 0) {
-    history.back();
-    return true;
-  }
-  const match = Router.match(location.pathname).at(-1);
-  const parent = match?.info?.parent?.(match.params);
-  if (parent === undefined) return false;
-  navigate!(appRoot + parent, { replace: true, state: { ott: 0 } });
-  return true;
-}
+export const showSection = (section: Section) => nav.replace(appRoot + section);

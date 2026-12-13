@@ -5,7 +5,7 @@ import { LoadingState } from "@tv-ui/block/states";
 import { movies, series, type Title } from "../data";
 import { paths, push } from "../router";
 import { Shell } from "./Shell";
-import { inset, stage } from "../desktop";
+import { inset, stage } from "../layout";
 
 // The grid adds columns on a wider stage, as many 220-wide cards as fit inside the safe area with the
 // list's gap (spacing.md, 24) between them: 7 on a 1920 stage. Given the safe area's width, CardGrid

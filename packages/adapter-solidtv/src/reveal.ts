@@ -12,6 +12,7 @@ import { createEffect, createRoot, runWithOwner } from "solid-js";
 import { ElementNode, activeElement } from "@solidtv/solid";
 import type { HostAdapterExtension } from "@tv-ui/base";
 import { listHooks } from "./list-hooks";
+import { withoutAnimation } from "./instant";
 import { absOf, axisOf, isList, onScroll, orientationOf, restOf, restingMetrics, scrolled, sizeOf, view, type ListNode } from "./view";
 import type { Orientation } from "@tv-ui/core";
 
@@ -82,14 +83,19 @@ const focusedByPointer = (node: ElementNode) => void (pressed = node);
 // when the pointer scrolls, so a later layout never pulls a list back from where the pointer left it.
 let fresh: ElementNode | undefined;
 let settle: ReturnType<typeof setTimeout> | undefined;
+// The focus given at once (`focus(node, { instant: true })`) until it settles: its lists move without
+// a transition, also when they lay out after it.
+let instant: ElementNode | undefined;
 /** Forgets the focus last given: the pointer moved a list since. */
-export const settleFocus = () => void (fresh = undefined);
+export const settleFocus = () => void (fresh = instant = undefined);
 
 /** A list laid out: if it holds the focus last given, that focus comes into view again. */
 function revealAfterLayout(list: ElementNode): void {
   for (let n = fresh?.parent; n; n = n.parent) {
     if (n !== list) continue;
-    revealNode(fresh!);
+    const node = fresh!;
+    if (node === instant) withoutAnimation(() => revealNode(node));
+    else revealNode(node);
     return;
   }
 }
@@ -109,9 +115,11 @@ function watchFocus(): void {
         fresh = undefined;
         if (!(node instanceof ElementNode) || skip) return;
         fresh = node;
+        if (node !== instant) instant = undefined;
         clearTimeout(settle);
         settle = setTimeout(settleFocus, 2000);
-        revealNode(node);
+        if (node === instant) withoutAnimation(() => revealNode(node));
+        else revealNode(node);
       }),
     ),
   );
@@ -130,5 +138,6 @@ export const reveal: HostAdapterExtension = (adapter) => {
     scrolled();
   };
   listHooks.pointerFocus = focusedByPointer;
+  listHooks.instant = (node) => void (instant = node);
   return { ...adapter, view, onScroll };
 };

@@ -22,6 +22,10 @@ export interface Harness {
   adapter: TvStackAdapter;
   /** The first node the UI rendered. */
   root: Node;
+  /** The stage the adapter draws on. */
+  stage: Stage & { advance(ms: number): void };
+  /** The options the adapter reads (it reads `animate` each time it would animate). */
+  options: TvStackOptions;
   /** Lets `ms` pass on the frame clock, a frame each 16 ms. */
   advance(ms: number): void;
   /** Runs pending updates, microtasks and layout. */
@@ -63,7 +67,8 @@ export function headlessStage(): Stage & { advance(ms: number): void } {
 /** Renders `ui` with the adapter on a headless stage, with every extension in {@link ALL} unless `options.extensions` names others. */
 export async function mount(ui: () => Element, options: TvStackOptions = {}): Promise<Harness> {
   const stage = headlessStage();
-  const adapter = tvstack(stage, { animate: false, extensions: ALL, ...options });
+  const opts: TvStackOptions = { animate: false, extensions: ALL, ...options };
+  const adapter = tvstack(stage, opts);
   const dispose = adapter.render(ui);
   const settle = async () => {
     for (let i = 0; i < 3; i++) {
@@ -76,5 +81,5 @@ export async function mount(ui: () => Element, options: TvStackOptions = {}): Pr
   await settle();
   const root = kitChildren(adapter.app)[0];
   if (!root) throw new Error("mount: the UI rendered no node");
-  return { adapter, root, advance: stage.advance, settle, dispose };
+  return { adapter, root, stage, options: opts, advance: stage.advance, settle, dispose };
 }

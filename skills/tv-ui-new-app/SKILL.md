@@ -1,0 +1,95 @@
+---
+name: tv-ui-new-app
+description: Create a new app with tv-ui (under apps/<name> or outside the repo) on @tv-ui/app's defaults - the Vite preset, the renderer's start for @tv-ui/adapter-solidtv or @tv-ui/adapter-tvstack, the frame, routes and focus memory - and change a default for every app in @tv-ui/app instead of in one app. Use when asked to start an app, scaffold apps/<name>, or move app-level setup (stage, scroll bars, focus memory, router, index.html, vite.config) into the shared defaults.
+---
+
+# Create an app on @tv-ui/app
+
+Read `AGENTS.md` first, then the docs page `website/src/content/docs/en/new-app.md` (the defaults and
+how to turn each off). `apps/ott` (routes, every default) and `apps/tvstack` (one screen on
+`@tv-ui/adapter-tvstack`) are built this way. For screens, routes and the gallery, follow the
+`tv-ui-app` skill after this one.
+
+## The rule
+
+What every app needs lives in `packages/app` (`@tv-ui/app`), on by default, never in an app. An app
+holds only its screens, data, state and routes. Before you add setup code to an app (a listener on
+`window`, a stage size, a scroll bar choice, a focus helper, a meta tag, a Vite option), ask whether
+every app wants it:
+
+- **Yes** → add it to `@tv-ui/app` as a default, with a way to turn it off, a test, a line in the
+  docs page's table (en and vi), and its cost in the size check. Then use it from the app.
+- **Only some apps** → an option of `@tv-ui/app` (off by default) or its own subpath.
+- **Only this app** → the app.
+
+Defaults go through the adapter contract (`HostAdapter` in `packages/base/src/host/types.ts`):
+`@tv-ui/app` never imports a renderer except in its two starts (`src/solidtv.ts`,
+`src/tvstack.ts`). A default that needs something only one adapter has adds an optional member to
+`HostAdapter`, implements it in every adapter (`adapter-solidtv`, `adapter-tvstack`, `adapter-test`)
+and gets a spec in `test/conformance.tsx`. Both adapters must pass it; a skip in an adapter's
+conformance test is a gap on its docs page.
+
+## Layout
+
+```
+apps/<name>/
+  index.html        # <title>, <div id="app">, the module script: the preset adds the rest
+  package.json      # private; @tv-ui/app, the kit, the adapter (and @solidjs/router, @solidjs/web)
+  tsconfig.json     # extends tsconfig.base.json; paths to packages/*/src, @tv-ui/app included
+  vite.config.js    # plugins: [tvApp({ name, workspace })]
+  src/
+    main.tsx        # startSolidTV / startTvStack, then render(...)
+    router.tsx      # createNavigation + createRouter (apps with routes)
+    screens/<Screen>.tsx
+```
+
+No `public/fonts` (the preset serves and copies `packages/app/fonts`), no `desktop.ts`,
+`scrollbars.ts`, `focus-memory.ts`, `no-server-functions.ts` or `App.tsx` of its own.
+
+## Steps
+
+1. `vite.config.js` in this repository (runs the packages from source):
+
+   ```js
+   import { fileURLToPath } from "node:url";
+   import { defineConfig } from "vite";
+   import { tvApp } from "../../packages/app/src/vite.ts";
+
+   export default defineConfig({
+     plugins: [tvApp({ name: "<name>", workspace: fileURLToPath(new URL("../..", import.meta.url)) })],
+   });
+   ```
+
+   `adapter: "tvstack"` for `@tv-ui/adapter-tvstack`. Outside the repository: `import { tvApp } from
+   "@tv-ui/app/vite"` and no `workspace`.
+2. `src/main.tsx`: `const { render } = await startSolidTV({ theme })` (or `startTvStack`), then
+   `render(() => <Router>{(p) => <nav.Frame theme={theme}>{p.children}</nav.Frame>}</Router>)`, or
+   `<AppFrame>` without routes.
+3. `src/router.tsx`: `export const nav = createNavigation({ match: (path) => Router.match(path) })`,
+   `createRouter({ base: nav.root, scrollRestoration: false, routes })`, each route that a deep link
+   can open with `info.parent`. Screens call `nav.push`, `nav.replace`, `nav.reset`, `nav.back`.
+4. Screens lay out to `stage.width` and `stage.height` from `@tv-ui/app`. Never a fixed 1920x1080,
+   never a focus scale (`focus.scale` stays the theme's 1).
+5. Add the app to the workspace's `tsconfig` paths (`@tv-ui/app`, `@tv-ui/app/*`) and its
+   `package.json` (`"@tv-ui/app": "workspace:*"`).
+
+## Turning a default off
+
+Every default has an option (the docs page's table): `off: ["touch"]` on the start, `browser: {
+reloadOnResize: false }`, `scrollBar={null}` on the frame, `tvApp({ html: false })`. `off` keeps the
+code; `extensions: [...]` lists exactly what is bundled.
+
+## Check it
+
+```bash
+pnpm --filter @tv-ui/app typecheck
+pnpm vitest run packages/app
+pnpm --filter <name> typecheck
+pnpm --filter <name> build
+pnpm build && pnpm size
+```
+
+Then open the app as the `tv-ui-app` skill says (every screen, a short window, a phone, Back from a
+far card: the first frame shows it focused, nothing animates). A change to `@tv-ui/app` is a change to
+every app: build both `apps/ott` and `apps/tvstack`, compare screenshots before and after, and give
+the app-* sizes from `pnpm size` in the PR.

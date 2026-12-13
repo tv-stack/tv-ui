@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import { flush } from "solid-js";
-import { activeElement, ElementNode } from "@solidtv/solid";
+import { Config, activeElement, ElementNode } from "@solidtv/solid";
 import { extendAdapter } from "@tv-ui/base";
 import { numberToColor, type Color } from "@tv-ui/core";
 import { runConformance, type ProbeNode, type ProbeStyleKey } from "../../../test/conformance";
@@ -79,6 +79,9 @@ runConformance("solidtv", {
     vi.stubGlobal("requestAnimationFrame", (cb: (t: number) => void) => setTimeout(() => cb((frameTime += 16)), 16));
     vi.stubGlobal("cancelAnimationFrame", (h: ReturnType<typeof setTimeout>) => clearTimeout(h));
     const pointer = mountWithPointer(ui, {}, adapter);
+    // Every transition @solidtv/solid starts, as the harness's renderer nodes have no animateProp.
+    const animate = vi.spyOn(ElementNode.prototype, "animate");
+    const animations = Config.animationsEnabled;
     const abs = (node: unknown, x: number, y: number) => {
       const el = (node as ReturnType<typeof probeNode>).el;
       return [(el.lng.absX ?? 0) + x, (el.lng.absY ?? 0) + y] as const;
@@ -135,7 +138,16 @@ runConformance("solidtv", {
         flush();
       },
       wait: pointer.wait,
-      dispose: pointer.cleanup,
+      countAnimations: () => {
+        Config.animationsEnabled = true;
+        const from = animate.mock.calls.length;
+        return () => animate.mock.calls.length - from;
+      },
+      dispose: () => {
+        animate.mockRestore();
+        pointer.cleanup();
+        Config.animationsEnabled = animations;
+      },
     };
   },
 });

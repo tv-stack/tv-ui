@@ -5,7 +5,7 @@ import { ContentRail } from "@tv-ui/block/rail";
 import { factsOf, featured, genres, history, type HistoryItem, type Title } from "../data";
 import { paths, push, watchPath } from "../router";
 import { Shell } from "./Shell";
-import { inset, stage } from "../desktop";
+import { inset, stage } from "../layout";
 
 const open = (t: Title) => push(paths.title(t.id));
 const resume = (h: HistoryItem) => push(watchPath(h.titleId, h.episodeId));

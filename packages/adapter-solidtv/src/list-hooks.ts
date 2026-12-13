@@ -13,4 +13,6 @@ export const listHooks: {
   laidOut?(list: ElementNode): void;
   /** The pointer is about to give `node` the focus. */
   pointerFocus?(node: ElementNode): void;
+  /** `node` is about to get the focus at once (`focus(node, { instant: true })`): its lists move without a transition. */
+  instant?(node: ElementNode): void;
 } = {};

@@ -5,6 +5,7 @@ import { numberToColor } from "@tv-ui/core";
 import type { HostKeyEvent } from "@tv-ui/base";
 import { runConformance, type ProbeNode, type ProbeStyleKey } from "../../../test/conformance";
 import { kitChildren, metaOf } from "../src";
+import { internalOf } from "../src/kit";
 
 /** The adapter's own fields of a kit node that draws an outer ring. */
 type KitNode = Node & { outer: { width: number; offset?: number } | null; ring: Node | null };
@@ -68,7 +69,7 @@ runConformance(
     async mount(ui) {
       let clip = "";
       vi.stubGlobal("navigator", { clipboard: { writeText: async (t: string) => void (clip = t), readText: async () => clip } });
-      const { adapter, root, advance, settle, dispose } = await mount(ui);
+      const { adapter, root, stage, options, advance, settle, dispose } = await mount(ui);
       const at = (p: unknown, x: number, y: number) => {
         const b = adapter.bounds!(nodeOf(p));
         return [b.x + x, b.y + y] as const;
@@ -117,6 +118,13 @@ runConformance(
           advance(ms);
           await new Promise((resolve) => setTimeout(resolve, ms));
           flush();
+        },
+        // The headless stage animates nothing: turn animations on (they run on a stage with a canvas)
+        // and count the ones running, the renderer's tweens and the adapter's own.
+        countAnimations: () => {
+          options.animate = true;
+          Object.assign(stage, { canvas: undefined });
+          return () => internalOf(adapter).animations();
         },
         dispose: () => {
           dispose();

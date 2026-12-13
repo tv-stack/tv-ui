@@ -18,6 +18,7 @@ export const solidtv: HostAdapter = {
   announce(message, options) {
     Announcer.speak(message, { append: !options?.interrupt });
   },
+  // `instant` comes with the focusScope extension (./focus-scope): without it, focus moves as usual.
   focus(node) {
     (node as ElementNode).setFocus();
   },

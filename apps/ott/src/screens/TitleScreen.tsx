@@ -7,7 +7,7 @@ import { ErrorState } from "@tv-ui/block/states";
 import { byId, factsOf, history, similarTo } from "../data";
 import { back, paths, push, watchPath } from "../router";
 import { inList, toggleList } from "../state";
-import { inset, stage } from "../desktop";
+import { inset, stage } from "../layout";
 
 export function TitleScreen(props: { id: string }) {
   const title = () => byId(props.id);

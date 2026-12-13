@@ -1,0 +1,5 @@
+{
+  // The tests, on @tv-ui/adapter-test: see tsconfig.json.
+  "extends": "../../tsconfig.source.json",
+  "include": ["src/**/*.test.ts", "src/**/*.test.tsx"]
+}

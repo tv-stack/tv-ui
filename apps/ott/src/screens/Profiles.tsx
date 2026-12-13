@@ -3,7 +3,7 @@ import { ProfilePicker } from "@tv-ui/block/profile-picker";
 import { profiles } from "../data";
 import { paths, reset } from "../router";
 import { profileId, setProfileId } from "../state";
-import { stage } from "../desktop";
+import { stage } from "../layout";
 
 export function Profiles() {
   const theme = useTheme();

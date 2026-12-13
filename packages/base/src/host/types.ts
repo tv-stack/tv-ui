@@ -266,6 +266,16 @@ export interface VirtualListProps<T> extends OmitProps<ListProps, "children"> {
   children: (item: Accessor<T>, index: Accessor<number>) => Element;
 }
 
+/** How {@link HostAdapter.focus} moves the focus. */
+export interface FocusOptions {
+  /**
+   * Shows the focus where it lands at once: every list around the node rests where its keys would put
+   * it before the next frame is drawn, and neither the scroll nor the focus look animates. Later moves
+   * animate as usual.
+   */
+  instant?: boolean;
+}
+
 export interface PointerOptions {
   /** `false` turns the pointer off for the whole app; an accessor turns it on and off at runtime. Default `true`. */
   enabled?: boolean | Accessor<boolean>;
@@ -534,10 +544,11 @@ export interface HostAdapter {
   announce(message: string, options?: AnnounceOptions): void;
   /**
    * Moves focus to `node`, a {@link HostNode} from a `ref`, and brings it into view in the lists
-   * around it where the adapter does. With `instant`, those lists are placed at once, with no scroll
-   * animation (focus given back on Back shows the screen as it was).
+   * around it where the adapter does. With `instant`, the move shows at once: every list around the
+   * node is placed where its keys would rest it, and no scroll or focus transition runs (focus given
+   * back on Back shows the screen as it was).
    */
-  focus(node: HostNode, options?: { instant?: boolean }): void;
+  focus(node: HostNode, options?: FocusOptions): void;
   /** The width of `text` in `font`, in stage pixels, as `Text` would draw it on one line. */
   measureText(text: string, font: TextFont): number;
   /**
@@ -579,6 +590,14 @@ export interface HostAdapter {
    * without it, the kit assumes it does.
    */
   hasFocusable?(node: HostNode): boolean;
+  /**
+   * The node above `node` in the kit's tree: the nearest node a host component made (a list's item's
+   * parent is the list, whatever the renderer puts between them). `null` at the app's root. Optional,
+   * with {@link childNodes}: without them, an app's focus memory cannot give focus back on Back.
+   */
+  parentNode?(node: HostNode): HostNode | null;
+  /** The nodes under `node` in the kit's tree, in order: a list's items, a box's children. Optional, with {@link parentNode}. */
+  childNodes?(node: HostNode): readonly HostNode[];
   /**
    * Whether the focus look shows now: `false` while the pointer (a mouse, a finger, a pointer remote)
    * is in use, `true` again at the next key. Reactive. The adapter hides the `$focus` style itself;

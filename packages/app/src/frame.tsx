@@ -1,0 +1,54 @@
+// The app's frame: the theme, the default scroll bars and one box of the stage's size that hears the
+// Back key no screen took. Renderer-agnostic: it draws through the adapter's FocusScope (a Box under
+// an adapter without one, which then hears no keys).
+import { omit, type Element } from "solid-js";
+import { FocusScope, useViewport, type HostKeyEvent, type HostRef, type ScrollBarFeature } from "@tv-ui/base";
+import { ThemeProvider, darkTheme, type ThemeTokens } from "@tv-ui/component";
+import { ScrollBarProvider } from "@tv-ui/component/scroll-bar";
+import { defaultScrollBar } from "./scroll-bars";
+
+/** The keys that go back: a remote's Back (webOS GoBack, Tizen XF86Back), Escape, and Backspace on a keyboard. */
+export const isAppBackKey = (e: HostKeyEvent): boolean => e.key === "Back" || e.key === "Escape" || e.key === "Backspace";
+
+export interface AppFrameProps {
+  /** The theme of every component below. Default `darkTheme`. */
+  theme?: ThemeTokens;
+  /**
+   * The scroll bar every block's list and every screen's page draws by default (`useScrollBar`). Default
+   * {@link defaultScrollBar}: a desktop's or a phone's bars, none on a TV. `null` turns them off: the
+   * wheel and the keys still scroll.
+   */
+  scrollBar?: ScrollBarFeature | null;
+  /** Shows the scroll bars (the app's "Show scroll bars" setting); the wheel, a drag and a swipe scroll either way. Default `true`. */
+  showScrollBars?: boolean;
+  /**
+   * Called with Back (a remote's Back, Escape, Backspace) that no screen or block took. Return `false`
+   * when there is nowhere to go back to (the first screen): the key goes on to the platform, which may
+   * close the app.
+   */
+  onBack?: () => boolean | void;
+  /** The frame's node, for the focus memory's root. */
+  ref?: HostRef;
+  children?: Element;
+}
+
+/**
+ * The root of an app's screens: the theme ({@link AppFrameProps.theme}), the default scroll bar for
+ * every list below, a box of the stage's size in the theme's background color, and Back.
+ */
+export function AppFrame(props: AppFrameProps): Element {
+  const viewport = useViewport();
+  const bar = props.scrollBar === undefined ? defaultScrollBar() : (props.scrollBar ?? undefined);
+  const theme = () => props.theme ?? darkTheme;
+  const rest = omit(props, "theme", "scrollBar", "showScrollBars", "onBack", "children");
+  const onKeyDown = (e: HostKeyEvent) => !!props.onBack && isAppBackKey(e) && props.onBack() !== false;
+  return (
+    <ThemeProvider theme={theme()}>
+      <ScrollBarProvider bar={bar} enabled={props.showScrollBars ?? true}>
+        <FocusScope {...rest} width={viewport().width} height={viewport().height} color={theme().colors.background} onKeyDown={onKeyDown}>
+          {props.children}
+        </FocusScope>
+      </ScrollBarProvider>
+    </ThemeProvider>
+  );
+}

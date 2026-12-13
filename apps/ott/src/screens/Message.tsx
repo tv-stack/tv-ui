@@ -1,7 +1,7 @@
 import { Box, useTheme } from "@tv-ui/component";
 import { EmptyState, ErrorState } from "@tv-ui/block/states";
 import { back, showSection } from "../router";
-import { stage } from "../desktop";
+import { stage } from "../layout";
 
 /** The empty and error screens, reached from Settings. */
 export function Message(props: { kind: "downloads" | "offline" }) {

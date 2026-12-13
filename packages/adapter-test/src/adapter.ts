@@ -158,6 +158,8 @@ export function createTestHost(): TestHost {
     viewport: () => ({ width: 1920, height: 1080 }),
     activeNode: () => focused(),
     hasFocusable: (node) => (node as TestNode).hasFocusable(),
+    parentNode: (node) => (node as TestNode).parent,
+    childNodes: (node) => (node as TestNode).children,
     Box: node("box"),
     Text: node("text"),
     Image: node("image") as HostAdapter["Image"],
@@ -182,7 +184,8 @@ export function createTestHost(): TestHost {
     announce(message) {
       host.spoken.push(message);
     },
-    focus(target) {
+    // No animations here: an instant focus is the same move.
+    focus(target, _options) {
       (target as TestNode).focus();
     },
     measureText: testMeasureText,
