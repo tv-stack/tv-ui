@@ -1,0 +1,328 @@
+// What the adapter's core (./adapter) shares with its opt-in extensions (./scroll, ./image, …): the
+// kit's meta of each node, the node classes, and the internal API an extension reaches through the
+// adapter it is handed. Not a public entry: an app imports the extensions, never this module.
+import { createContext, onCleanup, runWithOwner, type Accessor, type Element } from "solid-js";
+import { Node, type Renderer } from "@tv-stack/renderer";
+import type { BoxProps, HostAdapter, HostAdapterExtension, HostPointerType, PointerOptions } from "@tv-ui/base";
+import type { Orientation } from "@tv-ui/core";
+
+/** What the adapter needs of a renderer: a {@link Renderer}, or a stand-in with these (tests run without WebGL). */
+export type Stage = Pick<Renderer, "root" | "width" | "height" | "measureText" | "addTicker" | "onFrame" | "requestFrame"> & {
+  readonly canvas?: HTMLCanvasElement;
+};
+
+export interface TvStackOptions {
+  /** The font of a Text without one, and of `measureText`. Default `sans-serif` at 30. */
+  fontFamily?: string;
+  fontSize?: number;
+  /** Speaks `announce` messages and focused labels with the browser's speech synthesis. Default `false`. */
+  announcer?: boolean;
+  /** Animates `transition`s and list scrolls with @tv-stack/renderer/animation. Default `true`. */
+  animate?: boolean;
+  /** How long a list scrolls to its focused child, in ms. Default 250. */
+  scrollDuration?: number;
+  /**
+   * The adapter's opt-in extensions, each from its own module, applied in order:
+   * `render(app, renderer, { extensions: [overlay, focusScope, scroll, dragScroll] })`. An app that
+   * uses none pays for none. Read by {@link render}.
+   */
+  extensions?: HostAdapterExtension[];
+}
+
+export type Kind = "box" | "text" | "focusable" | "list" | "scope" | "overlay" | "image";
+
+/** A virtual list's window: the item its first made child shows, and how many items there are. */
+export interface VirtualWindow {
+  start(): number;
+  count(): number;
+  /** Makes item `index` (and those around it); returns its child once made. */
+  show(index: number): Node | undefined;
+}
+
+export interface Meta {
+  kind: Kind;
+  props: Record<string, any>;
+  focused: Accessor<boolean>;
+  setFocused(on: boolean): void;
+  hovered: Accessor<boolean>;
+  setHovered(on: boolean): void;
+  /** A list: the node its children are in, the selected child, its scroll and its axis. */
+  content?: Node;
+  selected: number;
+  /** Where the list's scroll is going: how far its content moves back from its start. */
+  offset: number;
+  vertical: boolean;
+  /** Whether the kit gave the box a width or a height (a list without one takes its content's). */
+  userW: boolean;
+  userH: boolean;
+  /** A list's content took a new size. */
+  resized?(): void;
+  /** A virtual list's window over its items. */
+  virtual?: VirtualWindow;
+  /** Takes the list's own padding (a virtual list adds the space of the items it has not made). */
+  pad?(padding: [number, number, number, number]): void;
+}
+
+export const metas = new WeakMap<Node, Meta>();
+/** The kit's meta of a node, for tests and probes. */
+export const metaOf = (node: Node) => metas.get(node);
+/** The kit children of a node: a list's are in its content node. */
+export const kitChildren = (node: Node): Node[] => (metas.get(node)?.content ?? node).children;
+
+/** The states a focusable with `forwardStates` hands the boxes inside it. */
+export const Forward = createContext<{ focused: Accessor<boolean>; hovered: Accessor<boolean> } | null>(null);
+
+export const isDisabled = (m: Meta) => !!m.props.disabled || !!m.props.states?.$disabled;
+// App callbacks run with no owner, as an ordinary event handler does: Solid 2 refuses signal writes under one.
+export const call = <T>(fn: () => T): T => runWithOwner(null, fn) as T;
+
+/**
+ * A list's content: a row or column the renderer lays out. A list given no size takes its
+ * content's, so the content tells its list each size it takes.
+ */
+export class ListContent extends Node {
+  override setSize(w: number, h: number): void {
+    const changed = w !== this._w || h !== this._h;
+    super.setSize(w, h);
+    const outer = this.parent;
+    const m = outer && metas.get(outer);
+    if (!outer || !m) return;
+    outer.setSize(m.userW ? outer._w : w, m.userH ? outer._h : h);
+    if (changed) m.resized?.();
+  }
+}
+
+/**
+ * A node the kit made. Its own `x` and `y` are kept apart from where a row or column puts it, so a
+ * box in a column keeps its `x` (and one in a row its `y`): the renderer's layout puts every child at
+ * the line's start across it, where the kit's contract keeps the child's own offset.
+ */
+export class KitNode extends Node {
+  declare kitX: number;
+  declare kitY: number;
+  declare baseX: number;
+  declare baseY: number;
+  constructor() {
+    super();
+    this.kitX = this.kitY = this.baseX = this.baseY = 0;
+  }
+  override get x(): number {
+    return this._x;
+  }
+  override set x(v: number) {
+    this.baseX = v;
+    super.x = v + (this.parent?._layout === 2 ? this.kitX : 0);
+  }
+  override get y(): number {
+    return this._y;
+  }
+  override set y(v: number) {
+    this.baseY = v;
+    super.y = v + (this.parent?._layout === 1 ? this.kitY : 0);
+  }
+}
+
+/** A pointer event at a stage point: what the input layers hear. */
+export interface StagePoint {
+  /** Stage pixels. */
+  x: number;
+  y: number;
+  /** The page's (CSS) pixels: a finger's slop is counted in them. */
+  clientX: number;
+  clientY: number;
+  type: HostPointerType;
+  /** Buttons held (a move with none is a hover). */
+  buttons: number;
+  shift: boolean;
+}
+
+/**
+ * One layer of the pointer: the core's presses and clicks are layers, and each extension adds its
+ * own. A press, a move or a release goes through them by `order`, lowest first, until one returns
+ * `true` (it took it). A layer with nothing to do leaves out the handler.
+ */
+export interface PointerLayer {
+  order: number;
+  down?(p: StagePoint): boolean | void;
+  move?(p: StagePoint): boolean | void;
+  up?(p: StagePoint, canceled: boolean): boolean | void;
+  /** The pointer left the stage. */
+  leave?(): void;
+  wheel?(p: StagePoint, e: WheelLike): boolean | void;
+  /** A secondary press (a right click). True takes it: the page's own menu is not shown. */
+  menu?(p: StagePoint): boolean | void;
+}
+
+/** What a wheel event carries. */
+export interface WheelLike {
+  deltaX: number;
+  deltaY: number;
+  deltaMode?: number;
+  ctrlKey?: boolean;
+  shiftKey?: boolean;
+  wheelDeltaX?: number;
+  wheelDeltaY?: number;
+}
+
+/** A key as the page hands it over: real (from the remote or a keyboard) unless `isTrusted` is false. */
+export interface DomKey {
+  key: string;
+  isTrusted?: boolean;
+  preventDefault?(): void;
+}
+
+/** The internals of one adapter, which its extensions reach through `internalOf(adapter)`. */
+export interface TvStackInternal {
+  stage: Stage;
+  options: TvStackOptions;
+  app: Node;
+  overlayRoot: Node;
+  // --- focus ---
+  focused(): Node | null;
+  /** The focused node, reactive. */
+  active: Accessor<Node | null>;
+  /** A press under way is no click (a drag took it): its release presses nothing. */
+  cancelClick(): void;
+  /** Set by the extensions: forgets the focus last given, so a layout does not reveal it again (./reveal). */
+  settle?(): void;
+  /** Set by focus-entry: what the first key after a pointer scroll does first (./scroll). */
+  keyEntry?(moved: Set<Node>, e: DomKey): boolean | void;
+  /**
+   * Gives `node` the focus (where `entry` lands). `reveal`: `keys` scrolls each list around it as
+   * its arrows do; `show` moves a list only when it leaves the node out of view; `none` (a click)
+   * moves nothing.
+   */
+  focusNode(node: Node, reveal?: Reveal, instant?: boolean): boolean;
+  entry(node: Node): Node | null;
+  kitParent(node: Node): Node | null;
+  canTakeFocus(node: Node): boolean;
+  /** Whether the focus look shows (the focus-visible extension turns it off while the pointer is in use). */
+  focusLook: Accessor<boolean>;
+  setFocusLook(on: boolean): void;
+  // --- nodes ---
+  made(kind: Kind, props: Record<string, any>, node: Node): Meta;
+  styleBox(node: Node, m: Meta, props: BoxProps & Record<string, any>): void;
+  boxOf(kind: Kind): (props: Record<string, any>) => Element;
+  // --- lists ---
+  /** Where a list shows along its axis (see {@link ListGeometry}). */
+  geometry(list: Node): ListGeometry;
+  /** Where `list` rests for `child` to show where its keys put it, or null when it shows in full. */
+  restingOffset(list: Node, child: Node): number | null;
+  /** Moves a list's content to `offset` at once (`animate` eases it as a key's scroll). */
+  setOffset(list: Node, offset: number, animate?: boolean): void;
+  /** The scroll a list shows now (mid-animation too). */
+  position(list: Node): number;
+  /** Where `node` starts on the stage along `o` once the lists around it get where they are going. */
+  placeOf(node: Node, o: Orientation): number;
+  /** The node's box on the stage, laid out now. */
+  rect(node: Node): { x: number; y: number; w: number; h: number };
+  // --- input ---
+  addLayer(layer: PointerLayer): () => void;
+  /** A key layer: runs before the focus engine on each real key. True keeps the key from the focus engine. */
+  addKeyLayer(fn: (e: DomKey) => boolean | void): () => void;
+  /** The deepest enabled focusable at a stage point (overlays first). */
+  pressableAt(x: number, y: number): Node | null;
+  /** A stage point in `node`'s own coordinates. */
+  local(node: Node, x: number, y: number): { x: number; y: number };
+  cursor: {
+    /** Hover's cursor ("" for the page's own), unless one is held. */
+    set(cursor: string): void;
+    /** Holds `cursor` over hover's (a bar under the mouse, a drag), until called with none. */
+    hold(cursor?: string): void;
+    clear(): void;
+    /** The cursor over a point no pressable covers (drag-scroll's `grab`). */
+    area?: (x: number, y: number) => string;
+  };
+  /** Whether the platform asks for less motion. */
+  reduced: Accessor<boolean>;
+  /** How many animations run now (tweens of the renderer's animator and the adapter's own): what tests count. */
+  animations(): number;
+  /** Calls `callback` each frame with the time, until the returned function is called. */
+  frames(callback: (time: number) => void): () => void;
+  /** Hooks the extensions fill: the core calls each, when set. */
+  hooks: {
+    /** A list moved (a key's scroll, a reveal, the pointer) or was laid out. */
+    scrolled?(): void;
+    /** A list's content took a new size. */
+    laidOut?(list: Node): void;
+    /** The focus moved to `node`; `byPointer` when a click or a tap gave it. */
+    focused?(node: Node | null, byPointer: boolean): void;
+    /** The pointer's `usePointer` started, with its options. */
+    pointer?(options: PointerOptions): void;
+  };
+}
+
+export type Reveal = "keys" | "show" | "none";
+
+/**
+ * Where a list shows along its axis: its children's `start` (the first child's place) and `length`
+ * (where the last ends, with the end padding), `view` (how much of it the keys scroll within) and
+ * `max` (the furthest it scrolls). `origin` is where the list's box starts on the stage, `end` where
+ * the part that shows ends (its clipping parent's end, else the stage's), `trail` the space it keeps
+ * after its last child at its end against the stage (its inset from the stage's start).
+ */
+export interface ListGeometry {
+  start: number;
+  length: number;
+  view: number;
+  max: number;
+  origin: number;
+  end: number;
+  trail: number;
+  /** The view is cut by the stage or the clipping parent, not the list's own box. */
+  cut: boolean;
+}
+
+const internals = new WeakMap<object, TvStackInternal>();
+const KEY = "__tvstack";
+
+/** Records the internals of an adapter (the core does, once). */
+export function setInternal(adapter: HostAdapter, internal: TvStackInternal): void {
+  internals.set(adapter, internal);
+  (adapter as unknown as Record<string, unknown>)[KEY] = internal;
+}
+
+/** The internals of a tvstack adapter, however many extensions copied it; throws for another adapter. */
+export function internalOf(adapter: HostAdapter): TvStackInternal {
+  const found = internals.get(adapter) ?? ((adapter as unknown as Record<string, unknown>)[KEY] as TvStackInternal | undefined);
+  if (!found) throw new Error(`@tv-ui/adapter-tvstack: an extension of this package was given the "${adapter.name}" adapter`);
+  return found;
+}
+
+export const axisOf = (o: Orientation) => (o === "vertical" ? "y" : "x");
+export const isVertical = (o: Orientation) => o === "vertical";
+
+/** Loads `src` in the browser to learn its size, or that it fails: the renderer reports neither. */
+export function probeImage(src: string, loaded: (img: HTMLImageElement) => void, failed: () => void): void {
+  if (typeof globalThis.Image !== "function") return;
+  const img = new globalThis.Image();
+  img.crossOrigin = "anonymous";
+  img.addEventListener("load", () => loaded(img), { once: true });
+  img.addEventListener("error", failed, { once: true });
+  img.src = src;
+}
+
+/** Whether `outer` is `node` or holds it. */
+export const contains = (outer: Node, node: Node) => {
+  for (let n: Node | null = node; n; n = n.parent) if (n === outer) return true;
+  return false;
+};
+
+/** Drawn: neither it nor a parent is hidden or transparent. */
+export function shown(node: Node): boolean {
+  for (let n: Node | null = node; n; n = n.parent) if (n._hidden || n._alpha === 0) return false;
+  return true;
+}
+
+/**
+ * Runs `start` whenever the adapter's pointer starts (`usePointer`, under its owner, so what it
+ * returns is cleaned up with it): how an extension adds listeners of its own beside the canvas's.
+ */
+export function onPointer(internal: TvStackInternal, start: (options: PointerOptions) => (() => void) | void): void {
+  const previous = internal.hooks.pointer;
+  internal.hooks.pointer = (options) => {
+    previous?.(options);
+    const stop = start(options);
+    if (stop) onCleanup(stop);
+  };
+}

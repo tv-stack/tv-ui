@@ -55,7 +55,7 @@ interface HostAdapter {
   VirtualList: <T>(props: VirtualListProps<T>) => Element;
   usePointer(options: PointerOptions): void;
   announce(message: string, options?: AnnounceOptions): void;
-  focus(node: HostNode): void;
+  focus(node: HostNode, options?: { instant?: boolean }): void;
   measureText(text: string, font: TextFont): number;
   openTextInput(session: TextInputSession): TextInputHandle | null;
 }
@@ -63,11 +63,11 @@ interface HostAdapter {
 
 - `Focusable` is a `Box` that can take focus: Enter, a click or a tap calls `onPress`; it is skipped while `disabled`; `label` is what a screen reader says; `onFocusChange` reports focus.
 - `List` moves focus between its children with the arrow keys of its `orientation`, skips disabled children, and reports `onSelectedChange`. Focus that arrives without its arrows (a `focus` given deep inside, a key into a list the pointer scrolled) selects the child that holds it, so the next arrow goes on from there, and scrolls it into view where the arrows would have left it. `VirtualList` does the same while only rendering the items near the selection.
-- `announce` speaks a message through the platform's screen reader; `focus` moves focus to a node.
+- `announce` speaks a message through the platform's screen reader; `focus` moves focus to a node, and with `instant` places the lists around it at once, with no scroll or focus animation (focus given back on Back).
 - `Focusable` hands every key to `onKeyDown` first, and every press, in the node's own coordinates, to `onPointerDown`; a press it takes is followed by `onPointerMove` and `onPointerUp`, by mouse and by touch; a `Box` reports its size to `onLayout`.
 - `measureText` returns the width of a run of text in the library's font metrics. `openTextInput` opens the platform's text entry for an [Input](/base/input) that starts editing, so the on-screen keyboard, input methods and paste reach it; it returns `null` where there is none, and the field then takes keys alone.
 
-The repository runs one **conformance suite** against every adapter: it renders the kit's components through the adapter and checks pressing, labels, disabled state, layout, focus styles, list navigation, toggles, key and pointer handlers (presses, drags, touch), text measurement, and editing and selecting in an Input. An adapter is ready when it passes.
+The repository runs one **conformance suite** against every adapter: it renders the kit's components through the adapter and checks pressing, labels, disabled state, layout, focus styles, list navigation, toggles, key and pointer handlers (presses, drags, touch), text measurement, and editing and selecting in an Input. A second shared suite, the **feature suite** (`test/features.tsx`), drives every opt-in extension below with pointer, wheel and key events as a browser sends them. A new adapter must pass both suites in full before it ships; the only specs it may skip are those its renderer cannot draw, each listed as a gap on its page.
 
 ### Opt-in adapter features
 
@@ -81,7 +81,7 @@ import { rightClick } from "@tv-ui/adapter-solidtv/right-click";
 const { render } = createRendererWith([overlay, rightClick]);
 ```
 
-The conformance suite checks each of them too: the overlay draws above the app, takes focus and presses and reports presses outside, stacks by `layer` and lets presses through when `inert`; a focus scope hands on leftover keys, traps the arrows and reports focus within; `bounds` gives stage coordinates, a right click reaches `onContextMenu`, hovering reaches `onHover`, the clipboard copies and reads back, and `frames` steps a looping animation and stops when asked. `scroll` reads positions a layout gave, which the test adapter does not compute, so it is checked against `@tv-ui/adapter-solidtv` alone (`packages/adapter-solidtv/test/scroll.test.tsx`), and so are `view`, `onScroll`, the focus brought into view `nearestVisible` and `focusVisible` (`grid-window.test.tsx`, `focus-entry.test.tsx`, `focus-visible.test.tsx`).
+The conformance suite checks each of them too: the overlay draws above the app, takes focus and presses and reports presses outside, stacks by `layer` and lets presses through when `inert`; a focus scope hands on leftover keys, traps the arrows and reports focus within; `bounds` gives stage coordinates, a right click reaches `onContextMenu`, hovering reaches `onHover`, the clipboard copies and reads back, and `frames` steps a looping animation and stops when asked. `scroll`, `dragScroll`, `touch`, `reveal` (with `view` and `onScroll`), `nearestVisible` and `focusVisible` read positions a layout gave, which the test adapter does not compute, so the feature suite checks them on `@tv-ui/adapter-solidtv` and `@tv-ui/adapter-tvstack`: the wheel and a bar's thumb scroll a list, OK after the wheel brings the focus back into view, a drag and a swipe scroll, a long grid makes only its near rows, a key into a scrolled list lands on what shows, and the focus look hides under the pointer. [`@tv-ui/adapter-tvstack`](/docs/adapter-tvstack#extensions) ships the same extensions, one subpath each.
 
 ## Limits
 

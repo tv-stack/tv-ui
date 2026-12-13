@@ -4,13 +4,20 @@
 // that move it with the arrows, scopes and overlays that hear the keys left over, as the test
 // adapter does. Nodes are made here and filled with Solid's universal renderer of
 // @tv-stack/renderer/solid (`insert`), so the app shares that binding's tree.
-import { createComponent, createContext, createRenderEffect, createSignal, mapArray, merge, omit, onCleanup, runWithOwner, untrack, useContext, type Accessor, type Element } from "solid-js";
-import { Node, runLayout, type Renderer, type TextLayout } from "@tv-stack/renderer";
+//
+// This is the core, the same contract as @tv-ui/adapter-solidtv's `solidtv`: Box, Text, Focusable,
+// List, VirtualList, the pointer (hover, click, presses, the wheel as arrows), focus, text. The rest
+// are opt-in extensions, one module each, with the names and the behaviour of adapter-solidtv's:
+// overlay, focus-scope, image, clipboard, motion, hover, right-click, paste-files, scroll, reveal,
+// drag-scroll, touch, focus-entry, focus-visible. They reach the core through `internalOf` (./kit).
+import { createComponent, createRenderEffect, createSignal, flush, mapArray, merge, omit, onCleanup, untrack, useContext, type Element } from "solid-js";
+import { Node, runLayout, toRgba, type Renderer, type TextLayout } from "@tv-stack/renderer";
 import { createAnimator, type Animator } from "@tv-stack/renderer/animation";
 import { insert, liveRect, renderInto } from "@tv-stack/renderer/solid";
-import { easingToFunction, listStep, nextListIndex, type Direction } from "@tv-ui/core";
+import { easingToFunction, listStep, nextListIndex, type Direction, type Orientation } from "@tv-ui/core";
 import {
   HostProvider,
+  extendAdapter,
   openTextInput,
   toHostKey,
   type BoxProps,
@@ -18,28 +25,38 @@ import {
   type HostAdapter,
   type HostKeyEvent,
   type HostLayout,
-  type HostPointerEvent,
+  type HostNode,
   type HostPointerType,
   type KeyLike,
   type StateName,
 } from "@tv-ui/base";
+import {
+  Forward,
+  KitNode,
+  ListContent,
+  call,
+  contains,
+  probeImage,
+  isDisabled,
+  kitChildren,
+  metas,
+  setInternal,
+  type DomKey,
+  type Kind,
+  type ListGeometry,
+  type Meta,
+  type PointerLayer,
+  type Reveal,
+  type Stage,
+  type StagePoint,
+  type TvStackInternal,
+  type TvStackOptions,
+  type VirtualWindow,
+  type WheelLike,
+} from "./kit";
 
-/** What the adapter needs of a renderer: a {@link Renderer}, or a stand-in with these (tests run without WebGL). */
-export type Stage = Pick<Renderer, "root" | "width" | "height" | "measureText" | "addTicker" | "onFrame" | "requestFrame"> & {
-  readonly canvas?: HTMLCanvasElement;
-};
-
-export interface TvStackOptions {
-  /** The font of a Text without one, and of `measureText`. Default `sans-serif` at 30. */
-  fontFamily?: string;
-  fontSize?: number;
-  /** Speaks `announce` messages and focused labels with the browser's speech synthesis. Default `false`. */
-  announcer?: boolean;
-  /** Animates `transition`s and list scrolls with @tv-stack/renderer/animation. Default `true`. */
-  animate?: boolean;
-  /** How long a list scrolls to its focused child, in ms. Default 250. */
-  scrollDuration?: number;
-}
+export { metaOf, kitChildren, internalOf } from "./kit";
+export type { Stage, TvStackOptions, TvStackInternal, StagePoint, PointerLayer } from "./kit";
 
 /** A point on the stage and what pressed there. */
 export interface StagePointer {
@@ -53,50 +70,37 @@ export interface TvStackAdapter extends HostAdapter {
   readonly app: Node;
   /** The overlays mounted now, lowest layer first. */
   overlays(): Node[];
-  /** A key, as the document's keydown hands it over. Returns whether a component took it. */
+  /** A key through the focus engine alone (no extension hears it). Returns whether a component took it. */
   keyDown(event: HostKeyEvent): boolean;
-  /** The pointer, at stage coordinates: what the canvas's pointer events call. */
+  /**
+   * A key as the document hands it over: the extensions hear a real one first (the scroll
+   * extension, focus-visible), then the focus engine. Returns whether it was taken.
+   */
+  handleKey(event: KeyLike & DomKey): boolean;
+  /** The pointer, at stage coordinates: what the canvas's pointer events call, through every layer. */
   pointer: {
     down(x: number, y: number, options?: StagePointer): void;
+    /** A move: a drag while a press is held, else a hover (at once, without the hover throttle). */
     move(x: number, y: number): void;
     up(x: number, y: number, canceled?: boolean): void;
     /** A move without a press; `null` when the pointer leaves the stage. */
     hover(x: number | null, y?: number): void;
+    /** The wheel turned over (x, y). */
+    wheel(x: number, y: number, deltaX: number, deltaY: number, deltaMode?: number): void;
+    /** A right click. Returns whether a component took it. */
     contextMenu(x: number, y: number): boolean;
   };
+  /** Moves focus to `node`; with `instant`, each list around it is placed at once, without a scroll animation. */
+  focus(node: HostNode, options?: { instant?: boolean }): void;
+  /** The kit node a node is in: a list's item's is the list. Null at the top. */
+  parentNode(node: HostNode): HostNode | null;
+  /** The kit nodes inside a node: a list's are its items. */
+  childNodes(node: HostNode): readonly HostNode[];
   /** Lays out what changed and calls the `onLayout`s whose box moved: after each frame, and in tests. */
   flushLayout(): void;
   /** Renders `code` into {@link app} under `<HostProvider adapter={this}>`; returns the function that removes it and the adapter's nodes. */
   render(code: () => Element): () => void;
 }
-
-type Kind = "box" | "text" | "focusable" | "list" | "scope" | "overlay" | "image";
-
-interface Meta {
-  kind: Kind;
-  props: Record<string, any>;
-  focused: Accessor<boolean>;
-  setFocused(on: boolean): void;
-  hovered: Accessor<boolean>;
-  setHovered(on: boolean): void;
-  /** A list: the node its children are in, the selected child, its scroll and its axis. */
-  content?: Node;
-  selected: number;
-  offset: number;
-  vertical: boolean;
-  /** Whether the kit gave the box a width or a height (a list without one takes its content's). */
-  userW: boolean;
-  userH: boolean;
-}
-
-const metas = new WeakMap<Node, Meta>();
-/** The states a focusable with `forwardStates` hands the boxes inside it. */
-const Forward = createContext<{ focused: Accessor<boolean>; hovered: Accessor<boolean> } | null>(null);
-/** The kit's meta of a node, for tests and probes. */
-export const metaOf = (node: Node) => metas.get(node);
-
-/** The kit children of a node: a list's are in its content node. */
-export const kitChildren = (node: Node): Node[] => (metas.get(node)?.content ?? node).children;
 
 const STYLE_KEYS = ["x", "y", "width", "height", "direction", "gap", "padding", "justify", "align", "grow", "color", "radius", "border", "alpha", "scale", "rotation", "clip", "hidden"] as const;
 type StyleKey = (typeof STYLE_KEYS)[number];
@@ -106,73 +110,31 @@ const LAYOUT_KEYS = new Set<StyleKey>(["gap", "padding", "justify", "align"]);
 // What a key goes back to when no prop or state sets it, so leaving a state restores it.
 const DEFAULTS: Partial<Record<StyleKey, unknown>> = { color: 0, radius: 0, border: null, alpha: 1, scale: 1, clip: false, hidden: false, gap: 0, padding: 0, justify: "start", align: "start", grow: 0 };
 const ANIMATED = new Set(["x", "y", "scale", "alpha"]);
+const DIRECTIONS: Record<string, Direction> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+/** The wheel's events within this many ms come to one arrow, as under adapter-solidtv. */
+const WHEEL_THROTTLE = 250;
+/** A tap this soon after a touch is the touch's: a long press's `contextmenu` is kept from the page. */
+const AFTER_TOUCH = 1000;
 
-const isDisabled = (m: Meta) => !!m.props.disabled || !!m.props.states?.$disabled;
-// App callbacks run with no owner, as an ordinary event handler does: Solid 2 refuses signal writes under one.
-const call = <T>(fn: () => T): T => runWithOwner(null, fn) as T;
-
-/**
- * A list's content: a row or column the renderer lays out. A list given no size takes its
- * content's, so the content tells its list each size it takes.
- */
-class ListContent extends Node {
-  override setSize(w: number, h: number): void {
-    super.setSize(w, h);
-    const outer = this.parent;
-    const m = outer && metas.get(outer);
-    if (outer && m) outer.setSize(m.userW ? outer._w : w, m.userH ? outer._h : h);
-  }
-}
-
-/**
- * A node the kit made. Its own `x` and `y` are kept apart from where a row or column puts it, so a
- * box in a column keeps its `x` (and one in a row its `y`): the renderer's layout puts every child at
- * the line's start across it, where the kit's contract keeps the child's own offset.
- */
-class KitNode extends Node {
-  declare kitX: number;
-  declare kitY: number;
-  declare baseX: number;
-  declare baseY: number;
-  constructor() {
-    super();
-    this.kitX = this.kitY = this.baseX = this.baseY = 0;
-  }
-  override get x(): number {
-    return this._x;
-  }
-  override set x(v: number) {
-    this.baseX = v;
-    super.x = v + (this.parent?._layout === 2 ? this.kitX : 0);
-  }
-  override get y(): number {
-    return this._y;
-  }
-  override set y(v: number) {
-    this.baseY = v;
-    super.y = v + (this.parent?._layout === 1 ? this.kitY : 0);
-  }
-}
-
-/** Loads `src` in the browser to learn its size, or that it fails: the renderer reports neither. */
-function probeImage(src: string, loaded: (img: HTMLImageElement) => void, failed: () => void): void {
-  if (typeof globalThis.Image !== "function") return;
-  const img = new globalThis.Image();
-  img.crossOrigin = "anonymous";
-  img.addEventListener("load", () => loaded(img), { once: true });
-  img.addEventListener("error", failed, { once: true });
-  img.src = src;
-}
-
-function padding(value: unknown): number | [number, number, number, number] {
-  if (!Array.isArray(value)) return (value as number | undefined) ?? 0;
+function padding(value: unknown): [number, number, number, number] {
+  if (!Array.isArray(value)) return [0, 0, 0, 0].fill((value as number | undefined) ?? 0) as [number, number, number, number];
   return value.length === 2 ? [value[0], value[1], value[0], value[1]] : (value as [number, number, number, number]);
 }
 
 const same = (a: unknown, b: unknown) =>
   a === b || (!!a && !!b && typeof a === "object" && typeof b === "object" && JSON.stringify(a) === JSON.stringify(b));
 
-/** tv-ui on `renderer`: hand it to `<HostProvider>`, or call its `render`. See {@link render} for the usual setup. */
+/** Two `0xRRGGBBAA` colors mixed, `k` of the way from `a` to `b`. */
+function mix(a: number, b: number, k: number): number {
+  let out = 0;
+  for (let shift = 24; shift >= 0; shift -= 8) out = out * 256 + Math.round(((a >>> shift) & 255) + (((b >>> shift) & 255) - ((a >>> shift) & 255)) * k);
+  return out >>> 0;
+}
+
+/**
+ * tv-ui on `renderer`: hand it to `<HostProvider>`, or call its `render`. `options.extensions` adds
+ * the opt-in extensions. See {@link render} for the usual setup.
+ */
 export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdapter {
   const fontFamily = options.fontFamily ?? "sans-serif";
   const fontSize = options.fontSize ?? 30;
@@ -184,10 +146,27 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
   const reducedQuery = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
   const [reduced, setReduced] = createSignal(!!reducedQuery?.matches, { ownedWrite: true });
   reducedQuery?.addEventListener?.("change", (e) => setReduced(e.matches));
+  const [focusLook, setFocusLook] = createSignal(true, { ownedWrite: true });
 
+  const frames = (callback: (time: number) => void) => {
+    let on = true;
+    const stop = stage.addTicker((time) => {
+      if (on) callback(time);
+      return on;
+    });
+    stage.requestFrame();
+    return () => {
+      on = false;
+      stop();
+    };
+  };
+
+  // An instant focus (focus given back on Back) runs no animation: its lists and its focus look land at once.
+  let instant = false;
+  const moving = () => !instant && options.animate !== false && !untrack(reduced) && "canvas" in stage;
   let animator: Animator | undefined;
   const animate = (node: Node, prop: "x" | "y" | "scale" | "alpha", value: number, duration: number, easing?: (t: number) => number) => {
-    if (options.animate === false || duration <= 0 || untrack(reduced) || !("canvas" in stage)) {
+    if (duration <= 0 || !moving()) {
       animator?.stop(node, prop);
       node[prop] = value;
       return;
@@ -195,20 +174,42 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     animator ??= createAnimator(stage as Renderer);
     animator.tween(node, { [prop]: value }, { duration, easing });
   };
+  // Width, height and color: the renderer's animator moves only x, y, scale and alpha, so these step on its ticker here.
+  const tweens = new Map<Node, Map<string, () => void>>();
+  const tween = (node: Node, prop: "w" | "h" | "color", to: number, duration: number, easing?: (t: number) => number) => {
+    tweens.get(node)?.get(prop)?.();
+    const from = prop === "color" ? toRgba(node._color) : node[prop];
+    if (duration <= 0 || !moving() || from === to) {
+      node[prop] = to;
+      return;
+    }
+    const ease = easing ?? ((t: number) => 1 - (1 - t) ** 3);
+    let start: number | undefined;
+    const running = tweens.get(node) ?? new Map<string, () => void>();
+    tweens.set(node, running);
+    const stop = frames((time) => {
+      start ??= time;
+      const t = Math.min(1, (time - start) / duration);
+      node[prop] = prop === "color" ? mix(from, to, ease(t)) : from + (to - from) * ease(t);
+      if (t >= 1) end();
+    });
+    const end = () => {
+      stop();
+      running.delete(prop);
+    };
+    running.set(prop, end);
+  };
 
   // --- focus ---
 
   let focused: Node | null = null;
   const [active, setActive] = createSignal<Node | null>(null, { ownedWrite: true });
+  const hooks: TvStackInternal["hooks"] = {};
 
   /** The nearest node above `node` the kit made (a list's content and an image's picture are not). */
   const kitParent = (node: Node): Node | null => {
     for (let p = node.parent; p; p = p.parent) if (metas.has(p)) return p;
     return null;
-  };
-  const contains = (outer: Node, node: Node) => {
-    for (let n: Node | null = node; n; n = n.parent) if (n === outer) return true;
-    return false;
   };
   const canTakeFocus = (node: Node): boolean => {
     const m = metas.get(node);
@@ -239,7 +240,10 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     return out;
   };
 
-  function setFocus(node: Node | null, reveal = true): void {
+  /** The list's index, as the app counts it: a virtual list's item, else the child. */
+  const reported = (m: Meta, index: number) => (m.virtual ? m.virtual.start() + index : index);
+
+  function setFocus(node: Node | null, reveal: Reveal = "keys", instant = false): void {
     const previous = focused;
     if (previous === node) return;
     focused = node;
@@ -254,13 +258,19 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         if (!m.content) continue;
         const index = m.content.children.indexOf(child);
         if (index < 0) continue;
-        if (index !== m.selected) {
+        const changed = index !== m.selected;
+        if (changed) {
           m.selected = index;
-          call(() => m.props.onSelectedChange?.(index));
+          call(() => m.props.onSelectedChange?.(reported(m, index)));
         }
-        if (reveal) scrollTo(p, m, child);
+        // A key that moved the selection scrolls as the list's arrows do; focus that entered a list
+        // on the child it remembered, or came from outside, moves it only when that child is hidden.
+        if (reveal === "none") continue;
+        const offset = reveal === "keys" && changed ? offsetFor(p, m, child) : restingOffset(p, child);
+        if (offset !== null && offset !== m.offset) setOffset(p, offset, !instant);
       }
     }
+    hooks.focused?.(node, reveal === "none");
     if (previous) call(() => metas.get(previous)?.props.onFocusChange?.(false));
     if (node) {
       const m = metas.get(node)!;
@@ -273,10 +283,10 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     for (const s of after) if (!before.includes(s)) call(() => metas.get(s)!.props.onFocusWithin?.(true));
   }
 
-  function focusNode(node: Node, reveal = true): boolean {
+  function focusNode(node: Node, reveal: Reveal = "keys", instant = false): boolean {
     const target = entry(node);
     if (!target) return false;
-    setFocus(target, reveal);
+    setFocus(target, reveal, instant);
     return true;
   }
 
@@ -286,46 +296,102 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     const step = listStep(m.vertical ? "vertical" : "horizontal", direction);
     if (step === 0) return false;
     const kids = m.content!.children;
-    const from = focused ? kids.findIndex((k) => contains(k, focused!)) : m.selected;
-    const next = nextListIndex({ count: kids.length, from, step, wrap: !!m.props.wrap, enabled: (i) => canTakeFocus(kids[i]!) });
+    const virtual = m.virtual;
+    const base = virtual ? virtual.start() : 0;
+    const at = focused ? kids.findIndex((k) => contains(k, focused!)) : -1;
+    const from = (at >= 0 ? at : m.selected) + base;
+    const count = virtual ? virtual.count() : kids.length;
+    const next = nextListIndex({ count, from, step, wrap: !!m.props.wrap, enabled: (i) => (kids[i - base] ? canTakeFocus(kids[i - base]!) : true) });
     if (next === null) return false;
-    return focusNode(kids[next]!);
+    const child = virtual ? virtual.show(next) : kids[next];
+    return !!child && focusNode(child);
   }
 
-  /** Scrolls `list` so `child` shows, as its `scroll` says: at the start (`auto`, `always`), or as little as it takes (`edge`). */
-  function scrollTo(list: Node, m: Meta, child: Node): void {
-    const mode = m.props.scroll ?? "auto";
-    if (mode === "none") return;
+  // --- lists ---
+
+  const sizeOf = (n: Node, v: boolean) => (v ? n._h : n._w);
+  const startOf = (n: Node, v: boolean) => (v ? n._y : n._x);
+
+  /** Where `node` starts on the stage along `o`, once the lists around it get where they are going. */
+  function placeOf(node: Node, o: Orientation): number {
+    const v = o === "vertical";
+    let at = 0;
+    for (let n: Node | null = node; n && n !== stage.root; n = n.parent) {
+      const m = n.parent && metas.get(n.parent);
+      at += m?.content === n && m.vertical === v ? -m.offset : startOf(n, v);
+    }
+    return at;
+  }
+
+  function geometry(list: Node): ListGeometry {
     runLayout(stage.root);
+    const m = metas.get(list)!;
     const content = m.content!;
     const v = m.vertical;
-    const at = v ? child._y : child._x;
-    const size = v ? child._h : child._w;
-    const first = content.children[0];
-    const start = first ? (v ? first._y : first._x) : 0;
-    // How far the children reach (a list given a size keeps it, however far they go), and its end padding.
-    const last = content.children[content.children.length - 1];
-    const length = last ? (v ? last._y + last._h + content._padding[2] : last._x + last._w + content._padding[1]) : 0;
-    // The part that shows: the list's own box, cut by the stage's end, which leaves the list's inset from the stage's start.
-    const box = liveRect(list);
-    const origin = v ? box.y : box.x;
-    const view = Math.min(v ? list._h : list._w, (v ? stage.height : stage.width) - origin - Math.max(0, origin));
-    if (view <= 0) return;
-    const max = Math.max(0, length - view);
-    let offset = m.offset;
-    if (length <= view + 0.5) offset = 0;
-    else if (mode === "edge") {
-      if (at < offset) offset = child === first ? 0 : at;
-      else if (at + size > offset + view) offset = at + size - view;
-      offset = Math.min(Math.max(0, offset), max);
-    } else {
-      offset = at - start;
-      if (mode === "auto") offset = Math.min(Math.max(0, offset), max);
-    }
-    if (offset === m.offset) return;
-    m.offset = offset;
-    animate(content, v ? "y" : "x", -offset, options.scrollDuration ?? 250);
+    const o: Orientation = v ? "vertical" : "horizontal";
+    const kids = content.children;
+    const first = kids[0];
+    const last = kids[kids.length - 1];
+    const start = first ? startOf(first, v) : 0;
+    const length = last ? startOf(last, v) + sizeOf(last, v) + content._padding[v ? 2 : 1] : 0;
+    // The part that shows: the list's own box. Only when its children reach past the end that cuts
+    // it (its nearest clipping ancestor's, else the stage's) is the view cut there, and at the stage's
+    // end it leaves the list's inset from the stage's start, as adapter-solidtv does.
+    const origin = placeOf(list, o);
+    let clipper = list.parent;
+    while (clipper && !clipper._clip) clipper = clipper.parent;
+    const clip = clipper && clipper !== stage.root ? clipper : null;
+    const end = clip ? placeOf(clip, o) + sizeOf(clip, v) : v ? stage.height : stage.width;
+    const trail = clip ? 0 : Math.max(0, origin);
+    const own = sizeOf(list, v);
+    const fits = origin + length <= end + 0.5;
+    const cutAt = end - origin - trail;
+    const view = fits ? own : Math.min(own, cutAt);
+    return { start, length, view, max: Math.max(0, length - view), origin, end, trail, cut: !fits && cutAt <= own };
   }
+
+  /** Where `list` scrolls when its arrows move to `child`, as its `scroll` says; null when it does not scroll. */
+  function offsetFor(list: Node, m: Meta, child: Node): number | null {
+    const mode = m.props.scroll ?? "auto";
+    if (mode === "none") return null;
+    const g = geometry(list);
+    if (g.view <= 0) return null;
+    if (g.length <= g.view + 0.5) return 0;
+    const v = m.vertical;
+    const at = startOf(child, v);
+    const size = sizeOf(child, v);
+    let offset = m.offset;
+    if (mode === "edge") {
+      if (at < offset) offset = child === m.content!.children[0] ? 0 : at;
+      else if (at + size > offset + g.view) offset = at + size - g.view;
+      return Math.min(Math.max(0, offset), g.max);
+    }
+    offset = at - g.start;
+    return mode === "auto" ? Math.min(Math.max(0, offset), g.max) : offset;
+  }
+
+  /** Where `list` rests for `child` to show where its keys would put it, or null when it shows in full. */
+  function restingOffset(list: Node, child: Node): number | null {
+    const m = metas.get(list)!;
+    if ((m.props.scroll ?? "auto") === "none") return null;
+    const g = geometry(list);
+    const at = startOf(child, m.vertical);
+    if (at >= m.offset - 0.5 && at + sizeOf(child, m.vertical) <= m.offset + g.view + 0.5) return null;
+    const next = offsetFor(list, m, child);
+    return next === null || Math.abs(next - m.offset) < 0.5 ? null : next;
+  }
+
+  function setOffset(list: Node, offset: number, animated = false): void {
+    const m = metas.get(list)!;
+    m.offset = offset;
+    animate(m.content!, m.vertical ? "y" : "x", -offset, animated ? (options.scrollDuration ?? 250) : 0);
+    hooks.scrolled?.();
+  }
+
+  const position = (list: Node) => {
+    const m = metas.get(list)!;
+    return -startOf(m.content!, m.vertical) || 0;
+  };
 
   function keyDown(event: HostKeyEvent): boolean {
     const current = focused;
@@ -354,6 +420,14 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     if (m?.kind === "focusable" && !isDisabled(m)) call(() => m.props.onPress?.());
   };
 
+  const keyLayers: ((e: DomKey) => boolean | void)[] = [];
+  function handleKey(e: KeyLike & DomKey): boolean {
+    let taken = false;
+    // Every layer hears a real key, even one an earlier layer took (focus-visible shows the ring again).
+    if (e.isTrusted !== false) for (const layer of [...keyLayers]) if (layer(e) === true) taken = true;
+    return taken || keyDown(toHostKey(e));
+  }
+
   // --- pointer ---
 
   const inside = (node: Node, x: number, y: number) => {
@@ -362,7 +436,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
   };
   /** The deepest enabled focusable at (x, y) under `node`; a clipping box cuts its subtree off. */
   const hit = (node: Node, x: number, y: number): Node | null => {
-    if (node._hidden || (node._clip && !inside(node, x, y))) return null;
+    if (node._hidden || node._alpha === 0 || (node._clip && !inside(node, x, y))) return null;
     for (let i = node.children.length - 1; i >= 0; i--) {
       const found = hit(node.children[i]!, x, y);
       if (found) return found;
@@ -383,107 +457,271 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     }
     return { node: hit(app, x, y), overlay: null };
   };
+  const pressableAt = (x: number, y: number) => target(x, y).node;
   const local = (node: Node, x: number, y: number) => {
     const r = liveRect(node);
     const s = r.w && node._w ? r.w / node._w : 1;
     return { x: (x - r.x) / s, y: (y - r.y) / s };
   };
 
-  let pressed: { node: Node; base: Omit<HostPointerEvent, "x" | "y">; taken: boolean } | null = null;
-  let lastClick = { node: null as Node | null, time: 0, clicks: 0 };
-  let hovered: Node | null = null;
+  // The canvas's mouse cursor: `pointer` over what a click presses, the page's own elsewhere. Only
+  // the pointer's own handlers set it, and only when it changes.
+  let shownCursor = "";
+  let hoverCursor = "";
+  let heldCursor: string | undefined;
+  const showCursor = (c: string) => {
+    const style = (stage.canvas as { style?: { cursor: string } } | undefined)?.style;
+    if (!style || c === shownCursor) return;
+    shownCursor = c;
+    style.cursor = c;
+  };
+  const cursor: TvStackInternal["cursor"] = {
+    set(c) {
+      hoverCursor = c;
+      showCursor(heldCursor ?? c);
+    },
+    hold(c) {
+      heldCursor = c;
+      showCursor(c ?? hoverCursor);
+    },
+    clear() {
+      heldCursor = undefined;
+      hoverCursor = "";
+      showCursor("");
+    },
+  };
 
-  const pointer: TvStackAdapter["pointer"] = {
-    down(x, y, opts = {}) {
-      const { node, overlay } = target(x, y);
+  const layers: PointerLayer[] = [];
+  const addLayer = (layer: PointerLayer) => {
+    layers.push(layer);
+    layers.sort((a, b) => a.order - b.order);
+    return () => {
+      const i = layers.indexOf(layer);
+      if (i >= 0) layers.splice(i, 1);
+    };
+  };
+  const addKeyLayer = (fn: (e: DomKey) => boolean | void) => {
+    keyLayers.push(fn);
+    return () => {
+      const i = keyLayers.indexOf(fn);
+      if (i >= 0) keyLayers.splice(i, 1);
+    };
+  };
+  function dispatch<K extends "down" | "move" | "up" | "wheel" | "menu">(kind: K, p: StagePoint, extra?: unknown): boolean {
+    for (const layer of [...layers]) {
+      const fn = layer[kind] as ((p: StagePoint, extra?: unknown) => boolean | void) | undefined;
+      if (fn && fn.call(layer, p, extra) === true) return true;
+    }
+    return false;
+  }
+
+  // The core's layers. A press a focusable takes (`onPointerDown`) is its, with its moves and release;
+  // any other press is a click, which focuses and presses what it lands on when it ends. The hover look
+  // follows the mouse; the wheel steps the lists as the arrows do.
+  let lastClick = { node: null as Node | null, time: 0, clicks: 0 };
+  let taken: { node: Node; base: { clicks: number; shift: boolean; pointerType: HostPointerType } } | null = null;
+  let clicking = false;
+  let lastTouch = -Infinity;
+  let hovered: Node | null = null;
+  let hoverPoint: StagePoint | null = null;
+  let hoverTimer: ReturnType<typeof setTimeout> | undefined;
+  let throttle = 100;
+  const setHover = (node: Node | null) => {
+    if (node === hovered) return;
+    if (hovered) metas.get(hovered)?.setHovered(false);
+    hovered = node;
+    if (node) metas.get(node)?.setHovered(true);
+  };
+  const hoverNow = () => {
+    const p = hoverPoint;
+    if (!p) return;
+    const node = pressableAt(p.x, p.y);
+    setHover(node);
+    cursor.set(node ? "pointer" : (cursor.area?.(p.x, p.y) ?? ""));
+  };
+  const hoverTick = () => {
+    hoverTimer = undefined;
+    if (!hoverPoint) return;
+    hoverNow();
+  };
+  const leave = () => {
+    clearTimeout(hoverTimer);
+    hoverTimer = undefined;
+    hoverPoint = null;
+    setHover(null);
+    cursor.clear();
+  };
+
+  addLayer({
+    order: 5,
+    // A press outside an overlay's box reaches its `onPressOutside`.
+    down(p) {
+      const { overlay } = target(p.x, p.y);
       for (const o of [...overlayRoot.children]) {
         if (o === overlay || metas.get(o)?.props.inert) continue;
         call(() => metas.get(o)?.props.onPressOutside?.());
       }
+    },
+  });
+  addLayer({
+    order: 20,
+    down(p) {
+      if (p.type === "touch") lastTouch = Date.now();
+      const node = pressableAt(p.x, p.y);
       if (!node) return;
+      const m = metas.get(node)!;
       const now = Date.now();
       const clicks = lastClick.node === node && now - lastClick.time < 500 ? Math.min(3, lastClick.clicks + 1) : 1;
       lastClick = { node, time: now, clicks };
-      // A press focuses what it hits, where it is: no list scrolls to it.
-      if (focused !== node) focusNode(node, false);
-      const m = metas.get(node)!;
-      const base = { clicks, shift: !!opts.shift, pointerType: opts.pointerType ?? ("mouse" as const) };
-      const taken = call(() => m.props.onPointerDown?.({ ...local(node, x, y), ...base })) === true;
-      pressed = { node, base, taken };
+      if (!m.props.onPointerDown) return;
+      // A press a focusable takes focuses it, where it is: no list scrolls to it.
+      if (focused !== node) focusNode(node, "none");
+      const base = { clicks, shift: p.shift, pointerType: p.type };
+      if (call(() => m.props.onPointerDown?.({ ...local(node, p.x, p.y), ...base })) !== true) return;
+      taken = { node, base };
+      return true;
     },
+    move(p) {
+      if (!taken) return;
+      const { node, base } = taken;
+      call(() => metas.get(node)?.props.onPointerMove?.({ ...local(node, p.x, p.y), ...base }));
+      return true;
+    },
+    up(p, canceled) {
+      const t = taken;
+      if (!t) return;
+      taken = null;
+      clicking = false;
+      call(() => metas.get(t.node)?.props.onPointerUp?.({ ...local(t.node, p.x, p.y), ...t.base, ...(canceled ? { canceled: true } : {}) }));
+      return true;
+    },
+  });
+  addLayer({
+    order: 40,
+    down() {
+      clicking = true;
+    },
+    move(p) {
+      if (clicking || p.buttons || p.type !== "mouse") return;
+      hoverPoint = p;
+      hoverTimer ??= setTimeout(hoverTick, throttle);
+    },
+    up(p, canceled) {
+      if (!clicking) return;
+      clicking = false;
+      if (canceled) return;
+      // The click lands where the press ends, as a page's click does: focused there, then pressed.
+      const node = pressableAt(p.x, p.y);
+      if (!node) return;
+      if (focused !== node) focusNode(node, "none");
+      press(node);
+    },
+    leave,
+    menu() {
+      // A phone's long press opens the page's menu: not while the app has the touch.
+      return Date.now() - lastTouch < AFTER_TOUCH;
+    },
+  });
+  let wheelEvent: WheelLike | undefined;
+  let wheelTimer: ReturnType<typeof setTimeout> | undefined;
+  addLayer({
+    order: 90,
+    // The wheel and the trackpad as the arrow keys, throttled: the events within 250 ms come to one
+    // arrow, 250 ms after the first, along the axis and in the direction of the last.
+    wheel(_p, e) {
+      wheelEvent = e as WheelLike;
+      wheelTimer ??= setTimeout(() => {
+        wheelTimer = undefined;
+        const w = wheelEvent!;
+        const sideways = Math.abs(w.deltaX) > Math.abs(w.deltaY);
+        const delta = sideways ? w.deltaX : w.deltaY;
+        if (delta === 0) return;
+        keyDown({ key: sideways ? (delta < 0 ? "ArrowLeft" : "ArrowRight") : delta < 0 ? "ArrowUp" : "ArrowDown", shift: false, ctrl: false, alt: false, meta: false, repeat: false });
+      }, WHEEL_THROTTLE);
+    },
+  });
+  // A real key goes back to the remote: the hover look and the cursor go with the pointer.
+  addKeyLayer(() => {
+    if (hovered || hoverPoint) leave();
+  });
+
+  const point = (x: number, y: number, type: HostPointerType = "mouse", buttons = 0, shift = false): StagePoint => ({ x, y, clientX: x, clientY: y, type, buttons, shift });
+  const pointer: TvStackAdapter["pointer"] = {
+    down: (x, y, opts = {}) => void dispatch("down", point(x, y, opts.pointerType, 1, !!opts.shift)),
     move(x, y) {
-      if (!pressed?.taken) return;
-      const { node, base } = pressed;
-      call(() => metas.get(node)?.props.onPointerMove?.({ ...local(node, x, y), ...base }));
+      const held = clicking || !!taken;
+      dispatch("move", point(x, y, "mouse", held ? 1 : 0));
+      if (!held) hoverNow();
     },
-    up(x, y, canceled = false) {
-      const p = pressed;
-      pressed = null;
-      if (!p) return;
-      const m = metas.get(p.node);
-      if (p.taken) call(() => m?.props.onPointerUp?.({ ...local(p.node, x, y), ...p.base, ...(canceled ? { canceled: true } : {}) }));
-      else if (!canceled) press(p.node);
-    },
+    up: (x, y, canceled = false) => void dispatch("up", point(x, y), canceled),
     hover(x, y = 0) {
-      const node = x === null ? null : target(x, y).node;
-      if (node !== hovered) {
-        if (hovered) {
-          const m = metas.get(hovered);
-          m?.setHovered(false);
-          call(() => m?.props.onHover?.(null));
-        }
-        hovered = node;
-        metas.get(node!)?.setHovered(true);
+      if (x === null) {
+        for (const layer of [...layers]) layer.leave?.();
+        return;
       }
-      if (node && x !== null) call(() => metas.get(node)?.props.onHover?.({ ...local(node, x, y), clicks: 0, shift: false, pointerType: "mouse" }));
+      dispatch("move", point(x, y));
+      hoverNow();
     },
-    contextMenu(x, y) {
-      const { node } = target(x, y);
-      if (!node) return false;
-      if (focused !== node) focusNode(node, false);
-      return call(() => metas.get(node)?.props.onContextMenu?.({ ...local(node, x, y), clicks: 1, shift: false, pointerType: "mouse" })) === true;
-    },
+    wheel: (x, y, deltaX, deltaY, deltaMode = 0) => void dispatch("wheel", point(x, y), { deltaX, deltaY, deltaMode }),
+    contextMenu: (x, y) => dispatch("menu", point(x, y)),
   };
 
   function usePointer(opts: Parameters<HostAdapter["usePointer"]>[0]): void {
+    throttle = opts.throttle ?? 100;
+    hooks.pointer?.(opts);
     const canvas = stage.canvas;
     if (!canvas) return;
     const enabled = () => (typeof opts.enabled === "function" ? opts.enabled() : opts.enabled !== false);
-    const at = (e: MouseEvent) => {
+    // The canvas takes touches as the app's: no double-tap zoom, no long-press callout or text selection.
+    const style = canvas.style as CSSStyleDeclaration & Record<string, string>;
+    if (style && style.touchAction !== "none") Object.assign(style, { touchAction: "manipulation", userSelect: "none", webkitUserSelect: "none", webkitTouchCallout: "none" });
+    const at = (e: MouseEvent, buttons = e.buttons ?? 0): StagePoint => {
       const r = canvas.getBoundingClientRect();
-      return [((e.clientX - r.left) * stage.width) / r.width, ((e.clientY - r.top) * stage.height) / r.height] as const;
+      const pe = e as PointerEvent;
+      const type: HostPointerType = pe.pointerType === "touch" || pe.pointerType === "pen" ? pe.pointerType : "mouse";
+      return {
+        x: ((e.clientX - r.left) * stage.width) / (r.width || stage.width),
+        y: ((e.clientY - r.top) * stage.height) / (r.height || stage.height),
+        clientX: e.clientX,
+        clientY: e.clientY,
+        type,
+        buttons,
+        shift: !!e.shiftKey,
+      };
     };
-    const kind = (e: PointerEvent): HostPointerType => (e.pointerType === "touch" || e.pointerType === "pen" ? e.pointerType : "mouse");
-    let lastHover = 0;
     const onDown = (e: PointerEvent) => {
-      if (!enabled() || e.button !== 0) return;
+      if (!enabled() || (e.button !== undefined && e.button !== 0)) return;
       canvas.setPointerCapture?.(e.pointerId);
-      pointer.down(...at(e), { pointerType: kind(e), shift: e.shiftKey });
+      if (dispatch("down", at(e, 1)) && e.cancelable) e.preventDefault();
     };
     const onMove = (e: PointerEvent) => {
-      if (!enabled()) return;
-      if (pressed) return pointer.move(...at(e));
-      const now = Date.now();
-      if (now - lastHover < (opts.throttle ?? 100)) return;
-      lastHover = now;
-      pointer.hover(...at(e));
+      if (enabled()) dispatch("move", at(e));
     };
-    const onUp = (e: PointerEvent) => enabled() && pointer.up(...at(e), e.type === "pointercancel");
-    const onLeave = () => pointer.hover(null);
+    const onUp = (e: PointerEvent) => {
+      if (enabled()) dispatch("up", at(e, 0), e.type === "pointercancel");
+    };
+    const onLeave = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") for (const layer of [...layers]) layer.leave?.();
+    };
+    const onWheel = (e: WheelEvent) => {
+      if (enabled()) dispatch("wheel", at(e), e);
+    };
     const onMenu = (e: MouseEvent) => {
-      if (enabled() && pointer.contextMenu(...at(e))) e.preventDefault();
+      if (enabled() && dispatch("menu", at(e, 2))) e.preventDefault();
     };
-    const events: [string, EventListener][] = [
+    const events: [string, EventListener, AddEventListenerOptions?][] = [
       ["pointerdown", onDown as EventListener],
-      ["pointermove", onMove as EventListener],
+      ["pointermove", onMove as EventListener, { passive: true }],
       ["pointerup", onUp as EventListener],
       ["pointercancel", onUp as EventListener],
-      ["pointerleave", onLeave],
+      ["pointerleave", onLeave as EventListener],
+      ["wheel", onWheel as EventListener, { passive: true }],
       ["contextmenu", onMenu as EventListener],
     ];
-    for (const [name, fn] of events) canvas.addEventListener(name, fn);
+    for (const [name, fn, o] of events) canvas.addEventListener(name, fn, o);
     onCleanup(() => {
       for (const [name, fn] of events) canvas.removeEventListener(name, fn);
+      leave();
     });
   }
 
@@ -523,7 +761,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     metas.set(node, m);
     untrack(() => {
       if (typeof props.ref === "function") props.ref(node);
-      if (props.autofocus) queueMicrotask(() => focusNode(node));
+      if (props.autofocus) queueMicrotask(() => focusNode(node, "show"));
       if (props.onLayout) {
         const listener = { node, props: props as BoxProps, last: "" };
         layoutListeners.add(listener);
@@ -547,7 +785,13 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     createRenderEffect(
       () => {
         const style = (props.style ?? {}) as Record<string, any>;
-        const on: Record<StateName, boolean> = { $hover: m.hovered() || !!forwarded?.hovered(), $focus: m.focused() || !!forwarded?.focused(), $pressed: !!props.states?.$pressed, $disabled: m.kind === "focusable" && isDisabled(m) };
+        const on: Record<StateName, boolean> = {
+          $hover: m.hovered() || !!forwarded?.hovered(),
+          // The focus look hides while the pointer is in use (the focus-visible extension).
+          $focus: (m.focused() || !!forwarded?.focused()) && focusLook(),
+          $pressed: !!props.states?.$pressed,
+          $disabled: m.kind === "focusable" && isDisabled(m),
+        };
         const out: Partial<Record<StyleKey, unknown>> = {};
         for (const key of STYLE_KEYS) {
           let value = props[key] !== undefined ? props[key] : style[key];
@@ -562,8 +806,9 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         for (const key of STYLE_KEYS) {
           const value = out[key];
           if (same(value, shown[key])) continue;
+          const first = !(key in shown);
           shown[key] = value;
-          applyKey(node, m, key, value, transition as BoxProps["transition"]);
+          applyKey(node, m, key, value, first ? undefined : (transition as BoxProps["transition"]));
         }
       },
     );
@@ -572,25 +817,28 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
   function applyKey(node: Node, m: Meta, key: StyleKey, value: unknown, transition: BoxProps["transition"]): void {
     const content = m.content;
     const into = content && LAYOUT_KEYS.has(key) ? content : node;
+    const motion = transition?.[key as "x"];
+    const easing = motion?.easing === undefined ? undefined : easingToFunction(motion.easing);
     switch (key) {
       case "width":
       case "height":
         if (value === undefined) return;
-        node[key] = value as number;
+        tween(node, key === "width" ? "w" : "h", value as number, motion?.duration ?? 0, easing);
         if (content) content[key] = value as number;
         return;
       case "direction":
         if (!content && value !== undefined) node.layout = value as "row" | "column";
         return;
       case "padding":
-        into.padding = padding(value);
+        if (m.pad) m.pad(padding(value));
+        else into.padding = padding(value);
         return;
       case "rotation":
         // Renderer gap: no rotation. Kept for the probe and ignored by the drawing.
         return;
       case "color":
         if (m.kind === "image") return;
-        node.color = (value as string | undefined) ?? 0;
+        tween(node, "color", toRgba((value as string | undefined) ?? 0), motion?.duration ?? 0, easing);
         return;
       case "border":
         node.border = (value as BoxStyle["border"]) ?? null;
@@ -608,8 +856,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       }
     }
     if (ANIMATED.has(key) && value !== undefined) {
-      const motion = transition?.[key as "x"];
-      animate(node, key as "x", value as number, motion?.duration ?? 0, motion?.easing === undefined ? undefined : easingToFunction(motion.easing));
+      animate(node, key as "x", value as number, motion?.duration ?? 0, easing);
       return;
     }
     if (value === undefined && (key === "x" || key === "y")) return;
@@ -624,7 +871,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         styleBox(node, m, props);
         if ("src" in props) boxImage(node, props);
         // A focusable's states reach the boxes inside it only with @solidtv/solid's `forwardStates`.
-        const forward = kind === "focusable" ? (props.forwardStates ? { focused: m.focused, hovered: m.hovered } : null) : useContext(Forward);
+        const forward = kind === "focusable" ? (props.forwardStates ? { focused: () => m.focused() && focusLook(), hovered: m.hovered } : null) : useContext(Forward);
         insert(node, () =>
           createComponent(Forward, {
             value: forward,
@@ -642,16 +889,19 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
    * drawn over the fill, stretched to the box, and `onEvent.loaded` / `failed` once the browser knows.
    */
   function boxImage(node: Node, props: Record<string, any>): void {
+    // The src shown now: a load that ends after the src changed is not reported.
+    let current: string | undefined;
     createRenderEffect(
-      () => props.src as string | undefined,
-      (src) => {
+      () => [props.src as string | undefined, props.onEvent as Record<string, ((...args: unknown[]) => void) | undefined> | undefined] as const,
+      ([src, events]) => {
+        if (src === current) return;
+        current = src;
         node.src = src || null;
         if (!src) return;
-        const events = props.onEvent as Record<string, ((...args: unknown[]) => void) | undefined> | undefined;
         probeImage(
           src,
-          (img) => props.src === src && call(() => events?.loaded?.(node, { type: "texture", dimensions: { width: img.naturalWidth, height: img.naturalHeight } })),
-          () => props.src === src && call(() => events?.failed?.(node, new Error(`image failed to load: ${src}`))),
+          (img) => current === src && call(() => events?.loaded?.(node, { type: "texture", dimensions: { width: img.naturalWidth, height: img.naturalHeight } })),
+          () => current === src && call(() => events?.failed?.(node, new Error(`image failed to load: ${src}`))),
         );
       },
     );
@@ -692,7 +942,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     });
   }
 
-  function List(props: Record<string, any>): Element {
+  function makeList(props: Record<string, any>, children: () => unknown, virtual?: (node: Node, m: Meta) => VirtualWindow): Element {
     return untrack(() => {
       const node = new KitNode();
       const content = new ListContent();
@@ -700,112 +950,108 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       m.content = content;
       m.vertical = props.orientation === "vertical";
       m.selected = props.selected ?? 0;
+      m.resized = () => hooks.laidOut?.(node);
       content.layout = m.vertical ? "column" : "row";
       // A translate layer: its scroll moves the children on the GPU without writing their quads.
       content.layer = true;
       node.insert(content);
+      if (virtual) m.virtual = virtual(node, m);
       styleBox(node, m, props);
       let first = true;
       createRenderEffect(
         () => props.selected as number | undefined,
         (index) => {
-          if (!first && index !== undefined) m.selected = index;
+          if (!first && index !== undefined) {
+            if (!m.virtual) m.selected = index;
+            else {
+              const child = m.virtual.show(index);
+              if (child) m.selected = content.children.indexOf(child);
+            }
+          }
           first = false;
         },
       );
-      insert(content, () => props.children);
+      insert(content, children as () => Element);
       return node as unknown as Element;
     });
   }
 
+  const List = (props: Record<string, any>): Element => makeList(props, () => props.children);
+
+  /**
+   * A list that makes only the items near its selection: `displaySize` plus `bufferSize` on each side.
+   * The items it has not made are space (padding) before and after the ones it has, as long as one item
+   * and its gap, so the list scrolls and its bar measures as if every item were there. The arrows move
+   * the window before focus moves, so the next item always exists. Renderer gap: @tv-stack/renderer/virtual
+   * places items by a fixed size the kit's items do not give; once its measured items land (stack PR
+   * #13), the window can be the renderer's.
+   */
   function VirtualList(props: Record<string, any>): Element {
-    // Renderer gap (for now): every item is made. @tv-stack/renderer/virtual places items by a fixed size, which kit items do not give.
-    const items = mapArray(
-      () => props.each || [],
-      (item, index) => props.children(() => item, index),
-    );
-    const rest = omit(props, "each", "children", "displaySize", "bufferSize", "scrollIndex", "onEndReached", "onEndReachedThreshold", "onSelectedChange");
-    return createComponent(
-      List,
-      merge(rest, {
-        get children() {
-          return items();
-        },
+    return untrack(() => {
+      const buffer = () => props.bufferSize ?? 2;
+      const span = () => Math.max(1, (props.displaySize ?? 1) + 2 * buffer());
+      const all = () => (props.each || []) as readonly unknown[];
+      const fit = (s: number) => Math.max(0, Math.min(s, all().length - span()));
+      const [start, setStart] = createSignal(fit((props.selected ?? 0) - buffer()), { ownedWrite: true });
+      const [stride, setStride] = createSignal(0, { ownedWrite: true });
+      const items = mapArray(
+        () => all().slice(start(), start() + span()),
+        (item, index) => props.children(() => item, () => start() + index()),
+      );
+      const rest = merge(omit(props, "each", "children", "displaySize", "bufferSize", "scrollIndex", "onEndReached", "onEndReachedThreshold", "onSelectedChange"), {
         onSelectedChange(index: number) {
           props.onSelectedChange?.(index);
-          const count = (props.each || []).length;
-          if (props.onEndReached && count - 1 - index <= (props.onEndReachedThreshold ?? 0)) props.onEndReached();
+          if (props.onEndReached && all().length - 1 - index <= (props.onEndReachedThreshold ?? 0)) props.onEndReached();
         },
-      }),
-    );
-  }
-
-  function Image(props: Record<string, any>): Element {
-    return untrack(() => {
-      const node = new KitNode();
-      const picture = new Node();
-      const m = made("image", props, node);
-      node.insert(picture);
-      styleBox(node, m, props);
-      let natural: { width: number; height: number } | null = null;
-      const fit = () => {
-        const fitMode = props.fit ?? "fill";
-        node.clip = fitMode === "cover";
-        picture.radius = node._radius;
-        if (!natural || fitMode === "fill") return picture.set({ x: 0, y: 0, w: node._w, h: node._h });
-        const s = (fitMode === "contain" ? Math.min : Math.max)(node._w / natural.width, node._h / natural.height);
-        const w = natural.width * s;
-        const h = natural.height * s;
-        picture.set({ x: (node._w - w) / 2, y: (node._h - h) / 2, w, h });
-      };
-      createRenderEffect(
-        () => [props.src as string | undefined, !!props.svg, props.width ?? props.style?.width, props.height ?? props.style?.height, props.fit] as const,
-        ([src, svg]) => {
-          natural = null;
-          fit();
-          picture.src = null;
-          if (!src) return;
-          const isSvg = svg || /\.svg(\?|#|$)/i.test(src) || src.startsWith("data:image/svg");
-          // Renderer gap: no load or error events, and no SVG (its worker decodes bitmaps). The browser
-          // loads the image once more for both (from its cache, mostly), and an SVG is drawn to a
-          // bitmap at the box's size here.
-          if (!isSvg) picture.src = src;
-          probeImage(
-            src,
-            (img) => {
-              if (props.src !== src) return;
-              natural = { width: img.naturalWidth || node._w, height: img.naturalHeight || node._h };
-              fit();
-              if (isSvg) picture.src = rasterize(img, picture._w, picture._h);
-              call(() => props.onLoad?.(natural));
+      });
+      return makeList(
+        rest,
+        items,
+        (_node, m): VirtualWindow => {
+          const content = m.content!;
+          let own: [number, number, number, number] = [0, 0, 0, 0];
+          const place = () => {
+            const s = stride();
+            const before = start() * s;
+            const after = Math.max(0, all().length - start() - content.children.length) * s;
+            content.padding = m.vertical ? [own[0] + before, own[1], own[2] + after, own[3]] : [own[0], own[1] + after, own[2], own[3] + before];
+          };
+          m.pad = (p) => {
+            own = p;
+            place();
+          };
+          const measured = m.resized!;
+          m.resized = () => {
+            const first = content.children[0];
+            const s = first ? sizeOf(first, m.vertical) + content._gap : 0;
+            if (s > 0 && s !== untrack(stride)) setStride(s);
+            measured();
+          };
+          createRenderEffect(() => [start(), stride(), all().length] as const, place);
+          return {
+            start,
+            count: () => all().length,
+            show(index) {
+              const s = untrack(start);
+              const n = span();
+              const b = buffer();
+              let next = s;
+              if (index < s + Math.min(b, s)) next = fit(index - b - (props.scrollIndex ?? 0));
+              else if (index > s + n - 1 - b) next = fit(index - n + 1 + b);
+              if (next !== s) {
+                // The window moves by whole items: the content shifts back by as many as it dropped.
+                const shift = (next - s) * untrack(stride);
+                setStart(next);
+                flush();
+                m.selected = Math.max(0, Math.min(m.selected - (next - s), content.children.length - 1));
+                if (shift) runLayout(stage.root);
+              }
+              return content.children[index - untrack(start)];
             },
-            () => props.src === src && call(() => props.onError?.(new Error(`image failed to load: ${src}`))),
-          );
+          };
         },
       );
-      createRenderEffect(
-        () => (props.color ?? props.style?.color ?? "#ffffffff") as string,
-        (tint) => {
-          picture.color = tint;
-        },
-      );
-      return node as unknown as Element;
     });
-  }
-
-  function Overlay(props: Record<string, any>): Element {
-    untrack(() => {
-      const node = new KitNode();
-      const m = made("overlay", props, node);
-      styleBox(node, m, props);
-      insert(node, () => props.children);
-      const layer = props.layer ?? 0;
-      const above = overlayRoot.children.find((o) => (metas.get(o)?.props.layer ?? 0) > layer);
-      overlayRoot.insert(node, above);
-      onCleanup(() => overlayRoot.remove(node));
-      if (props.onMount) queueMicrotask(() => call(() => props.onMount()));
-    });
-    return undefined;
   }
 
   // --- the rest of the contract ---
@@ -819,6 +1065,45 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
   const measure = (text: string, font: { fontFamily?: string; fontSize?: number }): number =>
     text === "" ? 0 : (stage.measureText(text, { fontFamily: font.fontFamily ?? fontFamily, fontSize: font.fontSize ?? fontSize }) as TextLayout).width;
 
+  const internal: TvStackInternal = {
+    stage,
+    options,
+    app,
+    overlayRoot,
+    focused: () => focused,
+    active,
+    cancelClick() {
+      clicking = false;
+    },
+    focusNode,
+    entry: (node) => entry(node),
+    kitParent,
+    canTakeFocus,
+    focusLook,
+    setFocusLook,
+    made,
+    styleBox,
+    boxOf,
+    geometry,
+    restingOffset,
+    setOffset,
+    position,
+    placeOf,
+    rect: (node) => {
+      runLayout(stage.root);
+      return liveRect(node);
+    },
+    addLayer,
+    addKeyLayer,
+    pressableAt,
+    local,
+    cursor,
+    reduced,
+    frames,
+    animations: () => (animator?.running ?? 0) + [...tweens.values()].reduce((n, t) => n + t.size, 0),
+    hooks,
+  };
+
   const adapter: TvStackAdapter = {
     name: "tvstack",
     app,
@@ -827,67 +1112,37 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     Focusable: boxOf("focusable") as HostAdapter["Focusable"],
     List: List as HostAdapter["List"],
     VirtualList: VirtualList as HostAdapter["VirtualList"],
-    Image: Image as HostAdapter["Image"],
-    Overlay: Overlay as HostAdapter["Overlay"],
-    FocusScope: boxOf("scope") as HostAdapter["FocusScope"],
     usePointer,
     announce(message, opts) {
       if (options.announcer) speak(message, !!opts?.interrupt);
     },
-    focus(node) {
-      focusNode(node as Node);
+    focus(node, opts) {
+      if (!opts?.instant) return void focusNode(node as Node, "show");
+      // The style effects the focus change sets off run in this flush, without their transitions.
+      instant = true;
+      try {
+        focusNode(node as Node, "show", true);
+        flush();
+      } finally {
+        instant = false;
+      }
     },
     measureText: measure,
     openTextInput,
     viewport: () => ({ width: stage.width, height: stage.height }),
-    activeNode: () => active(),
-    hasFocusable: (node) => {
-      const n = node as Node;
-      return metas.get(n)?.kind === "overlay" ? n.children.some(canTakeFocus) : canTakeFocus(n);
-    },
-    bounds(node) {
-      runLayout(stage.root);
-      const r = liveRect(node as Node);
-      return { x: r.x, y: r.y, width: r.w, height: r.h };
-    },
-    clipboard: {
-      async writeText(text) {
-        try {
-          await navigator.clipboard.writeText(text);
-          return true;
-        } catch {
-          return false;
-        }
-      },
-      async read() {
-        try {
-          return { text: await navigator.clipboard.readText(), files: [] };
-        } catch {
-          return null;
-        }
-      },
-    },
-    frames(callback) {
-      let on = true;
-      const stop = stage.addTicker((time) => {
-        if (on) callback(time);
-        return on;
-      });
-      return () => {
-        on = false;
-        stop();
-      };
-    },
-    reducedMotion: () => reduced(),
+    parentNode: (node) => kitParent(node as Node),
+    childNodes: (node) => kitChildren(node as Node),
     overlays: () => [...overlayRoot.children],
     keyDown,
+    handleKey,
     pointer,
     flushLayout,
-    render(code) {
+    render(this: TvStackAdapter, code) {
+      const provided = this ?? adapter;
       const dispose = renderInto(
         () =>
           createComponent(HostProvider, {
-            adapter,
+            adapter: provided,
             get children() {
               return code();
             },
@@ -903,29 +1158,20 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       };
     },
   };
-  return adapter;
-}
-
-const DIRECTIONS: Record<string, Direction> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
-
-/** An SVG image drawn to a bitmap `w` x `h`, as a data URL the renderer's loader takes. */
-function rasterize(img: HTMLImageElement, w: number, h: number): string {
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(w));
-  canvas.height = Math.max(1, Math.round(h));
-  canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL();
+  setInternal(adapter, internal);
+  return (options.extensions?.length ? extendAdapter(adapter, ...options.extensions) : adapter) as TvStackAdapter;
 }
 
 /**
- * Renders a tv-ui app with `renderer`: the adapter, keys from the document (remote keys included,
- * Back as `"Back"`) and frames that call `onLayout`. Returns the adapter; `dispose()` it to stop.
+ * Renders a tv-ui app with `renderer`: the adapter (with `options.extensions`), keys from the
+ * document (remote keys included, Back as `"Back"`) and frames that call `onLayout`. Returns the
+ * adapter; `dispose()` it to stop.
  */
 export function render(code: () => Element, renderer: Stage, options?: TvStackOptions): TvStackAdapter & { dispose(): void } {
   const adapter = tvstack(renderer, options);
   const stop = adapter.render(code);
   const onKey = (e: KeyboardEvent) => {
-    if (adapter.keyDown(toHostKey(e as KeyLike))) e.preventDefault();
+    if (adapter.handleKey(e as KeyLike & DomKey)) e.preventDefault();
   };
   document.addEventListener("keydown", onKey);
   return Object.assign(adapter, {

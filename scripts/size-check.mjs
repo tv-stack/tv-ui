@@ -15,9 +15,13 @@
 //   An opt-in module of a block (pointer-seek, search/keyboard) may appear only in the app named after
 //   it (block-player-controls-pointer-seek, block-search-keyboard), and a
 //   block's scroll bar only in a block app named <block>-scroll-bar.
+// - plain-tvstack is the plain styled Input on @tv-ui/adapter-tvstack: it holds none of that adapter's
+//   extensions (one opt-in subpath each) and is held to the baseline too. Each tvstack-<name> app adds
+//   one extension and measures it against plain-tvstack; the rules that keep an extension in the app
+//   named after it read the name without its `tvstack-` prefix.
 //
 // - The app-* apps measure @tv-ui/app: its shared start, its frame, its router and the whole default
-//   setup on @tv-ui/adapter-solidtv. They are held to the baseline too; no other app may hold its code.
+//   setup on each adapter (app-solidtv, app-tvstack). They are held to the baseline too; no other app may hold its code.
 //
 // Run `pnpm build` first. `--write` records the current sizes of the plain apps, block-search and the app-* apps as the baseline.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -37,7 +41,7 @@ const write = process.argv.includes("--write");
 // app that does not use one must not ship any of them. So do the navigation components (a folder in
 // base and component, a file in core), and @tv-ui/app (the app setup), which only the app-* apps import.
 const FEATURE =
-  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
+  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
 // Paths of components a plain app does not use: their modules must be shaken out.
 const UNUSED = /\/(radio|slider|rating|select|number-input|otp-input|keyboard)\/|\/core\/dist\/(range|slider|choice|select|number|otp|keyboard)\.js$/;
 // The opt-in keyboard layouts: only an app named keyboard-<something> may hold them (keyboard.tsx,
@@ -48,13 +52,13 @@ const KEYBOARD_LAYOUTS = /\/(keyboard\/layouts|keyboard-layouts)\//;
 const ICON_CODE = /\/base\/dist\/icon\/|\/core\/dist\/icons\/|\/keyboard\/icons\//;
 // The adapter's drag scrolling: only an app named after it (drag-scroll) may hold it; a scroll bar
 // without `drag` must not.
-const DRAG_SCROLL = /\/adapter-solidtv\/dist\/drag-scroll\.js$/;
+const DRAG_SCROLL = /\/adapter-(solidtv|tvstack)\/dist\/drag-scroll\.js$/;
 // The adapter's touch extension: only an app named for it (ending in -touch) may hold it.
-const TOUCH = /\/adapter-solidtv\/dist\/touch\.js$/;
+const TOUCH = /\/adapter-(solidtv|tvstack)\/dist\/touch\.js$/;
 // The adapter's nearest-visible focus entry: only the app named for it (focus-entry) may hold it.
-const FOCUS_ENTRY = /\/adapter-solidtv\/dist\/focus-entry\.js$/;
+const FOCUS_ENTRY = /\/adapter-(solidtv|tvstack)\/dist\/focus-entry\.js$/;
 // The adapter's focus-visible extension: only the app named for it (focus-visible) may hold it.
-const FOCUS_VISIBLE = /\/adapter-solidtv\/dist\/focus-visible\.js$/;
+const FOCUS_VISIBLE = /\/adapter-(solidtv|tvstack)\/dist\/focus-visible\.js$/;
 // Growth of a plain app that still counts as noise: 1% of its baseline. The plain Input carries the
 // extension point itself (the `extensions` loop, the props an extension adds to the focusable, the
 // paste data argument, a caret blink that follows its prop); every feature lives in its own module.
@@ -62,9 +66,9 @@ const NOISE = 0.01;
 // The apps held to scripts/size-baseline.json: the plain apps, the search block with its default
 // keyboard (another keyboard is the opt-in search/keyboard module), and @tv-ui/app's setups (app-*).
 const BUDGETED = /^(plain-|block-search$|app-)/;
-// The app whose defaults are the adapter's pointer extensions (drag, touch, focus entry, focus visible):
-// it may hold them without being named after each.
-const DEFAULTS = /^app-solidtv$/;
+// The apps whose defaults are the adapter's pointer extensions (drag, touch, focus entry, focus visible):
+// they may hold them without being named after each.
+const DEFAULTS = /^app-(solidtv|tvstack)$/;
 // The folders of @tv-ui/block's dist each block may pull in: itself, the blocks it is built from,
 // and the internal shared helpers.
 const BLOCK_DEPS = {
@@ -98,7 +102,7 @@ const BLOCK_MODULE = /\/block\/dist\/(?:([^/]+)\/)?[^/]+\.js$/;
 async function measure(file) {
   const bundle = await rolldown({
     input: dir + file,
-    external: (id) => /^(solid-js|@solidjs|@solidtv|@lightningjs)(\/|$)/.test(id),
+    external: (id) => /^(solid-js|@solidjs|@solidtv|@lightningjs|@tv-stack)(\/|$)/.test(id),
     plugins: [solidJsx()],
     logLevel: "silent",
   });
@@ -129,6 +133,8 @@ for (const file of apps) {
   const name = file.replace(/\.[jt]sx?$/, "");
   const r = await measure(file);
   results[name] = r;
+  // A tvstack-<name> app is held to the rules of <name>: the extension it is named after is its own.
+  const feature = name.replace(/^tvstack-/, "");
   if (name.startsWith("block-")) {
     const block = name.slice("block-".length);
     const allowed = new Set([...(BLOCK_DEPS[block] ?? []), "shared"]);
@@ -149,7 +155,7 @@ for (const file of apps) {
     const leaked = paths.filter((m) => FEATURE.test(m) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)));
     if (leaked.length) errors.push(`${name} contains opt-in Input modules:\n    ${leaked.join("\n    ")}`);
   }
-  if (!name.startsWith("drag-scroll") && !DEFAULTS.test(name)) {
+  if (!feature.startsWith("drag-scroll") && !DEFAULTS.test(name)) {
     const drag = r.modules.filter((m) => DRAG_SCROLL.test(m.replaceAll("\\", "/")));
     if (drag.length) errors.push(`${name} contains drag scrolling it does not import:\n    ${drag.join("\n    ")}`);
   }
@@ -157,11 +163,11 @@ for (const file of apps) {
     const held = r.modules.filter((m) => TOUCH.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains the touch extension it does not import:\n    ${held.join("\n    ")}`);
   }
-  if (name !== "focus-visible" && !DEFAULTS.test(name)) {
+  if (feature !== "focus-visible" && !DEFAULTS.test(name)) {
     const held = r.modules.filter((m) => FOCUS_VISIBLE.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains the focus-visible extension it does not import:\n    ${held.join("\n    ")}`);
   }
-  if (name !== "focus-entry" && !DEFAULTS.test(name)) {
+  if (feature !== "focus-entry" && !DEFAULTS.test(name)) {
     const held = r.modules.filter((m) => FOCUS_ENTRY.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains the focus-entry extension it does not import:\n    ${held.join("\n    ")}`);
   }
@@ -203,7 +209,7 @@ const rows = Object.entries(results).map(([name, r]) => {
   const cost = held || (!name.startsWith("plain-") && plain ? `+${r.gzip - plain.gzip} over ${vs}` : "");
   return `${name.padEnd(22)} ${String(r.min).padStart(7)} B min ${String(r.gzip).padStart(6)} B gzip   ${vsMain || cost}`;
 });
-console.log(`Bundle sizes (kit code only; solid-js and @solidtv external):\n  ${rows.join("\n  ")}`);
+console.log(`Bundle sizes (kit code only; solid-js, @solidtv and @tv-stack external):\n  ${rows.join("\n  ")}`);
 
 if (write) {
   const out = Object.fromEntries(

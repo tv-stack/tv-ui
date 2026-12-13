@@ -5,7 +5,7 @@ group: Guide
 order: 2.5
 ---
 
-`@tv-ui/adapter-tvstack` runs every tv-ui component on [@tv-stack/renderer](https://github.com/tv-stack/stack/tree/main/packages/renderer): a retained tree of nodes drawn with WebGL1, on demand, with rows and columns, Canvas2D text and image atlases. The components keep their props and their behavior; only the drawing changes. It passes the same [conformance suite](/docs/adapters#writing-an-adapter) as `@tv-ui/adapter-solidtv`, except the one spec its renderer cannot draw (rotation).
+`@tv-ui/adapter-tvstack` runs every tv-ui component on [@tv-stack/renderer](https://github.com/tv-stack/stack/tree/main/packages/renderer): a retained tree of nodes drawn with WebGL1, on demand, with rows and columns, Canvas2D text and image atlases. The components keep their props and their behavior; only the drawing changes. It passes the same shared suites as `@tv-ui/adapter-solidtv` (the [conformance suite](/docs/adapters#writing-an-adapter) and the feature suite), except the one spec its renderer cannot draw (rotation).
 
 ![The example app on @tv-stack/renderer: a top nav, a hero with its buttons and a rail of posters](/images/adapter-tvstack/1-home.jpg)
 
@@ -60,30 +60,69 @@ Compile the app's JSX for the kit, as with any adapter (Solid's universal mode, 
 
 | Option | Default | What it does |
 | --- | --- | --- |
+| `extensions` | none | The adapter's opt-in extensions, each from its own subpath (below). An app ships only the ones it lists. |
 | `fontFamily`, `fontSize` | `sans-serif`, 30 | The font of a `Text` without one, and of `measureText`. |
 | `announcer` | `false` | Speaks `announce` messages and focused labels with the browser's speech synthesis. |
-| `animate` | `true` | Animates `transition`s and list scrolls with `@tv-stack/renderer/animation`; reduced motion turns it off. |
+| `animate` | `true` | Animates `transition`s and list scrolls; reduced motion turns it off. |
 | `scrollDuration` | 250 | How long a list takes to scroll to its focused child, in milliseconds. |
 
-`tvstack(renderer, options)` makes the adapter alone, for `<HostProvider adapter={…}>`; its `keyDown(event)` takes the keys.
+`tvstack(renderer, options)` makes the adapter alone, for `<HostProvider adapter={…}>`; its `handleKey(event)` takes the document's keys.
 
-## What it provides
+## Extensions
 
-- `Box`, `Text`, `Focusable`, `List`, `VirtualList`, `Image`, `Overlay` and `FocusScope`: every host component of the contract, with the portable vocabulary mapped onto the renderer's node properties. State styles (`$focus`, `$hover`, `$pressed`, `$disabled`) are resolved here, and leaving a state restores the base look.
-- Focus as the kit defines it: lists move along their axis, skip disabled children and `wrap`; focus given deep inside a list selects the child that holds it; a focus scope hears the keys left over and keeps the arrows with `trap`; an overlay's content ends the way out. A list scrolls its content (a translate layer, moved on the GPU) to the focused child: `auto` and `always` put it where the first child starts, `edge` moves as little as it takes, `none` never moves; scrolled to its end, it leaves after its last child the inset it starts from.
-- The pointer (`usePointer`), through the canvas's pointer events: hover sets `$hover` and calls `onHover` without moving focus, a click or a tap focuses and presses, `onPointerDown` takes a press and gets its moves and its release, a right click reaches `onContextMenu`, and a press outside an overlay is reported.
-- `measureText`, `openTextInput` (a hidden DOM input, as with `@tv-ui/adapter-solidtv`), `viewport`, `activeNode`, `hasFocusable`, `bounds`, `clipboard` (text), `frames` (the renderer's tickers) and `reducedMotion`.
+The optional parts of the contract are extensions, one subpath each, with the same names and behavior as those of `@tv-ui/adapter-solidtv`. Pass the ones the app uses to `render`:
 
-## Differences from @tv-ui/adapter-solidtv
+```tsx
+import { createRenderer } from "@tv-stack/renderer";
+import { render } from "@tv-ui/adapter-tvstack";
+import { overlay } from "@tv-ui/adapter-tvstack/overlay";
+import { focusScope } from "@tv-ui/adapter-tvstack/focus-scope";
+import { scroll } from "@tv-ui/adapter-tvstack/scroll";
+import { dragScroll } from "@tv-ui/adapter-tvstack/drag-scroll";
+import { focusVisible } from "@tv-ui/adapter-tvstack/focus-visible";
 
-| | `@tv-ui/adapter-solidtv` | `@tv-ui/adapter-tvstack` |
+render(() => <App />, createRenderer({ target: document.body }), {
+  extensions: [overlay, focusScope, scroll, dragScroll, focusVisible],
+});
+```
+
+Order them as on `@tv-ui/adapter-solidtv`: `dragScroll`, `touch` and `nearestVisible` after `scroll`.
+
+## Compared with @tv-ui/adapter-solidtv
+
+Both adapters pass the same shared suites: the [conformance suite](/docs/adapters#writing-an-adapter) (`test/conformance.tsx`) and the feature suite (`test/features.tsx`), which drives every extension with pointer, wheel and key events as a browser sends them. A feature missing from either adapter fails the build.
+
+| Feature | `@tv-ui/adapter-solidtv` | `@tv-ui/adapter-tvstack` |
 | --- | --- | --- |
-| Setup | `createRenderer()` / `createRendererWith([...])` | `render(app, createRenderer())` |
-| Focus | @solidtv/solid's focus manager | the adapter's own, over the renderer's nodes |
+| Setup | `createRenderer()` / `createRendererWith([...])` | `render(app, renderer, { extensions })` |
+| Focus engine | @solidtv/solid's focus manager | the adapter's own, over the renderer's nodes |
 | Text | MSDF atlas or Canvas | Canvas2D, a web font loaded first |
-| Optional parts | one module each (`overlay`, `scroll`, `reveal`, …) | built in: overlay, focus scope, clipboard, frames; the others below are missing |
+| `Box`, `Text`, `Focusable`, `List` | built in | built in |
+| `VirtualList` | built in: only the items near the selection are made | built in: only the items near the selection are made (the adapter keeps the window) |
+| State styles (`$focus`, `$hover`, `$pressed`, `$disabled`) | built in | built in |
+| Transitions | `x`, `y`, `width`, `height`, `color`, `alpha`, `scale`, `rotation` | `x`, `y`, `width`, `height`, `color`, `alpha`, `scale`; `rotation` is ignored (see the gaps) |
+| `focus(node, { instant })` | built in | built in |
+| `parentNode`, `childNodes` | built in | built in |
+| `onLayout` | built in | built in, checked after each frame |
+| Pointer: hover, click, tap, `onPointerDown`, the cursor | built in (`usePointer`) | built in (`usePointer`) |
+| The wheel steps focus (no scroll bar) | built in | built in |
+| `measureText`, `openTextInput` | built in | built in |
+| `Image` (`fit`, tint, load events, SVG) | `@tv-ui/adapter-solidtv/image` | `@tv-ui/adapter-tvstack/image` |
+| `Overlay`, `bounds`, `viewport` | `@tv-ui/adapter-solidtv/overlay` | `@tv-ui/adapter-tvstack/overlay` |
+| `FocusScope`, `activeNode`, `hasFocusable` | `@tv-ui/adapter-solidtv/focus-scope` | `@tv-ui/adapter-tvstack/focus-scope` |
+| `clipboard` | `@tv-ui/adapter-solidtv/clipboard` | `@tv-ui/adapter-tvstack/clipboard` |
+| Files in a paste | `@tv-ui/adapter-solidtv/paste-files` | `@tv-ui/adapter-tvstack/paste-files` |
+| `frames`, `reducedMotion` | `@tv-ui/adapter-solidtv/motion` | `@tv-ui/adapter-tvstack/motion` |
+| `onHover` | `@tv-ui/adapter-solidtv/hover` | `@tv-ui/adapter-tvstack/hover` |
+| `onContextMenu` | `@tv-ui/adapter-solidtv/right-click` | `@tv-ui/adapter-tvstack/right-click` |
+| Focus brought into view, `view`, `onScroll` | `@tv-ui/adapter-solidtv/reveal` | `@tv-ui/adapter-tvstack/reveal` |
+| Scroll bars and the wheel (`scroll`) | `@tv-ui/adapter-solidtv/scroll` | `@tv-ui/adapter-tvstack/scroll` |
+| Press and drag scrolling | `@tv-ui/adapter-solidtv/drag-scroll` | `@tv-ui/adapter-tvstack/drag-scroll` |
+| Touch | `@tv-ui/adapter-solidtv/touch` | `@tv-ui/adapter-tvstack/touch` |
+| `nearestVisible` | `@tv-ui/adapter-solidtv/focus-entry` | `@tv-ui/adapter-tvstack/focus-entry` |
+| `focusVisible` | `@tv-ui/adapter-solidtv/focus-visible` | `@tv-ui/adapter-tvstack/focus-visible` |
 | `ref` | an `ElementNode` | a `Node` of @tv-stack/renderer |
-| Library props on kit boxes | @solidtv/solid's, by declaration merging | none, except the few the blocks use (below) |
+| Library props on kit boxes | @solidtv/solid's, by declaration merging | none, except the three the blocks use (below) |
 
 The blocks pass a few @solidtv/solid props to plain boxes: `src` and `onEvent` (`loaded`, `failed`) for a card's artwork, and `forwardStates` on a card, whose artwork draws the focus ring. The adapter honors these three, so the blocks draw as they do on `@tv-ui/adapter-solidtv`.
 
@@ -93,30 +132,33 @@ What `@tv-stack/renderer` does not have, and what the adapter does about it:
 
 | Gap in the renderer | In the adapter |
 | --- | --- |
-| No rotation (translate and uniform scale only) | `rotation` is ignored; its conformance spec is skipped. |
+| No rotation (translate and uniform scale only) | `rotation` is ignored; its conformance spec is skipped. It is the one feature the adapter cannot match. |
 | No image load or error events | The browser loads the image once more (from its cache, mostly) to call `onLoad` with its size and `onError`. |
 | No SVG (images are decoded as bitmaps) | An SVG, such as an [Icon](/components/icon), is drawn to a bitmap at its box's size. |
+| A node's `color` is a fill under its image, never a tint | An image's `color` tints the picture only: the picture is drawn to a bitmap multiplied by the color (once per color), so a tinted [Icon](/components/icon) draws no square. A cross-origin image served without CORS cannot be read back and stays untinted. |
 | Images are stretched to their node | `contain` and `cover` are laid out from the image's size: letterboxed, or clipped. |
-| Animations of `x`, `y`, `scale` and `alpha` only | A transition of `width`, `height`, `color` or `rotation` jumps. |
+| Animations of `x`, `y`, `scale` and `alpha` only | `width`, `height` and `color` step on the renderer's ticker in the adapter. |
 | A row or column puts every child at its start across the line | A box keeps its own `x` in a column (and `y` in a row), as the kit's contract says. |
 | No layout callback | `onLayout` is checked after each frame. |
 | Clips are rectangles | A rounded box clips its children to its square corners. |
-| No hit-testing, keys or pointer | All in the adapter: the kit's focus model, and hit-testing over the nodes' boxes. |
-| `./virtual` places items by a fixed size | `VirtualList` makes every item. |
+| No hit-testing, keys or pointer | All in the adapter: the kit's focus model, hit-testing over the nodes' boxes, and the wheel, drags and touch from the canvas's events. |
+| `./virtual` places items by a fixed size | `VirtualList` keeps its own window: it makes the items near the selection, and padding stands in for the rest, sized from the items it made. |
 
-What `@tv-ui/adapter-tvstack` does not provide yet: `scroll` (scroll bars and the wheel), `view` and `onScroll` (a long [Card Grid](/blocks/grid) makes every row), drag scrolling, the touch extension's gestures, `nearestVisible`, `focusVisible` (the focus look stays under the pointer) and the mouse cursor, and files in a paste. Components that use them do without, as on any adapter without them.
+When the renderer gains a virtual list that measures its items, image `fit` with load and error events, a layout callback and its children's offsets, the adapter's own `VirtualList` window, its image probe and `contain`/`cover` layout, its per-frame `onLayout` check and part of its list geometry give way to the renderer's. SVG, the tint and rotation stay as they are until the renderer has them.
 
 ## Try it
 
-`apps/tvstack` is a small screen of blocks (a top nav, a hero, two rails, a dialog) on this adapter:
+`apps/tvstack` is a small screen of blocks (a top nav, a hero, three rails, a dialog) on this adapter with every extension, a search screen at `#search` and a long card grid at `#grid`:
 
 ```bash
 pnpm build
 pnpm --filter tvstack-example dev
 ```
 
-It opens at http://localhost:5175. The arrows, Enter and Escape drive it; the mouse hovers and clicks.
+It opens at http://localhost:5175 (the search panel at http://localhost:5175/#search, the grid at http://localhost:5175/#grid). The arrows, Enter and Escape drive it; the mouse hovers, clicks, drags and turns the wheel, a scroll bar shows on the page, and a finger taps and swipes.
 
 ![A rail scrolled to its focused card](/images/adapter-tvstack/3-rail-scrolled.jpg)
 
 ![A dialog: focus in it, and back on More info when it closes](/images/adapter-tvstack/6-dialog.jpg)
+
+![The search panel: focus on the last result of the first row, which stays in place](/images/adapter-tvstack/9-search.jpg)

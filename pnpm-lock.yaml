@@ -26,6 +26,9 @@ importers:
       '@tv-ui/adapter-solidtv':
         specifier: workspace:*
         version: link:packages/adapter-solidtv
+      '@tv-ui/adapter-tvstack':
+        specifier: workspace:*
+        version: link:packages/adapter-tvstack
       '@tv-ui/app':
         specifier: workspace:*
         version: link:packages/app

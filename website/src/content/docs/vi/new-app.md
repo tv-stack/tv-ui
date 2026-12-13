@@ -109,7 +109,7 @@ render(() => (
 
 ## Các mặc định
 
-Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho biết hôm nay nó chạy ở đâu.
+Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho biết nó chạy ở đâu.
 
 | Mặc định | Việc nó làm | Ở đâu | Tắt | solidtv | tvstack |
 | --- | --- | --- | --- | --- | --- |
@@ -121,19 +121,19 @@ Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho bi
 | Con trỏ | Chuột, remote có con trỏ và ngón tay: hover, click, con lăn. | hàm khởi động | `pointer: false` | có | có |
 | Phông chữ | Phông của theme (Roboto) được tải trước khi ứng dụng vẽ: atlas MSDF trên WebGL, web font trên Canvas2D. | hàm khởi động, preset | `fonts` (hoặc `fontUrl`) cho phông của bạn; `tvApp({ font: false })` | có | có |
 | Theme và khung | Theme, một box cỡ stage màu nền của theme, phím Back. | `AppFrame`, `nav.Frame` | Truyền `theme`; bỏ `onBack` | có | có |
-| Thanh cuộn | Mọi danh sách mà block hay màn hình cuộn đều vẽ thanh cuộn trên máy tính (kéo được bằng cách nhấn) và trên màn hình cảm ứng (hiện khi đang cuộn); TV không có. | `AppFrame` với `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` ẩn chúng lúc chạy (`createScrollBarSetting()` giữ lựa chọn của người dùng) | có | khi adapter có `scroll` |
-| Trả tiêu điểm | Quay lại một màn hình thì tiêu điểm về chỗ cũ, hiện ngay: khung hình đầu tiên đã thấy nó và nó đã có tiêu điểm, không có hoạt ảnh cuộn hay tiêu điểm. | `nav.Frame` (`useFocusMemory`) | Dùng `AppFrame` với `onBack` của bạn | có | khi adapter có `parentNode`, `childNodes` và `instant` |
+| Thanh cuộn | Mọi danh sách mà block hay màn hình cuộn đều vẽ thanh cuộn trên máy tính (kéo được bằng cách nhấn) và trên màn hình cảm ứng (hiện khi đang cuộn); TV không có. | `AppFrame` với `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` ẩn chúng lúc chạy (`createScrollBarSetting()` giữ lựa chọn của người dùng) | có | có |
+| Trả tiêu điểm | Quay lại một màn hình thì tiêu điểm về chỗ cũ, hiện ngay: khung hình đầu tiên đã thấy nó và nó đã có tiêu điểm, không có hoạt ảnh cuộn hay tiêu điểm. | `nav.Frame` (`useFocusMemory`) | Dùng `AppFrame` với `onBack` của bạn | có | có |
 | Route cho remote | Mỗi màn hình một mục lịch sử: Back của remote và Back của trình duyệt là một bước; Back từ deep link mở `info.parent` của route; trang 404 của host tĩnh quay về qua `?route=`. | `createNavigation` | Không import `@tv-ui/app/router` | có | có |
-| Hiện tiêu điểm | Tiêu điểm rơi xa được cuộn vào tầm nhìn; lưới dài chỉ tạo các hàng gần tầm nhìn. | extension `reveal` | `off: ["reveal"]` | có | với các extension của adapter |
-| Hover, cuộn, kéo | Kiểu hover; con lăn và thanh cuộn cuộn danh sách; nhấn kéo hoặc vuốt để kéo chúng. | extension `hover`, `scroll`, `dragScroll` | `off: ["hover", "scroll", "dragScroll"]` | có | với các extension của adapter |
-| Mục hiện gần nhất | Sau khi con trỏ cuộn một danh sách, phím đi vào nó dừng ở mục đang hiện thay vì cuộn về. | extension `nearestVisible` | `off: ["nearestVisible"]` | có | với các extension của adapter |
-| Viền tiêu điểm theo chế độ nhập | Viền tiêu điểm ẩn khi đang dùng con trỏ và hiện lại ở phím tiếp theo. | extension `focusVisible` | `off: ["focusVisible"]` | có | với các extension của adapter |
-| Cảm ứng | Trên mọi thiết bị có màn hình cảm ứng: chạm là nhấn, không có hover; vuốt là cuộn và trôi; trang không bao giờ trượt hay phóng to. | extension `touch`, CSS của preset | `off: ["touch"]` | có | với các extension của adapter |
+| Hiện tiêu điểm | Tiêu điểm rơi xa được cuộn vào tầm nhìn; lưới dài chỉ tạo các hàng gần tầm nhìn. | extension `reveal` | `off: ["reveal"]` | có | có |
+| Hover, cuộn, kéo | Kiểu hover; con lăn và thanh cuộn cuộn danh sách; nhấn kéo hoặc vuốt để kéo chúng. | extension `hover`, `scroll`, `dragScroll` | `off: ["hover", "scroll", "dragScroll"]` | có | có |
+| Mục hiện gần nhất | Sau khi con trỏ cuộn một danh sách, phím đi vào nó dừng ở mục đang hiện thay vì cuộn về. | extension `nearestVisible` | `off: ["nearestVisible"]` | có | có |
+| Viền tiêu điểm theo chế độ nhập | Viền tiêu điểm ẩn khi đang dùng con trỏ và hiện lại ở phím tiếp theo. | extension `focusVisible` | `off: ["focusVisible"]` | có | có |
+| Cảm ứng | Trên mọi thiết bị có màn hình cảm ứng: chạm là nhấn, không có hover; vuốt là cuộn và trôi; trang không bao giờ trượt hay phóng to. | extension `touch`, CSS của preset | `off: ["touch"]` | có | có |
 | Trang | Không zoom hay cuộn trang, canvas nhận mọi cử chỉ, body cố định trên điện thoại, base của bản build cho `appRoot()`, và WebGL hoặc phương án Canvas2D cho `@solidtv/renderer`. | `tvApp` | `tvApp({ html: false })` | có | có |
 | Router gọn | Client server-functions của router (khoảng 13 KB) được thay bằng một module rỗng: ứng dụng trên host tĩnh không có server. | `tvApp` | Tự alias `@solidjs/web/server-functions` | có | có |
 | URL gốc | `APP_BASE`, nếu không thì `<BASE_PATH>/apps/<name>/preview/` trong bản build của trang docs, nếu không thì tương đối, để bản build chạy được từ bất kỳ thư mục nào (tệp cục bộ trên TV). | `tvApp` | `base` trong cấu hình Vite của bạn được ưu tiên | có | có |
 
-Với `@tv-ui/adapter-tvstack`, con trỏ, thanh cuộn, kéo, cảm ứng, mục hiện gần nhất và viền tiêu điểm theo chế độ nhập của adapter đến dưới dạng extension trên cùng subpath với `@tv-ui/adapter-solidtv`; `startTvStack` bật chúng mặc định khi chúng có, và trước đó chúng làm đúng như [trang của adapter](/docs/adapter-tvstack) liệt kê.
+Với `@tv-ui/adapter-tvstack`, `startTvStack` lấy đúng các extension đó từ các subpath cùng tên của adapter (`tvStackDefaults(off)`), với cùng các tùy chọn `off`, `extensions` và `add`. Các extension khác của adapter (`overlay`, `image`, `clipboard`, `motion`, `right-click`, `paste-files`) do ứng dụng tự thêm: `startTvStack({ add: [overlay, image] })`, như trên `@tv-ui/adapter-solidtv`.
 
 `off` bỏ một extension nhưng mã của nó vẫn nằm trong bundle. Để bỏ cả số byte, tự liệt kê các extension: `startSolidTV({ extensions: [focusScope, reveal] })` chỉ import những cái đó.
 
@@ -149,6 +149,7 @@ Theo [kiểm tra kích thước](https://github.com/tv-stack/tv-ui/blob/main/scr
 | `@tv-ui/app/frame` (`AppFrame`, thanh cuộn) | khoảng 2,5 KB |
 | `@tv-ui/app/router` (`createNavigation`, khung, bộ nhớ tiêu điểm) | khoảng 3,4 KB |
 | `@tv-ui/app/solidtv` (mọi extension mặc định) và khung | khoảng 9,2 KB |
+| `@tv-ui/app/tvstack` (mọi extension mặc định) và khung, so với một ứng dụng có một Input có style trên `@tv-ui/adapter-tvstack` | khoảng 7,1 KB |
 
 Ứng dụng không import gì từ `@tv-ui/app` thì không trả gì: các ứng dụng tối giản của kit không chứa mã của nó, và kiểm tra kích thước bắt buộc điều đó.
 

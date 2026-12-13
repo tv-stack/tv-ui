@@ -3,12 +3,29 @@
 // adapters' fallback measure does; the frame clock moves only through `advance`.
 import { flush, type Element } from "solid-js";
 import { Node } from "@tv-stack/renderer";
+import type { HostAdapterExtension } from "@tv-ui/base";
 import { kitChildren, tvstack, type Stage, type TvStackAdapter, type TvStackOptions } from "../src";
+import { overlay } from "../src/overlay";
+import { focusScope } from "../src/focus-scope";
+import { image } from "../src/image";
+import { clipboard } from "../src/clipboard";
+import { motion } from "../src/motion";
+import { hover } from "../src/hover";
+import { rightClick } from "../src/right-click";
+import { pasteFiles } from "../src/paste-files";
+import { reveal } from "../src/reveal";
+
+/** The extensions the conformance suite runs with: every one the kit's specs reach (as adapter-solidtv's suite). */
+export const ALL: HostAdapterExtension[] = [overlay, focusScope, image, clipboard, motion, hover, rightClick, pasteFiles, reveal];
 
 export interface Harness {
   adapter: TvStackAdapter;
   /** The first node the UI rendered. */
   root: Node;
+  /** The stage the adapter draws on. */
+  stage: Stage & { advance(ms: number): void };
+  /** The options the adapter reads (it reads `animate` each time it would animate). */
+  options: TvStackOptions;
   /** Lets `ms` pass on the frame clock, a frame each 16 ms. */
   advance(ms: number): void;
   /** Runs pending updates, microtasks and layout. */
@@ -47,10 +64,11 @@ export function headlessStage(): Stage & { advance(ms: number): void } {
   };
 }
 
-/** Renders `ui` with the adapter on a headless stage. */
+/** Renders `ui` with the adapter on a headless stage, with every extension in {@link ALL} unless `options.extensions` names others. */
 export async function mount(ui: () => Element, options: TvStackOptions = {}): Promise<Harness> {
   const stage = headlessStage();
-  const adapter = tvstack(stage, { animate: false, ...options });
+  const opts: TvStackOptions = { animate: false, extensions: ALL, ...options };
+  const adapter = tvstack(stage, opts);
   const dispose = adapter.render(ui);
   const settle = async () => {
     for (let i = 0; i < 3; i++) {
@@ -63,5 +81,5 @@ export async function mount(ui: () => Element, options: TvStackOptions = {}): Pr
   await settle();
   const root = kitChildren(adapter.app)[0];
   if (!root) throw new Error("mount: the UI rendered no node");
-  return { adapter, root, advance: stage.advance, settle, dispose };
+  return { adapter, root, stage, options: opts, advance: stage.advance, settle, dispose };
 }

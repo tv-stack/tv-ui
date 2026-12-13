@@ -5,19 +5,41 @@
 //   render(() => <AppFrame><Home /></AppFrame>);
 import { createRenderer, type Renderer, type RendererOptions } from "@tv-stack/renderer";
 import { render as renderTvStack, type TvStackOptions } from "@tv-ui/adapter-tvstack";
+import { focusScope } from "@tv-ui/adapter-tvstack/focus-scope";
+import { hover } from "@tv-ui/adapter-tvstack/hover";
+import { reveal } from "@tv-ui/adapter-tvstack/reveal";
+import { scroll } from "@tv-ui/adapter-tvstack/scroll";
+import { dragScroll } from "@tv-ui/adapter-tvstack/drag-scroll";
+import { nearestVisible } from "@tv-ui/adapter-tvstack/focus-entry";
+import { focusVisible } from "@tv-ui/adapter-tvstack/focus-visible";
+import { touch } from "@tv-ui/adapter-tvstack/touch";
 import { usePointer, type HostAdapterExtension } from "@tv-ui/base";
 import { darkTheme } from "@tv-ui/component";
 import type { Element } from "solid-js";
 import { appRoot, setupBrowser, type BrowserOptions } from "./browser";
-import { stage as defaultStage, type Stage } from "./stage";
+import { hasTouch, stage as defaultStage, type Stage } from "./stage";
+
+/** The default extensions, by name, as on @tv-ui/adapter-solidtv (`SolidTVDefault`). */
+export type TvStackDefault = "focusScope" | "reveal" | "hover" | "scroll" | "dragScroll" | "nearestVisible" | "focusVisible" | "touch";
 
 /**
- * The adapter's extensions an app gets by default. @tv-ui/adapter-tvstack builds focus, scopes,
- * overlays, images and the pointer into its core today, so the list is empty; it takes the same set
- * as `solidTVDefaults` as the adapter splits them into extensions.
+ * The adapter's extensions an app gets by default, the same as `solidTVDefaults` and in the same
+ * order: `focusScope` (the focused node and the kit's tree, for the focus memory and the frame's
+ * Back), `reveal`, `hover`, `scroll`, `dragScroll`, `nearestVisible`, `focusVisible`, and `touch` on
+ * anything with a touch screen. A TV runs none of the pointer's.
  */
-export function tvStackDefaults(): HostAdapterExtension[] {
-  return [];
+export function tvStackDefaults(off: readonly TvStackDefault[] = []): HostAdapterExtension[] {
+  const all: [TvStackDefault, HostAdapterExtension][] = [
+    ["focusScope", focusScope],
+    ["reveal", reveal],
+    ["hover", hover],
+    ["scroll", scroll],
+    ["dragScroll", dragScroll],
+    ["nearestVisible", nearestVisible],
+    ["focusVisible", focusVisible],
+    ["touch", touch],
+  ];
+  return all.filter(([name]) => !off.includes(name) && (name !== "touch" || hasTouch())).map(([, ext]) => ext);
 }
 
 export interface TvStackStartOptions {
@@ -29,7 +51,9 @@ export interface TvStackStartOptions {
   fontUrl?: string;
   /** The URL the app is served from, ending in "/": where the default font is. Default `appRoot()`. */
   root?: string;
-  /** Replaces the default extensions (see {@link tvStackDefaults}). */
+  /** Default extensions to leave out, by name: `off: ["touch", "focusVisible"]`. Their code stays in the bundle. */
+  off?: readonly TvStackDefault[];
+  /** Replaces the default extensions (see {@link tvStackDefaults}): only these apply. */
   extensions?: readonly HostAdapterExtension[];
   /** Extensions to add after the defaults. */
   add?: readonly HostAdapterExtension[];
@@ -69,7 +93,7 @@ export async function startTvStack(options: TvStackStartOptions = {}) {
   const canvas = (renderer as { canvas?: HTMLCanvasElement }).canvas;
   if (canvas) Object.assign(canvas.style, { width: `${stage.width * stage.ratio}px`, height: `${stage.height * stage.ratio}px` });
 
-  const extensions = [...(options.extensions ?? tvStackDefaults()), ...(options.add ?? [])];
+  const extensions = [...(options.extensions ?? tvStackDefaults(options.off)), ...(options.add ?? [])];
   const render = (app: () => Element) => {
     const adapterOptions = { ...options.adapter, fontFamily: family, extensions } as TvStackOptions;
     const mounted = renderTvStack(

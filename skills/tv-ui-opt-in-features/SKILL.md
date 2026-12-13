@@ -39,6 +39,7 @@ import a feature ships none of its code.** The size check in `scripts/size-check
 | An adapter capability (overlays, images, hover)   | An optional member of `HostAdapter` (`packages/base/src/host/types.ts`), added by a `HostAdapterExtension` in its own adapter module. | `packages/adapter-solidtv/src/image.tsx`, installed with `createRendererWith([image])`                          |
 | A look that follows the input in use (the focus ring hidden under the pointer) | A pointer extension (`pointerExtension` in `packages/adapter-solidtv/src/pointer-extension.ts`) in its own module: it runs only with `usePointer`. | `@tv-ui/adapter-solidtv/focus-visible` (`focusVisible`); the size check allows `focus-visible.js` only in `scripts/size/focus-visible.tsx` |
 | Work the host's own components would run for every app (focus brought into view, what part of a node shows) | A `HostAdapterExtension` in its own module that fills `listHooks` (`packages/adapter-solidtv/src/list-hooks.ts`); the host calls each hook only if it is set. An extension that needs it applies it itself. | `@tv-ui/adapter-solidtv/reveal` (`reveal`, with `view` and `onScroll`), which `scroll` applies; the size check keeps `reveal.js` and `view.js` out of the plain apps (`scripts/size/reveal.tsx` measures it) |
+| An extension of `@tv-ui/adapter-tvstack` | The same extension, with the same name and behavior, in its own module of `packages/adapter-tvstack/src` (a subpath of the same name in its `package.json`). It reaches the core through `internalOf(adapter)` (`src/kit.ts`): pointer layers (`addLayer`, by `order`), key layers (`addKeyLayer`), and the `hooks` it chains. An app passes it to `render(app, renderer, { extensions })`. | `@tv-ui/adapter-tvstack/scroll`; `scripts/size/tvstack-scroll.tsx` measures it against `plain-tvstack`, which must hold none of them |
 | A behaviour of another extension (where the remote goes after a pointer scroll) | A `HostAdapterExtension` in its own module that sets a hook of the extension it follows; put it after that one. | `@tv-ui/adapter-solidtv/focus-entry`: `createRendererWith([scroll, nearestVisible])` sets the key entry of `scroll` (`setKeyEntry`, which may take the key and return `true`); the size check allows `focus-entry.js` only in `scripts/size/focus-entry.tsx` |
 
 Rules for each shape:
@@ -79,9 +80,9 @@ minified, the built `dist`, Solid and the renderer external) and gzips it.
   `scripts/size-baseline.json`.
 - **`block-search`** (the search block with its default keyboard) is held to
   `scripts/size-baseline.json` the same way (`BUDGETED`), so another keyboard stays opt-in.
-- **The `app-*` apps** (`app-setup`, `app-frame`, `app-router`, `app-solidtv`) measure `@tv-ui/app`
+- **The `app-*` apps** (`app-setup`, `app-frame`, `app-router`, `app-solidtv`, `app-tvstack`) measure `@tv-ui/app`
   and are held to the baseline too. `@tv-ui/app`'s modules count as features (`FEATURE`): no other app
-  may hold them. `app-solidtv` holds every default extension on purpose (`DEFAULTS`).
+  may hold them. `app-solidtv` and `app-tvstack` hold every default extension on purpose (`DEFAULTS`).
 - **Every other app** shows what one feature or component costs on top of its plain app
   (`plain-component` by default, or the one named in a first-line `// vs: plain-button` comment).
 

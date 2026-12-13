@@ -109,7 +109,7 @@ render(() => (
 
 ## The defaults
 
-Each default, what it does, and how to turn it off. The adapters column says where it works today.
+Each default, what it does, and how to turn it off. The adapters columns say where it works.
 
 | Default | What it does | Where | Turn it off | solidtv | tvstack |
 | --- | --- | --- | --- | --- | --- |
@@ -121,19 +121,19 @@ Each default, what it does, and how to turn it off. The adapters column says whe
 | Pointer | The mouse, a pointer remote and a finger: hover, click, wheel. | the start | `pointer: false` | yes | yes |
 | Font | The theme's font (Roboto) loaded before the app draws: an MSDF atlas on WebGL, the web font on Canvas2D. | the start, the preset | `fonts` (or `fontUrl`) for your own; `tvApp({ font: false })` | yes | yes |
 | Theme and frame | The theme, a box of the stage's size in the theme's background, Back. | `AppFrame`, `nav.Frame` | Pass `theme`; leave `onBack` out | yes | yes |
-| Scroll bars | Every list a block or a screen scrolls draws a bar on a desktop (drags with a press) and on a touch screen (shows while it scrolls); none on a TV. | `AppFrame` with `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` hides them at runtime (`createScrollBarSetting()` keeps the user's choice) | yes | when the adapter has `scroll` |
-| Focus given back | Back to a screen focuses what had the focus there, shown at once: the first frame has it in view and focused, with no scroll or focus animation. | `nav.Frame` (`useFocusMemory`) | Use `AppFrame` with your own `onBack` | yes | when the adapter has `parentNode`, `childNodes` and `instant` |
+| Scroll bars | Every list a block or a screen scrolls draws a bar on a desktop (drags with a press) and on a touch screen (shows while it scrolls); none on a TV. | `AppFrame` with `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` hides them at runtime (`createScrollBarSetting()` keeps the user's choice) | yes | yes |
+| Focus given back | Back to a screen focuses what had the focus there, shown at once: the first frame has it in view and focused, with no scroll or focus animation. | `nav.Frame` (`useFocusMemory`) | Use `AppFrame` with your own `onBack` | yes | yes |
 | Routes for a remote | One history entry per screen: the remote's Back and the browser's Back are one step; a deep link's Back opens the route's `info.parent`; a static host's 404 page comes back through `?route=`. | `createNavigation` | Do not import `@tv-ui/app/router` | yes | yes |
-| Focus reveal | Focus that lands far away is scrolled into view; a long grid makes only the rows near the view. | `reveal` extension | `off: ["reveal"]` | yes | with the adapter's extensions |
-| Hover, scroll, drag | Hover looks; the wheel and the bars scroll lists; a press or a swipe drags them. | `hover`, `scroll`, `dragScroll` extensions | `off: ["hover", "scroll", "dragScroll"]` | yes | with the adapter's extensions |
-| Nearest visible | After the pointer scrolled a list, a key into it lands on what shows instead of scrolling back. | `nearestVisible` extension | `off: ["nearestVisible"]` | yes | with the adapter's extensions |
-| Focus visible | The focus ring hides while the pointer is in use and comes back at the next key. | `focusVisible` extension | `off: ["focusVisible"]` | yes | with the adapter's extensions |
-| Touch | On anything with a touch screen: a tap presses with no hover, a swipe scrolls and glides, the page never pans or zooms. | `touch` extension, the preset's CSS | `off: ["touch"]` | yes | with the adapter's extensions |
+| Focus reveal | Focus that lands far away is scrolled into view; a long grid makes only the rows near the view. | `reveal` extension | `off: ["reveal"]` | yes | yes |
+| Hover, scroll, drag | Hover looks; the wheel and the bars scroll lists; a press or a swipe drags them. | `hover`, `scroll`, `dragScroll` extensions | `off: ["hover", "scroll", "dragScroll"]` | yes | yes |
+| Nearest visible | After the pointer scrolled a list, a key into it lands on what shows instead of scrolling back. | `nearestVisible` extension | `off: ["nearestVisible"]` | yes | yes |
+| Focus visible | The focus ring hides while the pointer is in use and comes back at the next key. | `focusVisible` extension | `off: ["focusVisible"]` | yes | yes |
+| Touch | On anything with a touch screen: a tap presses with no hover, a swipe scrolls and glides, the page never pans or zooms. | `touch` extension, the preset's CSS | `off: ["touch"]` | yes | yes |
 | Page | No page zoom or scroll, the canvas takes every gesture, the body fixed on a phone, the build's base for `appRoot()`, and WebGL or the Canvas2D fallback for `@solidtv/renderer`. | `tvApp` | `tvApp({ html: false })` | yes | yes |
 | Lean router | The router's server-functions client (about 13 KB) swapped for a no-op module: an app on a static host has no server. | `tvApp` | Alias `@solidjs/web/server-functions` yourself | yes | yes |
 | Base URL | `APP_BASE`, else `<BASE_PATH>/apps/<name>/preview/` in the docs site's build, else relative, so the build runs from any folder (a TV's local files). | `tvApp` | `base` in your Vite config wins | yes | yes |
 
-Under `@tv-ui/adapter-tvstack`, the adapter's pointer, scroll bars, drag, touch, nearest visible and focus visible arrive as extensions on the same subpaths as `@tv-ui/adapter-solidtv`'s; `startTvStack` takes them by default as they land, and until then they do what [the adapter's page](/docs/adapter-tvstack) lists.
+Under `@tv-ui/adapter-tvstack`, `startTvStack` takes the same extensions from the adapter's subpaths of the same names (`tvStackDefaults(off)`), with the same `off`, `extensions` and `add` options. The adapter's other extensions (`overlay`, `image`, `clipboard`, `motion`, `right-click`, `paste-files`) are the app's to add: `startTvStack({ add: [overlay, image] })`, as on `@tv-ui/adapter-solidtv`.
 
 `off` leaves an extension out but keeps its code in the bundle. To keep the bytes out too, list the extensions yourself: `startSolidTV({ extensions: [focusScope, reveal] })` imports only those.
 
@@ -149,6 +149,7 @@ From the [size check](https://github.com/tv-stack/tv-ui/blob/main/scripts/size-c
 | `@tv-ui/app/frame` (`AppFrame`, the scroll bars) | about 2.5 KB |
 | `@tv-ui/app/router` (`createNavigation`, the frame, the focus memory) | about 3.4 KB |
 | `@tv-ui/app/solidtv` (every default extension) and the frame | about 9.2 KB |
+| `@tv-ui/app/tvstack` (every default extension) and the frame, over an app with one styled Input on `@tv-ui/adapter-tvstack` | about 7.1 KB |
 
 An app that imports none of `@tv-ui/app` pays nothing: the kit's plain apps hold none of its code, which the size check enforces.
 
