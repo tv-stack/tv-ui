@@ -66,7 +66,7 @@ export interface TvStackAdapter extends HostAdapter {
   };
   /** Lays out what changed and calls the `onLayout`s whose box moved: after each frame, and in tests. */
   flushLayout(): void;
-  /** Renders `code` into {@link app} under `<HostProvider adapter={this}>`; returns the function that removes it. */
+  /** Renders `code` into {@link app} under `<HostProvider adapter={this}>`; returns the function that removes it and the adapter's nodes. */
   render(code: () => Element): () => void;
 }
 
@@ -500,7 +500,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       call(() => l.props.onLayout?.(layout));
     }
   }
-  stage.onFrame(flushLayout);
+  const stopFrames = stage.onFrame(flushLayout);
 
   // --- nodes ---
 
@@ -895,7 +895,12 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         app,
       );
       stage.requestFrame();
-      return dispose;
+      return () => {
+        dispose();
+        stopFrames();
+        stage.root.remove(app);
+        stage.root.remove(overlayRoot);
+      };
     },
   };
   return adapter;
