@@ -75,7 +75,7 @@ render(() => {
 });
 ```
 
-`useFocusManager` là của @solidtv/solid: nó gửi các phím của remote tới component đang có focus. Góc bo tròn và viền được vẽ qua các shader mặc định của @solidtv/solid: hãy đăng ký chúng khi khởi động bằng `registerDefaultShaders` từ `@solidtv/solid/shaders`. Font được tải bằng `loadFonts` của @solidtv/solid.
+`useFocusManager` là của @solidtv/solid: nó gửi các phím của remote tới component đang có focus. Góc bo tròn và viền được vẽ qua các shader mặc định của @solidtv/solid: hãy đăng ký chúng khi khởi động bằng `registerDefaultShaders` từ `@solidtv/solid/shaders`. Font được tải bằng `loadFonts` của @solidtv/solid. Đặt `textBaselineMode: "cap"` trong `Config.rendererOptions` trước `createRenderer` (như `startSolidTV` của [`@tv-ui/app`](/docs/new-app) làm): khi đó chữ hoa của mỗi dòng chữ nằm giữa dòng, nên nhãn nằm giữa theo chiều dọc trong nút.
 
 Nếu muốn giữ `createRenderer` gốc của @solidtv/solid, hãy bọc ứng dụng trong `HostProvider`:
 

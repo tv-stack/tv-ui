@@ -97,6 +97,7 @@ Both adapters pass the same shared suites: the [conformance suite](/docs/adapter
 | Setup | `createRenderer()` / `createRendererWith([...])` | `render(app, renderer, { extensions })` |
 | Focus engine | @solidtv/solid's focus manager | the adapter's own, over the renderer's nodes |
 | Text | MSDF atlas or Canvas | Canvas2D, a web font loaded first |
+| A line's capitals | in the middle of the line with `textBaselineMode: "cap"`, which `startSolidTV` sets | in the middle of the line: the renderer draws so |
 | `Box`, `Text`, `Focusable`, `List` | built in | built in |
 | `VirtualList` | built in: only the items near the selection are made | built in: only the items near the selection are made (the adapter keeps the window) |
 | State styles (`$focus`, `$hover`, `$pressed`, `$disabled`) | built in | built in |

@@ -47,6 +47,21 @@ export function solidTVDefaults(off: readonly SolidTVDefault[] = []): HostAdapte
   return all.filter(([name]) => !off.includes(name) && (name !== "touch" || hasTouch())).map(([, ext]) => ext);
 }
 
+/**
+ * The renderer's options for `stage`, as {@link startSolidTV} sets them: the stage's size and pixel
+ * ratios, and `textBaselineMode: "cap"`, which puts each text line's cap height in the middle of the
+ * line, so a label is optically centered in its box (a button, a tag), as on @tv-stack/renderer.
+ */
+export function solidTVRendererOptions(stage: Stage) {
+  return {
+    appWidth: stage.width,
+    appHeight: stage.height,
+    deviceLogicalPixelRatio: stage.ratio,
+    devicePhysicalPixelRatio: stage.pixelRatio,
+    textBaselineMode: "cap" as const,
+  };
+}
+
 /** A font as the app's start loads it. */
 export interface AppFont {
   /** The family name the theme's text asks for. Default the theme's `typography.fontFamily`. */
@@ -89,7 +104,7 @@ export interface SolidTVStartOptions {
 export async function startSolidTV(options: SolidTVStartOptions = {}) {
   const stage = options.stage ?? defaultStage;
   const family = (options.theme ?? darkTheme).typography.fontFamily;
-  Config.rendererOptions = { appWidth: stage.width, appHeight: stage.height, deviceLogicalPixelRatio: stage.ratio, devicePhysicalPixelRatio: stage.pixelRatio };
+  Config.rendererOptions = solidTVRendererOptions(stage);
   Config.fontSettings.fontFamily = family;
   const extensions = [...(options.extensions ?? solidTVDefaults(options.off)), ...(options.add ?? [])];
   const created = createRendererWith(extensions, undefined, options.target ?? "app");
