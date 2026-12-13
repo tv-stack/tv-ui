@@ -43,7 +43,9 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   near the view and the focus (`useRowWindow` in `packages/block/src/shared/row-window.ts`, from the
   adapter's `view` and `onScroll`, which the `reveal` extension adds); a row not made holds a 0x0 stand-in `Focusable` that, given focus,
   makes the row and hands focus to it. The rows next to the focused one are always made, so an arrow
-  never lands on an empty row.
+  never lands on an empty row. A long `ContentRail` does the same along its row
+  (`useRowWindow({ orientation: "horizontal" })`): each card in a box of its width, the cards next to
+  the focused one always made.
 - New items never drop the focus. A block that draws focusables from an `items` prop keeps the
   focused node when `items` changes (a next page appended, the list fetched again as new objects,
   items put in front): never derive new arrays (rows cut with a `chunk()`) into a `For` keyed by

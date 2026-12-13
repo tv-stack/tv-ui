@@ -367,7 +367,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   the focus moves (a remote key, whose scroll follows it), the rows out of view are made and dropped
   350 ms after it settles, so the scroll's frames stay free; any other scroll (the wheel, a bar, a drag,
   a swipe and its glide) makes the buffer at once, so a glide never shows an empty row. A new
-  block whose rows can outgrow the screen uses `useRowWindow` the same way.
+  block whose rows can outgrow the screen uses `useRowWindow` the same way. A `ContentRail` uses it
+  along its row (`orientation: "horizontal"`): each default card sits in a box of the card's width,
+  made near the view and the focus, else a stand-in; a box is placed by its card's index accessor
+  (`place(index)`), so a card kept by `id` keeps its box. With `renderItem` every item is made.
 - Rows and items derived from data keep their identity (owner rule 10): a block that cuts items
   into rows or maps data to items reuses the entries that did not change (keyed by the item, not
   rebuilt as a new array on every change), so appending items (a page loaded at the end of a grid)

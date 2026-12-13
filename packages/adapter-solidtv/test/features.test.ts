@@ -27,7 +27,7 @@ const extensions = { overlay, focusScope, image, clipboard, motion, hover, right
 
 const CODES: Record<string, number> = { Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
 
-/** Writes the place a flex layout gives each child of a row or a column (the harness lays out without it). */
+/** Writes the place a flex layout gives each child of a row or a column, and its length when it has none (the harness lays out without it). */
 function flexLayout(node: ElementNode): void {
   if (node.display === "flex") {
     const vertical = node.flexDirection === "column";
@@ -35,10 +35,20 @@ function flexLayout(node: ElementNode): void {
     for (const child of node.children) {
       if (!(child instanceof ElementNode)) continue;
       if (vertical ? child.y !== at : child.x !== at) child[vertical ? "y" : "x"] = at;
+      if (child[vertical ? "x" : "y"] === undefined) child[vertical ? "x" : "y"] = 0;
       at += (vertical ? child.height : child.width) + (node.gap ?? 0);
     }
+    // A flex box without a length along its axis takes its children's, as the renderer sizes it.
+    const size = vertical ? "height" : "width";
+    if (!node[size] && at > 0) node[size] = at - (node.gap ?? 0);
   }
   for (const child of node.children) if (child instanceof ElementNode) flexLayout(child);
+}
+
+/** Calls each flex node's `onLayout`, as the renderer does once it has laid the node out. */
+function laidOut(node: ElementNode): void {
+  for (const child of node.children) if (child instanceof ElementNode) laidOut(child);
+  if (node.display === "flex") (node.onLayout as ((this: ElementNode, n: ElementNode) => void) | undefined)?.call(node, node);
 }
 
 function labels(node: ElementNode, out: string[] = []): string[] {
@@ -111,6 +121,7 @@ runFeatures("solidtv", {
       async layout() {
         flexLayout(pointer.root);
         layout(pointer.root, 0, 0);
+        laidOut(pointer.root);
         scrolled();
         flush();
         await wait(0);

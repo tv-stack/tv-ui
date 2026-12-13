@@ -176,7 +176,7 @@ Looping animations (a [Spinner](/base/spinner), a [Skeleton](/base/skeleton)'s p
 
 ### Where a node shows
 
-Two more optional services let a component make only what is near the view, as a long [Card Grid](/blocks/grid#rows-made-near-the-view) does with its rows:
+Two more optional services let a component make only what is near the view, as a long [Card Grid](/blocks/grid#rows-made-near-the-view) does with its rows and a long [ContentRail](/blocks/rail#long-rails) with its cards:
 
 | Member | Description |
 | --- | --- |
