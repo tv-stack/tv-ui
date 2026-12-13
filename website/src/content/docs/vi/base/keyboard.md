@@ -235,6 +235,7 @@ Mọi prop của [Box](/base/host#box) trừ `children`, `width` và `height` (c
 | `onKey` | `(key: KeyboardKey) => boolean \| void` | | Mọi phím được nhấn, trước tiên. `true` là tự xử lý: bàn phím không làm gì thêm. |
 | `onInput` | `(text: string) => void` | | Văn bản một phím gõ: một ký tự, một đoạn (`.com`), một dấu cách. |
 | `onSubmit` | `(value: string) => void` | | Done, kèm giá trị. `onSubmit` của Input được gắn cũng được gọi. |
+| `onKeyDown` | `(event: HostKeyEvent) => boolean \| void` | | Mọi phím gửi tới khi một phím có focus, trước khi các phím mũi tên di chuyển. Trả về `true` để giữ phím đó (Back để rời màn hình, chữ gõ từ bàn phím thật). |
 | `wrap` | `boolean` | `false` | Left và Right đi tiếp từ đầu kia của hàng. |
 | `autofocus` | `boolean` | `false` | Focus phím đầu tiên khi mount. |
 | `disabled` | `boolean` | `false` | Các phím bỏ qua OK và con trỏ, với `$disabled`. |

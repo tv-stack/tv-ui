@@ -33,6 +33,24 @@ const results = createMemo(() =>
 
 Without a query, show something useful in `results` (popular titles): the heading then reads "Popular".
 
+## Keyboard layouts
+
+By default the keyboard is a to z and 0 to 9, six to a row, with Space, Delete and Clear. Give `layouts` to use the [Keyboard](/components/keyboard)'s layouts instead: the first one shows, and its layout keys (`?123`, `ABC`) switch between them. An app in Vietnamese passes `vietnameseLayout`: type a word, then its tone (`v`, `i`, `ê`, `t`, then the nặng key gives `việt`).
+
+```tsx
+import { symbolsLayout, symbolsMoreLayout } from "@tv-ui/component";
+import { vietnameseLayout } from "@tv-ui/component/keyboard/layouts";
+
+<SearchPanel
+  query={query()}
+  onQueryChange={setQuery}
+  results={results()}
+  layouts={[vietnameseLayout, symbolsLayout, symbolsMoreLayout]}
+/>;
+```
+
+The layout is opt-in: an app that does not import `vietnameseLayout` ships none of it. The keyboard grows to the layout's widest row and the results take the rest of the width.
+
 ## Props
 
 | Prop | Type | Default | Description |
@@ -44,6 +62,7 @@ Without a query, show something useful in `results` (popular titles): the headin
 | `placeholder` | `string` | `"Search titles"` | Shown while the query is empty. |
 | `resultsTitle` | `string` | `Results for "…"` or `"Popular"` | Heading over the results. |
 | `empty` | `Element` | a "No results" line | Shown when there are no results. |
+| `layouts` | `readonly KeyboardLayout[]` | a to z, 0 to 9 | The keyboard's layouts, as the [Keyboard](/components/keyboard)'s `layouts`; the first one shows. Read once. |
 | `onBack` | `() => void` | | Back or Escape on the keyboard. |
 | `variant` | `"poster" \| "landscape"` | `"poster"` | Result card shape. |
 | `columns` | `number` | `4` | Results per row. |

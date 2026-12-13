@@ -320,6 +320,7 @@ Mọi prop của [Keyboard của base](/base/keyboard#props), với `look` lấy
 | `onKey` | `(key: KeyboardKey) => boolean \| void` | | Mọi phím được nhấn, trước tiên; `true` là tự xử lý. |
 | `onInput` | `(text: string) => void` | | Văn bản một phím gõ. |
 | `onSubmit` | `(value: string) => void` | | Done, kèm giá trị. |
+| `onKeyDown` | `(event: HostKeyEvent) => boolean \| void` | | Mọi phím gửi tới khi một phím có focus, trước khi các phím mũi tên di chuyển. Trả về `true` để giữ phím đó (Back để rời màn hình, chữ gõ từ bàn phím thật). |
 | `wrap` | `boolean` | `false` | Left và Right đi vòng trong hàng. |
 | `autofocus` | `boolean` | `false` | Focus phím đầu tiên khi mount. |
 | `disabled` | `boolean` | `false` | Các phím bỏ qua OK và con trỏ, bị làm mờ. |

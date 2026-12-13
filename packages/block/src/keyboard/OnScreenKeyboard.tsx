@@ -22,6 +22,21 @@ export interface OnScreenKeyboardProps {
   autofocus?: boolean;
 }
 
+/** The keys a focused key of the keyboard handles besides OK: Back, and a hardware keyboard's letters and Backspace. */
+export function typingKeys(props: Pick<OnScreenKeyboardProps, "onInput" | "onDelete" | "onBack" | "hardwareTyping">) {
+  return (e: HostKeyEvent): boolean => {
+    if (isBack(e.key) && props.onBack) {
+      props.onBack();
+      return true;
+    }
+    if (props.hardwareTyping === false || e.ctrl || e.meta || e.alt) return false;
+    if (e.key === "Backspace") props.onDelete?.();
+    else if (e.key.length === 1) props.onInput(e.key === " " ? " " : e.key.toLowerCase());
+    else return false;
+    return true;
+  };
+}
+
 const DEFAULT_KEYS = "abcdefghijklmnopqrstuvwxyz0123456789";
 
 /**
@@ -39,17 +54,7 @@ export function OnScreenKeyboard(props: OnScreenKeyboardProps) {
   const text = textOf(theme, "md");
   const rowWidth = () => columns() * size() + (columns() - 1) * gap;
   const actionWidth = () => Math.floor((rowWidth() - 2 * gap) / 3);
-  const keyDown = (e: HostKeyEvent): boolean => {
-    if (isBack(e.key) && props.onBack) {
-      props.onBack();
-      return true;
-    }
-    if (props.hardwareTyping === false || e.ctrl || e.meta || e.alt) return false;
-    if (e.key === "Backspace") props.onDelete?.();
-    else if (e.key.length === 1) props.onInput(e.key === " " ? " " : e.key.toLowerCase());
-    else return false;
-    return true;
-  };
+  const keyDown = typingKeys(props);
   const key = (label: string, width: number, onPress: () => void, spoken = label, col?: () => number) => (
     <Focusable
       style={rowStyle(theme, { width, height: size(), direction: "row", justify: "center", align: "center", radius: theme.radius.sm }, theme.colors.secondary)}

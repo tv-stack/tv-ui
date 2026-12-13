@@ -235,6 +235,7 @@ Every [Box](/base/host#box) prop except `children`, `width` and `height` (the ke
 | `onKey` | `(key: KeyboardKey) => boolean \| void` | | Every key pressed, first. `true` handles it: the keyboard does nothing more. |
 | `onInput` | `(text: string) => void` | | The text a key types: a character, a run (`.com`), a space. |
 | `onSubmit` | `(value: string) => void` | | Done, with the value. A bound Input's own `onSubmit` is called too. |
+| `onKeyDown` | `(event: HostKeyEvent) => boolean \| void` | | Every key sent while a key has focus, before the arrows move. Return `true` to consume it (Back to leave the screen, a hardware keyboard's letters). |
 | `wrap` | `boolean` | `false` | Left and Right go on from the other end of a row. |
 | `autofocus` | `boolean` | `false` | Gives focus to the first key on mount. |
 | `disabled` | `boolean` | `false` | The keys ignore OK and the pointer, with `$disabled`. |
