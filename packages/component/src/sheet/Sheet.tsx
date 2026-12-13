@@ -34,15 +34,15 @@ export function Sheet(props: SheetProps) {
   let first: (() => HostNode | null) | undefined;
   const viewport = useViewport();
   const rest = omit(props, "title", "description", "icon", "children", "footer", "footerAlign", "closeButton", "closeLabel", "bodyHeight", "bodyLabel", "scrim", "animated");
-  // On a touch screen with drag to close: a pill on top, close under the panel's edge.
-  const docked = untrack(() => !!props.drag?.touch);
+  // With drag to close: docked at the bottom on a touch screen; the pill on top wherever it shows, close under the panel's edge.
+  const docked = untrack(() => !!props.drag && (props.drag.touch || props.drag.pointer));
   const side = () => (docked ? "bottom" : (props.side ?? "right"));
   const horizontal = () => side() === "left" || side() === "right";
   const size = () => props.size ?? (horizontal() ? 640 : 400);
   const pad = () => (typeof props.padding === "number" ? props.padding : theme.spacing.lg);
   return (
     <BaseSheet
-      motion={props.animated === false ? undefined : { duration: theme.motion.duration + 100, easing: theme.motion.easing }}
+      motion={props.animated === false ? undefined : { duration: theme.motion.duration + (docked ? 0 : 100), easing: theme.motion.easing }}
       color={theme.colors.surface}
       border={{ width: 2, color: theme.colors.border }}
       padding={docked ? [theme.spacing.sm, pad(), pad(), pad()] : pad()}

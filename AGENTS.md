@@ -267,10 +267,13 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   reduced motion (`useReducedMotion`) they only fade (`packages/base/src/dialog/Dialog.tsx`,
   `packages/base/src/sheet/Sheet.tsx`). Drag to close is opt-in: `drag={dragToClose()}` from
   `@tv-ui/base/dialog/drag` (styled: `@tv-ui/component/dialog/drag`) docks a Dialog, AlertDialog
-  or Sheet at the stage's bottom on a touch screen (`(pointer: coarse)`, never the user agent), with
-  a pill that a finger drags down: it closes past 240 stage pixels or on a flick (`dragCloses`) and
-  springs back otherwise; elsewhere nothing changes. The pill reads the finger's stage point as its
-  own point plus `bounds(pill)`, since an adapter reports points relative to the moving panel. A
+  or Sheet at the stage's bottom on a touch screen (`(pointer: coarse)`, never the user agent), and
+  with a mouse (`pointer`: `(any-pointer: fine)`) keeps a Dialog centered with the same pill (a Sheet
+  docks), which the mouse drags the same way; a TV with only its remote gets nothing. Docked it is
+  full width; the pill sits centered in a 48-pixel strip that a finger or the mouse drags down: it falls out (220 ms,
+  accelerating) past 240 stage pixels or on a flick (`dragCloses`) and springs back (250 ms,
+  decelerating) otherwise; a docked Sheet runs the theme's 200 ms, like the Dialog. The pill reads
+  the finger's stage point as its own point plus `bounds(pill)`, since an adapter reports points relative to the moving panel. A
   value the pill reads from the panel's rect is a memo of that value alone (`width` in Dialog): a
   new measured height must not set it again, or the renderer lays out in a loop. The spec is in
   `test/features.tsx`; the size app `scripts/size/dialog-drag.tsx` is the only app allowed to hold it

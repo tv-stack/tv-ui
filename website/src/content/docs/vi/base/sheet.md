@@ -71,7 +71,7 @@ Mọi prop của [Dialog](/base/dialog#props) trừ `x`, `y`, `width`, `height`,
 | --- | --- | --- | --- |
 | `side` | `"left" \| "right" \| "top" \| "bottom"` | `"right"` | Cạnh mà nó nằm dọc theo và trượt vào. |
 | `size` | `number` | `640` ngang, `400` dọc | Chiều rộng (trái, phải) hoặc chiều cao (trên, dưới). |
-| `drag` | `DialogDrag` | | Kéo để đóng trên màn hình cảm ứng: `dragToClose()` từ `@tv-ui/base/dialog/drag`. Khi neo, nó là bottom sheet bất kể `side` (`size` giữ cách đỉnh stage 48), kèm pill để kéo xuống. Xem [Dialog](/base/dialog#kéo-để-đóng). Chỉ đọc một lần. |
+| `drag` | `DialogDrag` | | Kéo để đóng trên màn hình cảm ứng hoặc bằng chuột: `dragToClose()` từ `@tv-ui/base/dialog/drag`. Khi có pill, nó là bottom sheet bất kể `side` (`size` giữ cách đỉnh stage 48), kèm pill để kéo xuống. Xem [Dialog](/base/dialog#kéo-để-đóng). Chỉ đọc một lần. |
 
 ## Trạng thái
 

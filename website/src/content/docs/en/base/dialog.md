@@ -178,7 +178,7 @@ const [open, setOpen] = createSignal(false);
 
 ### Drag to close
 
-`drag={dragToClose()}`, from `@tv-ui/base/dialog/drag`, makes a dialog a bottom sheet on a touch screen (a coarse main pointer, `(pointer: coarse)`): it docks at the stage's bottom, slides up from it with a `motion`, and draws a pill at its top, before the content. A finger (or the mouse) dragging the pill down moves the panel with it; let go past `distance` stage pixels (`240`), or flicked down fast (its speed carried 150 ms reaches 1.6 times that), it closes with `"dismiss"`, and otherwise springs back over 250 ms. A tap on the pill, or **OK** on it, closes it too. Elsewhere it changes nothing.
+`drag={dragToClose()}`, from `@tv-ui/base/dialog/drag`, makes a dialog a bottom sheet on a touch screen (a coarse main pointer, `(pointer: coarse)`): it docks at the stage's bottom across its full width, slides up from it with a `motion`, and draws a pill centered in a 48-pixel strip at its top, before the content. A finger (or the mouse) dragging anywhere on that strip moves the panel with it, one to one; let go past `distance` stage pixels (`240`), or flicked down fast (its speed carried 150 ms reaches 1.6 times that), it falls out over 220 ms (accelerating) and closes with `"dismiss"`, and otherwise springs back over 250 ms (decelerating). A tap on the pill, or **OK** on it, closes it too. With a mouse (`(any-pointer: fine)`) the dialog stays centered and draws the same pill at its top, which the mouse drags the same way. On a TV with only its remote it changes nothing.
 
 ```tsx
 import { dragToClose } from "@tv-ui/base/dialog/drag";
@@ -196,12 +196,13 @@ import { dragToClose } from "@tv-ui/base/dialog/drag";
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `touch` | `boolean` | `(pointer: coarse)` | Dock with the pill. Read once. |
+| `pointer` | `boolean` | `(any-pointer: fine)`, or `touch` | The pill on the centered dialog, for the mouse. Read once. |
 | `distance` | `number` | `240` | How far down a drag closes it. |
 | `label` | `string` | `"Close"` | What the pill announces. |
 | `color` | `Color` | `colors.border`, else white at 24% | The pill. |
-| `focusColor` | `Color` | the theme's focus fill | The pill's row while focused. |
+| `focusColor` | `Color` | the theme's focus fill | The pill while its strip has the focus. |
 
-`dragCloses(distance, speed, threshold?)` is the rule it lets go by. Docked, the first focus goes to the content, not the pill. A Sheet takes `drag` too: docked, it becomes a bottom sheet whatever its `side`. The module is opt-in: a dialog without `drag` ships none of it.
+`dragCloses(distance, speed, threshold?)` is the rule it lets go by. With the pill, the first focus goes to the content, not the pill. A Sheet takes `drag` too: wherever its pill shows (a touch screen or a mouse), it becomes a bottom sheet whatever its `side`. The module is opt-in: a dialog without `drag` ships none of it.
 
 `useOverlay()` returns `{ close(reason?) }` for the dialog, sheet or popover around the caller; it throws outside one.
 
@@ -233,7 +234,7 @@ With [`usePointer`](/base/pointer) running, presses and hover reach the dialog's
 
 ## Touch
 
-The same as the mouse: a tap inside goes to the content, a tap outside closes it, and a swipe on a `ScrollBody` scrolls it. With [drag to close](#drag-to-close), a finger drags the pill down to close it.
+The same as the mouse: a tap inside goes to the content, a tap outside closes it, and a swipe on a `ScrollBody` scrolls it. With [drag to close](#drag-to-close), a finger drags the pill down to close it, as the mouse does.
 
 ## Accessibility
 

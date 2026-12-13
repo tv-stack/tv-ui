@@ -221,7 +221,7 @@ With `bodyHeight`, the body scrolls by **Up** and **Down**, the wheel and a drag
 
 ### Drag to close
 
-`drag={dragToClose()}`, from `@tv-ui/component/dialog/drag`, turns a sheet into a bottom sheet on a touch screen (a coarse main pointer), whatever its `side`: it slides up from the bottom with a pill at its top, follows a finger that drags the pill down, and closes when let go far enough down or flicked down fast; otherwise it springs back. On a TV or a desktop it stays on its side. The options are the [Dialog's](/components/dialog#drag-to-close). The preview passes `touch: true` so the touch look shows on any screen:
+`drag={dragToClose()}`, from `@tv-ui/component/dialog/drag`, turns a sheet into a bottom sheet on a touch screen (a coarse main pointer) or with a mouse (a fine pointer), whatever its `side`: it slides up from the bottom across the full width in 200 ms (the theme's `motion`, not the 300 ms of a side sheet) with a pill at its top, follows a finger or the mouse that drags the pill down, and closes when let go far enough down or flicked down fast; otherwise it springs back. On a TV with only its remote it stays on its side. The options are the [Dialog's](/components/dialog#drag-to-close). The preview passes `touch: true` so the touch look shows on any screen:
 
 <tv-preview name="component/sheet/drag"></tv-preview>
 
@@ -260,7 +260,7 @@ Every [base Sheet](/base/sheet#props) prop is accepted (`side`, `size`, `open`, 
 | `bodyLabel` | `string` | `title` | What the scrolling body announces. |
 | `scrim` | `boolean` | `true` | Dims the app behind it. |
 | `animated` | `boolean` | `true` | `false`: no slide. |
-| `drag` | `DialogDrag` | | Drag to close on a touch screen: `dragToClose()` from `@tv-ui/component/dialog/drag` (see [Drag to close](#drag-to-close)). Read once. |
+| `drag` | `DialogDrag` | | Drag to close on a touch screen or with a mouse: `dragToClose()` from `@tv-ui/component/dialog/drag` (see [Drag to close](#drag-to-close)). Read once. |
 
 ## States
 

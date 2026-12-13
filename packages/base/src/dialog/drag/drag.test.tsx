@@ -49,15 +49,15 @@ describe("dragToClose", () => {
     expect(dragCloses(50, 0, 40)).toBe(true);
   });
 
-  test("off a touch screen it changes nothing: a centered dialog, no pill", async () => {
-    const { panel, pill } = await open(dragToClose({ touch: false }));
+  test("on a TV with only its remote it changes nothing: a centered dialog, no pill", async () => {
+    const { panel, pill } = await open(dragToClose({ touch: false, pointer: false }));
     expect([panel().props.x, panel().props.y]).toEqual([560, 340]);
     expect(pill()).toBeUndefined();
   });
 
   test("on a touch screen the dialog docks at the bottom with a pill; a short drag springs back", async () => {
     const { host, panel, pill } = await open(dragToClose({ touch: true }));
-    expect([panel().props.x, panel().props.y]).toEqual([560, 680]);
+    expect([panel().props.x, panel().props.y, panel().props.width]).toEqual([0, 680, 1920]);
     expect(host.focused()?.label).toBe("Inside");
     const p = pill()!;
     expect(p.pointerDown(400, 10, { pointerType: "touch" })).toBe(true);
@@ -80,6 +80,31 @@ describe("dragToClose", () => {
     expect(panel().children[0]!.get("y")).toBe(300);
     p.pointerUp(400, 170);
     await settle();
+    // It falls away for 220 ms (focus is already back), then unmounts.
+    expect(panel().children[0]!.props.transition?.y).toEqual({ duration: 220, easing: [0.4, 0, 1, 1] });
+    await new Promise((r) => setTimeout(r, 260));
+    await settle();
+    expect(host.overlays).toHaveLength(0);
+    expect(host.focused()?.label).toBe("Open");
+  });
+
+  test("with a mouse the dialog stays centered with the pill; the mouse drags it down and it closes", async () => {
+    const { host, panel, pill } = await open(dragToClose({ touch: false, pointer: true }));
+    expect([panel().props.x, panel().props.y, panel().props.width]).toEqual([560, 340, 800]);
+    expect(host.focused()?.label).toBe("Inside");
+    const p = pill()!;
+    expect(p.pointerDown(400, 10)).toBe(true);
+    p.pointerMove(400, 60);
+    expect(panel().children[0]!.get("y")).toBe(50);
+    p.pointerMove(400, 10);
+    p.pointerUp(400, 10);
+    expect(panel().children[0]!.get("y")).toBe(0);
+    p.pointerDown(400, 10);
+    p.pointerMove(400, 150);
+    p.pointerMove(400, 170);
+    p.pointerUp(400, 170);
+    await new Promise((r) => setTimeout(r, 260));
+    await settle();
     expect(host.overlays).toHaveLength(0);
     expect(host.focused()?.label).toBe("Open");
   });
@@ -95,6 +120,12 @@ describe("dragToClose", () => {
   test("a sheet becomes a bottom sheet with the pill", async () => {
     const { panel, pill } = await open(dragToClose({ touch: true }), "sheet");
     expect([panel().props.x, panel().props.y, panel().props.width, panel().props.height]).toEqual([0, 580, 1920, 500]);
+    expect(pill()).toBeDefined();
+  });
+
+  test("with a mouse a sheet is a bottom sheet with the pill too", async () => {
+    const { panel, pill } = await open(dragToClose({ touch: false, pointer: true }), "sheet");
+    expect([panel().props.x, panel().props.y, panel().props.width]).toEqual([0, 580, 1920]);
     expect(pill()).toBeDefined();
   });
 

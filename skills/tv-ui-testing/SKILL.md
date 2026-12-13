@@ -218,7 +218,9 @@ overlay, focus scope, image, clipboard, motion, hover, right click, paste files,
 ## Overlay features in the shared suite
 
 `test/features.tsx` also drives kit features that ride on the pointer, such as a Dialog's drag to
-close: open it with a key, drag with `touchStart`/`touchMove`/`touchEnd` at stage points, and check
+close: open it with a key, drag with `touchStart`/`touchMove`/`touchEnd` (a touch screen, docked)
+or `mouseMove`/`mouseDown`/`mouseMove`/`mouseUp` (a mouse, centered: `touch: false, pointer: true`)
+at stage points, and check
 the result through `onOpenChange` and `focused()`. `labels()` walks the app's root only, not the
 overlay layer, so read an overlay's state through its callbacks. A finger that stops before it lifts
 has no speed: hold still (a `wait` and a move to the same point) before `touchEnd` when a spec needs

@@ -1,5 +1,5 @@
 import { omit, untrack, type Element } from "solid-js";
-import { type OmitProps, Dialog as BaseDialog, type DialogProps as BaseDialogProps, type HostNode } from "@tv-ui/base";
+import { type OmitProps, useViewport, Dialog as BaseDialog, type DialogProps as BaseDialogProps, type HostNode } from "@tv-ui/base";
 import { useTheme } from "../theme";
 import { Panel, scrimColor } from "../overlay";
 
@@ -60,9 +60,12 @@ export function Dialog(props: DialogProps) {
     "scrim",
     "animated",
   );
-  const width = () => props.width ?? WIDTHS[props.size ?? "md"];
-  // On a touch screen with drag to close: a pill on top, close under the panel's edge.
+  // With drag to close: docked at the bottom on a touch screen; the pill on top wherever it shows, close under the panel's edge.
   const docked = untrack(() => !!props.drag?.touch);
+  const handle = untrack(() => docked || !!props.drag?.pointer);
+  const viewport = useViewport();
+  // Docked, it spans the stage like a phone's bottom sheet.
+  const width = () => (docked ? viewport().width : (props.width ?? WIDTHS[props.size ?? "md"]));
   const pad = () => (typeof props.padding === "number" ? props.padding : theme.spacing.lg);
   return (
     <BaseDialog
@@ -71,7 +74,7 @@ export function Dialog(props: DialogProps) {
       color={theme.colors.surface}
       radius={theme.radius.lg}
       border={{ width: 2, color: theme.colors.border }}
-      padding={docked ? [theme.spacing.sm, pad(), pad(), pad()] : pad()}
+      padding={handle ? [theme.spacing.sm, pad(), pad(), pad()] : pad()}
       autofocus={() => first?.() ?? null}
       {...rest}
       width={width()}

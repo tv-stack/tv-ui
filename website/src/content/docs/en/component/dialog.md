@@ -295,7 +295,7 @@ When the user asks for reduced motion (the platform's setting, or a theme with `
 
 ### Drag to close
 
-On a touch screen a dialog can work like a phone's bottom sheet. Give it `drag={dragToClose()}` from `@tv-ui/component/dialog/drag`: on a touch screen (a coarse main pointer, `(pointer: coarse)`) it docks at the bottom of the stage, slides up from it, and shows a pill at its top. The panel follows a finger that drags the pill down; let go past 240 stage pixels (120 CSS pixels on a phone), or flick it down fast, and it closes (`reason` `"dismiss"`); let go sooner and it springs back. A tap on the pill closes it too. On a TV or a desktop nothing changes: it is the centered dialog above, with its animation.
+On a touch screen a dialog can work like a phone's bottom sheet. Give it `drag={dragToClose()}` from `@tv-ui/component/dialog/drag`: on a touch screen (a coarse main pointer, `(pointer: coarse)`) it docks at the bottom of the stage across its full width, slides up from it in 200 ms, and shows a pill at its top. The panel follows a finger that drags its top strip (the pill's row) down; let go past 240 stage pixels (120 CSS pixels on a phone), or flick it down fast, and it closes (`reason` `"dismiss"`); let go sooner and it springs back over 250 ms. A tap on the pill closes it too. With a mouse (a fine pointer, `(any-pointer: fine)`) the dialog stays centered, with its animation, and shows the same pill at its top: the mouse drags it down the same way, with the same distance, flick and spring back, and a click on it closes. On a TV with only its remote nothing changes.
 
 The preview passes `touch: true` so the touch look shows on any screen; drag the pill with the mouse or a finger. An app leaves `touch` out:
 
@@ -316,10 +316,15 @@ import { dragToClose } from "@tv-ui/component/dialog/drag";
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `touch` | `boolean` | `(pointer: coarse)` | Whether to dock with the pill. Read once. |
+| `pointer` | `boolean` | `(any-pointer: fine)`, or `touch` | Whether to show the pill on the centered dialog, for the mouse. Read once. |
 | `distance` | `number` | `240` | How far down, in stage pixels, a drag closes it when let go. |
 | `label` | `string` | `"Close"` | What the pill announces; **OK** on it closes. |
 | `color` | `Color` | `colors.border` | The pill's color. |
-| `focusColor` | `Color` | the focus fill | The pill row's fill while it has the focus. |
+| `focusColor` | `Color` | the focus fill | The pill's color while its strip has the focus. |
+
+With a mouse and no touch screen (`touch: false, pointer: true` here, so it shows on any screen):
+
+<tv-preview name="component/dialog/dragDesktop"></tv-preview>
 
 The drag is its own module: an app that does not import `@tv-ui/component/dialog/drag` ships none of it. Focus works as without it: it moves into the dialog's content (not the pill) when it opens, and back to the trigger as it starts closing, so nothing that is leaving keeps the focus. Under reduced motion the drag still follows the finger, but the dialog closes and springs back at once.
 
@@ -361,7 +366,7 @@ Every [base Dialog](/base/dialog#props) prop is accepted (`open`, `defaultOpen`,
 | `scrim` | `boolean` | `true` | Dims the app behind it. |
 | `animated` | `boolean` | `true` | `false`: no entrance or exit. |
 | `entrance` | `"scale" \| "fade" \| "slide" \| "none"` | `"scale"` | How it comes in; only a fade under reduced motion. |
-| `drag` | `DialogDrag` | | Drag to close on a touch screen: `dragToClose()` from `@tv-ui/component/dialog/drag` (see [Drag to close](#drag-to-close)). Read once. |
+| `drag` | `DialogDrag` | | Drag to close on a touch screen or with a mouse: `dragToClose()` from `@tv-ui/component/dialog/drag` (see [Drag to close](#drag-to-close)). Read once. |
 
 `useOverlay()`, called inside the dialog, returns `{ close(reason?) }`: a button closes the dialog around it without a signal of its own.
 

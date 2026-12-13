@@ -276,6 +276,21 @@ export const drag = () => (
   />
 );
 
+// With a mouse and no touch screen: centered, with the pill on top for the mouse to drag down.
+export const dragDesktop = () => (
+  <Dialog
+    title="Sign out of this TV?"
+    description="Drag the pill down with the mouse to close, or click it."
+    drag={dragToClose({ touch: false, pointer: true })}
+    trigger={(d) => (
+      <Button autofocus onPress={d.open}>
+        Open
+      </Button>
+    )}
+    footer={<Close variant="primary">Sign out</Close>}
+  />
+);
+
 export const styling = () => {
   const theme = useTheme();
   return (

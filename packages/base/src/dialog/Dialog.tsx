@@ -17,7 +17,7 @@ export interface DialogDragControl {
   move(y: number, motion?: Motion): void;
   /**
    * Closes it with the reason `"dismiss"`; it leaves from where the drag left it. Returns whether it
-   * closed: `onBeforeClose` (or a busy alert dialog) may keep it open.
+   * closes: `onBeforeClose` (or a busy alert dialog) may keep it open.
    */
   close(): boolean;
   /** Whether the user asked for reduced motion: a drag then closes and springs back at once. */
@@ -25,15 +25,21 @@ export interface DialogDragControl {
 }
 
 /**
- * Drag to close, for a touch screen: `drag={dragToClose()}` from `@tv-ui/base/dialog/drag` (or the
- * styled one from `@tv-ui/component/dialog/drag`). Opt-in: a dialog without it ships none of it.
+ * Drag to close: `drag={dragToClose()}` from `@tv-ui/base/dialog/drag` (or the styled one from
+ * `@tv-ui/component/dialog/drag`). Opt-in: a dialog without it ships none of it.
  */
 export interface DialogDrag {
   /**
-   * Whether it applies: on a touch screen the dialog docks at the stage's bottom, slides up from it,
-   * and draws `pill` at its top. Elsewhere (a TV, a desktop) it stays a centered dialog.
+   * Whether this is a touch screen: the dialog docks at the stage's bottom across its width, slides
+   * up from it, and draws `pill` at its top.
    */
   readonly touch: boolean;
+  /**
+   * Whether a mouse is there to drag it: the dialog stays centered and draws `pill` at its top. A
+   * sheet becomes a bottom sheet, as on a touch screen. With neither (a TV and its remote) nothing
+   * changes.
+   */
+  readonly pointer: boolean;
   /** Draws the grab handle that follows the finger. */
   pill(control: DialogDragControl): Element;
 }
@@ -84,7 +90,7 @@ export interface DialogProps
   /** Default `"fade"`, with a `motion`. Under reduced motion it only fades. */
   entrance?: DialogEntrance;
   /**
-   * Drag to close on a touch screen: a pill at its top that the finger drags down. Build it with
+   * Drag to close: a pill at its top that a finger or the mouse drags down. Build it with
    * `dragToClose()` from `@tv-ui/base/dialog/drag`. Read once.
    */
   drag?: DialogDrag;
@@ -108,7 +114,8 @@ export function createDialogState(props: DialogProps) {
       if (!open) props.onClose?.(reason ?? "close");
     },
   });
-  const presence = createPresence(disclosure.open, () => props.motion?.duration ?? 0);
+  // Mounted through the exit, or through a drag's fall when that is longer.
+  const presence = createPresence(disclosure.open, () => Math.max(props.motion?.duration ?? 0, drag().motion?.duration ?? 0));
   // Where a drag left the panel (down from its place), and how it gets there.
   const [drag, setDrag] = createSignal<{ y: number; motion?: Motion }>({ y: 0 });
   createEffect(disclosure.open, (on) => {
@@ -116,22 +123,24 @@ export function createDialogState(props: DialogProps) {
   });
   const reduced = useReducedMotion();
   const docked = untrack(() => !!props.drag?.touch);
+  // The pill shows docked, and on a centered dialog wherever a mouse can drag it.
+  const handle = untrack(() => docked || !!props.drag?.pointer);
   /** What a drag feature gets, for a panel `width` wide. */
   const dragControl = (width: () => number): DialogDragControl => ({
     width,
     padding: () => props.padding,
     move: (y, motion) => setDrag({ y, motion }),
-    close: () => {
-      close("dismiss");
-      return !untrack(disclosure.open);
-    },
+    // A signal's new value shows only after the next flush: report the request, not the state.
+    close: () => close("dismiss"),
     reduced,
   });
-  const close = (reason: CloseReason = "close") => {
-    if (reason === "back" && props.closeOnBack === false) return;
-    if (reason === "outside" && props.closeOnPressOutside === false) return;
-    if (props.onBeforeClose?.(reason) === false) return;
+  /** Asks to close; returns whether the request went through (`onBeforeClose` may refuse it). */
+  const close = (reason: CloseReason = "close"): boolean => {
+    if (reason === "back" && props.closeOnBack === false) return false;
+    if (reason === "outside" && props.closeOnPressOutside === false) return false;
+    if (props.onBeforeClose?.(reason) === false) return false;
     disclosure.set(false, reason);
+    return true;
   };
   const control: OverlayControl = { close };
   const trigger = children(() =>
@@ -142,10 +151,10 @@ export function createDialogState(props: DialogProps) {
   );
   /** Where focus goes when it closes and nothing had focus as it opened (`defaultOpen`): the trigger. */
   const returnFocusTo = () => props.returnFocusTo?.() ?? firstHostNode(untrack(trigger));
-  // Docked, the pill comes first and the content after it, in a box that takes the first focus.
+  // With the pill, it comes first and the content after it, in a box that takes the first focus.
   let content: HostNode | undefined;
   const body = (width: () => number): Element =>
-    docked ? (
+    handle ? (
       <>
         {props.drag!.pill(dragControl(width))}
         <Box ref={(n: HostNode) => (content = n)} direction="column" gap={props.gap}>
@@ -155,8 +164,8 @@ export function createDialogState(props: DialogProps) {
     ) : (
       props.children
     );
-  const autofocus = () => props.autofocus ?? (docked ? () => content : undefined);
-  return { disclosure, presence, close, control, trigger: trigger as () => Element, returnFocusTo, drag, docked, reduced, body, autofocus };
+  const autofocus = () => props.autofocus ?? (handle ? () => content : undefined);
+  return { disclosure, presence, close, control, trigger: trigger as () => Element, returnFocusTo, drag, docked, handle, reduced, body, autofocus };
 }
 
 /** The props {@link Layer} takes from a dialog's own: everything a dialog does not use itself. */
@@ -201,12 +210,12 @@ export function Dialog(props: DialogProps): Element {
     const own = { width: props.width ?? size().width, height: props.height ?? size().height };
     const margin = props.margin ?? 48;
     if (docked) {
-      // Docked at the bottom, across the stage's middle; it runs its corner radius past the edge.
+      // Docked at the bottom, the stage's whole width, like a phone's bottom sheet; it runs its
+      // corner radius past the edge, so only its top corners are round.
       const v = viewport();
-      const width = Math.min(own.width, v.width);
       const height = Math.min(own.height, v.height - margin);
       const bleed = typeof props.radius === "number" ? props.radius : 0;
-      return { x: Math.round((v.width - width) / 2), y: v.height - height + bleed, width, height };
+      return { x: 0, y: v.height - height + bleed, width: v.width, height };
     }
     const r = centerRect(own, viewport(), margin, props.top);
     return { x: props.x ?? r.x, y: props.y ?? r.y, width: r.width, height: r.height };

@@ -175,7 +175,7 @@ Every [Dialog](/components/dialog#props) prop is accepted except `footer` (the b
 | `urgent` | `boolean` | `true` | Announces it at once, interrupting. |
 | `animated` | `boolean` | `true` | `false`: no entrance or exit. |
 
-On a touch screen, `drag={dragToClose()}` from `@tv-ui/component/dialog/drag` docks it at the bottom with a pill, as on the [Dialog](/components/dialog#drag-to-close); a drag that closes it cancels (`onCancel`), and while an async `onConfirm` is busy it springs back. It enters and leaves as the Dialog does: a fade growing from 96%, only a fade under reduced motion.
+On a touch screen, `drag={dragToClose()}` from `@tv-ui/component/dialog/drag` docks it at the bottom with a pill (with a mouse it stays centered with the pill), as on the [Dialog](/components/dialog#drag-to-close); a drag that closes it cancels (`onCancel`), and while an async `onConfirm` is busy it springs back. It enters and leaves as the Dialog does: a fade growing from 96%, only a fade under reduced motion.
 
 ## States
 

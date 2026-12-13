@@ -1,9 +1,8 @@
-// Drag to close, for a touch screen: a pill at the top of a dialog or a sheet that the finger drags
-// down. Opt-in: `drag={dragToClose()}` from `@tv-ui/base/dialog/drag`; a dialog without it ships
+// Drag to close: a pill at the top of a dialog or a sheet that a finger or the mouse drags down. Opt-in: `drag={dragToClose()}` from `@tv-ui/base/dialog/drag`; a dialog without it ships
 // none of it.
-import type { Element } from "solid-js";
+import { createSignal, type Element } from "solid-js";
 import { focusFill, type Color, type Easing } from "@tv-ui/core";
-import { Box, Focusable, useHost, type HostNode, type HostPointerEvent, type HostPointerUpEvent, type Padding } from "../../host";
+import { Box, Focusable, useFocusVisible, useHost, type HostNode, type HostPointerEvent, type HostPointerUpEvent, type Padding } from "../../host";
 import { useProvidedTheme } from "../../theme";
 import type { DialogDrag, DialogDragControl } from "../Dialog";
 
@@ -13,13 +12,19 @@ export interface DragToCloseOptions {
    * coarse main pointer, `(pointer: coarse)`, read once; never the user agent or the window's size.
    */
   touch?: boolean;
+  /**
+   * Whether a mouse can drag the pill: the dialog stays centered with the pill at its top (a sheet
+   * becomes a bottom sheet). Default: a fine pointer, `(any-pointer: fine)`, read once, or `touch`.
+   * A TV with only its remote reports none, so nothing changes there.
+   */
+  pointer?: boolean;
   /** How far down, in stage pixels, a drag closes it when let go. Default 240 (120 CSS pixels on a phone's stage). */
   distance?: number;
   /** What the pill announces; OK on it closes. Default `"Close"`. */
   label?: string;
   /** The pill's color. Default: the theme's `colors.border`, else white at 24%. */
   color?: Color;
-  /** The pill's row fill while it has the focus. Default: the theme's focus fill. */
+  /** The pill's color while it has the focus. Default: the theme's focus fill. */
   focusColor?: Color;
 }
 
@@ -30,9 +35,10 @@ const CARRY = 150;
 /** Let go short of the distance: it springs back, quickly and then gently. */
 const SPRING = { duration: 250, easing: [0.2, 0.9, 0.3, 1] as Easing };
 /** Let go past it: it falls away, gathering speed. */
-const FALL = { duration: 200, easing: [0.4, 0, 1, 1] as Easing };
+const FALL = { duration: 220, easing: [0.4, 0, 1, 1] as Easing };
 const PILL = { width: 96, height: 14 };
-const ROW = { width: 240, height: 40 };
+// The strip a finger grabs: the pill sits in its middle, 16 CSS pixels below the panel's top on a phone.
+const ROW = 48;
 
 /**
  * Whether a drag let go `distance` pixels down at `speed` (pixels per millisecond, down positive)
@@ -43,18 +49,22 @@ export function dragCloses(distance: number, speed: number, threshold = 240): bo
 }
 
 const across = (p: Padding | undefined) => (p === undefined ? 0 : typeof p === "number" ? 2 * p : p.length === 2 ? 2 * p[1] : p[1] + p[3]);
-const coarse = () => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+const media = (query: string) => typeof matchMedia === "function" && matchMedia(query).matches;
 
 /**
  * Drag to close. On a touch screen the dialog or sheet it is given to docks at the stage's bottom
- * and slides up from it, with a pill at its top: the panel follows a finger dragging the pill down,
- * closes when let go past `distance` or flicked down fast, and otherwise springs back. A tap on the
- * pill, or OK while it has the focus, closes it too, with the reason `"dismiss"`. Under reduced
- * motion it closes and springs back at once. On a TV or a desktop nothing changes.
+ * and slides up from it, with a pill at its top; with a mouse a dialog stays centered with the pill
+ * at its top (a sheet is a bottom sheet). The panel follows a finger or the mouse dragging the pill
+ * down, closes when let go past `distance` or flicked down fast, and otherwise springs back. A tap
+ * or click on the pill, or OK while it has the focus, closes it too, with the reason `"dismiss"`.
+ * Under reduced motion it closes and springs back at once. On a TV with only its remote nothing
+ * changes.
  */
 export function dragToClose(options: DragToCloseOptions = {}): DialogDrag {
+  const touch = options.touch ?? media("(pointer: coarse)");
   return {
-    touch: options.touch ?? coarse(),
+    touch,
+    pointer: options.pointer ?? (touch || media("(any-pointer: fine)")),
     pill: (control) => <Pill control={control} options={options} />,
   };
 }
@@ -106,31 +116,35 @@ function Pill(props: { control: DialogDragControl; options: DragToCloseOptions }
     }
     c.move(0, c.reduced() ? { duration: 0 } : SPRING);
   };
-  // A strip the panel's width, with the pill's row (what a finger grabs, and what focus fills) in its middle.
+  // The whole strip across the panel's top is what a finger grabs; focus shows on the pill itself,
+  // which takes the focus fill (a control's look), not on the strip.
   const width = () => c.width() - across(c.padding());
+  const [focused, setFocused] = createSignal(false);
+  const visible = useFocusVisible();
   return (
-    <Box width={width()} height={ROW.height}>
-      <Focusable
-        ref={(n: HostNode) => (node = n)}
-        x={Math.round((width() - ROW.width) / 2)}
-        label={o.label ?? "Close"}
-        width={ROW.width}
-        height={ROW.height}
-        direction="row"
-        justify="center"
-        align="center"
-        onPress={close}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        style={{
-          radius: ROW.height / 2,
-          color: "#00000000",
-          $focus: { color: o.focusColor ?? (theme ? focusFill(theme).fill : "#ffffff26") },
-        }}
-      >
-        <Box width={PILL.width} height={PILL.height} radius={PILL.height / 2} color={o.color ?? theme?.colors.border ?? "#ffffff3d"} />
-      </Focusable>
-    </Box>
+    <Focusable
+      ref={(n: HostNode) => (node = n)}
+      label={o.label ?? "Close"}
+      width={width()}
+      height={ROW}
+      onPress={close}
+      onFocusChange={setFocused}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+    >
+      <Box
+        x={Math.round((width() - PILL.width) / 2)}
+        y={(ROW - PILL.height) / 2}
+        width={PILL.width}
+        height={PILL.height}
+        radius={PILL.height / 2}
+        color={
+          focused() && visible()
+            ? (o.focusColor ?? (theme ? focusFill(theme).fill : "#ffffffcc"))
+            : (o.color ?? theme?.colors.border ?? "#ffffff3d")
+        }
+      />
+    </Focusable>
   );
 }

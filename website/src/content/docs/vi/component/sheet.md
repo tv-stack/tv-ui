@@ -221,7 +221,7 @@ Với `bodyHeight`, phần thân cuộn bằng **Up** và **Down**, con lăn và
 
 ### Kéo để đóng
 
-`drag={dragToClose()}`, từ `@tv-ui/component/dialog/drag`, biến sheet thành bottom sheet trên màn hình cảm ứng (con trỏ chính là loại thô), bất kể `side`: nó trượt lên từ cạnh dưới với một pill ở đầu, đi theo ngón tay kéo pill xuống, và đóng khi thả ra đủ xa hoặc hất nhanh xuống; nếu không thì bật về. Trên TV hay máy tính nó vẫn ở cạnh của nó. Các tùy chọn giống [Dialog](/components/dialog#kéo-để-đóng). Preview truyền `touch: true` để giao diện cảm ứng hiện trên mọi màn hình:
+`drag={dragToClose()}`, từ `@tv-ui/component/dialog/drag`, biến sheet thành bottom sheet trên màn hình cảm ứng (con trỏ chính là loại thô) hoặc khi có chuột (con trỏ loại mịn), bất kể `side`: nó trượt lên từ cạnh dưới, rộng hết stage, trong 200 ms (`motion` của theme, không phải 300 ms của sheet cạnh bên) với một pill ở đầu, đi theo ngón tay hoặc chuột kéo pill xuống, và đóng khi thả ra đủ xa hoặc hất nhanh xuống; nếu không thì bật về. Trên TV chỉ có remote nó vẫn ở cạnh của nó. Các tùy chọn giống [Dialog](/components/dialog#kéo-để-đóng). Preview truyền `touch: true` để giao diện cảm ứng hiện trên mọi màn hình:
 
 <tv-preview name="component/sheet/drag"></tv-preview>
 
@@ -260,7 +260,7 @@ Mọi prop của [Sheet base](/base/sheet#props) đều được nhận (`side`,
 | `bodyLabel` | `string` | `title` | Điều phần thân cuộn đọc lên. |
 | `scrim` | `boolean` | `true` | Làm tối ứng dụng phía sau. |
 | `animated` | `boolean` | `true` | `false`: không trượt. |
-| `drag` | `DialogDrag` | | Kéo để đóng trên màn hình cảm ứng: `dragToClose()` từ `@tv-ui/component/dialog/drag` (xem [Kéo để đóng](#kéo-để-đóng)). Chỉ đọc một lần. |
+| `drag` | `DialogDrag` | | Kéo để đóng trên màn hình cảm ứng hoặc bằng chuột: `dragToClose()` từ `@tv-ui/component/dialog/drag` (xem [Kéo để đóng](#kéo-để-đóng)). Chỉ đọc một lần. |
 
 ## Trạng thái
 

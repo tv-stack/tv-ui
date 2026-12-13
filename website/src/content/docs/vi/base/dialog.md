@@ -179,7 +179,7 @@ const [open, setOpen] = createSignal(false);
 
 ### Kéo để đóng
 
-`drag={dragToClose()}`, từ `@tv-ui/base/dialog/drag`, biến dialog thành bottom sheet trên màn hình cảm ứng (con trỏ chính là loại thô, `(pointer: coarse)`): nó neo ở cạnh dưới stage, trượt lên từ đó khi có `motion`, và vẽ một pill ở đầu, trước nội dung. Ngón tay (hoặc chuột) kéo pill xuống sẽ kéo bảng theo; thả ra khi đã quá `distance` pixel stage (`240`), hoặc hất nhanh xuống (tốc độ mang thêm 150 ms vượt 1,6 lần khoảng đó), nó đóng với `"dismiss"`, nếu không thì bật về trong 250 ms. Chạm vào pill, hoặc **OK** trên nó, cũng đóng nó. Ở nơi khác nó không thay đổi gì.
+`drag={dragToClose()}`, từ `@tv-ui/base/dialog/drag`, biến dialog thành bottom sheet trên màn hình cảm ứng (con trỏ chính là loại thô, `(pointer: coarse)`): nó neo ở cạnh dưới stage, rộng hết stage, trượt lên từ đó khi có `motion`, và vẽ một pill ở giữa một dải cao 48 pixel ở đầu, trước nội dung. Ngón tay (hoặc chuột) kéo bất kỳ đâu trên dải đó xuống sẽ kéo bảng theo, đúng từng pixel; thả ra khi đã quá `distance` pixel stage (`240`), hoặc hất nhanh xuống (tốc độ mang thêm 150 ms vượt 1,6 lần khoảng đó), nó rơi xuống trong 220 ms (nhanh dần) và đóng với `"dismiss"`, nếu không thì bật về trong 250 ms (chậm dần). Chạm vào pill, hoặc **OK** trên nó, cũng đóng nó. Khi có chuột (`(any-pointer: fine)`) dialog vẫn ở giữa và vẽ cùng pill đó ở đầu, chuột kéo nó y như vậy. Trên TV chỉ có remote thì nó không thay đổi gì.
 
 ```tsx
 import { dragToClose } from "@tv-ui/base/dialog/drag";
@@ -197,12 +197,13 @@ import { dragToClose } from "@tv-ui/base/dialog/drag";
 | Tùy chọn | Kiểu | Mặc định | Mô tả |
 | --- | --- | --- | --- |
 | `touch` | `boolean` | `(pointer: coarse)` | Neo kèm pill. Chỉ đọc một lần. |
+| `pointer` | `boolean` | `(any-pointer: fine)`, hoặc `touch` | Pill trên dialog ở giữa, cho chuột. Chỉ đọc một lần. |
 | `distance` | `number` | `240` | Kéo xuống bao xa thì đóng. |
 | `label` | `string` | `"Close"` | Điều pill đọc lên. |
 | `color` | `Color` | `colors.border`, nếu không thì trắng 24% | Pill. |
-| `focusColor` | `Color` | màu nền focus của theme | Hàng pill khi có focus. |
+| `focusColor` | `Color` | màu nền focus của theme | Pill khi dải của nó có focus. |
 
-`dragCloses(distance, speed, threshold?)` là quy tắc nó dùng khi thả ra. Khi neo, focus đầu tiên đi vào nội dung, không phải pill. Sheet cũng nhận `drag`: khi neo, nó thành bottom sheet bất kể `side`. Module này là opt-in: dialog không có `drag` thì không mang theo chút nào của nó.
+`dragCloses(distance, speed, threshold?)` là quy tắc nó dùng khi thả ra. Khi có pill, focus đầu tiên đi vào nội dung, không phải pill. Sheet cũng nhận `drag`: ở đâu pill của nó hiện (màn hình cảm ứng hoặc có chuột), nó thành bottom sheet bất kể `side`. Module này là opt-in: dialog không có `drag` thì không mang theo chút nào của nó.
 
 `useOverlay()` trả về `{ close(reason?) }` cho dialog, sheet hoặc popover bao quanh nơi gọi; nó ném lỗi khi ở ngoài.
 
@@ -234,7 +235,7 @@ Khi [`usePointer`](/base/pointer) đang chạy, lần nhấn và rê chuột ch�
 
 ## Cảm ứng
 
-Giống như chuột: chạm bên trong tới nội dung, chạm bên ngoài đóng nó, và vuốt trên một `ScrollBody` cuộn nó. Với [kéo để đóng](#kéo-để-đóng), ngón tay kéo pill xuống để đóng nó.
+Giống như chuột: chạm bên trong tới nội dung, chạm bên ngoài đóng nó, và vuốt trên một `ScrollBody` cuộn nó. Với [kéo để đóng](#kéo-để-đóng), ngón tay kéo pill xuống để đóng nó, như chuột.
 
 ## Trợ năng
 

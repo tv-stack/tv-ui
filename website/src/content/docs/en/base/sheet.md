@@ -71,7 +71,7 @@ Every [Dialog](/base/dialog#props) prop except `x`, `y`, `width`, `height`, `top
 | --- | --- | --- | --- |
 | `side` | `"left" \| "right" \| "top" \| "bottom"` | `"right"` | The edge it lies along and slides in from. |
 | `size` | `number` | `640` across, `400` down | Its width (left, right) or height (top, bottom). |
-| `drag` | `DialogDrag` | | Drag to close on a touch screen: `dragToClose()` from `@tv-ui/base/dialog/drag`. Docked, it is a bottom sheet whatever its `side` (its `size` kept 48 below the stage's top), with a pill to drag down. See [Dialog](/base/dialog#drag-to-close). Read once. |
+| `drag` | `DialogDrag` | | Drag to close on a touch screen or with a mouse: `dragToClose()` from `@tv-ui/base/dialog/drag`. With its pill, it is a bottom sheet whatever its `side` (its `size` kept 48 below the stage's top), with a pill to drag down. See [Dialog](/base/dialog#drag-to-close). Read once. |
 
 ## States
 

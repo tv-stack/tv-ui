@@ -442,6 +442,48 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    spec("dialog drag to close with the mouse: centered, the mouse drags the pill down; a short drag springs back, a long one closes", async () => {
+      let opener: HostNode | undefined;
+      const onOpenChange = vi.fn();
+      // Centered: the panel spans 560..1360 across and 340..740 down; its pill row is its top 48.
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <Dialog
+            width={800}
+            height={400}
+            drag={dragToClose({ touch: false, pointer: true })}
+            onOpenChange={onOpenChange}
+            trigger={(d) => <Button ref={(n) => (opener = n)} label="Open" width={200} height={100} onPress={d.open} />}
+          >
+            <Button label="Inside" width={200} height={100} />
+          </Dialog>
+        </Box>
+      );
+      const a = await mount(ui, ["overlay", "focusScope"]);
+      await a.focus(opener!);
+      await a.key("Enter");
+      await a.wait(50);
+      expect(a.focused()).toBe("Inside");
+      onOpenChange.mockClear();
+      await a.mouseMove(960, 360);
+      await a.mouseDown(960, 360);
+      await a.mouseMove(960, 400);
+      await a.wait(100);
+      await a.mouseMove(960, 400);
+      await a.mouseUp(960, 400);
+      await a.wait(400);
+      expect(onOpenChange).not.toHaveBeenCalled();
+      await a.mouseMove(960, 360);
+      await a.mouseDown(960, 360);
+      await a.mouseMove(960, 460);
+      await a.mouseMove(960, 660);
+      await a.mouseUp(960, 660);
+      await a.wait(400);
+      expect(onOpenChange).toHaveBeenCalledWith(false, "dismiss");
+      expect(a.focused()).toBe("Open");
+      cleanup();
+    });
+
     spec("focus-visible: the mouse hides the focus look and keeps the focus; a key shows it again and moves on", async () => {
       const { refs, ui } = page();
       const a = await mount(ui, ["focusVisible"]);

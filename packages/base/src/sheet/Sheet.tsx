@@ -15,14 +15,15 @@ export interface SheetProps extends OmitProps<DialogProps, "x" | "y" | "width" |
  * An unstyled sheet: a panel along one edge of the stage, the whole of it, over a scrim. Like a
  * {@link Dialog} it takes the focus, keeps the arrows in, and closes on Back or a press outside it;
  * with a `motion` it slides in from its edge and back out (under reduced motion it fades). With
- * `drag={dragToClose()}` on a touch screen it is a bottom sheet with a pill to drag it down.
+ * `drag={dragToClose()}` on a touch screen or with a mouse it is a bottom sheet with a pill to drag it down.
  */
 export function Sheet(props: SheetProps): Element {
   const viewport = useViewport();
   const state = createDialogState(props);
-  const docked = state.docked;
+  // With the pill (a touch screen, or a mouse to drag it): a bottom sheet.
+  const docked = state.handle;
   const rest = omit(props as SheetProps & DialogProps, ...DIALOG_OWN, "side", "size");
-  // Docked (a touch screen with drag to close): a bottom sheet, its size kept off the stage's top.
+  // Docked: a bottom sheet, its size kept off the stage's top.
   const side = () => (docked ? "bottom" : (props.side ?? "right"));
   const own = () => props.size ?? (side() === "left" || side() === "right" ? 640 : 400);
   const size = () => (docked ? Math.min(own(), viewport().height - 48) : own());
