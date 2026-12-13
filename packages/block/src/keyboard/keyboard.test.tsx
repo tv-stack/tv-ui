@@ -5,6 +5,7 @@ import { vietnameseLayout } from "@tv-ui/component/keyboard/layouts";
 import { mount } from "@tv-ui/adapter-test";
 import { OnScreenKeyboard } from ".";
 import { SearchPanel } from "../search";
+import { searchKeyboard } from "../search/keyboard";
 
 test("Enter types the focused key; Space, Delete and Clear; a hardware keyboard types too", async () => {
   const onInput = vi.fn();
@@ -55,11 +56,11 @@ test("SearchPanel: no results shows the empty line", async () => {
   expect(texts).toContain('No results for "zz"');
 });
 
-test("SearchPanel: layouts gives its keyboard another layout; Vietnamese types a word, then its tone", async () => {
+test("SearchPanel: searchKeyboard types with the Keyboard's layouts; Vietnamese types a word, then its tone", async () => {
   const [query, setQuery] = createSignal("");
   const onBack = vi.fn();
   const { root, host } = await mount(() => (
-    <SearchPanel query={query()} onQueryChange={setQuery} results={[]} layouts={[vietnameseLayout, symbolsLayout, symbolsMoreLayout]} onBack={onBack} />
+    <SearchPanel query={query()} onQueryChange={setQuery} results={[]} keyboard={searchKeyboard([vietnameseLayout, symbolsLayout, symbolsMoreLayout])} onBack={onBack} />
   ));
   await Promise.resolve();
   const press = (label: string) => {

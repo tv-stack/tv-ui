@@ -62,6 +62,10 @@
       "types": "./dist/search/index.d.ts",
       "import": "./dist/search/index.js"
     },
+    "./search/keyboard": {
+      "types": "./dist/search/keyboard/index.d.ts",
+      "import": "./dist/search/keyboard/index.js"
+    },
     "./continue-watching": {
       "types": "./dist/continue-watching/index.d.ts",
       "import": "./dist/continue-watching/index.js"
