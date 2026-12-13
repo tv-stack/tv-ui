@@ -59,6 +59,9 @@ const TOUCH = /\/adapter-(solidtv|tvstack)\/dist\/touch\.js$/;
 const FOCUS_ENTRY = /\/adapter-(solidtv|tvstack)\/dist\/focus-entry\.js$/;
 // The adapter's focus-visible extension: only the app named for it (focus-visible) may hold it.
 const FOCUS_VISIBLE = /\/adapter-(solidtv|tvstack)\/dist\/focus-visible\.js$/;
+// A dialog's drag to close: only the app named for it (dialog-drag) may hold it; a Dialog, an
+// AlertDialog or a Sheet without `drag` must not.
+const DIALOG_DRAG = /\/dialog\/drag\//;
 // Growth of a plain app that still counts as noise: 1% of its baseline. The plain Input carries the
 // extension point itself (the `extensions` loop, the props an extension adds to the focusable, the
 // paste data argument, a caret blink that follows its prop); every feature lives in its own module.
@@ -79,6 +82,7 @@ const BLOCK_DEPS = {
   grid: ["grid", "card"],
   "top-nav": ["top-nav"],
   "side-nav": ["side-nav"],
+  "nav-layout": ["nav-layout", "top-nav", "side-nav"],
   "title-detail": ["title-detail", "card"],
   episodes: ["episodes", "card"],
   "player-controls": ["player-controls"],
@@ -170,6 +174,10 @@ for (const file of apps) {
   if (feature !== "focus-entry" && !DEFAULTS.test(name)) {
     const held = r.modules.filter((m) => FOCUS_ENTRY.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains the focus-entry extension it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (name !== "dialog-drag") {
+    const held = r.modules.filter((m) => DIALOG_DRAG.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains drag to close it does not import:\n    ${held.join("\n    ")}`);
   }
   if (!name.startsWith("keyboard-") && name !== "block-search-keyboard") {
     const layouts = r.modules.filter((m) => KEYBOARD_LAYOUTS.test(m.replaceAll("\\", "/")));

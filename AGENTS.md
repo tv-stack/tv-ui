@@ -23,7 +23,7 @@ below it:
 | `@tv-ui/core`               | `packages/core`            | Pure logic with no dependencies: theme token types (`src/tokens.ts`), easing, color, toggle, list, range, select, number, OTP, on-screen keyboard (`src/keyboard.ts`: layouts as data, key geometry, focus by position, accents; opt-in layouts in `src/keyboard-layouts`), focus-group and overlay state, accessibility labels (`src/a11y.ts`), the icon set (`src/icons`). Plain functions. |
 | `@tv-ui/base`               | `packages/base`            | Unstyled behavior: focus, keys, state, accessibility and the host contract (`src/host`), with the DOM helpers every browser adapter shares (`src/host/dom.ts`: `toHostKey`, `openTextInput`). Its components draw only through host components (`Box`, `Text`, `Focusable`, `HostList`, …). Their look comes from the props you pass.                                                  |
 | `@tv-ui/component`          | `packages/component`       | The styled kit: each base component with the theme's look (`darkTheme`, `lightTheme`, `useTheme` in `src/theme/Theme.tsx`).                                                                                                                                                       |
-| `@tv-ui/block`              | `packages/block`           | OTT screen blocks built from the styled components: `Card`, `ContentRail`, `HeroBanner`, `CardGrid`, `TopNav`, `SideNav`, `TitleDetail`, `EpisodeList`, `PlayerControls`, `SearchPanel`, `ProfilePicker`, `SettingsList`, states. One subpath per block (`@tv-ui/block/rail`); opt-in parts are subpaths of their block (`@tv-ui/block/player-controls/pointer-seek`, `@tv-ui/block/search/keyboard`). |
+| `@tv-ui/block`              | `packages/block`           | OTT screen blocks built from the styled components: `Card`, `ContentRail`, `HeroBanner`, `CardGrid`, `TopNav`, `SideNav`, `NavLayout` (a screen's frame with its menu at the top or on the left, from one `position` prop), `TitleDetail`, `EpisodeList`, `PlayerControls`, `SearchPanel`, `ProfilePicker`, `SettingsList`, states. One subpath per block (`@tv-ui/block/rail`); opt-in parts are subpaths of their block (`@tv-ui/block/player-controls/pointer-seek`, `@tv-ui/block/search/keyboard`). |
 | `@tv-ui/app`                | `packages/app`             | The setup every app shares, on by default, one subpath each: the stage and the browser setup (`src/stage.ts`, `src/browser.ts`: the stage covering the window on a TV, a desktop or a phone, input modes, the remote's keys, the wheel, the reload on resize), `scroll-bars` (the device's default bar, the "Show scroll bars" setting), `focus-memory` (focus given back on Back, at once, through the host contract), `frame` (`AppFrame`: theme, default scroll bars, Back), `router` (`createNavigation` on `@solidjs/router`: screen stack, deep links, the 404 restore, `nav.Frame`), the renderer starts `solidtv` (`startSolidTV`, the adapter's default extensions) and `tvstack` (`startTvStack`), `no-server-functions`, and `vite` (`tvApp`, the Vite preset: base, JSX, colors, the page's meta and CSS, the default font in `fonts/`). Docs: `website/src/content/docs/en/new-app.md`. |
 | `@tv-ui/adapter-solidtv`    | `packages/adapter-solidtv` | The adapter for `@solidtv/solid`: host components, focus, pointer, announcer, and opt-in extensions (`overlay`, `image`, `focus-scope`, `hover`, `clipboard`, `right-click`, `paste-files`, `motion`, `scroll`, `reveal`, `drag-scroll`, `focus-entry`, `focus-visible`, `touch`), one module each. `reveal` (`src/reveal.ts`, with `view`/`onScroll` from `src/view.ts`) reaches the host's lists only through the hooks in `src/list-hooks.ts`, so a plain app ships none of it.                                         |
 | `@tv-ui/adapter-tvstack`    | `packages/adapter-tvstack` | The adapter for `@tv-stack/renderer`: `tvstack(renderer, options)` and `render(app, renderer, { extensions })` (`src/adapter.ts`), with the internals its extensions share (`src/kit.ts`, reached through `internalOf(adapter)`). It offers every feature and extension of `@tv-ui/adapter-solidtv` with the same names and behavior, as the same opt-in subpaths (`overlay`, `focus-scope`, `image`, `clipboard`, `paste-files`, `motion`, `hover`, `right-click`, `reveal`, `scroll`, `drag-scroll`, `touch`, `focus-entry`, `focus-visible`), one module each, so a plain app ships none of them. The renderer has no focus, keys or pointer, so the core keeps the kit's focus model itself (lists, `VirtualList`'s window, scopes, overlays, `focus(node, { instant })`, `parentNode`/`childNodes`) over the renderer's nodes, hit-tests the pointer, and fills what the renderer lacks (`width`/`height`/`color` transitions, `onLayout`, a box's own `x` in a column); the `image` extension adds load events, SVG, tint and `contain`/`cover`. Extensions add pointer layers (`addLayer`, ordered) and key layers (`addKeyLayer`, real keys before the focus engine) and chain the `hooks` (`scrolled`, `laidOut`, `focused`, `pointer`). It honors the three @solidtv/solid props the blocks put on plain boxes (`src`, `onEvent`, `forwardStates`). A row or column of the renderer puts a child at `_lx`/`_ly` (`Node.place`, since stack PR #13) and adds the child's own `x`/`y`; the adapter reads a node's place as both (`startOf` in `src/kit.ts`) and `KitNode` keeps the kit's own offset across the line only (its `place` override). Its one gap (rotation) and what the renderer's PR #13 lets it simplify are on its docs page (`website/src/content/docs/en/adapter-tvstack.md`), with the comparison table of both adapters. |
@@ -202,7 +202,7 @@ does not cover it.
 - Core logic is one plain file per topic at `packages/core/src/<topic>.ts`, with
   `<topic>.test.ts` beside it, exported from `packages/core/src/index.ts`.
 - Optional features are subpath exports (`@tv-ui/component/select/search`,
-  `@tv-ui/base/input/context-menu`, `@tv-ui/core/icons`, `@tv-ui/component/keyboard/layouts`,
+  `@tv-ui/base/input/context-menu`, `@tv-ui/component/dialog/drag`, `@tv-ui/core/icons`, `@tv-ui/component/keyboard/layouts`,
   `@tv-ui/component/scroll-bar`, `@tv-ui/adapter-solidtv/image`). Each one
   is listed in `exports` of its `package.json`, and the build reads its entry points from there (see
   `packageConfig` in `rolldown.shared.js`). Every package is `"sideEffects": false`. See the
@@ -260,7 +260,24 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `isDismissKey` in `packages/core/src/feedback.ts`). Home and End
   jump to the first or last enabled item in a group (`edgeKey`, `packages/core/src/focus-group.ts`).
 - Overlays hold focus in a `FocusScope` (with `trap` for dialogs), and give it back when they
-  close.
+  close: as the exit animation starts (`Layer`'s `active` turns false), so nothing that is leaving
+  keeps the focus or takes a key or a press.
+- Overlay motion: Dialog and AlertDialog (styled) fade in growing from 96% and Sheet slides in, over
+  the theme's `motion` (200 ms, ease-out), the scrim fading with them, and leave in reverse; under
+  reduced motion (`useReducedMotion`) they only fade (`packages/base/src/dialog/Dialog.tsx`,
+  `packages/base/src/sheet/Sheet.tsx`). Drag to close is opt-in: `drag={dragToClose()}` from
+  `@tv-ui/base/dialog/drag` (styled: `@tv-ui/component/dialog/drag`) docks a Dialog, AlertDialog
+  or Sheet at the stage's bottom on a touch screen (`(pointer: coarse)`, never the user agent), and
+  with a mouse (`pointer`: `(any-pointer: fine)`) keeps a Dialog centered with the same pill (a Sheet
+  docks), which the mouse drags the same way; a TV with only its remote gets nothing. Docked it is
+  full width; the pill sits centered in a 48-pixel strip that a finger or the mouse drags down: it falls out (220 ms,
+  accelerating) past 240 stage pixels or on a flick (`dragCloses`) and springs back (250 ms,
+  decelerating) otherwise; a docked Sheet runs the theme's 200 ms, like the Dialog. The pill reads
+  the finger's stage point as its own point plus `bounds(pill)`, since an adapter reports points relative to the moving panel. A
+  value the pill reads from the panel's rect is a memo of that value alone (`width` in Dialog): a
+  new measured height must not set it again, or the renderer lays out in a loop. The spec is in
+  `test/features.tsx`; the size app `scripts/size/dialog-drag.tsx` is the only app allowed to hold it
+  (`DIALOG_DRAG` in `scripts/size-check.mjs`).
 - The key focus and the mouse stay apart. Hover only sets the `$hover` state on the focusable
   under the pointer (`packages/adapter-solidtv/src/pointer.ts`); it never moves, steals or clears
   the focus or a list's `selected`, and a real key clears it. A click or a tap focuses what it hits

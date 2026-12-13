@@ -71,10 +71,11 @@ Mọi prop của [Dialog](/base/dialog#props) trừ `x`, `y`, `width`, `height`,
 | --- | --- | --- | --- |
 | `side` | `"left" \| "right" \| "top" \| "bottom"` | `"right"` | Cạnh mà nó nằm dọc theo và trượt vào. |
 | `size` | `number` | `640` ngang, `400` dọc | Chiều rộng (trái, phải) hoặc chiều cao (trên, dưới). |
+| `drag` | `DialogDrag` | | Kéo để đóng trên màn hình cảm ứng hoặc bằng chuột: `dragToClose()` từ `@tv-ui/base/dialog/drag`. Khi có pill, nó là bottom sheet bất kể `side` (`size` giữ cách đỉnh stage 48), kèm pill để kéo xuống. Xem [Dialog](/base/dialog#kéo-để-đóng). Chỉ đọc một lần. |
 
 ## Trạng thái
 
-Như [Dialog](/base/dialog#trạng-thái); khi có `motion`, độ dời của bảng chạy từ ngoài stage vào vị trí của nó, và lớp phủ mờ dần.
+Như [Dialog](/base/dialog#trạng-thái); khi có `motion`, độ dời của bảng chạy từ ngoài stage vào vị trí của nó, và lớp phủ mờ dần. Khi giảm chuyển động, nó chỉ mờ dần vào và ra tại chỗ.
 
 ## Focus và phím remote
 
@@ -86,7 +87,7 @@ Như [Dialog](/base/dialog#chuột-và-con-trỏ): một lần nhấn lên lớp
 
 ## Cảm ứng
 
-Chạm bên trong tới nội dung của nó, chạm bên ngoài đóng nó.
+Chạm bên trong tới nội dung của nó, chạm bên ngoài đóng nó. Có `drag` thì ngón tay kéo pill xuống để đóng nó.
 
 ## Trợ năng
 

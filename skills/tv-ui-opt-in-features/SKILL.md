@@ -102,7 +102,10 @@ When you add an optional feature:
 
 1. Add `scripts/size/<feature>.tsx`: the plain styled `Input` plus the feature, with the adapter
    extensions it needs. Copy `scripts/size/select-search.tsx` (a component feature),
-   `scripts/size/context-menu.tsx` (an Input extension) or `scripts/size/tooltip.tsx` (an overlay).
+   `scripts/size/context-menu.tsx` (an Input extension), `scripts/size/tooltip.tsx` (an overlay) or
+   `scripts/size/dialog-drag.tsx` (a feature of an overlay, `drag={dragToClose()}`; a rule in
+   `scripts/size-check.mjs`, `DIALOG_DRAG`, keeps it out of every other app, the plain Dialog's
+   included).
 2. Add the feature's module paths to `FEATURE` (or to `UNUSED` for a component a plain app does not
    render) in `scripts/size-check.mjs`, so a leak into a plain app fails the check.
 3. Run:

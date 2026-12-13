@@ -32,7 +32,7 @@ import { SideNav } from "@tv-ui/block/side-nav";
 </List>;
 ```
 
-The menu and the content sit in a horizontal `List`: Left from the content's first column opens the menu, Right goes back. `selected={1}` starts on the content.
+The menu and the content sit in a horizontal `List`: Left from the content's first column opens the menu, Right goes back. `selected={1}` starts on the content. [NavLayout](/blocks/nav-layout) puts a screen's page beside it, or a [TopNav](/blocks/top-nav) above it, from one `position` prop.
 
 ## Props
 
@@ -44,10 +44,11 @@ The menu and the content sit in a horizontal `List`: Left from the content's fir
 | `active` | `string` | | The current section: a bar beside it, and the item that takes focus first. |
 | `onActivate` | `(id: string) => void` | | Enter on an item. |
 | `activateOnFocus` | `boolean` | `false` | Switches section as soon as an item takes focus. |
-| `collapsedWidth` | `number` | `112` | Width while the focus is outside. |
+| `collapsedWidth` | `number` | `112` (`SIDE_NAV_WIDTH`) | Width while the focus is outside. |
 | `expandedWidth` | `number` | `360` | Width while an item has focus. |
 | `expanded` | `boolean` | `false` | Keeps the labels shown when the focus is outside. |
 | `header` | `Element` | | Drawn above the items: a wordmark. |
+| `end` | `Element` | | Focusables after the items, apart from them (a settings button): Up and Down reach them, and the menu stays open while one has focus. |
 | `height` | `number` | the stage's height | `useViewport()`: 1080 on a TV. |
 
 An item's `icon` is a short glyph of one or two characters; without one the menu shows the label's first letter.

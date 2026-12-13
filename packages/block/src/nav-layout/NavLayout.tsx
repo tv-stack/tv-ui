@@ -1,0 +1,78 @@
+import { Show, createSignal, type Element } from "solid-js";
+import { Box, List, useScrollBar, useTheme, useViewport, type HostNode, type ScrollBarFeature } from "@tv-ui/component";
+import { TopNav, type NavItem } from "../top-nav";
+import { SIDE_NAV_WIDTH, SideNav } from "../side-nav";
+
+/** Where the menu sits: a bar at the top of the page, or a column on its left. */
+export type NavPosition = "top" | "left";
+
+export interface NavLayoutProps {
+  /** Where the menu sits. Default `top`. */
+  position?: NavPosition;
+  /** The menu's items. */
+  items: readonly NavItem[];
+  /** The id of the current section. */
+  active?: string;
+  /** Enter on an item. */
+  onActivate?: (id: string) => void;
+  /** A wordmark: before the tabs at the top, above the items on the left. Not focusable. */
+  start?: Element;
+  /** Focusables after the items (a settings button): at the end of the bar, or apart under the items. */
+  end?: Element;
+  /** The menu's list, for a screen that needs to know whether the focus is in the menu. */
+  navRef?: (node: HostNode) => void;
+  /** Space between the page's rows. Default `spacing.md`. */
+  gap?: number;
+  /**
+   * The page's scroll bar, for the pointer: `scrollBar()` from `@tv-ui/component/scroll-bar`.
+   * Default: the app's default bar (`ScrollBarProvider`'s `bar`), else none.
+   */
+  scrollBar?: ScrollBarFeature;
+  /** The page's rows: Up and Down move between them, and the page scrolls with the focus. */
+  children: Element;
+}
+
+/** The width a page has beside a menu at `position`, on a stage `width` wide. */
+export const navPageWidth = (position: NavPosition | undefined, width: number): number => (position === "left" ? width - SIDE_NAV_WIDTH : width);
+
+/**
+ * A screen's frame with its menu at the top or on the left. At the top, the bar is the page's first
+ * row: Down goes to the content, Up comes back, and the bar scrolls away with the page. On the left,
+ * a `SideNav` sits beside the page (`navPageWidth` wide): Left from the content's first column opens
+ * the menu, Right goes back; the page scrolls under its own column. The page ends with the screen's
+ * side inset (`spacing.xl`) below its last row.
+ */
+export function NavLayout(props: NavLayoutProps) {
+  const theme = useTheme();
+  const viewport = useViewport();
+  // Its own scroll bar, else the app's default (ScrollBarProvider's `bar`), else none.
+  const bar = useScrollBar(() => props.scrollBar);
+  const [page, setPage] = createSignal<HostNode | undefined>(undefined, { ownedWrite: true });
+  const width = () => navPageWidth(props.position, viewport().width);
+  const height = () => viewport().height;
+  const navRef = (n: HostNode) => props.navRef?.(n);
+  // Beside a menu on the left the page clips, so a scrolled row never draws over the open menu.
+  const pageList = (top: Element, clip?: boolean) => (
+    <Box width={width()} height={height()} clip={clip}>
+      <List ref={setPage} orientation="vertical" width={width()} gap={props.gap ?? theme.spacing.md} padding={[0, 0, theme.spacing.xl, 0]} scroll="edge">
+        {top}
+        {props.children}
+      </List>
+      {bar()?.({ target: page, orientation: "vertical", x: 0, y: 0, width: width(), height: height() })}
+    </Box>
+  );
+  return (
+    <Show
+      when={props.position === "left"}
+      fallback={pageList(
+        <TopNav ref={navRef} items={props.items} active={props.active} onActivate={props.onActivate} start={props.start} end={props.end} />,
+      )}
+    >
+      {/* The menu widens while it has focus and pushes the page aside; the row never scrolls. */}
+      <List orientation="horizontal" width={viewport().width} height={height()} scroll="none">
+        <SideNav ref={navRef} items={props.items} active={props.active} onActivate={props.onActivate} header={props.start} end={props.end} height={height()} />
+        {pageList(undefined, true)}
+      </List>
+    </Show>
+  );
+}

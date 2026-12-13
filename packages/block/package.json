@@ -38,6 +38,10 @@
       "types": "./dist/side-nav/index.d.ts",
       "import": "./dist/side-nav/index.js"
     },
+    "./nav-layout": {
+      "types": "./dist/nav-layout/index.d.ts",
+      "import": "./dist/nav-layout/index.js"
+    },
     "./title-detail": {
       "types": "./dist/title-detail/index.d.ts",
       "import": "./dist/title-detail/index.js"
