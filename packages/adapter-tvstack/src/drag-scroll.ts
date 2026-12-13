@@ -23,7 +23,7 @@ import {
 } from "@tv-ui/core/scroll-bar";
 import type { HostAdapterExtension, HostScroll } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
-import { call, internalOf, metas } from "./kit";
+import { call, internalOf, metas, startOf } from "./kit";
 import { areasAt, scrollMetrics } from "./scroll";
 
 interface Area {
@@ -46,7 +46,7 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
   const areas = new Set<Area>();
   const metricsOf = (a: Area) => scrollMetrics(k, a.node);
   /** The items' starts along the list, in content coordinates, for `snap`. */
-  const startsOf = (a: Area) => (metas.get(a.node)?.content?.children ?? []).map((c) => (a.o === "vertical" ? c._y : c._x));
+  const startsOf = (a: Area) => (metas.get(a.node)?.content?.children ?? []).map((c) => startOf(c, a.o === "vertical"));
 
   // A press not yet a drag: where it began (page and stage pixels), and whether it caught a glide.
   let press: { cx: number; cy: number; x: number; y: number; touch: boolean; caught: boolean } | undefined;

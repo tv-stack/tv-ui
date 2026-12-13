@@ -138,14 +138,14 @@ What `@tv-stack/renderer` does not have, and what the adapter does about it:
 | A node's `color` is a fill under its image, never a tint | An image's `color` tints the picture only: the picture is drawn to a bitmap multiplied by the color (once per color), so a tinted [Icon](/components/icon) draws no square. A cross-origin image served without CORS cannot be read back and stays untinted. |
 | Images are stretched to their node | `contain` and `cover` are laid out from the image's size: letterboxed, or clipped. |
 | Animations of `x`, `y`, `scale` and `alpha` only | `width`, `height` and `color` step on the renderer's ticker in the adapter. |
-| A row or column puts every child at its start across the line | A box keeps its own `x` in a column (and `y` in a row), as the kit's contract says. |
+| A row or column adds a child's own `x` and `y` to where the line puts it, along the line too | Along the line, the line alone places a box; across it, a box keeps its own `x` in a column (and `y` in a row), as the kit's contract says. Lists scroll from where the line put each child plus its own offset. |
 | No layout callback | `onLayout` is checked after each frame. |
 | Clips are rectangles | A rounded box clips its children to its square corners. |
 | Borders are drawn inside the node only | A border with an `offset` (the outer focus ring) is a child node outside the layout, reaching `offset + width` past the box: it follows the box's size and radius and moves nothing. A box that clips its own children clips it too, so the kit draws a ring on the box beside clipped content (a card's artwork, a carousel's slide). |
 | No hit-testing, keys or pointer | All in the adapter: the kit's focus model, hit-testing over the nodes' boxes, and the wheel, drags and touch from the canvas's events. |
 | `./virtual` places items by a fixed size | `VirtualList` keeps its own window: it makes the items near the selection, and padding stands in for the rest, sized from the items it made. |
 
-When the renderer gains a virtual list that measures its items, image `fit` with load and error events, a layout callback and its children's offsets, the adapter's own `VirtualList` window, its image probe and `contain`/`cover` layout, its per-frame `onLayout` check and part of its list geometry give way to the renderer's. SVG, the tint and rotation stay as they are until the renderer has them.
+The renderer the adapter is pinned to (stack PR #13) now has image `fit` with load and error events, a layout callback and its children's offsets. The adapter already reads the offsets; its image probe and `contain`/`cover` layout and its per-frame `onLayout` check give way to the renderer's in a later change, and its `VirtualList` window once the renderer's virtual list measures its items. SVG, the tint and rotation stay as they are until the renderer has them.
 
 ## Try it
 

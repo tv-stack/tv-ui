@@ -132,6 +132,17 @@ runConformance("solidtv", {
         pointer.mouseDown(1919, 1079);
         await pointer.mouseUp(1919, 1079);
       },
+      bounds: (node) => {
+        // Each node's place in its parent, as @solidtv/solid's own layout and a list's scroll set it.
+        const el = (node as ReturnType<typeof probeNode>).el;
+        let x = 0;
+        let y = 0;
+        for (let n: ElementNode | undefined = el; n && n !== pointer.root; n = n.parent as ElementNode | undefined) {
+          x += n.x ?? 0;
+          y += n.y ?? 0;
+        }
+        return { x, y, width: el.width ?? 0, height: el.height ?? 0 };
+      },
       overlays: () => pointer.root.children.filter((c): c is ElementNode => c instanceof ElementNode && (c.zIndex ?? 0) >= OVERLAY_Z).map(probeNode),
       settle: async () => {
         await pointer.wait(0);

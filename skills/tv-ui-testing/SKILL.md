@@ -172,7 +172,12 @@ that adapter in the same PR. A new adapter ships only when it runs the whole sui
 probe's optional `countAnimations()` turns the adapter's transitions on and counts its animations
 (adapter-solidtv: the ones that start; adapter-tvstack: the ones running,
 `internalOf(adapter).animations()`): the instant focus spec (`focus(node, { instant: true })`)
-expects none, and some for a plain focus. When you add or change the host contract (a
+expects none, and some for a plain focus. A probe's optional `bounds(node)` gives where a node
+shows on the stage after layout and every list's scroll (adapter-tvstack: `adapter.bounds`, the
+renderer's `liveRect`; adapter-solidtv: each node's `x`/`y` summed up the tree); the headless test
+adapter, which lays nothing out, leaves it out and its specs return early. The spec "a key scrolls
+the focused item into view" checks with it that a rail past the stage's end and a page of rails
+(each at its own `x` in the page's column) scroll the focused card into view. When you add or change the host contract (a
 host prop, an optional host component, a key or pointer rule), add a spec there, and extend the
 probes if they cannot read the new thing yet. Do not test one adapter's internals in it. Focus
 rules of overlays belong there too: a Menu closed by a press outside takes focus off its items, and
