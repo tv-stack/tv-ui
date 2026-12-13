@@ -122,9 +122,9 @@ Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho bi
 | Phông chữ | Phông của theme (Roboto) được tải trước khi ứng dụng vẽ: atlas MSDF trên WebGL, web font trên Canvas2D. | hàm khởi động, preset | `fonts` (hoặc `fontUrl`) cho phông của bạn; `tvApp({ font: false })` | có | có |
 | Theme và khung | Theme, một box cỡ stage màu nền của theme, phím Back. | `AppFrame`, `nav.Frame` | Truyền `theme`; bỏ `onBack` | có | có |
 | Thanh cuộn | Mọi danh sách mà block hay màn hình cuộn đều vẽ thanh cuộn trên máy tính (kéo được bằng cách nhấn) và trên màn hình cảm ứng (hiện khi đang cuộn); TV không có. | `AppFrame` với `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` ẩn chúng lúc chạy (`createScrollBarSetting()` giữ lựa chọn của người dùng) | có | có |
-| Trả tiêu điểm | Quay lại một màn hình thì tiêu điểm về chỗ cũ, hiện ngay: khung hình đầu tiên đã thấy nó và nó đã có tiêu điểm, không có hoạt ảnh cuộn hay tiêu điểm. | `nav.Frame` (`useFocusMemory`) | Dùng `AppFrame` với `onBack` của bạn | có | có |
+| Trả tiêu điểm và vị trí cuộn | Quay lại một màn hình thì khôi phục tiêu điểm cùng vị trí cuộn và mục đã nhớ của mọi danh sách trên màn hình (mọi dãy thẻ, danh sách dọc và cả trang), hiện ngay ở khung hình đầu tiên không có hoạt ảnh cuộn hay tiêu điểm, kể cả dãy thẻ cửa sổ hóa và dãy thẻ tải thêm nhiều trang. | `nav.Frame` (`useFocusMemory`) | Dùng `AppFrame` với `onBack` của bạn | có | có |
 | Route cho remote | Mỗi màn hình một mục lịch sử: Back của remote và Back của trình duyệt là một bước; Back từ deep link mở `info.parent` của route; trang 404 của host tĩnh quay về qua `?route=`. | `createNavigation` | Không import `@tv-ui/app/router` | có | có |
-| Hiện tiêu điểm | Tiêu điểm rơi xa được cuộn vào tầm nhìn; lưới dài chỉ tạo các hàng gần tầm nhìn, dãy thẻ dài chỉ tạo các thẻ gần tầm nhìn. | extension `reveal` | `off: ["reveal"]` | có | có |
+| Hiện tiêu điểm | Tiêu điểm rơi xa được cuộn vào tầm nhìn; lưới dài chỉ tạo các hàng gần tầm nhìn, dãy thẻ dài chỉ tạo các thẻ gần tầm nhìn; `listState` và `restoreList` giúp bộ nhớ tiêu điểm khôi phục vị trí cuộn của mọi danh sách khi nhấn Back. | extension `reveal` | `off: ["reveal"]` | có | có |
 | Hover, cuộn, kéo | Kiểu hover; con lăn và thanh cuộn cuộn danh sách; nhấn kéo hoặc vuốt để kéo chúng. | extension `hover`, `scroll`, `dragScroll` | `off: ["hover", "scroll", "dragScroll"]` | có | có |
 | Mục hiện gần nhất | Sau khi con trỏ cuộn một danh sách, phím đi vào nó dừng ở mục đang hiện thay vì cuộn về. | extension `nearestVisible` | `off: ["nearestVisible"]` | có | có |
 | Viền tiêu điểm theo chế độ nhập | Viền tiêu điểm ẩn khi đang dùng con trỏ và hiện lại ở phím tiếp theo. | extension `focusVisible` | `off: ["focusVisible"]` | có | có |
@@ -147,9 +147,9 @@ Theo [kiểm tra kích thước](https://github.com/tv-stack/tv-ui/blob/main/scr
 | --- | --- |
 | `@tv-ui/app` (`stage`, `setupBrowser`) | khoảng 0,6 KB |
 | `@tv-ui/app/frame` (`AppFrame`, thanh cuộn) | khoảng 2,4 KB |
-| `@tv-ui/app/router` (`createNavigation`, khung, bộ nhớ tiêu điểm) | khoảng 3,4 KB |
-| `@tv-ui/app/solidtv` (mọi extension mặc định) và khung | khoảng 9,1 KB |
-| `@tv-ui/app/tvstack` (mọi extension mặc định) và khung, so với một ứng dụng có một Input có style trên `@tv-ui/adapter-tvstack` | khoảng 7,1 KB |
+| `@tv-ui/app/router` (`createNavigation`, khung, bộ nhớ tiêu điểm) | khoảng 4,2 KB |
+| `@tv-ui/app/solidtv` (mọi extension mặc định) và khung | khoảng 9,5 KB |
+| `@tv-ui/app/tvstack` (mọi extension mặc định) và khung, so với một ứng dụng có một Input có style trên `@tv-ui/adapter-tvstack` | khoảng 7,4 KB |
 
 Ứng dụng không import gì từ `@tv-ui/app` thì không trả gì: các ứng dụng tối giản của kit không chứa mã của nó, và kiểm tra kích thước bắt buộc điều đó.
 

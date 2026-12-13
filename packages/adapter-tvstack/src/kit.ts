@@ -296,11 +296,11 @@ export interface TvStackInternal {
   /** Hooks the extensions fill: the core calls each, when set. */
   hooks: {
     /** A list moved (a key's scroll, a reveal, the pointer) or was laid out. */
-    scrolled?(): void;
+    scrolled?(list?: Node): void;
     /** A list's content took a new size. */
     laidOut?(list: Node): void;
-    /** The focus moved to `node`; `byPointer` when a click or a tap gave it. */
-    focused?(node: Node | null, byPointer: boolean): void;
+    /** The focus moved to `node`; `byPointer` when a click or a tap gave it; `instant` when given at once. */
+    focused?(node: Node | null, byPointer: boolean, instant?: boolean): void;
     /** The pointer's `usePointer` started, with its options. */
     pointer?(options: PointerOptions): void;
   };

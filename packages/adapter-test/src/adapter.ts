@@ -1,6 +1,6 @@
 import { createRenderEffect, createSignal, flush, mapArray, onCleanup, untrack, type Accessor, type Element } from "solid-js";
 import type { Direction } from "@tv-ui/core";
-import type { HostAdapter, HostFile, HostKeyEvent, HostPasteData, PointerOptions, TextFont, TextInputHandle, TextInputSession } from "@tv-ui/base";
+import type { HostAdapter, HostFile, HostKeyEvent, HostNode, HostPasteData, PointerOptions, TextFont, TextInputHandle, TextInputSession } from "@tv-ui/base";
 import { TestNode, type TestNodeKind } from "./node";
 
 /** A platform text entry the test adapter opened: what a field asked for, and what it holds now. */
@@ -75,6 +75,8 @@ export interface TestHost extends HostAdapter {
   readonly frameListeners: number;
   /** Sets what `reducedMotion` reports, as a platform's accessibility setting would. */
   setReducedMotion(reduced: boolean): void;
+  /** Tells `onScroll` listeners that `list` scrolled or laid out. */
+  notifyScroll(list?: HostNode): void;
 }
 
 const KEY_NAMES: Record<"enter" | Direction, string> = { enter: "Enter", up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" };
@@ -106,6 +108,20 @@ export function createTestHost(): TestHost {
 
   const [reducedMotion, setReducedMotion] = createSignal(false);
   const frameCallbacks = new Set<(time: number) => void>();
+  const scrollListeners = new Set<(lists?: readonly TestNode[]) => void>();
+  const dirtyLists = new Set<TestNode>();
+  let scrollQueued = false;
+  const notifyScroll = (list?: HostNode) => {
+    if (list) dirtyLists.add(list as TestNode);
+    if (scrollQueued || scrollListeners.size === 0) return;
+    scrollQueued = true;
+    queueMicrotask(() => {
+      scrollQueued = false;
+      const batch = dirtyLists.size ? [...dirtyLists] : undefined;
+      dirtyLists.clear();
+      scrollListeners.forEach((fn) => fn(batch));
+    });
+  };
 
   // A host component reads its setup props (ref, autofocus, onLayout, onMount) once, as it is made.
   const node = (kind: TestNodeKind) => (props: Record<string, any>) => untrack(() => makeNode(kind, props));
@@ -160,6 +176,45 @@ export function createTestHost(): TestHost {
     hasFocusable: (node) => (node as TestNode).hasFocusable(),
     parentNode: (node) => (node as TestNode).parent,
     childNodes: (node) => (node as TestNode).children,
+    onScroll(callback) {
+      scrollListeners.add(callback as (lists?: readonly TestNode[]) => void);
+      return () => void scrollListeners.delete(callback as (lists?: readonly TestNode[]) => void);
+    },
+    listState(node) {
+      const n = node as TestNode;
+      if (!n.orientation) return null;
+      return untrack(() => ({ offset: n.scrollOffset, max: n.scrollMax, selected: n.selected }));
+    },
+    restoreList(node, state) {
+      const n = node as TestNode;
+      if (!n.orientation) return false;
+      return untrack(() => {
+        const max = n.scrollMax;
+        let offsetDone = true;
+        if (state.offset !== undefined) {
+          const target = Math.max(0, state.offset);
+          const clamped = Math.min(target, max);
+          if (Math.abs(clamped - n.scrollOffset) >= 0.5) {
+            n.scrollOffset = clamped;
+            notifyScroll(n);
+          }
+          offsetDone = max >= target - 1;
+        }
+        let selectedDone = true;
+        if (state.selected !== undefined) {
+          const want = Math.max(0, state.selected);
+          const count = n.children.length;
+          if (count > want) n.setSelected(want);
+          else if (want === 0) n.setSelected(0);
+          else {
+            if (count > 0) n.setSelected(count - 1);
+            selectedDone = false;
+          }
+        }
+        return offsetDone && selectedDone;
+      });
+    },
+    notifyScroll,
     Box: node("box"),
     Text: node("text"),
     Image: node("image") as HostAdapter["Image"],

@@ -10,10 +10,10 @@
 // The `scroll` extension applies it too.
 import { createEffect, createRoot, runWithOwner } from "solid-js";
 import { ElementNode, activeElement } from "@solidtv/solid";
-import type { HostAdapterExtension } from "@tv-ui/base";
+import type { HostAdapterExtension, HostListState } from "@tv-ui/base";
 import { listHooks } from "./list-hooks";
 import { withoutAnimation } from "./instant";
-import { absOf, axisOf, isList, onScroll, orientationOf, restOf, restingMetrics, scrolled, sizeOf, view, type ListNode } from "./view";
+import { absOf, axisOf, isList, onScroll, orientationOf, placeOf, restOf, restingMetrics, scrolled, sizeOf, view, type ListNode } from "./view";
 import type { Orientation } from "@tv-ui/core";
 
 /**
@@ -54,7 +54,74 @@ export function restList(node: ElementNode, o: Orientation, offset: number): voi
   const position = rest - offset;
   list._targetPosition = position;
   list[axis] = position;
-  scrolled();
+  scrolled(list);
+}
+
+const AT_ONCE = { duration: 0 };
+
+/** Reads a list's target scroll offset, maximum offset and remembered child index, or `null` for other nodes. */
+export function listState(node: unknown): HostListState | null {
+  const n = node as ElementNode;
+  if (!isList(n)) return null;
+  const o = orientationOf(n);
+  const m = restingMetrics(n, o);
+  return {
+    offset: m.offset > 0 ? m.offset : 0,
+    max: m.content > m.viewport ? m.content - m.viewport : 0,
+    selected: Math.max(0, n.selected || 0),
+  };
+}
+
+/**
+ * Places a list at `state` (`offset` and `selected`) at once without animation, and notifies
+ * `onScroll` listeners when its offset changed. Returns whether the list was long enough to reach
+ * the requested offset and selected index.
+ */
+export function restoreList(node: unknown, state: { offset?: number; selected?: number }): boolean {
+  const list = node as ListNode;
+  if (!isList(list)) return false;
+  const o = orientationOf(list);
+  const m = restingMetrics(list, o);
+  const max = Math.max(0, m.content - m.viewport);
+  let offsetDone = true;
+  if (state.offset !== undefined) {
+    const target = Math.max(0, state.offset);
+    const clamped = Math.min(target, max);
+    if (Math.abs(clamped - m.offset) >= 0.5) {
+      withoutAnimation(() => {
+        const axis = axisOf(o);
+        const rest = restOf(list, o);
+        list._initialPosition ??= rest;
+        list.offset ??= rest;
+        list._screenOffset ??=
+          list.lng[o === "vertical" ? "absY" : "absX"] !== undefined
+            ? absOf(list, o) - ((list.lng[axis] as number) ?? 0)
+            : list.parent
+              ? placeOf(list.parent, o)
+              : 0;
+        const position = rest - clamped;
+        list._targetPosition = position;
+        const lng = list.lng as { animateProp?: (name: string, value: number, settings: object) => unknown } & Record<string, unknown>;
+        lng.animateProp?.(axis, position, AT_ONCE);
+        lng[axis] = position;
+        list[axis] = position;
+      });
+      scrolled(list);
+    }
+    offsetDone = max >= target - 1;
+  }
+  let selectedDone = true;
+  if (state.selected !== undefined) {
+    const want = Math.max(0, state.selected);
+    const count = list.children.length;
+    if (count > want) list.selected = want;
+    else if (want === 0) list.selected = 0;
+    else {
+      if (count > 0) list.selected = count - 1;
+      selectedDone = false;
+    }
+  }
+  return offsetDone && selectedDone;
 }
 
 /**
@@ -135,9 +202,9 @@ export const reveal: HostAdapterExtension = (adapter) => {
   listHooks.selected = scrolled;
   listHooks.laidOut = (list) => {
     revealAfterLayout(list);
-    scrolled();
+    scrolled(list);
   };
   listHooks.pointerFocus = focusedByPointer;
   listHooks.instant = (node) => void (instant = node);
-  return { ...adapter, view, onScroll };
+  return { ...adapter, view, onScroll, listState, restoreList };
 };

@@ -67,7 +67,7 @@ export function scrollListTo(node: ElementNode, o: Orientation, offset: number):
   const position = rest - offset;
   list._targetPosition = position;
   place(list, axis, position);
-  scrolled();
+  scrolled(list);
 }
 
 // One frame loop, running while a list is watched or moving: it moves the lists first (the last

@@ -5,18 +5,35 @@ import { Box, Focusable, List, type HostNode } from "@tv-ui/base";
 import { forgetFocus, useFocusMemory } from "./focus-memory";
 
 const tick = async () => {
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 6; i++) {
     await Promise.resolve();
     flush();
   }
 };
 
-function Screen(props: { name: string }) {
+function Screen(props: { name: string; railCount?: () => number; onLists?: (lists: HostNode[]) => void }) {
+  const lists: HostNode[] = [];
+  const count = () => props.railCount?.() ?? 20;
   return (
-    <List orientation="vertical" width={800} height={600}>
+    <List
+      orientation="vertical"
+      width={800}
+      height={250}
+      ref={(n: HostNode) => {
+        lists[0] = n;
+        props.onLists?.(lists);
+      }}
+    >
       {[0, 1, 2].map((row) => (
-        <List width={800} height={100}>
-          {[0, 1, 2, 3].map((i) => (
+        <List
+          width={400}
+          height={100}
+          ref={(n: HostNode) => {
+            lists[row + 1] = n;
+            props.onLists?.(lists);
+          }}
+        >
+          {Array.from({ length: row === 0 ? count() : 16 }, (_, i) => (
             <Focusable label={`${props.name} ${row}.${i}`} width={100} height={100} autofocus={row === 0 && i === 0} />
           ))}
         </List>
@@ -25,41 +42,104 @@ function Screen(props: { name: string }) {
   );
 }
 
-function setup() {
+function setup(railCount?: () => number) {
   const [entry, setEntry] = createSignal("a");
   let frame: HostNode | undefined;
+  let lists: HostNode[] = [];
   function App() {
     useFocusMemory(() => frame, entry);
     return (
       <Box width={800} height={600} ref={(n: HostNode) => (frame = n)}>
         <Show when={entry()} keyed>
-          {(name) => <Screen name={name} />}
+          {(name) => <Screen name={name} railCount={name === "a" ? railCount : undefined} onLists={(l) => (lists = l)} />}
         </Show>
       </Box>
     );
   }
-  return { App, setEntry };
+  return { App, setEntry, lists: () => lists };
 }
 
-test("a screen shown again gets its focus back; a screen opened anew starts at its autofocus", async () => {
-  const { App, setEntry } = setup();
+test("a screen shown again gets its focus and every list's scroll back; forgetFocus clears both", async () => {
+  forgetFocus("a");
+  forgetFocus("b");
+  const { App, setEntry, lists } = setup();
   const { host } = await mount(() => <App />);
   await tick();
   expect(host.focused()?.label).toBe("a 0.0");
+  // Scroll rail 0 to item 10, rail 1 to item 6, then focus rail 2 item 3.
+  for (let i = 0; i < 10; i++) host.key("right");
+  expect(host.focused()?.label).toBe("a 0.10");
   host.key("down");
+  for (let i = 0; i < 6; i++) host.key("right");
+  expect(host.focused()?.label).toBe("a 1.6");
   host.key("down");
-  host.key("right");
-  host.key("right");
-  expect(host.focused()?.label).toBe("a 2.2");
+  for (let i = 0; i < 3; i++) host.key("right");
+  expect(host.focused()?.label).toBe("a 2.3");
+  await tick();
+  const saved = lists().map((l) => host.listState!(l)!);
+  expect(saved[1]!.offset).toBe(1000);
+  expect(saved[2]!.offset).toBe(600);
+  expect(saved[3]!.offset).toBe(300);
+
+  // Navigate away and come back.
   setEntry("b");
   await tick();
   expect(host.focused()?.label).toBe("b 0.0");
   host.key("right");
   setEntry("a");
   await tick();
-  expect(host.focused()?.label).toBe("a 2.2");
+  expect(host.focused()?.label).toBe("a 2.3");
+  const restored = lists().map((l) => host.listState!(l)!);
+  expect(restored[0]!.offset).toBe(saved[0]!.offset);
+  expect(restored[1]!.offset).toBe(1000);
+  expect(restored[1]!.selected).toBe(10);
+  expect(restored[2]!.offset).toBe(600);
+  expect(restored[2]!.selected).toBe(6);
+  expect(restored[3]!.offset).toBe(300);
+
+  // Navigating up into rail 1 and rail 0 lands on their remembered items.
+  host.key("up");
+  expect(host.focused()?.label).toBe("a 1.6");
+  host.key("up");
+  expect(host.focused()?.label).toBe("a 0.10");
+
+  // Opening anew forgets focus and scroll positions.
   forgetFocus("b");
   setEntry("b");
   await tick();
   expect(host.focused()?.label).toBe("b 0.0");
+  expect(host.listState!(lists()[1]!)!.offset).toBe(0);
+});
+
+test("a rail whose restored offset is past the first page lands once the next page arrives", async () => {
+  forgetFocus("a");
+  forgetFocus("b");
+  const [count, setCount] = createSignal(24);
+  const { App, setEntry, lists } = setup(count);
+  const { host } = await mount(() => <App />);
+  await tick();
+  // Scroll rail 0 to item 18 (offset 1800, beyond a 12-item page 1 whose max is 800).
+  for (let i = 0; i < 18; i++) host.key("right");
+  expect(host.focused()?.label).toBe("a 0.18");
+  host.key("down");
+  host.key("down");
+  expect(host.focused()?.label).toBe("a 2.0");
+  await tick();
+
+  // Leave and return with only page 1 (12 items) loaded at first.
+  setEntry("b");
+  await tick();
+  setCount(12);
+  setEntry("a");
+  await tick();
+  expect(host.focused()?.label).toBe("a 2.0");
+  expect(host.listState!(lists()[1]!)!.offset).toBe(800);
+
+  // Page 2 arrives: notifyScroll triggers restore and rail 0 lands at 1800, selected 18.
+  setCount(24);
+  flush();
+  host.notifyScroll(lists()[1]!);
+  await tick();
+  expect(host.listState!(lists()[1]!)!.offset).toBe(1800);
+  expect(host.listState!(lists()[1]!)!.selected).toBe(18);
 });

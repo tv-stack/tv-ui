@@ -7,11 +7,12 @@
 import { describe, expect, test, vi } from "vitest";
 import { createSignal, Show, type Element } from "solid-js";
 import { Box, Button, List, useHost, type HostAdapter, type HostAdapterExtension, type HostNode, type HostScrollMetrics } from "@tv-ui/base";
-import { ScrollBar } from "@tv-ui/base/scroll-bar";
+import { ScrollBar, scrollBar } from "@tv-ui/base/scroll-bar";
 import { CardGrid } from "@tv-ui/block/grid";
 import { ContentRail } from "@tv-ui/block/rail";
 import { Dialog } from "@tv-ui/base/dialog";
 import { dragToClose } from "@tv-ui/base/dialog/drag";
+import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 
 /** The opt-in extensions every adapter offers, by the names they are exported under. */
 export const FEATURES = [
@@ -731,6 +732,226 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.wait(50);
       expect(a.host().activeNode!()).toBeNull();
       expect(a.focused()).toBeUndefined();
+      cleanup();
+    });
+
+    spec("back restores every windowed rail and the page scroll on the first frame", async () => {
+      const makeItems = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}`, title: `${prefix} ${i}` }));
+      const [entry, setEntry] = createSignal("home");
+      const [heroReady, setHeroReady] = createSignal(true);
+      forgetFocus("home");
+      forgetFocus("detail");
+      let frame: HostNode | undefined;
+      const refs = { page: undefined as HostNode | undefined, rails: [] as HostNode[] };
+      const ui = () => {
+        useFocusMemory(() => frame, entry);
+        return (
+          <Box width={1920} height={1080} ref={(n: HostNode) => (frame = n)}>
+            <Show when={entry()} keyed>
+              {(screen) =>
+                screen === "home" ? (
+                  <List orientation="vertical" y={0} gap={40} width={1920} height={1080} scroll="edge" ref={(n: HostNode) => (refs.page = n)}>
+                    <Box width={1920} height={420}>
+                      <Show when={heroReady()}>
+                        <Button autofocus label="Hero" width={200} height={80} />
+                      </Show>
+                    </Box>
+                    <ContentRail x={64} width={1856} title="Rail A" items={makeItems("A", 40)} cardWidth={200} scrollBar={scrollBar()} ref={(n: HostNode) => (refs.rails[0] = n)} />
+                    <ContentRail x={64} width={1856} title="Rail B" items={makeItems("B", 40)} cardWidth={200} scrollBar={scrollBar()} ref={(n: HostNode) => (refs.rails[1] = n)} />
+                    <ContentRail x={64} width={1856} title="Rail C" items={makeItems("C", 40)} cardWidth={200} scrollBar={scrollBar()} ref={(n: HostNode) => (refs.rails[2] = n)} />
+                  </List>
+                ) : (
+                  <Box width={1920} height={1080}>
+                    <Button autofocus label="Detail Back" width={200} height={80} />
+                  </Box>
+                )
+              }
+            </Show>
+          </Box>
+        );
+      };
+      const a = await mount(ui, ["focusScope", "scroll"]);
+      await settle(a);
+      expect(a.focused()).toBe("Hero");
+      // Move to rail A and scroll to item 20.
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("A 0");
+      for (let i = 0; i < 20; i++) await a.key("ArrowRight");
+      expect(a.focused()).toBe("A 20");
+      // Move to rail B and scroll to item 12.
+      await a.key("ArrowDown");
+      for (let i = 0; i < 12; i++) await a.key("ArrowRight");
+      expect(a.focused()).toBe("B 12");
+      // Move to rail C and scroll to item 4 (page scrolls vertically too).
+      await a.key("ArrowDown");
+      for (let i = 0; i < 4; i++) await a.key("ArrowRight");
+      expect(a.focused()).toBe("C 4");
+      await settle(a);
+
+      const host = a.host();
+      const savedPage = host.listState!(refs.page!)!;
+      const savedA = host.listState!(refs.rails[0]!)!;
+      const savedB = host.listState!(refs.rails[1]!)!;
+      const savedC = host.listState!(refs.rails[2]!)!;
+      expect(savedA.offset).toBeGreaterThan(2000);
+      expect(savedB.offset).toBeGreaterThan(1000);
+      expect(savedC.offset).toBeGreaterThan(400);
+      expect(savedPage.offset).toBeGreaterThan(0);
+
+      // Navigate away to detail screen, then Back to home (hero actions mount late with autofocus).
+      setEntry("detail");
+      setHeroReady(false);
+      await a.layout();
+      expect(a.focused()).toBe("Detail Back");
+
+      setEntry("home");
+      // First frame: layout settles without waiting for any scroll animation.
+      await a.layout();
+      await a.wait(0);
+      expect(a.focused()).toBe("C 4");
+      expect(host.listState!(refs.page!)!.offset).toBeCloseTo(savedPage.offset, 0);
+      expect(host.listState!(refs.rails[0]!)!.offset).toBeCloseTo(savedA.offset, 0);
+      expect(host.listState!(refs.rails[1]!)!.offset).toBeCloseTo(savedB.offset, 0);
+      expect(host.listState!(refs.rails[2]!)!.offset).toBeCloseTo(savedC.offset, 0);
+
+      // A late-mounting `autofocus` (like an async hero banner) must not steal focus or scroll the page back.
+      setHeroReady(true);
+      await a.layout();
+      await a.wait(0);
+      expect(a.focused()).toBe("C 4");
+      expect(host.listState!(refs.page!)!.offset).toBeCloseTo(savedPage.offset, 0);
+
+      // Windowed rails built only nearby cards at their restored positions.
+      const madeA = a.labels().filter((l) => l.startsWith("A "));
+      const madeB = a.labels().filter((l) => l.startsWith("B "));
+      expect(madeA).toContain("A 20");
+      expect(madeA).not.toContain("A 39");
+      expect(madeA.length).toBeLessThan(25);
+      expect(madeB).toContain("B 12");
+      expect(madeB).not.toContain("B 39");
+      expect(madeB.length).toBeLessThan(25);
+
+      // Arrow keys back up into rail B and rail A land on their remembered items without jumping back to 0.
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("B 12");
+      expect(host.listState!(refs.rails[1]!)!.offset).toBeCloseTo(savedB.offset, 0);
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("A 20");
+      expect(host.listState!(refs.rails[0]!)!.offset).toBeCloseTo(savedA.offset, 0);
+
+      // Wheel-scrolling an unfocused rail (without moving focus) is restored on Back too.
+      await a.layout();
+      const beforeWheelB = host.listState!(refs.rails[1]!)!.offset;
+      const railBY = -host.view!(refs.rails[1]!, "vertical").start + 100;
+      await a.wheel(600, railBY, 700, 0);
+      const afterWheelB = host.listState!(refs.rails[1]!)!.offset;
+      expect(afterWheelB).toBeGreaterThan(beforeWheelB + 400);
+      setEntry("detail");
+      await a.layout();
+      setEntry("home");
+      await a.layout();
+      await a.wait(0);
+      expect(a.focused()).toBe("A 20");
+      expect(host.listState!(refs.rails[1]!)!.offset).toBeCloseTo(afterWheelB, 0);
+
+      forgetFocus("home");
+      forgetFocus("detail");
+      cleanup();
+    });
+
+    spec("back restores a windowed rail past its first page once load-more pages arrive", async () => {
+      const pageOf = (prefix: string, from: number, n: number) =>
+        Array.from({ length: n }, (_, i) => ({ id: `${prefix}${from + i}`, title: `${prefix} ${from + i}` }));
+      const [entry, setEntry] = createSignal("home-paged");
+      forgetFocus("home-paged");
+      forgetFocus("detail-paged");
+      let frame: HostNode | undefined;
+      const refs = { rails: [] as HostNode[] };
+      let loadSecondPage: (() => void) | undefined;
+      let pagesLoaded = 1;
+
+      const Home = () => {
+        const [itemsA, setItemsA] = createSignal(pageOf("A", 0, 20));
+        const loadMoreA = () => {
+          if (itemsA().length >= 40) return;
+          pagesLoaded = 2;
+          setItemsA((all) => [...all, ...pageOf("A", 20, 20)]);
+        };
+        loadSecondPage = loadMoreA;
+        return (
+          <List orientation="vertical" y={0} gap={40} width={1920} height={1080} scroll="edge">
+            <ContentRail
+              x={64}
+              width={1856}
+              autofocus
+              title="Rail A"
+              items={itemsA()}
+              cardWidth={200}
+              onSelectedChange={(i: number) => i >= itemsA().length - 6 && loadMoreA()}
+              ref={(n: HostNode) => (refs.rails[0] = n)}
+            />
+            <ContentRail x={64} width={1856} title="Rail B" items={pageOf("B", 0, 30)} cardWidth={200} ref={(n: HostNode) => (refs.rails[1] = n)} />
+            <ContentRail x={64} width={1856} title="Rail C" items={pageOf("C", 0, 20)} cardWidth={200} ref={(n: HostNode) => (refs.rails[2] = n)} />
+          </List>
+        );
+      };
+
+      const ui = () => {
+        useFocusMemory(() => frame, entry);
+        return (
+          <Box width={1920} height={1080} ref={(n: HostNode) => (frame = n)}>
+            <Show when={entry()} keyed>
+              {(screen) => (screen === "home-paged" ? <Home /> : <Button autofocus label="Detail" width={200} height={80} />)}
+            </Show>
+          </Box>
+        );
+      };
+
+      const a = await mount(ui, ["focusScope", "scroll"]);
+      await settle(a);
+      // Scroll rail A to item 25: triggers loadMoreA (page 2 -> 40 items) and scrolls well past page 1's max.
+      for (let i = 0; i < 25; i++) {
+        await a.key("ArrowRight");
+        if (i === 14) await a.layout();
+      }
+      expect(pagesLoaded).toBe(2);
+      expect(a.focused()).toBe("A 25");
+      await a.key("ArrowDown");
+      for (let i = 0; i < 12; i++) await a.key("ArrowRight");
+      expect(a.focused()).toBe("B 12");
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("C 0");
+      await settle(a);
+
+      const host = a.host();
+      const savedA = host.listState!(refs.rails[0]!)!;
+      const savedB = host.listState!(refs.rails[1]!)!;
+      // Saved offset of rail A (item 25) is past what page 1 (20 items) can scroll to.
+      expect(savedA.offset).toBeGreaterThan(4500);
+
+      // Navigate away and come back: Home mounts with page 1 (20 items) first.
+      setEntry("detail-paged");
+      await a.layout();
+      expect(a.focused()).toBe("Detail");
+
+      setEntry("home-paged");
+      await a.layout();
+      expect(a.focused()).toBe("C 0");
+      expect(host.listState!(refs.rails[1]!)!.offset).toBeCloseTo(savedB.offset, 0);
+      // Page 1 alone cannot reach item 25 yet; once page 2 loads and lays out, rail A lands at savedA.offset.
+      expect(host.listState!(refs.rails[0]!)!.max).toBeLessThan(savedA.offset);
+
+      loadSecondPage!();
+      await a.layout();
+      await a.wait(0);
+      expect(host.listState!(refs.rails[0]!)!.offset).toBeCloseTo(savedA.offset, 0);
+      expect(host.listState!(refs.rails[0]!)!.selected).toBe(25);
+      const madeA = a.labels().filter((l) => l.startsWith("A "));
+      expect(madeA).toContain("A 25");
+      expect(madeA.length).toBeLessThan(25);
+
+      forgetFocus("home-paged");
+      forgetFocus("detail-paged");
       cleanup();
     });
   });
