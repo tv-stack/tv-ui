@@ -14,5 +14,9 @@
   "block-search": {
     "min": 29920,
     "gzip": 10852
+  },
+  "plain-tvstack": {
+    "min": 47623,
+    "gzip": 18177
   }
 }

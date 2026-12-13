@@ -1,7 +1,7 @@
 {
   "name": "@tv-ui/adapter-tvstack",
   "version": "0.0.0",
-  "description": "Runs tv-ui on @tv-stack/renderer (WebGL1, a retained node tree): the host components (Box, Text, Focusable, List, VirtualList, Image, Overlay, FocusScope), focus, pointer and announcer for @tv-ui/base and @tv-ui/component.",
+  "description": "Runs tv-ui on @tv-stack/renderer (WebGL1, a retained node tree): the host components (Box, Text, Focusable, List, VirtualList), focus, pointer and announcer for @tv-ui/base and @tv-ui/component, with the same opt-in extensions as @tv-ui/adapter-solidtv (overlay, focus-scope, image, clipboard, motion, hover, right-click, paste-files, scroll, reveal, drag-scroll, touch, focus-entry, focus-visible).",
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -13,6 +13,62 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./overlay": {
+      "types": "./dist/overlay.d.ts",
+      "import": "./dist/overlay.js"
+    },
+    "./focus-scope": {
+      "types": "./dist/focus-scope.d.ts",
+      "import": "./dist/focus-scope.js"
+    },
+    "./image": {
+      "types": "./dist/image.d.ts",
+      "import": "./dist/image.js"
+    },
+    "./clipboard": {
+      "types": "./dist/clipboard.d.ts",
+      "import": "./dist/clipboard.js"
+    },
+    "./motion": {
+      "types": "./dist/motion.d.ts",
+      "import": "./dist/motion.js"
+    },
+    "./hover": {
+      "types": "./dist/hover.d.ts",
+      "import": "./dist/hover.js"
+    },
+    "./right-click": {
+      "types": "./dist/right-click.d.ts",
+      "import": "./dist/right-click.js"
+    },
+    "./paste-files": {
+      "types": "./dist/paste-files.d.ts",
+      "import": "./dist/paste-files.js"
+    },
+    "./scroll": {
+      "types": "./dist/scroll.d.ts",
+      "import": "./dist/scroll.js"
+    },
+    "./reveal": {
+      "types": "./dist/reveal.d.ts",
+      "import": "./dist/reveal.js"
+    },
+    "./drag-scroll": {
+      "types": "./dist/drag-scroll.d.ts",
+      "import": "./dist/drag-scroll.js"
+    },
+    "./touch": {
+      "types": "./dist/touch.d.ts",
+      "import": "./dist/touch.js"
+    },
+    "./focus-entry": {
+      "types": "./dist/focus-entry.d.ts",
+      "import": "./dist/focus-entry.js"
+    },
+    "./focus-visible": {
+      "types": "./dist/focus-visible.d.ts",
+      "import": "./dist/focus-visible.js"
     }
   },
   "scripts": {

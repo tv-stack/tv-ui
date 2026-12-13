@@ -55,7 +55,7 @@ interface HostAdapter {
   VirtualList: <T>(props: VirtualListProps<T>) => Element;
   usePointer(options: PointerOptions): void;
   announce(message: string, options?: AnnounceOptions): void;
-  focus(node: HostNode): void;
+  focus(node: HostNode, options?: { instant?: boolean }): void;
   measureText(text: string, font: TextFont): number;
   openTextInput(session: TextInputSession): TextInputHandle | null;
 }
@@ -63,11 +63,11 @@ interface HostAdapter {
 
 - `Focusable` là một `Box` có thể nhận focus: Enter, một cú click hoặc chạm sẽ gọi `onPress`; nó bị bỏ qua khi `disabled`; `label` là nội dung trình đọc màn hình đọc lên; `onFocusChange` báo khi focus thay đổi.
 - `List` di chuyển focus giữa các phần tử con bằng các phím mũi tên theo `orientation` của nó, bỏ qua các phần tử con bị vô hiệu hóa, và báo `onSelectedChange`. Focus đến mà không qua các phím mũi tên của nó (một lệnh `focus` vào sâu bên trong, một phím đi vào danh sách mà con trỏ đã cuộn) sẽ chọn phần tử con đang giữ focus, để phím mũi tên kế tiếp đi tiếp từ đó, và cuộn nó vào tầm nhìn đúng chỗ các phím mũi tên lẽ ra để nó. `VirtualList` làm điều tương tự nhưng chỉ render các mục ở gần mục đang chọn.
-- `announce` đọc một thông báo qua trình đọc màn hình của nền tảng; `focus` chuyển focus tới một node.
+- `announce` đọc một thông báo qua trình đọc màn hình của nền tảng; `focus` chuyển focus tới một node, và với `instant` thì đặt ngay các danh sách quanh nó, không có chuyển động cuộn hay chuyển động focus (focus trả lại khi bấm Back).
 - `Focusable` đưa mọi phím tới `onKeyDown` trước, và mọi lần nhấn, theo tọa độ của chính node, tới `onPointerDown`; lần nhấn mà nó nhận được theo sau bởi `onPointerMove` và `onPointerUp`, bằng chuột và bằng cảm ứng; một `Box` báo kích thước của nó qua `onLayout`.
 - `measureText` trả về độ rộng của một đoạn văn bản theo số đo font của thư viện. `openTextInput` mở phần nhập văn bản của nền tảng cho một [Input](/base/input) bắt đầu chỉnh sửa, để bàn phím ảo, bộ gõ và thao tác dán tới được nó; nó trả về `null` ở nơi không có, và khi đó ô nhập tự nhận phím.
 
-Repository chạy một **bộ kiểm thử tương thích** (conformance suite) cho mọi adapter: nó render các component của kit qua adapter và kiểm tra việc bấm, nhãn, trạng thái vô hiệu hóa, bố cục, style khi có focus, điều hướng danh sách, toggle, trình xử lý phím và con trỏ (nhấn, kéo, cảm ứng), đo văn bản, và chỉnh sửa và chọn trong một Input. Một adapter sẵn sàng khi vượt qua bộ kiểm thử này.
+Repository chạy một **bộ kiểm thử tương thích** (conformance suite) cho mọi adapter: nó render các component của kit qua adapter và kiểm tra việc bấm, nhãn, trạng thái vô hiệu hóa, bố cục, style khi có focus, điều hướng danh sách, toggle, trình xử lý phím và con trỏ (nhấn, kéo, cảm ứng), đo văn bản, và chỉnh sửa và chọn trong một Input. Bộ kiểm thử dùng chung thứ hai, **bộ kiểm thử tính năng** (`test/features.tsx`), chạy mọi tiện ích tùy chọn ở dưới bằng sự kiện con trỏ, con lăn và phím giống như trình duyệt gửi. Một adapter mới phải vượt qua trọn vẹn cả hai bộ trước khi phát hành; chỉ được bỏ qua những bài mà renderer của nó không vẽ được, mỗi bài được ghi là một thiếu sót trên trang của adapter.
 
 ### Tính năng adapter tùy chọn
 
@@ -81,7 +81,7 @@ import { rightClick } from "@tv-ui/adapter-solidtv/right-click";
 const { render } = createRendererWith([overlay, rightClick]);
 ```
 
-Bộ kiểm tra tuân thủ cũng kiểm tra từng phần: overlay vẽ phía trên ứng dụng, nhận focus và lần nhấn, báo lần nhấn bên ngoài, xếp chồng theo `layer` và cho lần nhấn đi qua khi `inert`; focus scope chuyển tiếp các phím còn lại, giữ các phím mũi tên và báo focus bên trong; `bounds` trả về tọa độ stage; nhấp chuột phải tới được `onContextMenu`; lướt qua tới được `onHover`; clipboard sao chép rồi đọc lại được; và `frames` cho một hoạt ảnh lặp chạy rồi dừng khi được yêu cầu. `scroll` đọc các vị trí do bố cục tính ra, điều mà adapter kiểm thử không tính, nên nó chỉ được kiểm tra với `@tv-ui/adapter-solidtv` (`packages/adapter-solidtv/test/scroll.test.tsx`), cũng như `view`, `onScroll`, việc đưa focus vào tầm nhìn `nearestVisible` và `focusVisible` (`grid-window.test.tsx`, `focus-entry.test.tsx`, `focus-visible.test.tsx`).
+Bộ kiểm tra tuân thủ cũng kiểm tra từng phần: overlay vẽ phía trên ứng dụng, nhận focus và lần nhấn, báo lần nhấn bên ngoài, xếp chồng theo `layer` và cho lần nhấn đi qua khi `inert`; focus scope chuyển tiếp các phím còn lại, giữ các phím mũi tên và báo focus bên trong; `bounds` trả về tọa độ stage; nhấp chuột phải tới được `onContextMenu`; lướt qua tới được `onHover`; clipboard sao chép rồi đọc lại được; và `frames` cho một hoạt ảnh lặp chạy rồi dừng khi được yêu cầu. `scroll`, `dragScroll`, `touch`, `reveal` (cùng `view` và `onScroll`), `nearestVisible` và `focusVisible` đọc các vị trí do bố cục tính ra, điều mà adapter kiểm thử không tính, nên bộ kiểm thử tính năng kiểm tra chúng trên `@tv-ui/adapter-solidtv` và `@tv-ui/adapter-tvstack`: con lăn và núm của thanh cuộn cuộn được danh sách, OK sau khi lăn đưa focus trở lại tầm nhìn, kéo và vuốt cuộn được, một lưới dài chỉ tạo các hàng ở gần, một phím đi vào danh sách đã cuộn rơi vào thứ đang hiện, và dáng focus ẩn khi dùng con trỏ. [`@tv-ui/adapter-tvstack`](/docs/adapter-tvstack#tiện-ích) cung cấp cùng các tiện ích đó, mỗi tiện ích một subpath.
 
 ## Giới hạn
 
