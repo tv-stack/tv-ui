@@ -680,6 +680,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
     spec("back restores every windowed rail and the page scroll on the first frame", async () => {
       const makeItems = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}`, title: `${prefix} ${i}` }));
       const [entry, setEntry] = createSignal("home");
+      const [heroReady, setHeroReady] = createSignal(true);
       forgetFocus("home");
       forgetFocus("detail");
       let frame: HostNode | undefined;
@@ -692,8 +693,12 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
               {(screen) =>
                 screen === "home" ? (
                   <List orientation="vertical" y={0} gap={40} width={1920} height={1080} scroll="edge" ref={(n: HostNode) => (refs.page = n)}>
-                    <Box width={1920} height={420} />
-                    <ContentRail x={64} width={1856} autofocus title="Rail A" items={makeItems("A", 40)} cardWidth={200} scrollBar={scrollBar()} ref={(n: HostNode) => (refs.rails[0] = n)} />
+                    <Box width={1920} height={420}>
+                      <Show when={heroReady()}>
+                        <Button autofocus label="Hero" width={200} height={80} />
+                      </Show>
+                    </Box>
+                    <ContentRail x={64} width={1856} title="Rail A" items={makeItems("A", 40)} cardWidth={200} scrollBar={scrollBar()} ref={(n: HostNode) => (refs.rails[0] = n)} />
                     <ContentRail x={64} width={1856} title="Rail B" items={makeItems("B", 40)} cardWidth={200} scrollBar={scrollBar()} ref={(n: HostNode) => (refs.rails[1] = n)} />
                     <ContentRail x={64} width={1856} title="Rail C" items={makeItems("C", 40)} cardWidth={200} scrollBar={scrollBar()} ref={(n: HostNode) => (refs.rails[2] = n)} />
                   </List>
@@ -709,8 +714,10 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       };
       const a = await mount(ui, ["focusScope", "scroll"]);
       await settle(a);
+      expect(a.focused()).toBe("Hero");
+      // Move to rail A and scroll to item 20.
+      await a.key("ArrowDown");
       expect(a.focused()).toBe("A 0");
-      // Scroll rail A to item 20.
       for (let i = 0; i < 20; i++) await a.key("ArrowRight");
       expect(a.focused()).toBe("A 20");
       // Move to rail B and scroll to item 12.
@@ -733,8 +740,9 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(savedC.offset).toBeGreaterThan(400);
       expect(savedPage.offset).toBeGreaterThan(0);
 
-      // Navigate away to detail screen, then Back to home.
+      // Navigate away to detail screen, then Back to home (hero actions mount late with autofocus).
       setEntry("detail");
+      setHeroReady(false);
       await a.layout();
       expect(a.focused()).toBe("Detail Back");
 
@@ -747,6 +755,13 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(host.listState!(refs.rails[0]!)!.offset).toBeCloseTo(savedA.offset, 0);
       expect(host.listState!(refs.rails[1]!)!.offset).toBeCloseTo(savedB.offset, 0);
       expect(host.listState!(refs.rails[2]!)!.offset).toBeCloseTo(savedC.offset, 0);
+
+      // A late-mounting `autofocus` (like an async hero banner) must not steal focus or scroll the page back.
+      setHeroReady(true);
+      await a.layout();
+      await a.wait(0);
+      expect(a.focused()).toBe("C 4");
+      expect(host.listState!(refs.page!)!.offset).toBeCloseTo(savedPage.offset, 0);
 
       // Windowed rails built only nearby cards at their restored positions.
       const madeA = a.labels().filter((l) => l.startsWith("A "));

@@ -147,7 +147,7 @@ Theo [kiểm tra kích thước](https://github.com/tv-stack/tv-ui/blob/main/scr
 | --- | --- |
 | `@tv-ui/app` (`stage`, `setupBrowser`) | khoảng 0,6 KB |
 | `@tv-ui/app/frame` (`AppFrame`, thanh cuộn) | khoảng 2,4 KB |
-| `@tv-ui/app/router` (`createNavigation`, khung, bộ nhớ tiêu điểm) | khoảng 4,1 KB |
+| `@tv-ui/app/router` (`createNavigation`, khung, bộ nhớ tiêu điểm) | khoảng 4,2 KB |
 | `@tv-ui/app/solidtv` (mọi extension mặc định) và khung | khoảng 9,5 KB |
 | `@tv-ui/app/tvstack` (mọi extension mặc định) và khung, so với một ứng dụng có một Input có style trên `@tv-ui/adapter-tvstack` | khoảng 7,4 KB |
 

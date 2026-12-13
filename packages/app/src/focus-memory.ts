@@ -57,11 +57,13 @@ function follow(tree: Tree, root: HostNode, path: readonly number[]): { node: Ho
 // User input (remote keys, wheel, mouse press, touch) while restoring: the user moved on.
 const USER_EVENTS = ["keydown", "wheel", "pointerdown", "mousedown", "touchstart"] as const;
 const listenUser = (stop: () => void) => {
-  const target = typeof window !== "undefined" ? window : globalThis;
-  if (typeof target.addEventListener !== "function") return () => {};
-  for (const type of USER_EVENTS) target.addEventListener(type, stop, true);
+  const targets: EventTarget[] = [];
+  if (typeof window !== "undefined" && typeof window.addEventListener === "function") targets.push(window);
+  if (typeof document !== "undefined" && typeof document.addEventListener === "function" && !targets.includes(document)) targets.push(document);
+  if (targets.length === 0) return undefined;
+  for (const target of targets) for (const type of USER_EVENTS) target.addEventListener(type, stop, true);
   return () => {
-    for (const type of USER_EVENTS) target.removeEventListener(type, stop, true);
+    for (const target of targets) for (const type of USER_EVENTS) target.removeEventListener(type, stop, true);
   };
 };
 
@@ -74,6 +76,7 @@ interface Pending {
   lists: Map<string, SavedList>;
   started: boolean;
   applying: boolean;
+  settled: boolean;
   focusRestored: boolean;
   canCancelOnFocus: boolean;
   focusKey?: string;
@@ -143,8 +146,16 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
     onCleanup(
       host.onScroll((lists) => {
         if (pending) {
-          if (pending.started && !pending.applying) pending.attempt();
-          return;
+          if (!pending.settled) {
+            if (pending.started && !pending.applying) pending.attempt();
+            return;
+          }
+          if (pending.applying) return;
+          // Once settled, a layout or scroll without focus changing does not cancel the late-autofocus guard.
+          const r = untrack(root);
+          const cur = untrack(activeNode);
+          const curPath = cur && r && untrack(() => pathTo(tree, cur, r));
+          if (!curPath || pathKey(curPath) !== pending.focusKey) return;
         }
         const r = untrack(root);
         if (!r) return;
@@ -168,6 +179,15 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
       const path = node && r && untrack(() => pathTo(tree, node, r));
       if (!path) return;
       if (pending) {
+        if (pending.settled) {
+          // A late-mounting `autofocus` (e.g. an async hero banner) stole focus without any user
+          // input: put the restored lists and focus right back before the next frame.
+          if (pathKey(path) !== pending.focusKey) {
+            const p = pending;
+            queueMicrotask(() => pending === p && p.attempt());
+          }
+          return;
+        }
         // Ignore autofocus/stand-in moves while restoring (and during the initial confirming microtasks).
         if (!pending.focusRestored || !pending.canCancelOnFocus) return;
         if (pathKey(path) !== pending.focusKey) pending.stop();
@@ -201,7 +221,7 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
 
     const stop = () => {
       clearTimeout(timer);
-      unlisten();
+      unlisten?.();
       if (pending === current) pending = undefined;
     };
     const unlisten = listenUser(stop);
@@ -261,7 +281,14 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
       const focusDone = !focusPath || current.focusRestored;
       if (focusDone && remaining.size === 0 && !movedAny) {
         if (--confirm <= 0) {
-          stop();
+          // Where DOM user-input listeners exist, keep guarding against a late-mounting `autofocus`
+          // (such as an async hero banner) until user input or the rest of FOCUS_MEMORY_WAIT.
+          if (unlisten && Date.now() < until) {
+            current.settled = true;
+            timer = setTimeout(stop, until - Date.now());
+          } else {
+            stop();
+          }
           return;
         }
         queueMicrotask(() => pending === current && attempt());
@@ -282,6 +309,7 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
       lists: remaining,
       started: false,
       applying: false,
+      settled: false,
       focusRestored: !focusPath,
       canCancelOnFocus: false,
       focusKey,

@@ -147,7 +147,7 @@ From the [size check](https://github.com/tv-stack/tv-ui/blob/main/scripts/size-c
 | --- | --- |
 | `@tv-ui/app` (`stage`, `setupBrowser`) | about 0.6 KB |
 | `@tv-ui/app/frame` (`AppFrame`, the scroll bars) | about 2.4 KB |
-| `@tv-ui/app/router` (`createNavigation`, the frame, the focus memory) | about 4.1 KB |
+| `@tv-ui/app/router` (`createNavigation`, the frame, the focus memory) | about 4.2 KB |
 | `@tv-ui/app/solidtv` (every default extension) and the frame | about 9.5 KB |
 | `@tv-ui/app/tvstack` (every default extension) and the frame, over an app with one styled Input on `@tv-ui/adapter-tvstack` | about 7.4 KB |
 
