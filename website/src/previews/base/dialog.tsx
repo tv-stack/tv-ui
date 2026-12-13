@@ -22,8 +22,7 @@ function CloseAction(props: { children: string }) {
 
 export const usage = () => {
   const p = usePalette();
-  const look = useLook(p);
-  const { body, heading, label, panel } = useOverlayKit(p);
+  const { body, heading, panel } = useOverlayKit(p);
   return (
     <Dialog
       title="Rename profile"
@@ -49,8 +48,7 @@ export const usage = () => {
 
 export const dismissal = () => {
   const p = usePalette();
-  const look = useLook(p);
-  const { body, heading, label, panel } = useOverlayKit(p);
+  const { body, panel } = useOverlayKit(p);
   const [reason, setReason] = createSignal("not closed yet");
   return (
     <Box direction="column" gap={24}>
@@ -77,8 +75,7 @@ export const dismissal = () => {
 
 export const controlled = () => {
   const p = usePalette();
-  const look = useLook(p);
-  const { body, heading, label, panel } = useOverlayKit(p);
+  const { body, panel } = useOverlayKit(p);
   const [open, setOpen] = createSignal(false);
   return (
     <Box direction="column" gap={24}>
@@ -96,8 +93,7 @@ export const controlled = () => {
 
 export const scrolling = () => {
   const p = usePalette();
-  const look = useLook(p);
-  const { body, heading, label, panel } = useOverlayKit(p);
+  const { body, heading, panel } = useOverlayKit(p);
   return (
     <Dialog
       width={800}

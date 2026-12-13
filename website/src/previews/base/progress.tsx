@@ -39,7 +39,7 @@ export const live = () => {
 
 export const buffer = () => {
   const p = usePalette();
-  const { track, indicator } = bars(p);
+  const { track } = bars(p);
   const playback = createTicker(1, 200, 100, 20);
   return (
     <Progress
@@ -57,7 +57,7 @@ export const buffer = () => {
 
 export const steps = () => {
   const p = usePalette();
-  const { track, indicator } = bars(p);
+  const { track } = bars(p);
   const story = createTicker(1, 60);
   return <Progress value={story.value()} steps={5} stepGap={12} width={1200} height={8} track={track} indicator={{ color: p.text, radius: 999 }} />;
 };

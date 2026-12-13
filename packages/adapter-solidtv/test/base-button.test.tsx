@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { createRoot, createSignal, flush } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { View, type ElementNode } from "@solidtv/solid";
 import { host, mountWithPointer } from "./harness";
 import { Button } from "@tv-ui/base";

@@ -28,7 +28,7 @@ Other folders:
 
 - `website/`: the docs site (Astro). Pages are in `website/src/content/docs/{en,vi}/{base,component,block}/*.md`, plus guide pages in `en/` and `vi/`. Live previews are in `website/src/previews/{base,component,block}/<page>.tsx`. The site also has the apps gallery (`/apps`, from `website/src/apps.ts`) and each app's intro page (`website/src/pages/apps/<slug>.astro` and its `vi/` twin); the built app itself is copied in at `/apps/<slug>/preview/`.
 - `apps/ott/`: the OTT app (Vite), built from the blocks. It routes with `@solidjs/router` 2 (`apps/ott/src/router.tsx`: one route per screen, `push`/`showSection`/`back` over the router's `navigate`, focus given back on Back by `apps/ott/src/focus-memory.ts`, which follows the kept child-index path and, where a grid has not made the far row yet, focuses its stand-in first; `vite.config.js` maps `@solidjs/web/server-functions` to the no-op `src/no-server-functions.ts`, which the router would otherwise bundle), and `apps/ott/vite.config.js` builds it for `<BASE_PATH>/apps/ott/preview/` when `BASE_PATH` is set (or `OTT_BASE`), relative otherwise. In a browser the stage covers the window and the document never scrolls (`apps/ott/src/desktop.ts`, `apps/ott/index.html`): every scroll happens inside the canvas. The stage is 1920x1080 or larger on a TV or a desktop (a wide or tall window grows it); on a phone or a tablet (`isTouch`, a coarse pointer) it is drawn at 0.5 CSS pixels per stage pixel and is at least 960x540 (`stageFor`), so a phone held upright lays out to a stage about 960 wide, and the canvas draws at most 2 device pixels per CSS pixel and 2560x1440 device pixels (`pixelRatioFor`). Screens lay out to `stage.width` and `stage.height`, never a fixed 1920x1080 or a TV-only width; it is read once at start (a resize reloads the page on a desktop, a new width does on a phone: the browser bars and the on-screen keyboard change only the height), so a TV does no resize work. On a phone `apps/ott/index.html` fixes the body (no pan, bounce or pull to refresh), turns off page zoom and keeps `viewport-fit` at `auto`, so the browser keeps the page out of the notch.
-- `.github/workflows/ci.yml` runs build, typecheck, tests and the size check on every pull request. `.github/workflows/pages.yml` deploys the site, built with `BASE_PATH=/tv-ui`, to this repository's own Pages on every push to `main`: https://tv-stack.github.io/tv-ui/. The org's homepage (https://tv-stack.github.io/) and its apps gallery (`/apps`) live in the `tv-stack/tv-stack.github.io` repository, which this repository does not write to. See the `tv-ui-deploy` skill.
+- `.github/workflows/ci.yml` runs lint, build, typecheck, tests and the size check on every pull request. `.github/workflows/pages.yml` deploys the site, built with `BASE_PATH=/tv-ui`, to this repository's own Pages on every push to `main`: https://tv-stack.github.io/tv-ui/. The org's homepage (https://tv-stack.github.io/) and its apps gallery (`/apps`) live in the `tv-stack/tv-stack.github.io` repository, which this repository does not write to. See the `tv-ui-deploy` skill.
 - `scripts/size-check.mjs`, `scripts/size/*.tsx` and `scripts/size-baseline.json`: the bundle-size check.
 - `test/conformance.tsx`: the adapter conformance suite. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`, `packages/adapter-solidtv/test/conformance.test.ts`).
 - `tsconfig.base.json` (compiler options), `tsconfig.source.json` (adds `paths` from every
@@ -58,6 +58,12 @@ pnpm typecheck
 
 # Run all unit tests (Vitest; packages run from source, no build needed)
 pnpm test
+
+# Lint with oxlint (config in .oxlintrc.json; errors fail, warnings are reported)
+pnpm lint
+
+# Apply oxlint's safe fixes
+pnpm lint:fix
 
 # Run the tests of one folder or file
 pnpm vitest run packages/base/src/tag
@@ -102,9 +108,13 @@ pnpm --filter ott dev
 pnpm --filter ott build
 ```
 
-There is no linter script. Before a PR, run `pnpm typecheck`, `pnpm test`, `pnpm build` and
-`pnpm size`. GitHub runs the same four on every pull request (`.github/workflows/ci.yml`); the
-Pages deploy runs only after merge.
+The linter is oxlint (`oxlint` at the root, version pinned), set in `.oxlintrc.json`: the
+`correctness` rules are errors, the `suspicious` ones warnings, with the typescript, unicorn, import
+and jsx-a11y plugins (no React rules: they misfire on Solid). A rule that misfires on this code is
+turned off there with a one-line comment saying why, never inline. Prettier stays the formatter.
+Before a PR, run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `pnpm size`. GitHub
+runs the same five on every pull request (`.github/workflows/ci.yml`); the Pages deploy runs only
+after merge.
 
 ## Code conventions
 

@@ -269,11 +269,6 @@ export function VirtualList<T>(props: VirtualListProps<T>): Element {
     call(props.onSelectedChange, index);
     holdWhileFits(this, vertical, props.scroll);
   };
-  const onLayout = function (this: ElementNode, node: ElementNode, ...args: unknown[]) {
-    // The kit's onLayout, as toNodeProps translated it.
-    ((native as { onLayout?: Function }).onLayout)?.call(this, node, ...args);
-    holdWhileFits(node, vertical, props.scroll);
-  };
   return vertical ? (
     <VirtualColumn {...native} onSelectedChanged={onSelectedChanged} />
   ) : (
