@@ -70,7 +70,7 @@ Compile the app's JSX for the kit, as with any adapter (Solid's universal mode, 
 ## What it provides
 
 - `Box`, `Text`, `Focusable`, `List`, `VirtualList`, `Image`, `Overlay` and `FocusScope`: every host component of the contract, with the portable vocabulary mapped onto the renderer's node properties. State styles (`$focus`, `$hover`, `$pressed`, `$disabled`) are resolved here, and leaving a state restores the base look.
-- Focus as the kit defines it: lists move along their axis, skip disabled children and `wrap`; focus given deep inside a list selects the child that holds it; a focus scope hears the keys left over and keeps the arrows with `trap`; an overlay's content ends the way out. A list scrolls its content (a translate layer, moved on the GPU) to the focused child: `auto` and `always` put it where the first child starts, `edge` moves as little as it takes, `none` never moves; scrolled to its end, it leaves after its last child the inset it starts from.
+- Focus as the kit defines it: lists move along their axis, skip disabled children and `wrap`; focus given deep inside a list selects the child that holds it; a focus scope hears the keys left over and keeps the arrows with `trap`; an overlay's content ends the way out. A list scrolls its content (a translate layer, moved on the GPU) to the focused child: `auto` and `always` put it where the first child starts, `edge` moves as little as it takes, `none` never moves; a list whose children end before the stage's end (or its clipping parent's) does not scroll; one that reaches past it, scrolled to its end, leaves after its last child the inset it starts from (none at a clipping parent's end).
 - The pointer (`usePointer`), through the canvas's pointer events: hover sets `$hover` and calls `onHover` without moving focus, a click or a tap focuses and presses, `onPointerDown` takes a press and gets its moves and its release, a right click reaches `onContextMenu`, and a press outside an overlay is reported.
 - `measureText`, `openTextInput` (a hidden DOM input, as with `@tv-ui/adapter-solidtv`), `viewport`, `activeNode`, `hasFocusable`, `bounds`, `clipboard` (text), `frames` (the renderer's tickers) and `reducedMotion`.
 
@@ -96,6 +96,7 @@ What `@tv-stack/renderer` does not have, and what the adapter does about it:
 | No rotation (translate and uniform scale only) | `rotation` is ignored; its conformance spec is skipped. |
 | No image load or error events | The browser loads the image once more (from its cache, mostly) to call `onLoad` with its size and `onError`. |
 | No SVG (images are decoded as bitmaps) | An SVG, such as an [Icon](/components/icon), is drawn to a bitmap at its box's size. |
+| A node's `color` is a fill under its image, never a tint | An image's `color` tints the picture only: the picture is drawn to a bitmap multiplied by the color (once per color), so a tinted [Icon](/components/icon) draws no square. A cross-origin image served without CORS cannot be read back and stays untinted. |
 | Images are stretched to their node | `contain` and `cover` are laid out from the image's size: letterboxed, or clipped. |
 | Animations of `x`, `y`, `scale` and `alpha` only | A transition of `width`, `height`, `color` or `rotation` jumps. |
 | A row or column puts every child at its start across the line | A box keeps its own `x` in a column (and `y` in a row), as the kit's contract says. |
@@ -108,15 +109,17 @@ What `@tv-ui/adapter-tvstack` does not provide yet: `scroll` (scroll bars and th
 
 ## Try it
 
-`apps/tvstack` is a small screen of blocks (a top nav, a hero, two rails, a dialog) on this adapter:
+`apps/tvstack` is a small screen of blocks (a top nav, a hero, two rails, a dialog) on this adapter, and a search screen at `#search`:
 
 ```bash
 pnpm build
 pnpm --filter tvstack-example dev
 ```
 
-It opens at http://localhost:5175. The arrows, Enter and Escape drive it; the mouse hovers and clicks.
+It opens at http://localhost:5175 (the search panel at http://localhost:5175/#search). The arrows, Enter and Escape drive it; the mouse hovers and clicks.
 
 ![A rail scrolled to its focused card](/images/adapter-tvstack/3-rail-scrolled.jpg)
 
 ![A dialog: focus in it, and back on More info when it closes](/images/adapter-tvstack/6-dialog.jpg)
+
+![The search panel: focus on the last result of the first row, which stays in place](/images/adapter-tvstack/9-search.jpg)
