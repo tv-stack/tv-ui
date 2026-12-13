@@ -134,6 +134,9 @@ files, not only the hunks.
 - [ ] A new or changed app takes the OTT app's setup from tv-ui's shared app defaults (being built
       as `@tv-ui/app`), not from files copied out of `apps/ott`; an improvement every app should get
       goes into the shared defaults, not into one app.
+- [ ] Back lands in place (owner rule 13): the previous screen is at the right position on its
+      first frame, focused on the item just opened, with no scroll animation and no focus
+      transition. A restore that visibly scrolls or animates the ring to the kept item is blocking.
 
 ## Commands
 

@@ -131,7 +131,10 @@ Rules the OTT app follows:
   once, the grid makes the row, and the next try finds the card. The adapter's focus reveal (the
   `reveal` extension, `@tv-ui/adapter-solidtv/reveal`, first in the app's list) scrolls
   every list around the focus to show it and selects it there, so the page scrolls to a far row and
-  the next arrow goes on from it. `push` and the replaces forget the target entry's focus, so a screen
+  the next arrow goes on from it. Owner rule 13 in `AGENTS.md`: on Back the screen is already at
+  the right position on its first frame, focused on the item just opened, with no scroll animation
+  and no focus transition; only the user's later moves animate. A restore that shows the screen at
+  the top and then scrolls or fades the ring to the kept item breaks it. `push` and the replaces forget the target entry's focus, so a screen
   opened anew starts at its `autofocus`.
 - **Cursor**: the adapter's pointer sets the canvas's cursor (`pointer` over what a click presses
   and over a scroll bar, `grab` and `grabbing` over a list that drags with `dragScroll`, the page's

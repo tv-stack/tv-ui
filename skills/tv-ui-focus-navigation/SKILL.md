@@ -44,6 +44,10 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   adapter's `view` and `onScroll`, which the `reveal` extension adds); a row not made holds a 0x0 stand-in `Focusable` that, given focus,
   makes the row and hands focus to it. The rows next to the focused one are always made, so an arrow
   never lands on an empty row.
+- Focus given back on Back (focus memory) lands in place (owner rule 13 in `AGENTS.md`): the
+  previous screen shows on its first frame already scrolled to the kept item, which is focused,
+  with no scroll animation and no focus transition; only the user's later moves animate. Restore
+  the lists' offsets and the focus before the screen is drawn, never by animating a reveal.
 - Focus that lands without a list's own arrows (a key into a rail the pointer scrolled, focus memory,
   `useFocus` to a far item) never stays hidden: the solidtv adapter scrolls every list around the
   focused node that leaves it hidden to where its arrows would rest it, and selects it there, so the

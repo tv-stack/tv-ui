@@ -62,6 +62,10 @@ sections below and the skills say how to follow them.
    are the default for a new app. An app takes them from tv-ui's shared app defaults (a setup
    function and a Vite preset, being built as `@tv-ui/app`), never by copying files from
    `apps/ott`; an improvement every app should get goes into the shared defaults.
+13. **Back lands in place.** Focus memory on Back shows the previous screen already at the right
+    scroll position on its first frame, with the focus on the item that was just opened: no scroll
+    animation and no focus transition on the way back. Only the user's later moves animate. It is
+    part of the shared app defaults (rule 2).
 3. **Focused items never scale.** Focus shows as a fill change or a ring (rule 12 says which);
    `focus.scale` is 1 in the kit's themes and stays 1 in every component, block, preview and app
    here.
