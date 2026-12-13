@@ -1,6 +1,7 @@
 // Live versions of the examples on docs/component/sheet.
 import { createSignal } from "solid-js";
 import { Box, Button, Checkbox, Input, List, Sheet, Switch, Text, useOverlay, useTheme } from "@tv-ui/component";
+import { dragToClose } from "@tv-ui/component/dialog/drag";
 import { Caption } from "../shared/overlays";
 
 function Close(props: { children: string; variant?: "primary" | "secondary" }) {
@@ -193,4 +194,23 @@ export const options = () => (
       <Close variant="primary">Close</Close>
     </Sheet>
   </List>
+);
+
+// `touch: true` shows the touch look on any screen; an app leaves it out, so only a touch screen gets it.
+export const drag = () => (
+  <Sheet
+    title="Audio and subtitles"
+    description="On a touch screen: a bottom sheet with a pill to drag down."
+    drag={dragToClose({ touch: true })}
+    trigger={(d) => (
+      <Button autofocus onPress={d.open}>
+        Audio
+      </Button>
+    )}
+  >
+    <List orientation="vertical" gap={16}>
+      <Switch label="Subtitles" defaultPressed />
+      <Switch label="Audio description" />
+    </List>
+  </Sheet>
 );

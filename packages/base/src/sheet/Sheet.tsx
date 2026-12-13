@@ -14,23 +14,35 @@ export interface SheetProps extends OmitProps<DialogProps, "x" | "y" | "width" |
 /**
  * An unstyled sheet: a panel along one edge of the stage, the whole of it, over a scrim. Like a
  * {@link Dialog} it takes the focus, keeps the arrows in, and closes on Back or a press outside it;
- * with a `motion` it slides in from its edge and back out.
+ * with a `motion` it slides in from its edge and back out (under reduced motion it fades). With
+ * `drag={dragToClose()}` on a touch screen it is a bottom sheet with a pill to drag it down.
  */
 export function Sheet(props: SheetProps): Element {
   const viewport = useViewport();
   const state = createDialogState(props);
+  const docked = state.docked;
   const rest = omit(props as SheetProps & DialogProps, ...DIALOG_OWN, "side", "size");
-  const side = () => props.side ?? "right";
-  const size = () => props.size ?? (side() === "left" || side() === "right" ? 640 : 400);
+  // Docked (a touch screen with drag to close): a bottom sheet, its size kept off the stage's top.
+  const side = () => (docked ? "bottom" : (props.side ?? "right"));
+  const own = () => props.size ?? (side() === "left" || side() === "right" ? 640 : 400);
+  const size = () => (docked ? Math.min(own(), viewport().height - 48) : own());
   const rect = () => sheetRect(side(), size(), viewport());
-  // Where it slides from: its own depth past the edge, inside its area.
+  const slides = () => !!props.motion && !state.reduced();
+  // Where it slides from: its own depth past the edge, inside its area; then down by a drag.
   const offset = () => {
-    if (state.presence.shown() || !props.motion) return { x: 0, y: 0 };
+    const y = state.drag().y;
+    if (state.presence.shown() || !slides()) return { x: 0, y };
     const r = rect();
     const s = side();
-    return { x: s === "left" ? -r.width : s === "right" ? r.width : 0, y: s === "top" ? -r.height : s === "bottom" ? r.height : 0 };
+    return { x: s === "left" ? -r.width : s === "right" ? r.width : 0, y: (s === "top" ? -r.height : s === "bottom" ? r.height : 0) + y };
   };
   const motion = () => props.motion ?? { duration: 0 };
+  const transition = () => {
+    const m = motion();
+    const own = !props.motion ? undefined : slides() ? { x: m, y: m } : { alpha: m };
+    const dragged = state.drag().motion;
+    return own || dragged || props.transition ? { ...own, ...(dragged && { y: dragged }), ...props.transition } : undefined;
+  };
   const announce = () => [props.title, props.description].filter(Boolean).join(", ") || undefined;
   return (
     <>
@@ -54,9 +66,11 @@ export function Sheet(props: SheetProps): Element {
             announce={announce()}
             onBack={() => state.close("back")}
             onPressOutside={() => state.close("outside")}
-            transition={props.motion ? { x: motion(), y: motion(), ...props.transition } : props.transition}
+            alpha={!props.motion || slides() || state.presence.shown() ? 1 : 0}
+            transition={transition()}
+            autofocus={state.autofocus()}
           >
-            {props.children}
+            {state.body(() => rect().width)}
           </Layer>
         </OverlayProvider>
       )}

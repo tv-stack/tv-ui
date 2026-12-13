@@ -175,6 +175,8 @@ Mọi prop của [Dialog](/components/dialog#props) đều được nhận trừ
 | `urgent` | `boolean` | `true` | Đọc nó lên ngay lập tức, ngắt lời. |
 | `animated` | `boolean` | `true` | `false`: không có hiệu ứng vào hay ra. |
 
+Trên màn hình cảm ứng, `drag={dragToClose()}` từ `@tv-ui/component/dialog/drag` neo nó ở cạnh dưới kèm một pill, như [Dialog](/components/dialog#kéo-để-đóng); kéo để đóng được tính là hủy (`onCancel`), và khi một `onConfirm` bất đồng bộ đang chạy thì nó bật về. Nó xuất hiện và rời đi như Dialog: mờ dần và lớn dần từ 96%, chỉ mờ dần khi giảm chuyển động.
+
 ## Trạng thái
 
 | Trạng thái | Giao diện |

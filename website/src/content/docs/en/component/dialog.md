@@ -262,16 +262,16 @@ const [open, setOpen] = createSignal(false);
 
 ### Motion
 
-The dialog fades and slides down a little as it comes in, with the theme's `motion`. `entrance` picks `"slide"` (the default), `"fade"`, `"scale"` (grows from 95%) or `"none"`; `animated={false}` shows it at once:
+The dialog fades in and grows from 96% to its size over the theme's `motion` (200 ms, ease-out), and the scrim fades in with it; closing runs the same in reverse, and the dialog takes no key or press while it leaves. `entrance` picks `"scale"` (the default), `"fade"`, `"slide"` (down a little as it fades) or `"none"`; `animated={false}` shows it at once:
 
 <tv-preview name="component/dialog/motion"></tv-preview>
 
 ```tsx
 <List gap={24}>
   <Dialog
-    entrance="slide"
-    title="Slide"
-    trigger={(d) => <Button onPress={d.open}>slide</Button>}
+    entrance="scale"
+    title="Scale"
+    trigger={(d) => <Button onPress={d.open}>scale</Button>}
   />
   <Dialog
     entrance="fade"
@@ -279,9 +279,9 @@ The dialog fades and slides down a little as it comes in, with the theme's `moti
     trigger={(d) => <Button onPress={d.open}>fade</Button>}
   />
   <Dialog
-    entrance="scale"
-    title="Scale"
-    trigger={(d) => <Button onPress={d.open}>scale</Button>}
+    entrance="slide"
+    title="Slide"
+    trigger={(d) => <Button onPress={d.open}>slide</Button>}
   />
   <Dialog
     animated={false}
@@ -291,7 +291,37 @@ The dialog fades and slides down a little as it comes in, with the theme's `moti
 </List>;
 ```
 
-On slow TVs, or for users who ask for less motion, pass a theme with a `motion.duration` of `0`.
+When the user asks for reduced motion (the platform's setting, or a theme with `motion.reduced`), every entrance only fades: nothing moves or grows. On slow TVs, pass a theme with a `motion.duration` of `0` to show dialogs at once.
+
+### Drag to close
+
+On a touch screen a dialog can work like a phone's bottom sheet. Give it `drag={dragToClose()}` from `@tv-ui/component/dialog/drag`: on a touch screen (a coarse main pointer, `(pointer: coarse)`) it docks at the bottom of the stage, slides up from it, and shows a pill at its top. The panel follows a finger that drags the pill down; let go past 240 stage pixels (120 CSS pixels on a phone), or flick it down fast, and it closes (`reason` `"dismiss"`); let go sooner and it springs back. A tap on the pill closes it too. On a TV or a desktop nothing changes: it is the centered dialog above, with its animation.
+
+The preview passes `touch: true` so the touch look shows on any screen; drag the pill with the mouse or a finger. An app leaves `touch` out:
+
+<tv-preview name="component/dialog/drag"></tv-preview>
+
+```tsx
+import { dragToClose } from "@tv-ui/component/dialog/drag";
+
+<Dialog
+  title="Continue on your phone?"
+  description="Drag the pill down to close."
+  drag={dragToClose()}
+  trigger={(d) => <Button onPress={d.open}>Open</Button>}
+  footer={<Close variant="primary">Continue</Close>}
+/>;
+```
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `touch` | `boolean` | `(pointer: coarse)` | Whether to dock with the pill. Read once. |
+| `distance` | `number` | `240` | How far down, in stage pixels, a drag closes it when let go. |
+| `label` | `string` | `"Close"` | What the pill announces; **OK** on it closes. |
+| `color` | `Color` | `colors.border` | The pill's color. |
+| `focusColor` | `Color` | the focus fill | The pill row's fill while it has the focus. |
+
+The drag is its own module: an app that does not import `@tv-ui/component/dialog/drag` ships none of it. Focus works as without it: it moves into the dialog's content (not the pill) when it opens, and back to the trigger as it starts closing, so nothing that is leaving keeps the focus. Under reduced motion the drag still follows the finger, but the dialog closes and springs back at once.
 
 ### Styling
 
@@ -330,7 +360,8 @@ Every [base Dialog](/base/dialog#props) prop is accepted (`open`, `defaultOpen`,
 | `bodyLabel` | `string` | `title` | What the scrolling body announces on focus. |
 | `scrim` | `boolean` | `true` | Dims the app behind it. |
 | `animated` | `boolean` | `true` | `false`: no entrance or exit. |
-| `entrance` | `"slide" \| "fade" \| "scale" \| "none"` | `"slide"` | How it comes in. |
+| `entrance` | `"scale" \| "fade" \| "slide" \| "none"` | `"scale"` | How it comes in; only a fade under reduced motion. |
+| `drag` | `DialogDrag` | | Drag to close on a touch screen: `dragToClose()` from `@tv-ui/component/dialog/drag` (see [Drag to close](#drag-to-close)). Read once. |
 
 `useOverlay()`, called inside the dialog, returns `{ close(reason?) }`: a button closes the dialog around it without a signal of its own.
 
@@ -339,9 +370,10 @@ Every [base Dialog](/base/dialog#props) prop is accepted (`open`, `defaultOpen`,
 | State | Look |
 | --- | --- |
 | closed | Nothing drawn but the `trigger`. |
-| opening | Fades in (and slides or grows) over the theme's `motion.duration`, the scrim fading in with it. |
+| opening | Fades in and grows from 96% (or slides) over the theme's `motion.duration`, the scrim fading in with it. With drag to close on a touch screen it slides up from the bottom instead; under reduced motion it only fades. |
 | open | A panel filled `colors.surface`, 2px `colors.border` border, `radius.lg` corners, `spacing.lg` padding, over the app dimmed by `colors.overlay` (70% black when the theme has none). |
-| closing | Fades out; it takes no key or press meanwhile. |
+| closing | Runs its entrance in reverse; focus has already gone back, and it takes no key or press meanwhile. |
+| dragged | With drag to close: follows the finger down, then closes or springs back. |
 
 ## Focus and remote keys
 
@@ -365,7 +397,7 @@ With [`usePointer`](/base/pointer) running:
 
 ## Touch
 
-A tap presses a button or edits a field, a tap on the dimmed area outside closes the dialog, and a swipe on a scrolling body scrolls it.
+A tap presses a button or edits a field, a tap on the dimmed area outside closes the dialog, and a swipe on a scrolling body scrolls it. With [drag to close](#drag-to-close), the dialog docks at the bottom with a pill: drag it down to close.
 
 ## Accessibility
 

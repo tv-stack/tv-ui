@@ -1,4 +1,4 @@
-import { omit, type Element } from "solid-js";
+import { omit, untrack, type Element } from "solid-js";
 import { type OmitProps, Sheet as BaseSheet, useViewport, type SheetProps as BaseSheetProps, type HostNode } from "@tv-ui/base";
 import { useTheme } from "../theme";
 import { Panel, scrimColor } from "../overlay";
@@ -34,7 +34,9 @@ export function Sheet(props: SheetProps) {
   let first: (() => HostNode | null) | undefined;
   const viewport = useViewport();
   const rest = omit(props, "title", "description", "icon", "children", "footer", "footerAlign", "closeButton", "closeLabel", "bodyHeight", "bodyLabel", "scrim", "animated");
-  const side = () => props.side ?? "right";
+  // On a touch screen with drag to close: a pill on top, close under the panel's edge.
+  const docked = untrack(() => !!props.drag?.touch);
+  const side = () => (docked ? "bottom" : (props.side ?? "right"));
   const horizontal = () => side() === "left" || side() === "right";
   const size = () => props.size ?? (horizontal() ? 640 : 400);
   const pad = () => (typeof props.padding === "number" ? props.padding : theme.spacing.lg);
@@ -43,7 +45,7 @@ export function Sheet(props: SheetProps) {
       motion={props.animated === false ? undefined : { duration: theme.motion.duration + 100, easing: theme.motion.easing }}
       color={theme.colors.surface}
       border={{ width: 2, color: theme.colors.border }}
-      padding={pad()}
+      padding={docked ? [theme.spacing.sm, pad(), pad(), pad()] : pad()}
       autofocus={() => first?.() ?? null}
       {...rest}
       size={size()}

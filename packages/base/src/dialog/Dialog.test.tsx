@@ -126,7 +126,7 @@ describe("Dialog", () => {
       flush();
       const panel = () => host.overlays[1]!.children[0]!;
       expect(panel().get("alpha")).toBe(0);
-      expect(panel().get("scale")).toBe(0.95);
+      expect(panel().get("scale")).toBe(0.96);
       vi.advanceTimersByTime(20);
       flush();
       expect(panel().get("alpha")).toBe(1);

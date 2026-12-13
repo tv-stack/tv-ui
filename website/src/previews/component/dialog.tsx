@@ -1,6 +1,7 @@
 // Live versions of the examples on docs/component/dialog.
 import { createSignal } from "solid-js";
 import { AlertDialog, Box, Button, Dialog, Input, List, Switch, Text, useOverlay, useTheme } from "@tv-ui/component";
+import { dragToClose } from "@tv-ui/component/dialog/drag";
 import { Caption, StatusMark } from "../shared/overlays";
 
 function Body(props: { children: string }) {
@@ -248,7 +249,7 @@ export const controlled = () => {
 
 export const motion = () => (
   <List gap={24} autofocus>
-    {(["slide", "fade", "scale", "none"] as const).map((entrance) => (
+    {(["scale", "fade", "slide", "none"] as const).map((entrance) => (
       <Dialog
         entrance={entrance}
         animated={entrance !== "none"}
@@ -258,6 +259,21 @@ export const motion = () => (
       />
     ))}
   </List>
+);
+
+// `touch: true` shows the touch look on any screen; an app leaves it out, so only a touch screen gets it.
+export const drag = () => (
+  <Dialog
+    title="Continue on your phone?"
+    description="Drag the pill down to close, or let go early and it springs back."
+    drag={dragToClose({ touch: true })}
+    trigger={(d) => (
+      <Button autofocus onPress={d.open}>
+        Open
+      </Button>
+    )}
+    footer={<Close variant="primary">Continue</Close>}
+  />
 );
 
 export const styling = () => {

@@ -219,6 +219,27 @@ With `bodyHeight`, the body scrolls by **Up** and **Down**, the wheel and a drag
 </List>;
 ```
 
+### Drag to close
+
+`drag={dragToClose()}`, from `@tv-ui/component/dialog/drag`, turns a sheet into a bottom sheet on a touch screen (a coarse main pointer), whatever its `side`: it slides up from the bottom with a pill at its top, follows a finger that drags the pill down, and closes when let go far enough down or flicked down fast; otherwise it springs back. On a TV or a desktop it stays on its side. The options are the [Dialog's](/components/dialog#drag-to-close). The preview passes `touch: true` so the touch look shows on any screen:
+
+<tv-preview name="component/sheet/drag"></tv-preview>
+
+```tsx
+import { dragToClose } from "@tv-ui/component/dialog/drag";
+
+<Sheet
+  title="Audio and subtitles"
+  drag={dragToClose()}
+  trigger={(d) => <Button onPress={d.open}>Audio</Button>}
+>
+  <List orientation="vertical" gap={16}>
+    <Switch label="Subtitles" defaultPressed />
+    <Switch label="Audio description" />
+  </List>
+</Sheet>;
+```
+
 ## Props
 
 Every [base Sheet](/base/sheet#props) prop is accepted (`side`, `size`, `open`, `defaultOpen`, `onOpenChange`, `trigger`, `closeOnBack`, `closeOnPressOutside`, `onBeforeClose`, `onClose`, `trap`, `restoreFocus` and the panel's box props), with these additions:
@@ -239,14 +260,16 @@ Every [base Sheet](/base/sheet#props) prop is accepted (`side`, `size`, `open`, 
 | `bodyLabel` | `string` | `title` | What the scrolling body announces. |
 | `scrim` | `boolean` | `true` | Dims the app behind it. |
 | `animated` | `boolean` | `true` | `false`: no slide. |
+| `drag` | `DialogDrag` | | Drag to close on a touch screen: `dragToClose()` from `@tv-ui/component/dialog/drag` (see [Drag to close](#drag-to-close)). Read once. |
 
 ## States
 
 | State | Look |
 | --- | --- |
-| opening | Slides in from its edge over the theme's `motion.duration`, the scrim fading in. |
+| opening | Slides in from its edge over the theme's `motion.duration` plus 100 ms, the scrim fading in. Under reduced motion it only fades. |
 | open | A panel filled `colors.surface`, with a 2px `colors.border` edge, `spacing.lg` padding, over the app dimmed by `colors.overlay`. |
-| closing | Slides out; it takes no key or press meanwhile. |
+| closing | Slides out; focus has already gone back, and it takes no key or press meanwhile. |
+| dragged | With drag to close: follows the finger down, then closes or springs back. |
 
 ## Focus and remote keys
 
@@ -265,7 +288,7 @@ With [`usePointer`](/base/pointer) running, hover marks what is under the pointe
 
 ## Touch
 
-A tap presses, a tap outside closes, a swipe scrolls a scrolling body.
+A tap presses, a tap outside closes, a swipe scrolls a scrolling body. With [drag to close](#drag-to-close), the sheet is a bottom sheet with a pill: drag it down to close.
 
 ## Accessibility
 

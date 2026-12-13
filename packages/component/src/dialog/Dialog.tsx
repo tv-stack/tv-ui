@@ -1,4 +1,4 @@
-import { omit, type Element } from "solid-js";
+import { omit, untrack, type Element } from "solid-js";
 import { type OmitProps, Dialog as BaseDialog, type DialogProps as BaseDialogProps, type HostNode } from "@tv-ui/base";
 import { useTheme } from "../theme";
 import { Panel, scrimColor } from "../overlay";
@@ -61,15 +61,17 @@ export function Dialog(props: DialogProps) {
     "animated",
   );
   const width = () => props.width ?? WIDTHS[props.size ?? "md"];
+  // On a touch screen with drag to close: a pill on top, close under the panel's edge.
+  const docked = untrack(() => !!props.drag?.touch);
   const pad = () => (typeof props.padding === "number" ? props.padding : theme.spacing.lg);
   return (
     <BaseDialog
       motion={props.animated === false ? undefined : { duration: theme.motion.duration, easing: theme.motion.easing }}
-      entrance="slide"
+      entrance="scale"
       color={theme.colors.surface}
       radius={theme.radius.lg}
       border={{ width: 2, color: theme.colors.border }}
-      padding={pad()}
+      padding={docked ? [theme.spacing.sm, pad(), pad(), pad()] : pad()}
       autofocus={() => first?.() ?? null}
       {...rest}
       width={width()}

@@ -9,6 +9,8 @@ import { createSignal, Show, type Element } from "solid-js";
 import { Box, Button, List, useHost, type HostAdapter, type HostAdapterExtension, type HostNode, type HostScrollMetrics } from "@tv-ui/base";
 import { ScrollBar } from "@tv-ui/base/scroll-bar";
 import { CardGrid } from "@tv-ui/block/grid";
+import { Dialog } from "@tv-ui/base/dialog";
+import { dragToClose } from "@tv-ui/base/dialog/drag";
 
 /** The opt-in extensions every adapter offers, by the names they are exported under. */
 export const FEATURES = [
@@ -397,6 +399,46 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(m.get().offset).toBeGreaterThanOrEqual(300);
       expect(onPress).toHaveBeenCalledTimes(1);
       m.stop();
+      cleanup();
+    });
+
+    spec("dialog drag to close: a finger drags the pill down; a short drag springs back, a long one closes and focus goes back", async () => {
+      let opener: HostNode | undefined;
+      const onOpenChange = vi.fn();
+      // Docked at the bottom: the panel spans 560..1360 across and 680..1080 down; its pill row is its top 40.
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <Dialog
+            width={800}
+            height={400}
+            drag={dragToClose({ touch: true })}
+            onOpenChange={onOpenChange}
+            trigger={(d) => <Button ref={(n) => (opener = n)} label="Open" width={200} height={100} onPress={d.open} />}
+          >
+            <Button label="Inside" width={200} height={100} />
+          </Dialog>
+        </Box>
+      );
+      const a = await mount(ui, ["overlay", "focusScope", "touch"]);
+      await a.focus(opener!);
+      await a.key("Enter");
+      await a.wait(50);
+      expect(a.focused()).toBe("Inside");
+      onOpenChange.mockClear();
+      await a.touchStart(960, 700);
+      await a.touchMove(960, 740);
+      await a.wait(100);
+      await a.touchMove(960, 740);
+      await a.touchEnd(960, 740);
+      await a.wait(400);
+      expect(onOpenChange).not.toHaveBeenCalled();
+      await a.touchStart(960, 700);
+      await a.touchMove(960, 800);
+      await a.touchMove(960, 1000);
+      await a.touchEnd(960, 1000);
+      await a.wait(400);
+      expect(onOpenChange).toHaveBeenCalledWith(false, "dismiss");
+      expect(a.focused()).toBe("Open");
       cleanup();
     });
 

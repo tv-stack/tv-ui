@@ -173,7 +173,35 @@ const [open, setOpen] = createSignal(false);
 | `restoreFocus` | `boolean` | `true` | Gives focus back when it closes. |
 | `layer` | `number` | `0` | Stacking among overlays; a later one at the same layer is above. |
 | `motion` | `Motion` | none | Its enter and exit. |
-| `entrance` | `"fade" \| "scale" \| "slide" \| "none"` | `"fade"` | How it comes in, with a `motion`. |
+| `entrance` | `"fade" \| "scale" \| "slide" \| "none"` | `"fade"` | How it comes in, with a `motion`: a fade, a fade growing from 96%, or a fade sliding down 40 pixels. Only a fade under reduced motion. |
+| `drag` | `DialogDrag` | | Drag to close on a touch screen (see below). Read once. |
+
+### Drag to close
+
+`drag={dragToClose()}`, from `@tv-ui/base/dialog/drag`, makes a dialog a bottom sheet on a touch screen (a coarse main pointer, `(pointer: coarse)`): it docks at the stage's bottom, slides up from it with a `motion`, and draws a pill at its top, before the content. A finger (or the mouse) dragging the pill down moves the panel with it; let go past `distance` stage pixels (`240`), or flicked down fast (its speed carried 150 ms reaches 1.6 times that), it closes with `"dismiss"`, and otherwise springs back over 250 ms. A tap on the pill, or **OK** on it, closes it too. Elsewhere it changes nothing.
+
+```tsx
+import { dragToClose } from "@tv-ui/base/dialog/drag";
+
+<Dialog
+  motion={{ duration: 200 }}
+  drag={dragToClose()}
+  color="#262626ff"
+  padding={40}
+>
+  …
+</Dialog>;
+```
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `touch` | `boolean` | `(pointer: coarse)` | Dock with the pill. Read once. |
+| `distance` | `number` | `240` | How far down a drag closes it. |
+| `label` | `string` | `"Close"` | What the pill announces. |
+| `color` | `Color` | `colors.border`, else white at 24% | The pill. |
+| `focusColor` | `Color` | the theme's focus fill | The pill's row while focused. |
+
+`dragCloses(distance, speed, threshold?)` is the rule it lets go by. Docked, the first focus goes to the content, not the pill. A Sheet takes `drag` too: docked, it becomes a bottom sheet whatever its `side`. The module is opt-in: a dialog without `drag` ships none of it.
 
 `useOverlay()` returns `{ close(reason?) }` for the dialog, sheet or popover around the caller; it throws outside one.
 
@@ -187,7 +215,7 @@ Every [Focusable](/base/host#focusable) prop except the key and pointer handlers
 
 ## States
 
-The panel is a plain Box: style it with props. `opened()` from the trigger's control says whether it is open; with a `motion`, its alpha (and scale or offset, per `entrance`) runs from hidden to shown over the duration.
+The panel is a plain Box: style it with props. `opened()` from the trigger's control says whether it is open; with a `motion`, its alpha (and scale or offset, per `entrance`) runs from hidden to shown over the duration, and back as it closes. As it starts closing, focus goes back and it takes no key or press. Under reduced motion (`useReducedMotion`) only the alpha runs.
 
 ## Focus and remote keys
 
@@ -205,7 +233,7 @@ With [`usePointer`](/base/pointer) running, presses and hover reach the dialog's
 
 ## Touch
 
-The same as the mouse: a tap inside goes to the content, a tap outside closes it, and a swipe on a `ScrollBody` scrolls it.
+The same as the mouse: a tap inside goes to the content, a tap outside closes it, and a swipe on a `ScrollBody` scrolls it. With [drag to close](#drag-to-close), a finger drags the pill down to close it.
 
 ## Accessibility
 

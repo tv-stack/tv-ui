@@ -1,4 +1,4 @@
-import { createSignal, omit, type Accessor, type Element, type Setter } from "solid-js";
+import { createSignal, omit, untrack, type Accessor, type Element, type Setter } from "solid-js";
 import { type OmitProps, AlertDialog as BaseAlertDialog, useOverlay, type AlertDialogProps as BaseAlertDialogProps, type CloseReason, type HostNode } from "@tv-ui/base";
 import { useTheme } from "../theme";
 import { Button } from "../button";
@@ -106,6 +106,8 @@ export function AlertDialog(props: AlertDialogProps) {
     "animated",
   );
   const width = () => props.width ?? 720;
+  // On a touch screen with drag to close: a pill on top, close under the panel's edge.
+  const docked = untrack(() => !!props.drag?.touch);
   const pad = () => (typeof props.padding === "number" ? props.padding : theme.spacing.lg);
   // Busy while an async onConfirm runs: Back, the × and a press outside wait for it.
   const [busy, setBusy] = createSignal(false);
@@ -121,7 +123,7 @@ export function AlertDialog(props: AlertDialogProps) {
       color={theme.colors.surface}
       radius={theme.radius.lg}
       border={{ width: 2, color: theme.colors.border }}
-      padding={pad()}
+      padding={docked ? [theme.spacing.sm, pad(), pad(), pad()] : pad()}
       autofocus={() => first?.() ?? null}
       {...rest}
       onBeforeClose={onBeforeClose}
