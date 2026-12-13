@@ -31,10 +31,14 @@ Test behavior and contracts, not every prop. A component's tests cover:
   (`$pressed`, `$disabled`), what it announces, controlled and uncontrolled state, disabled skips
   presses (`packages/base/src/tag/Tag.test.tsx`).
 - **Component**: that the theme reaches the nodes: colors, sizes, radius, the focus ring (and
-  `scale` staying 1 on focus with the default themes), per variant, tone and size, read from `darkTheme` and never typed as literals
+  `scale` staying 1 on focus with the default themes: focused items never scale, owner rule 3), per variant, tone and size, read from `darkTheme` and never typed as literals
   (`packages/component/src/tag/Tag.test.tsx`).
 - **Adapter**: that the real renderer gets what the kit asked for
   (`packages/adapter-solidtv/test/component-button.test.tsx`).
+
+- **Derived lists**: a block or component that derives rows or items from data keeps their
+  identity (owner rule 10). Test that appending data keeps the focused node the same node, still
+  focused, with each list's `selected` unchanged.
 
 Do not add tests that only restate a prop's value without any logic in between. One test per
 behavior, with a name that says the behavior: `"removable: Delete or Backspace removes it; Enter
@@ -156,10 +160,14 @@ does not, and that a touch shows no hover.
 ## Conformance suite
 
 `test/conformance.tsx` holds `runConformance(name, probe)`: kit-level specs that every adapter
-must pass. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`,
+must pass. Every kit feature and extension works fully on every adapter (owner rule 1 in
+`AGENTS.md`), so a behavior that both adapters share is tested here, not in one adapter's tests
+only. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`,
 `packages/adapter-solidtv/test/conformance.test.ts`, `packages/adapter-tvstack/test/conformance.test.ts`).
 A third argument, `{ skip: [titles] }`, skips the specs an adapter's renderer cannot pass (a gap its
-docs page lists: `@tv-ui/adapter-tvstack` skips "rotation is drawn"); skip nothing else. When you add or change the host contract (a
+docs page lists: `@tv-ui/adapter-tvstack` skips "rotation is drawn"). Each skip is a debt to
+close, never a way to land a feature: add no new skip, and when a spec fails on one adapter, fix
+that adapter in the same PR. A new adapter ships only when it runs the whole suite with no skip. When you add or change the host contract (a
 host prop, an optional host component, a key or pointer rule), add a spec there, and extend the
 probes if they cannot read the new thing yet. Do not test one adapter's internals in it. Focus
 rules of overlays belong there too: a Menu closed by a press outside takes focus off its items, and
@@ -191,5 +199,5 @@ pnpm build
 pnpm size
 ```
 
-GitHub runs the same four on every pull request (`.github/workflows/ci.yml`). Run them locally
+GitHub runs the same five on every pull request (`.github/workflows/ci.yml`). Run them locally
 first and paste the results in the PR body.

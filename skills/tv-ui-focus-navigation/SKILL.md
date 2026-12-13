@@ -127,9 +127,12 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
 
 In the styled kit, focus is a `theme.focus.ringWidth` border in `theme.colors.ring` plus
 `scale: theme.focus.scale`, on the `$focus` state of the style sheet, animated with `theme.motion`.
-`focus.scale` is 1 in `darkTheme` and `lightTheme`: by default focus does not scale, and the ring
-shows it without moving anything. An app that wants focused controls to grow sets `focus.scale`
-above 1 in its theme; components, blocks, previews and apps never hard-code a focus scale.
+`focus.scale` is 1 in `darkTheme` and `lightTheme`: focused items never scale (owner rule 3 in
+`AGENTS.md`), and the ring (or outline) with a fill or brightness change shows focus without moving
+anything. Components, blocks, previews and apps never hard-code a focus scale or raise
+`focus.scale` above 1. The default ring is outer (owner rule 12): drawn outside the element with a
+small offset, following its corner radius, never an inner border; an inner ring is only a theme's
+opt-in.
 Give a base value for every key `$focus` sets (`scale: 1`, `border: { width: 0, … }`), so losing
 focus restores it. When the platform asks for reduced motion, check `useReducedMotion()`
 (`packages/base/src/motion/index.ts`).
@@ -236,4 +239,10 @@ Use `@tv-ui/adapter-test` (see the `tv-ui-testing` skill): `node.focus()`,
 `host.key("enter" | "left" | "right" | "up" | "down")` for the focus engine, `host.keyDown("Delete")`
 for any other key, and `expect(root.label).toBe(...)` for what is announced. Specs that every
 adapter must pass go in `test/conformance.tsx`. `@tv-ui/adapter-tvstack` keeps the same rules in its
-own focus engine (`packages/adapter-tvstack/src/adapter.ts`): a change to them changes it too.
+own focus engine (`packages/adapter-tvstack/src/adapter.ts`): a change to them changes it too, in the
+same PR, because every focus rule works on every adapter (owner rule 1).
+
+Lists derived from data keep their identity (owner rule 10): when items are appended to a grid or a
+rail, the made rows and the focused node stay the same nodes, so the focus and each list's
+`selected` do not move. Rebuilding the array of rows on every change remakes the focused node and
+drops the focus.
