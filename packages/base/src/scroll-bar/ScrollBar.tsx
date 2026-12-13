@@ -138,6 +138,10 @@ export function ScrollBar(props: ScrollBarProps): Element {
   // Written from the adapter's callbacks, which may run inside the effect that starts them.
   const own = { ownedWrite: true };
   const [metrics, setMetrics] = createSignal<ScrollMetrics>({ content: 0, viewport: 0, offset: 0 }, own);
+  // Kept in step synchronously: Solid 2 commits `setMetrics` on the microtask flush, so a callback
+  // in the same frame after `scroll.watch` (a drag's glide ticker) would otherwise read the last
+  // frame's offset once `aim` clears and jump backwards.
+  let current: ScrollMetrics = { content: 0, viewport: 0, offset: 0 };
   const [hovered, setHovered] = createSignal(false, own);
   const [dragging, setDragging] = createSignal(false, own);
   const [moving, setMoving] = createSignal(false, own);
@@ -162,12 +166,15 @@ export function ScrollBar(props: ScrollBarProps): Element {
       hovered: hovered(),
     });
 
-  // Where the last scroll the bar asked for is going: the wheel adds to it while the list is on its
-  // way (an eased notch, a burst of trackpad events in one frame), and forgets it once it gets there.
+  // Where the last scroll the bar asked for is going: the wheel and a drag add to it while the list
+  // is on its way (an eased notch, a burst of moves in one frame), and forget it once it gets there
+  // or something else (a key scroll) moves the list away.
   let aim: number | undefined;
+  let aimFrom = 0;
   const to = (offset: number, smooth = false) => {
     const target = node();
     if (!target) return;
+    aimFrom = current.offset;
     aim = offset;
     scroll.scrollTo(target, orientation, offset, smooth && !reduced());
     props.onScroll?.(offset);
@@ -176,8 +183,13 @@ export function ScrollBar(props: ScrollBarProps): Element {
   createEffect(node, (target) => {
     if (!target) return;
     return scroll.watch(target, orientation, (next) => {
-      const moved = Math.abs(next.offset - untrack(metrics).offset) >= 0.5;
-      if (aim !== undefined && Math.abs(next.offset - aim) < 0.5) aim = undefined;
+      const moved = Math.abs(next.offset - current.offset) >= 0.5;
+      current = next;
+      if (aim !== undefined) {
+        const lo = Math.min(aimFrom, aim) - 0.5;
+        const hi = Math.max(aimFrom, aim) + 0.5;
+        if (Math.abs(next.offset - aim) < 0.5 || next.offset < lo || next.offset > hi) aim = undefined;
+      }
       setMetrics(next);
       if (!moved) return;
       setMoving(true);
@@ -186,10 +198,18 @@ export function ScrollBar(props: ScrollBarProps): Element {
     });
   });
 
-  // The wheel and a drag scroll by the same deltas, from where the last scroll is going.
-  const by = (delta: number, smooth: boolean) => {
-    const m = untrack(metrics);
-    const next = wheelScroll(aim === undefined ? m : { ...m, offset: aim }, delta);
+  // The wheel and a drag scroll by deltas from where the last scroll is going; a drag keeps small
+  // sub-pixel moves (`min`), and a 0 delta cancels any scroll still in flight.
+  const by = (delta: number, smooth: boolean, min?: number) => {
+    if (delta === 0) {
+      if (aim !== undefined) {
+        aim = undefined;
+        const target = node();
+        if (target) scroll.scrollTo(target, orientation, current.offset, false);
+      }
+      return false;
+    }
+    const next = wheelScroll(aim === undefined ? current : { ...current, offset: aim }, delta, min);
     if (next === null) return false;
     to(next, smooth);
     return true;
@@ -205,7 +225,7 @@ export function ScrollBar(props: ScrollBarProps): Element {
     const options = { snap: typeof drag === "object" && drag.snap === true };
     createEffect(node, (target) => {
       if (!target) return;
-      return scroll.drag!(target, orientation, by, options);
+      return scroll.drag!(target, orientation, (d, s) => by(d, s, 1e-4), options);
     });
   }
 
@@ -218,8 +238,8 @@ export function ScrollBar(props: ScrollBarProps): Element {
       hover: (over) => setHovered(over),
       down: (at) => {
         if (!untrack(visible)) return false;
-        const m = untrack(metrics);
-        const direction = trackPressDirection(untrack(thumb), at);
+        const m = current;
+        const direction = trackPressDirection(thumbGeometry(m, untrack(along), untrack(minThumb)), at);
         const offset = direction !== 0 ? pageScroll(m, direction) : m.offset;
         if (direction !== 0) to(offset, true);
         thumbDrag = { offset, at };
@@ -228,7 +248,7 @@ export function ScrollBar(props: ScrollBarProps): Element {
       },
       move: (at) => {
         if (!thumbDrag) return;
-        to(dragScroll(untrack(metrics), thumbDrag.offset, at - thumbDrag.at, untrack(along), untrack(minThumb)));
+        to(dragScroll(current, thumbDrag.offset, at - thumbDrag.at, untrack(along), untrack(minThumb)));
       },
       up: () => {
         thumbDrag = undefined;

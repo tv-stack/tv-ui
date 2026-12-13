@@ -117,12 +117,17 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
     };
 
     /** Follows a list's scroll through the adapter's `scroll.watch`, as a scroll bar does. */
-    const metricsOf = (a: FeatureApp, list: HostNode) => {
+    const metricsOf = (a: FeatureApp, list: HostNode, orientation: "vertical" | "horizontal" = "vertical") => {
       let last: HostScrollMetrics = { content: 0, viewport: 0, offset: 0 };
-      const stop = a.host().scroll!.watch(list, "vertical", (m) => (last = m));
+      const history: number[] = [];
+      const stop = a.host().scroll!.watch(list, orientation, (m) => {
+        last = m;
+        history.push(m.offset);
+      });
       stops.push(stop);
       return {
         get: () => last,
+        history,
         stop,
       };
     };
@@ -144,7 +149,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
     };
 
     /** Two rails of eight cards (400 wide, 500 apart) in a page, each with a sideways bar. */
-    const rails = () => {
+    const rails = (drag = false) => {
       const refs = { lists: [] as HostNode[], cards: [[], []] as HostNode[][] };
       const ui = () => (
         <Box width={1920} height={1080}>
@@ -156,7 +161,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
                     <Button ref={(n) => (refs.cards[r]![i] = n)} label={`Card ${r}.${i}`} x={i * 500} width={400} height={400} />
                   ))}
                 </List>
-                <ScrollBar target={() => refs.lists[r]} orientation="horizontal" y={384} width={1920} />
+                <ScrollBar target={() => refs.lists[r]} orientation="horizontal" y={384} width={1920} drag={drag} />
               </Box>
             ))}
           </List>
@@ -464,6 +469,59 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.mouseUp(600, 300);
       expect(onPress).toHaveBeenCalledTimes(1);
       m.stop();
+      cleanup();
+    });
+
+    spec("drag-scroll: monotonic vertical and horizontal drags (including glide) never jump backwards", async () => {
+      // Deterministic timestamps for releaseVelocity (the test harnesses fake timers, not Date.now).
+      let clock = 10_000;
+      const now = vi.spyOn(Date, "now").mockImplementation(() => clock);
+      try {
+        // Vertical page drag + glide.
+        {
+          const { refs, ui } = page(vi.fn(), true);
+          const a = await mount(ui, ["scroll", "dragScroll"]);
+          await a.focus(refs.rows[0]!);
+          const m = metricsOf(a, refs.list!, "vertical");
+          m.history.length = 0;
+          await a.mouseDown(600, 800);
+          for (let i = 1; i <= 15; i++) {
+            clock += 16;
+            await a.mouseDrag(600, 800 - i * 20);
+          }
+          clock += 16;
+          await a.mouseUp(600, 500);
+          await a.wait(400);
+          expect(m.history.length).toBeGreaterThan(15);
+          // Dragged 300 px and glided further without a single back-jump.
+          expect(m.get().offset).toBeGreaterThan(350);
+          for (let i = 1; i < m.history.length; i++) expect(m.history[i]).toBeGreaterThanOrEqual(m.history[i - 1]!);
+          m.stop();
+        }
+        // Horizontal rail drag + glide.
+        {
+          const { refs, ui } = rails(true);
+          const a = await mount(ui, ["scroll", "dragScroll"]);
+          await a.focus(refs.cards[0]![0]!);
+          const m = metricsOf(a, refs.lists[0]!, "horizontal");
+          m.history.length = 0;
+          await a.mouseDown(1200, 200);
+          for (let i = 1; i <= 15; i++) {
+            clock += 16;
+            await a.mouseDrag(1200 - i * 30, 200);
+          }
+          clock += 16;
+          await a.mouseUp(750, 200);
+          await a.wait(400);
+          expect(m.history.length).toBeGreaterThan(15);
+          // Dragged 450 px and glided further without a single back-jump.
+          expect(m.get().offset).toBeGreaterThan(500);
+          for (let i = 1; i < m.history.length; i++) expect(m.history[i]).toBeGreaterThanOrEqual(m.history[i - 1]!);
+          m.stop();
+        }
+      } finally {
+        now.mockRestore();
+      }
       cleanup();
     });
 

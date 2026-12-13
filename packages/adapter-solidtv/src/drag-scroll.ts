@@ -72,7 +72,10 @@ function listen(): () => void {
   function down(x: number, y: number, el: unknown, touch?: number): void {
     const caught = stopGlide !== undefined;
     glide();
-    press = areasAt(x / ratio(), y / ratio()).length > 0 ? { x, y, touch, caught, el } : undefined;
+    const under = areasAt(x / ratio(), y / ratio());
+    // A press that caught a glide stops any frame still queued on those lists at once too.
+    if (caught) for (const a of under) call(() => a.onDrag(0, false));
+    press = under.length > 0 ? { x, y, touch, caught, el } : undefined;
   }
 
   /** Follows a move; returns whether the drag took it. */
@@ -90,6 +93,8 @@ function listen(): () => void {
         press = undefined;
         return false;
       }
+      // Cancel any wheel ease or snap still in flight so the drag starts where the list shows now.
+      call(() => area.onDrag(0, false));
       const start = scrollMetrics(area.node, area.o);
       // A finger's fling glides on as a phone's own scrolling does; a mouse's stops sooner.
       drag = { area, start, sent: start.offset, samples: [], tau: press.touch === undefined ? INERTIA_TIME : TOUCH_INERTIA_TIME };
@@ -101,8 +106,7 @@ function listen(): () => void {
     if (drag.samples.length > 32) drag.samples.shift();
     const next = dragOffset(drag.start, along);
     const delta = next - drag.sent;
-    drag.sent = next;
-    if (delta !== 0) call(() => drag!.area.onDrag(delta, false));
+    if (delta !== 0 && call(() => drag!.area.onDrag(delta, false)) === true) drag.sent = next;
     return true;
   }
 
@@ -133,7 +137,7 @@ function listen(): () => void {
         const delta = at - travelled;
         travelled = at;
         // At an end, or slow enough: it stops there.
-        if (call(() => area.onDrag(delta, false)) !== true || inertiaDone(velocity, elapsed, tau)) glide();
+        if ((delta !== 0 && call(() => area.onDrag(delta, false)) !== true) || inertiaDone(velocity, elapsed, tau)) glide();
       });
     }
     return true;
