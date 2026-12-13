@@ -306,10 +306,17 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     // How far the children reach (a list given a size keeps it, however far they go), and its end padding.
     const last = content.children[content.children.length - 1];
     const length = last ? (v ? last._y + last._h + content._padding[2] : last._x + last._w + content._padding[1]) : 0;
-    // The part that shows: the list's own box, cut by the stage's end, which leaves the list's inset from the stage's start.
+    // The part that shows: the list's own box. Only when its children reach past the end that cuts
+    // it (its nearest clipping ancestor's, else the stage's) is the view cut there, and at the stage's
+    // end it leaves the list's inset from the stage's start, as the other adapters do.
     const box = liveRect(list);
     const origin = v ? box.y : box.x;
-    const view = Math.min(v ? list._h : list._w, (v ? stage.height : stage.width) - origin - Math.max(0, origin));
+    const own = v ? list._h : list._w;
+    let clipper = list.parent;
+    while (clipper && !clipper._clip) clipper = clipper.parent;
+    const clip = clipper && clipper !== stage.root ? liveRect(clipper) : null;
+    const end = clip ? (v ? clip.y + clip.h : clip.x + clip.w) : v ? stage.height : stage.width;
+    const view = origin + length <= end + 0.5 ? own : Math.min(own, end - origin - (clip ? 0 : Math.max(0, origin)));
     if (view <= 0) return;
     const max = Math.max(0, length - view);
     let offset = m.offset;
@@ -758,10 +765,22 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         const h = natural.height * s;
         picture.set({ x: (node._w - w) / 2, y: (node._h - h) / 2, w, h });
       };
+      // Renderer gap: a node's color is a fill drawn under its image, never a tint. The picture keeps
+      // no color (a tinted icon would show a square), and a tint is drawn into the bitmap here.
+      let loaded: { img: HTMLImageElement; src: string; svg: boolean } | null = null;
+      let tint = "#ffffffff";
+      const paint = () => {
+        if (!loaded) return;
+        const { img, src, svg } = loaded;
+        const plain = /^#ffffff(ff)?$/i.test(tint);
+        if (svg || !plain) picture.src = rasterize(img, svg ? picture._w : img.naturalWidth || picture._w, svg ? picture._h : img.naturalHeight || picture._h, plain ? null : tint) ?? src;
+        else picture.src = src;
+      };
       createRenderEffect(
         () => [props.src as string | undefined, !!props.svg, props.width ?? props.style?.width, props.height ?? props.style?.height, props.fit] as const,
         ([src, svg]) => {
           natural = null;
+          loaded = null;
           fit();
           picture.src = null;
           if (!src) return;
@@ -769,14 +788,15 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
           // Renderer gap: no load or error events, and no SVG (its worker decodes bitmaps). The browser
           // loads the image once more for both (from its cache, mostly), and an SVG is drawn to a
           // bitmap at the box's size here.
-          if (!isSvg) picture.src = src;
+          if (!isSvg && /^#ffffff(ff)?$/i.test(tint)) picture.src = src;
           probeImage(
             src,
             (img) => {
               if (props.src !== src) return;
               natural = { width: img.naturalWidth || node._w, height: img.naturalHeight || node._h };
               fit();
-              if (isSvg) picture.src = rasterize(img, picture._w, picture._h);
+              loaded = { img, src, svg: isSvg };
+              paint();
               call(() => props.onLoad?.(natural));
             },
             () => props.src === src && call(() => props.onError?.(new Error(`image failed to load: ${src}`))),
@@ -785,8 +805,10 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       );
       createRenderEffect(
         () => (props.color ?? props.style?.color ?? "#ffffffff") as string,
-        (tint) => {
-          picture.color = tint;
+        (color) => {
+          if (color === tint) return;
+          tint = color;
+          paint();
         },
       );
       return node as unknown as Element;
@@ -909,13 +931,37 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
 const DIRECTIONS: Record<string, Direction> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
 
 /** An SVG image drawn to a bitmap `w` x `h`, as a data URL the renderer's loader takes. */
-function rasterize(img: HTMLImageElement, w: number, h: number): string {
+/**
+ * Draws `img` to a bitmap of `w` by `h`, multiplied by `tint` when one is given (its alpha kept), as
+ * a data URL. Null when the canvas cannot be read back (a cross-origin image without CORS).
+ */
+function rasterize(img: HTMLImageElement, w: number, h: number, tint: string | null = null): string | null {
   const canvas = document.createElement("canvas");
   canvas.width = Math.max(1, Math.round(w));
   canvas.height = Math.max(1, Math.round(h));
-  canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL();
+  const g = canvas.getContext("2d");
+  if (!g) return null;
+  g.drawImage(img, 0, 0, canvas.width, canvas.height);
+  if (tint) {
+    // The tint multiplies the colors, then the image's own alpha (times the tint's) cuts it out again.
+    g.globalCompositeOperation = "multiply";
+    g.fillStyle = cssColor(tint);
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.globalCompositeOperation = "destination-in";
+    g.globalAlpha = tintAlpha(tint);
+    g.drawImage(img, 0, 0, canvas.width, canvas.height);
+  }
+  try {
+    return canvas.toDataURL();
+  } catch {
+    return null;
+  }
 }
+
+/** `#rrggbb` of a `#rrggbbaa` (or `#rrggbb`) color, opaque, for a canvas fill. */
+const cssColor = (c: string) => (c.length === 9 ? c.slice(0, 7) : c);
+/** The alpha of a `#rrggbbaa` color, 0 to 1. */
+const tintAlpha = (c: string) => (c.length === 9 ? Number.parseInt(c.slice(7), 16) / 255 : 1);
 
 /**
  * Renders a tv-ui app with `renderer`: the adapter, keys from the document (remote keys included,

@@ -1,13 +1,15 @@
 // A home screen of the kit's blocks, drawn by @tv-stack/renderer: a top nav, a hero with buttons,
-// two rails of cards, and a dialog. Arrows, Enter and Escape (or a remote's Back) drive it; the
-// mouse hovers and clicks.
+// two rails of cards, and a dialog; with `#search`, the search panel (a keyboard and a grid of
+// results). Arrows, Enter and Escape (or a remote's Back) drive it; the mouse hovers and clicks.
 import { createSignal } from "solid-js";
 import { createRenderer } from "@tv-stack/renderer";
 import { render } from "@tv-ui/adapter-tvstack";
-import { Box, Button, Dialog, List, Text, darkTheme, usePointer, useTheme } from "@tv-ui/component";
+import { Box, Button, Dialog, Icon, List, Text, darkTheme, usePointer, useTheme } from "@tv-ui/component";
+import { search } from "@tv-ui/component/icons";
 import { TopNav } from "@tv-ui/block/top-nav";
 import { HeroBanner } from "@tv-ui/block/hero";
 import { ContentRail } from "@tv-ui/block/rail";
+import { SearchPanel } from "@tv-ui/block/search";
 
 const photo = (seed: string, w: number, h: number) => `https://picsum.photos/seed/tvui-${seed}/${w}/${h}`;
 const titles = ["Glass Orchard", "Northern Line", "Harbor Lights", "Quiet Field", "Paper Moons", "Salt and Cedar", "Night Train", "Low Tide", "Copper Sky", "Long Winter"];
@@ -35,6 +37,7 @@ function Home() {
           ]}
           active="home"
           start={<Text fontSize={theme.typography.lg.fontSize} color={theme.colors.foreground}>tv-stack</Text>}
+          end={<Icon icon={search} size={36} color={theme.colors.ring} />}
         />
         <HeroBanner
           autofocus
@@ -63,5 +66,19 @@ function Home() {
   );
 }
 
-const app = render(() => <Home />, renderer);
+function Search() {
+  const theme = useTheme();
+  const [query, setQuery] = createSignal("");
+  const results = () => items(3).filter((item) => item.title.toLowerCase().includes(query().toLowerCase()));
+  usePointer();
+  return (
+    <Box width={renderer.width} height={renderer.height} color={theme.colors.background}>
+      <Box x={inset} y={inset}>
+        <SearchPanel query={query()} onQueryChange={setQuery} results={results()} height={renderer.height - 2 * inset} />
+      </Box>
+    </Box>
+  );
+}
+
+const app = render(() => (location.hash === "#search" ? <Search /> : <Home />), renderer);
 Object.assign(globalThis, { __app: app, __renderer: renderer });

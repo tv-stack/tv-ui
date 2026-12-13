@@ -70,7 +70,7 @@ Biên dịch JSX của ứng dụng cho kit, như với mọi adapter (chế đ�
 ## Adapter cung cấp gì
 
 - `Box`, `Text`, `Focusable`, `List`, `VirtualList`, `Image`, `Overlay` và `FocusScope`: mọi host component của hợp đồng, với bộ từ vựng chung được ánh xạ sang thuộc tính node của renderer. Style theo trạng thái (`$focus`, `$hover`, `$pressed`, `$disabled`) được tính ở đây, và khi rời một trạng thái thì giao diện gốc trở lại.
-- Focus đúng như kit định nghĩa: danh sách di chuyển theo trục của nó, bỏ qua phần tử bị vô hiệu hóa và `wrap`; focus được đặt sâu bên trong một danh sách sẽ chọn phần tử con chứa nó; focus scope nhận các phím còn lại và giữ phím mũi tên khi có `trap`; nội dung của overlay là điểm dừng. Danh sách cuộn nội dung của nó (một translate layer, di chuyển trên GPU) tới phần tử con có focus: `auto` và `always` đặt nó vào chỗ phần tử đầu tiên bắt đầu, `edge` di chuyển ít nhất có thể, `none` không bao giờ di chuyển; khi cuộn tới cuối, sau phần tử cuối còn lại đúng khoảng lề ở đầu.
+- Focus đúng như kit định nghĩa: danh sách di chuyển theo trục của nó, bỏ qua phần tử bị vô hiệu hóa và `wrap`; focus được đặt sâu bên trong một danh sách sẽ chọn phần tử con chứa nó; focus scope nhận các phím còn lại và giữ phím mũi tên khi có `trap`; nội dung của overlay là điểm dừng. Danh sách cuộn nội dung của nó (một translate layer, di chuyển trên GPU) tới phần tử con có focus: `auto` và `always` đặt nó vào chỗ phần tử đầu tiên bắt đầu, `edge` di chuyển ít nhất có thể, `none` không bao giờ di chuyển; danh sách có các phần tử con kết thúc trước mép cuối của stage (hoặc của box cha có cắt) thì không cuộn; danh sách vượt quá mép đó, khi cuộn tới cuối, chừa sau phần tử cuối đúng khoảng lề ở đầu (không chừa gì ở mép cuối của box cha có cắt).
 - Con trỏ (`usePointer`), qua pointer event của canvas: hover đặt `$hover` và gọi `onHover` mà không chuyển focus, click hoặc chạm sẽ focus và bấm, `onPointerDown` nhận một lần nhấn cùng các lần di chuyển và lần thả của nó, click chuột phải tới `onContextMenu`, và lần nhấn bên ngoài overlay được báo lại.
 - `measureText`, `openTextInput` (một input DOM ẩn, như với `@tv-ui/adapter-solidtv`), `viewport`, `activeNode`, `hasFocusable`, `bounds`, `clipboard` (văn bản), `frames` (ticker của renderer) và `reducedMotion`.
 
@@ -96,6 +96,7 @@ Những gì `@tv-stack/renderer` chưa có, và adapter xử lý thế nào:
 | Không xoay (chỉ dịch chuyển và phóng to đều) | `rotation` bị bỏ qua; bài kiểm thử tương ứng được bỏ qua. |
 | Không có sự kiện ảnh tải xong hay lỗi | Trình duyệt tải ảnh thêm một lần (thường từ cache) để gọi `onLoad` với kích thước ảnh và `onError`. |
 | Không có SVG (ảnh được giải mã thành bitmap) | Một SVG, ví dụ [Icon](/components/icon), được vẽ thành bitmap đúng kích thước box. |
+| `color` của một node là màu nền dưới ảnh, không phải màu phủ (tint) | `color` của một ảnh chỉ phủ màu lên chính ảnh: ảnh được vẽ thành bitmap nhân với màu đó (mỗi màu một lần), nên một [Icon](/components/icon) có màu không còn vẽ ra một ô vuông. Ảnh khác nguồn (cross-origin) không có CORS thì không đọc lại được và giữ nguyên màu gốc. |
 | Ảnh bị kéo giãn theo node | `contain` và `cover` được bố trí theo kích thước ảnh: chừa viền, hoặc cắt bớt. |
 | Chỉ tạo chuyển động cho `x`, `y`, `scale` và `alpha` | Transition của `width`, `height`, `color` hoặc `rotation` nhảy thẳng tới giá trị mới. |
 | Hàng hoặc cột đặt mọi phần tử con ở đầu theo trục ngang | Box giữ `x` của nó trong cột (và `y` trong hàng), như hợp đồng của kit. |
@@ -108,15 +109,17 @@ Những gì `@tv-ui/adapter-tvstack` chưa cung cấp: `scroll` (thanh cuộn v�
 
 ## Chạy thử
 
-`apps/tvstack` là một màn hình nhỏ gồm các block (thanh điều hướng, hero, hai hàng card, một dialog) trên adapter này:
+`apps/tvstack` là một màn hình nhỏ gồm các block (thanh điều hướng, hero, hai hàng card, một dialog) trên adapter này, và một màn hình tìm kiếm ở `#search`:
 
 ```bash
 pnpm build
 pnpm --filter tvstack-example dev
 ```
 
-Mở tại http://localhost:5175. Phím mũi tên, Enter và Escape điều khiển; chuột hover và click được.
+Mở tại http://localhost:5175 (bảng tìm kiếm ở http://localhost:5175/#search). Phím mũi tên, Enter và Escape điều khiển; chuột hover và click được.
 
 ![Một hàng card đã cuộn tới card có focus](/images/adapter-tvstack/3-rail-scrolled.jpg)
 
 ![Một dialog: focus ở bên trong, và trở lại nút More info khi đóng](/images/adapter-tvstack/6-dialog.jpg)
+
+![Bảng tìm kiếm: focus ở kết quả cuối của hàng đầu, hàng này đứng yên](/images/adapter-tvstack/9-search.jpg)

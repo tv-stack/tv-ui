@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { flush } from "solid-js";
-import { Box, List, Text, Button, type HostLayout } from "@tv-ui/base";
+import { Box, HostImage, List, Text, Button, Icon, type HostLayout } from "@tv-ui/base";
 import { kitChildren, metaOf } from "../src";
 import { mount } from "./harness";
 
@@ -101,6 +101,57 @@ describe("adapter-tvstack", () => {
     flush();
     expect(a._color).toBe(0x262626ff);
     expect(a._borderWidth).toBe(0);
+    dispose();
+  });
+
+  test("an image's color tints its picture and never fills the box (an Icon is white by default)", async () => {
+    const { root, dispose } = await mount(() => (
+      <Box width={300} height={100}>
+        <HostImage src="poster.png" width={200} height={100} color="#ff0000ff" />
+        <Icon icon={{ body: '<path d="M0 0h24v24H0z"/>' }} size={32} />
+      </Box>
+    ));
+    for (const image of kitChildren(root)) {
+      // The box and its picture keep no fill: the renderer draws a node's color under its image.
+      expect(image._color).toBe(0);
+      for (const picture of image.children) expect(picture._color).toBe(0);
+    }
+    dispose();
+  });
+
+  test("a list that ends before the stage's end does not scroll, wherever it starts", async () => {
+    // As the search panel's result rows: far from the stage's left, ending before its right.
+    const { adapter, root, dispose } = await mount(() => (
+      <List x={600} width={1250} gap={20}>
+        {Array.from({ length: 4 }, (_, i) => (
+          <Button label={`Card ${i}`} width={290} height={100} />
+        ))}
+      </List>
+    ));
+    const content = metaOf(root)!.content!;
+    adapter.focus(root);
+    for (let i = 0; i < 3; i++) adapter.keyDown(key("ArrowRight"));
+    flush();
+    expect(content._x).toBe(0);
+    dispose();
+  });
+
+  test("a list cut by a clipping parent scrolls to the parent's end, not the stage's", async () => {
+    const { adapter, root, dispose } = await mount(() => (
+      <Box x={600} width={1000} height={100} clip>
+        <List gap={20}>
+          {Array.from({ length: 5 }, (_, i) => (
+            <Button label={`Card ${i}`} width={300} height={100} />
+          ))}
+        </List>
+      </Box>
+    ));
+    const list = kitChildren(root)[0]!;
+    adapter.focus(list);
+    for (let i = 0; i < 4; i++) adapter.keyDown(key("ArrowRight"));
+    flush();
+    // Five cards reach 1580; the parent shows 1000 of them.
+    expect(metaOf(list)!.content!._x).toBe(-580);
     dispose();
   });
 });
