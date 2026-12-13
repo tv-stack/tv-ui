@@ -122,6 +122,7 @@ finished.
 ## 9. Check
 
 ```bash
+pnpm lint
 pnpm typecheck
 pnpm test
 pnpm build

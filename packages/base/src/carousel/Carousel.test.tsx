@@ -11,7 +11,7 @@ function Demo(props: Partial<CarouselProps> & { content?: Partial<Parameters<typ
   return (
     <Carousel count={5} label="Featured" itemLabel={(i) => titles[i]} {...props}>
       <CarouselContent width={1000} height={400} gap={20} {...props.content}>
-        {titles.map((t) => (
+        {titles.map(() => (
           <CarouselItem height={400} />
         ))}
       </CarouselContent>

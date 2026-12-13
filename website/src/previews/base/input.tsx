@@ -34,7 +34,7 @@ const useField = () => {
 };
 
 export const usage = () => {
-  const { p, field, text } = useField();
+  const { field, text } = useField();
   return <Input autofocus label="Name" placeholder="Enter your name" style={field} {...text} />;
 };
 
@@ -50,12 +50,12 @@ export const controlled = () => {
 };
 
 export const masked = () => {
-  const { p, field, text } = useField();
+  const { field, text } = useField();
   return <Input autofocus label="Password" masked defaultValue="password123" style={field} {...text} />;
 };
 
 export const multiline = () => {
-  const { p, field, text } = useField();
+  const { field, text } = useField();
   return (
     <Input
       autofocus
@@ -131,7 +131,7 @@ function Pin(props: TextFieldProps & { label: string; autofocus?: boolean }) {
 }
 
 export const custom = () => {
-  const { p, field, text } = useField();
+  const { p } = useField();
   const [code, setCode] = createSignal("");
   return (
     <List orientation="vertical" gap={24}>
@@ -144,7 +144,7 @@ export const custom = () => {
 };
 
 export const contextMenuUsage = () => {
-  const { p, field, text } = useField();
+  const { field, text } = useField();
   return (
     <List orientation="vertical" gap={24} autofocus>
       <Input label="Title" defaultValue="Right-click the text" extensions={[contextMenu()]} style={field} {...text} />
@@ -154,7 +154,7 @@ export const contextMenuUsage = () => {
 };
 
 export const contextMenuItems = () => {
-  const { p, field, text } = useField();
+  const { field, text } = useField();
   return (
     <Input
       autofocus
@@ -206,7 +206,7 @@ export const contextMenuOwn = () => {
 };
 
 export const touchMenuUsage = () => {
-  const { p, field, text } = useField();
+  const { field, text } = useField();
   return <Input autofocus label="Title" defaultValue="Long-press a word" extensions={[touchMenu()]} style={field} {...text} />;
 };
 
@@ -235,7 +235,7 @@ export const pasteFiles = () => {
 };
 
 export const caretBlink = () => {
-  const { p, field, text } = useField();
+  const { field, text } = useField();
   return (
     <List orientation="vertical" gap={24} autofocus>
       <Input label="Steady" caretBlink={false} defaultValue="A caret that does not blink" style={field} {...text} />

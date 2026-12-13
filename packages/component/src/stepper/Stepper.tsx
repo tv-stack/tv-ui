@@ -40,7 +40,7 @@ export function Stepper(props: StepperProps) {
         : s.status === "error"
           ? c.destructiveForeground
           : c.mutedForeground;
-  const stepStyle = (s: StepState): BoxStyleSheet => ({
+  const stepStyle = (): BoxStyleSheet => ({
     padding: props.interactive ? [theme.spacing.xs, theme.spacing.sm] : 0,
     radius: theme.radius.md,
     color: CLEAR,
