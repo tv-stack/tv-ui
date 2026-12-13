@@ -649,16 +649,20 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
    * drawn over the fill, stretched to the box, and `onEvent.loaded` / `failed` once the browser knows.
    */
   function boxImage(node: Node, props: Record<string, any>): void {
+    // The src shown now: a load that ends after the src changed is not reported.
+    let current: string | undefined;
+    // The handlers are read when the image loads, not in the effect's callback (they are props).
+    const events = () => props.onEvent as Record<string, ((...args: unknown[]) => void) | undefined> | undefined;
     createRenderEffect(
       () => props.src as string | undefined,
       (src) => {
+        current = src;
         node.src = src || null;
         if (!src) return;
-        const events = props.onEvent as Record<string, ((...args: unknown[]) => void) | undefined> | undefined;
         probeImage(
           src,
-          (img) => props.src === src && call(() => events?.loaded?.(node, { type: "texture", dimensions: { width: img.naturalWidth, height: img.naturalHeight } })),
-          () => props.src === src && call(() => events?.failed?.(node, new Error(`image failed to load: ${src}`))),
+          (img) => current === src && call(() => events()?.loaded?.(node, { type: "texture", dimensions: { width: img.naturalWidth, height: img.naturalHeight } })),
+          () => current === src && call(() => events()?.failed?.(node, new Error(`image failed to load: ${src}`))),
         );
       },
     );
@@ -755,8 +759,10 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       node.insert(picture);
       styleBox(node, m, props);
       let natural: { width: number; height: number } | null = null;
+      let fitMode: "fill" | "contain" | "cover" = "fill";
+      let current: string | undefined;
       const fit = () => {
-        const fitMode = props.fit ?? "fill";
+        // Set by the effect below, which reads `fit` in its compute.
         node.clip = fitMode === "cover";
         picture.radius = node._radius;
         if (!natural || fitMode === "fill") return picture.set({ x: 0, y: 0, w: node._w, h: node._h });
@@ -777,8 +783,10 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         else picture.src = src;
       };
       createRenderEffect(
-        () => [props.src as string | undefined, !!props.svg, props.width ?? props.style?.width, props.height ?? props.style?.height, props.fit] as const,
-        ([src, svg]) => {
+        () => [props.src as string | undefined, !!props.svg, props.width ?? props.style?.width, props.height ?? props.style?.height, props.fit ?? "fill"] as const,
+        ([src, svg, , , mode]) => {
+          current = src;
+          fitMode = mode;
           natural = null;
           loaded = null;
           fit();
@@ -792,14 +800,14 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
           probeImage(
             src,
             (img) => {
-              if (props.src !== src) return;
+              if (current !== src) return;
               natural = { width: img.naturalWidth || node._w, height: img.naturalHeight || node._h };
               fit();
               loaded = { img, src, svg: isSvg };
               paint();
               call(() => props.onLoad?.(natural));
             },
-            () => props.src === src && call(() => props.onError?.(new Error(`image failed to load: ${src}`))),
+            () => current === src && call(() => props.onError?.(new Error(`image failed to load: ${src}`))),
           );
         },
       );

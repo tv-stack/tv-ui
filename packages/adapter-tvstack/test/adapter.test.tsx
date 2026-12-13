@@ -1,7 +1,8 @@
-import { describe, expect, test } from "vitest";
-import { flush } from "solid-js";
-import { Box, HostImage, List, Text, Button, Icon, type HostLayout } from "@tv-ui/base";
+import { describe, expect, test, vi } from "vitest";
+import { createSignal, flush } from "solid-js";
+import { Box, HostImage, Image, List, Text, Button, Icon, type HostLayout } from "@tv-ui/base";
 import { kitChildren, metaOf } from "../src";
+import { Card } from "@tv-ui/block/card";
 import { mount } from "./harness";
 
 const key = (k: string) => ({ key: k, shift: false, ctrl: false, alt: false, meta: false, repeat: false });
@@ -152,6 +153,49 @@ describe("adapter-tvstack", () => {
     flush();
     // Five cards reach 1580; the parent shows 1000 of them.
     expect(metaOf(list)!.content!._x).toBe(-580);
+    dispose();
+  });
+});
+
+describe("adapter-tvstack reactivity", () => {
+  test("boxes and images read their props in the effects' compute, not their callbacks", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const [size, setSize] = createSignal(100);
+    const [src, setSrc] = createSignal("a.png");
+    const { dispose, settle } = await mount(() => (
+      <Box width={600} height={300}>
+        <Box width={size()} height={100} {...{ src: src(), onEvent: {} }} />
+        <HostImage src={src()} width={size()} height={100} fit="contain" color={size() > 100 ? "#ff0000ff" : undefined} />
+        <Image src={src()} width={size()} tint="#ff0000ff" style={{ radius: 8 }} />
+      </Box>
+    ));
+    setSize(200);
+    setSrc("b.png");
+    await settle();
+    const untracked = warn.mock.calls.map((args) => String(args[0])).filter((m) => m.includes("STRICT_READ_UNTRACKED"));
+    warn.mockRestore();
+    expect(untracked).toEqual([]);
+    dispose();
+  });
+
+  test("a card's artwork re-renders without untracked reads (focus moves, the image changes)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const [image, setImage] = createSignal("a.png");
+    const { adapter, root, settle, dispose } = await mount(() => (
+      <List>
+        <Card item={{ id: 1, title: "A", image: image() }} />
+        <Card item={{ id: 2, title: "B", image: "b.png" }} />
+      </List>
+    ));
+    adapter.focus(root);
+    await settle();
+    adapter.keyDown(key("ArrowRight"));
+    await settle();
+    setImage("c.png");
+    await settle();
+    const untracked = warn.mock.calls.map((args) => String(args[0])).filter((m) => m.includes("STRICT_READ_UNTRACKED"));
+    warn.mockRestore();
+    expect(untracked).toEqual([]);
     dispose();
   });
 });

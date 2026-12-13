@@ -50,14 +50,14 @@ const WAITING = 0.001;
  */
 export function Image(props: ImageProps) {
   const images = useHasImages();
-  const status0 = (): ImageStatus => (!props.src ? "empty" : images ? "loading" : "error");
-  const [status, setStatus] = createSignal<ImageStatus>(untrack(status0));
+  const status0 = (src: string | undefined): ImageStatus => (!src ? "empty" : images ? "loading" : "error");
+  const [status, setStatus] = createSignal<ImageStatus>(status0(untrack(() => props.src)));
   const [natural, setNatural] = createSignal<ImageSize | undefined>();
-  // A new source starts over.
+  // A new source starts over (read in the compute: an effect's callback does not track).
   createEffect(
     () => props.src,
-    () => {
-      setStatus(status0());
+    (src) => {
+      setStatus(status0(src));
       setNatural(undefined);
     },
     { defer: true },
