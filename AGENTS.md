@@ -62,9 +62,9 @@ sections below and the skills say how to follow them.
    are the default for a new app. An app takes them from tv-ui's shared app defaults (a setup
    function and a Vite preset, being built as `@tv-ui/app`), never by copying files from
    `apps/ott`; an improvement every app should get goes into the shared defaults.
-3. **Focused items never scale.** Focus shows as a ring or outline plus a fill or brightness
-   change; `focus.scale` is 1 in the kit's themes and stays 1 in every component, block, preview
-   and app here. The ring itself follows rule 12.
+3. **Focused items never scale.** Focus shows as a fill change or a ring (rule 12 says which);
+   `focus.scale` is 1 in the kit's themes and stays 1 in every component, block, preview and app
+   here.
 4. **Opt-in costs nothing.** An optional feature is its own module behind its own subpath, every
    package is `"sideEffects": false`, and each entry the size check measures has a budget. Any
    growth of a plain app or of a package's core path is justified byte by byte in the PR.
@@ -85,10 +85,13 @@ sections below and the skills say how to follow them.
     never drops or moves the focus.
 11. **`@js-stack/*` is framework-agnostic.** The core of every package under `@js-stack/*` imports
     no UI framework; bindings for a framework (Solid and others) go in optional subpaths.
-12. **The focus ring is outer.** With rule 3 (no scale), the default focus ring is drawn outside the
-    element, with a small offset, following its corner radius; it is never an inner border. An inner
-    ring is only an opt-in option of a theme. The `$focus` border described under Theme tokens is
-    what the kit draws today; the change that moves it outside updates that section and the skills.
+12. **Fill for controls, outer ring for content.** With rule 3 (no scale anywhere): buttons and
+    button-like controls (buttons, menu and nav items, keyboard keys, chips, tabs) show focus by
+    changing their background to the theme's focus fill, with no ring. Content tiles (cards,
+    posters, artwork) and every other focusable show an outer ring by default: drawn outside the
+    element with a small offset, following its corner radius, never an inner border. An inner ring
+    is only an opt-in option of a theme. The `$focus` border described under Theme tokens is what
+    the kit draws today; the change that implements this rule updates that section and the skills.
 
 ## Commands
 
@@ -385,7 +388,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `scale: theme.focus.scale`; disabled is `alpha: 0.4`. A focus look that cannot go in the style
   sheet (drawn from a focus signal: a border on a frame, a text color, a `focused` handed to a render
   prop) is drawn only while `useFocusVisible()` is `true`, so it hides with the ring under the pointer.
-- Focused items never scale (owner rule 3), and the default ring is outer (owner rule 12): `focus.scale` is 1 in `darkTheme` and `lightTheme`, so
+- Focused items never scale (owner rule 3); button-like controls change their fill and content
+  tiles take an outer ring (owner rule 12). `focus.scale` is 1 in `darkTheme` and `lightTheme`, so
   the ring (and a fill or brightness change) shows focus and nothing around the control moves. The
   style sheet still reads `theme.focus.scale` (a base default has none), so the token keeps working,
   but no component, block, preview or app in this repo sets it above 1 or writes a focus scale

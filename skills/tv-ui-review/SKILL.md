@@ -70,9 +70,11 @@ files, not only the hunks.
 - [ ] Focused items never scale (owner rule 3): no focus scale literal in a component, block,
       preview or app, no theme here that raises `focus.scale` above 1, and the default themes keep
       it at 1. The ring (or outline) and a fill or brightness change show focus clearly.
-- [ ] The default focus ring is outer (owner rule 12): outside the element, with a small offset,
-      following its corner radius. A new inner-border focus look that is not a theme's opt-in is
-      blocking.
+- [ ] The focus look matches the kind of control (owner rule 12): a button-like control (button,
+      menu or nav item, key, chip, tab) changes its background to the theme's focus fill, with no
+      ring; a content tile (card, poster, artwork) or any other focusable has an outer ring, outside
+      the element with a small offset and following its corner radius. A new inner-border focus
+      look that is not a theme's opt-in, or a ring on a button-like control, is blocking.
 
 ### API and naming
 
