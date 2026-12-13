@@ -1,9 +1,12 @@
 import { For, Show, createSignal, omit, type Element } from "solid-js";
-import { Box, Focusable, List, Text, useTheme, useViewport, type ListProps, type OmitProps } from "@tv-ui/component";
+import { Box, Focusable, List, Text, useActiveNode, useHost, useTheme, useViewport, type HostNode, type ListProps, type OmitProps } from "@tv-ui/component";
 import type { NavItem } from "../top-nav";
 import { lineOf, motionOf, rowStyle, textOf, useRowFocus } from "../shared/style";
 
 export type { NavItem } from "../top-nav";
+
+/** The default width of a collapsed `SideNav`: what it takes beside the content. */
+export const SIDE_NAV_WIDTH = 112;
 
 export interface SideNavProps extends OmitProps<ListProps, "children" | "orientation" | "selected" | "width"> {
   items: readonly NavItem[];
@@ -21,6 +24,12 @@ export interface SideNavProps extends OmitProps<ListProps, "children" | "orienta
   expanded?: boolean;
   /** Drawn above the items: a wordmark. Not focusable. */
   header?: Element;
+  /**
+   * Drawn after the items, apart from them: put focusables here (a settings button) and Up and Down
+   * reach them. The menu stays open while one of them has focus (under an adapter with `activeNode`
+   * and `parentNode`).
+   */
+  end?: Element;
   /** Default: The stage's height (`useViewport`): 1080 on a TV. */
   height?: number;
 }
@@ -33,11 +42,20 @@ export interface SideNavProps extends OmitProps<ListProps, "children" | "orienta
 export function SideNav(props: SideNavProps) {
   const theme = useTheme();
   const viewport = useViewport();
-  const rest = omit(props, "items", "active", "onActivate", "activateOnFocus", "collapsedWidth", "expandedWidth", "expanded", "header", "height");
+  const rest = omit(props, "items", "active", "onActivate", "activateOnFocus", "collapsedWidth", "expandedWidth", "expanded", "header", "end", "height");
   // The item that has focus, or -1: the nav is open while one of its items has focus.
   const [focused, setFocused] = createSignal(-1);
-  const open = () => props.expanded || focused() >= 0;
-  const width = () => (open() ? (props.expandedWidth ?? 360) : (props.collapsedWidth ?? 112));
+  const host = useHost();
+  const active = useActiveNode();
+  let endBox: HostNode | undefined;
+  // Whether the focus is in `end`: the active node or one above it is its box.
+  const endFocused = () => {
+    if (!endBox || !host.parentNode) return false;
+    for (let n = active(); n; n = host.parentNode(n)) if (n === endBox) return true;
+    return false;
+  };
+  const open = () => props.expanded || focused() >= 0 || endFocused();
+  const width = () => (open() ? (props.expandedWidth ?? 360) : (props.collapsedWidth ?? SIDE_NAV_WIDTH));
   const text = textOf(theme, "md");
   const itemHeight = lineOf(theme, "md") + 2 * theme.spacing.sm;
   const glyph = lineOf(theme, "md");
@@ -87,6 +105,12 @@ export function SideNav(props: SideNavProps) {
             );
           }}
         </For>
+        <Show when={props.end}>
+          {/* Apart from the items: the menu's gap above it, twice. */}
+          <Box ref={(n: HostNode) => (endBox = n)} padding={[theme.spacing.lg, 0, 0, theme.spacing.sm]}>
+            {props.end}
+          </Box>
+        </Show>
       </List>
     </Box>
   );

@@ -79,6 +79,7 @@ const BLOCK_DEPS = {
   grid: ["grid", "card"],
   "top-nav": ["top-nav"],
   "side-nav": ["side-nav"],
+  "nav-layout": ["nav-layout", "top-nav", "side-nav"],
   "title-detail": ["title-detail", "card"],
   episodes: ["episodes", "card"],
   "player-controls": ["player-controls"],

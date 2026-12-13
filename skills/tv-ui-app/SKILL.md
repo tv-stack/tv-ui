@@ -156,7 +156,9 @@ A screen is a few blocks from `@tv-ui/block` (one subpath each, such as
 `stage.height` from `@tv-ui/app`, at least 1920x1080 on a TV or a desktop and 960x540 on a phone).
 Give one
 control `autofocus`. Put a top bar and the content in one vertical `List` (`screens/Shell.tsx`)
-so Up and Down move between them. Read the block's docs page for its props and keys. Call
+so Up and Down move between them; for a menu the user can move to the left, use `NavLayout`
+(`@tv-ui/block/nav-layout`, `position` "top" or "left") and size the page's rows from
+`navPageWidth(position, stage.width)`. Read the block's docs page for its props and keys. Call
 `push(paths.x(...))` from `onSelect` and `onPress`, and pass `back` to a block's `onBack`.
 
 Layout follows the stage's size, never a fixed 1920x1080: on a desktop the stage grows with a wide
