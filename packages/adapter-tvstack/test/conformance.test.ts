@@ -114,6 +114,13 @@ runConformance(
         failImage: (node) => step(() => metaOf(nodeOf(node))?.props.onError?.(new Error("failed"))),
         overlays: () => adapter.overlays().map(probeNode),
         bounds: (node) => adapter.bounds!(nodeOf(node)),
+        // The renderer's own layout of the line: the baseline it rasters the line at, and the font's caps.
+        capBand: (node) => {
+          const n = nodeOf(node);
+          const t = n.textLayout!;
+          const bottom = adapter.bounds!(n).y + t.lines[0]!.y + t.baseline;
+          return { top: bottom - t.capHeight, bottom };
+        },
         settle,
         wait: async (ms) => {
           advance(ms);

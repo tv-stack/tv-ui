@@ -14,6 +14,9 @@ import { clipboard } from "../src/clipboard";
 import { image } from "../src/image";
 import { motion } from "../src/motion";
 import { reveal } from "../src/reveal";
+import { solidTVRendererOptions } from "@tv-ui/app/solidtv";
+import { stage } from "@tv-ui/app";
+import roboto from "../../app/fonts/Roboto-Regular.json";
 
 // Every extension: the suite covers the whole contract.
 const adapter = extendAdapter(solidtv, overlay, focusScope, rightClick, hover, clipboard, image, motion, reveal);
@@ -142,6 +145,24 @@ runConformance("solidtv", {
           y += n.y ?? 0;
         }
         return { x, y, width: el.width ?? 0, height: el.height ?? 0 };
+      },
+      capBand: (node) => {
+        // @solidtv/renderer's baseline (its text layout's `baselineMode`) for the renderer options
+        // startSolidTV gives it, with the metrics of the font it loads.
+        const el = (node as ReturnType<typeof probeNode>).el;
+        const m = roboto.lightningMetrics;
+        const size = Number(el.fontSize ?? 30);
+        const cap = (m.capHeight / m.unitsPerEm) * size;
+        const x = (m.xHeight / m.unitsPerEm) * size;
+        const line = el.lineHeight !== undefined ? Number(el.lineHeight) : ((m.ascender - m.descender + m.lineGap) / m.unitsPerEm) * size;
+        const mode = solidTVRendererOptions(stage).textBaselineMode as string;
+        const baseline = mode === "cap" ? (line + cap) / 2 : mode === "x" ? (line + x) / 2 : (line + (cap + x) / 2) / 2;
+        // The harness's tree has no renderer to measure the text: measure it and lay its row out, as
+        // @solidtv/solid does once the renderer has.
+        (el.parent as ElementNode).updateLayout();
+        let top = 0;
+        for (let n: ElementNode | undefined = el; n && n !== pointer.root; n = n.parent as ElementNode | undefined) top += n.y ?? 0;
+        return { top: top + baseline - cap, bottom: top + baseline };
       },
       overlays: () => pointer.root.children.filter((c): c is ElementNode => c instanceof ElementNode && (c.zIndex ?? 0) >= OVERLAY_Z).map(probeNode),
       settle: async () => {

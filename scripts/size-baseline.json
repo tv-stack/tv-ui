@@ -28,8 +28,8 @@
     "gzip": 8181
   },
   "app-solidtv": {
-    "min": 47810,
-    "gzip": 17134
+    "min": 47860,
+    "gzip": 17160
   },
   "app-tvstack": {
     "min": 69461,

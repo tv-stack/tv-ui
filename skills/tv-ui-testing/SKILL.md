@@ -177,7 +177,13 @@ shows on the stage after layout and every list's scroll (adapter-tvstack: `adapt
 renderer's `liveRect`; adapter-solidtv: each node's `x`/`y` summed up the tree); the headless test
 adapter, which lays nothing out, leaves it out and its specs return early. The spec "a key scrolls
 the focused item into view" checks with it that a rail past the stage's end and a page of rails
-(each at its own `x` in the page's column) scroll the focused card into view. When you add or change the host contract (a
+(each at its own `x` in the page's column) scroll the focused card into view. A probe's optional `capBand(node)` gives the stage rows a text node's
+first line draws its capitals between, from the renderer's own line layout (adapter-tvstack: the
+node's `textLayout`, `baseline` and `capHeight` from @tv-stack/renderer's `layoutText`, which the
+harness's stage runs on every text node; adapter-solidtv: @solidtv/renderer's baseline for the
+`textBaselineMode` of `solidTVRendererOptions` from `@tv-ui/app/solidtv`, with the metrics of the
+font in `packages/app/fonts`, after the row is laid out); the spec "a label's capitals are centered
+top to bottom in its Button and Tag, at every size" holds them within a pixel of the box's middle. When you add or change the host contract (a
 host prop, an optional host component, a key or pointer rule), add a spec there, and extend the
 probes if they cannot read the new thing yet. Do not test one adapter's internals in it. Focus
 rules of overlays belong there too: a Menu closed by a press outside takes focus off its items, and

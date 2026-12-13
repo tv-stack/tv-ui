@@ -64,7 +64,9 @@ No `public/fonts` (the preset serves and copies `packages/app/fonts`), no `deskt
    "@tv-ui/app/vite"` and no `workspace`.
 2. `src/main.tsx`: `const { render } = await startSolidTV({ theme })` (or `startTvStack`), then
    `render(() => <Router>{(p) => <nav.Frame theme={theme}>{p.children}</nav.Frame>}</Router>)`, or
-   `<AppFrame>` without routes.
+   `<AppFrame>` without routes. `startSolidTV` gives the renderer `solidTVRendererOptions(stage)`,
+   whose `textBaselineMode: "cap"` centers a label's capitals in its button as @tv-stack/renderer
+   does.
 3. `src/router.tsx`: `export const nav = createNavigation({ match: (path) => Router.match(path) })`,
    `createRouter({ base: nav.root, scrollRestoration: false, routes })`, each route that a deep link
    can open with `info.parent`. Screens call `nav.push`, `nav.replace`, `nav.reset`, `nav.back`.

@@ -24,8 +24,17 @@ const stage = { root: { w: 1920, h: 1080 } };
 export function layout(node: ElementNode, absX: number, absY: number): void {
   node.rendered = true;
   // A list scrolling into place reads the stage size and asks the renderer node for an animation.
-  // measure: a text whose content changes in a flex parent is measured after the change; its font is always ready here.
-  Object.assign(node.lng, { absX, absY, stage, animate: () => ({ start() {}, stop() {} }), insertBefore() {}, destroy() {}, measure: () => true });
+  // measure: a text whose content changes in a flex parent is measured after the change; its font is
+  // always ready here, and a line is half the font size per character wide and its line height tall.
+  const lng = node.lng as unknown as Record<string, unknown>;
+  const measure = () => {
+    if (typeof node.text === "string" && lng.w === undefined && lng.h === undefined) {
+      const size = Number(node.fontSize ?? 30);
+      Object.assign(lng, { w: [...node.text].length * size * 0.5, h: node.lineHeight !== undefined ? Number(node.lineHeight) : Math.round(size * 1.2) });
+    }
+    return true;
+  };
+  Object.assign(node.lng, { absX, absY, stage, animate: () => ({ start() {}, stop() {} }), insertBefore() {}, destroy() {}, measure });
   const vertical = node.flexDirection === "column";
   let offset = 0;
   for (const child of node.children) {

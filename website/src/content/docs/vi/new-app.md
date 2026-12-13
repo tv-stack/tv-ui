@@ -119,6 +119,7 @@ Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho bi
 | Chế độ nhập | `<html data-input="key">` sau một phím remote, `pointer` sau khi dùng chuột; con trỏ ẩn ở chế độ phím. | `setupBrowser`, CSS của preset | `browser: { inputMode: false }` | có | có |
 | Con lăn | Con lăn và trackpad cuộn canvas, không bao giờ cuộn trang. | `setupBrowser` | `browser: { wheel: false }` | có | có |
 | Con trỏ | Chuột, remote có con trỏ và ngón tay: hover, click, con lăn. | hàm khởi động | `pointer: false` | có | có |
+| Nhãn nằm giữa | Chữ hoa của mỗi dòng chữ nằm ở giữa dòng, nên nhãn nằm giữa theo chiều dọc trong nút, tag hay tab, ở mọi cỡ, trên cả hai adapter. | hàm khởi động (`solidTVRendererOptions`: `textBaselineMode: "cap"`); @tv-stack/renderer tự vẽ như vậy | Tự khởi động renderer của @solidtv/solid với `textBaselineMode` khác | có | có |
 | Phông chữ | Phông của theme (Roboto) được tải trước khi ứng dụng vẽ: atlas MSDF trên WebGL, web font trên Canvas2D. | hàm khởi động, preset | `fonts` (hoặc `fontUrl`) cho phông của bạn; `tvApp({ font: false })` | có | có |
 | Theme và khung | Theme, một box cỡ stage màu nền của theme, phím Back. | `AppFrame`, `nav.Frame` | Truyền `theme`; bỏ `onBack` | có | có |
 | Thanh cuộn | Mọi danh sách mà block hay màn hình cuộn đều vẽ thanh cuộn trên máy tính (kéo được bằng cách nhấn) và trên màn hình cảm ứng (hiện khi đang cuộn); TV không có. | `AppFrame` với `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` ẩn chúng lúc chạy (`createScrollBarSetting()` giữ lựa chọn của người dùng) | có | có |

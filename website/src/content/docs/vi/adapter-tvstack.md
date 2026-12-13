@@ -97,6 +97,7 @@ Hai adapter vượt qua cùng các bộ kiểm thử dùng chung: [bộ kiểm t
 | Thiết lập | `createRenderer()` / `createRendererWith([...])` | `render(app, renderer, { extensions })` |
 | Bộ máy focus | focus manager của @solidtv/solid | của chính adapter, trên các node của renderer |
 | Chữ | atlas MSDF hoặc Canvas | Canvas2D, cần nạp web font trước |
+| Chữ hoa của một dòng | nằm giữa dòng với `textBaselineMode: "cap"`, do `startSolidTV` đặt | nằm giữa dòng: renderer vẽ như vậy |
 | `Box`, `Text`, `Focusable`, `List` | có sẵn | có sẵn |
 | `VirtualList` | có sẵn: chỉ tạo các phần tử gần phần tử được chọn | có sẵn: chỉ tạo các phần tử gần phần tử được chọn (adapter tự giữ cửa sổ) |
 | Style theo trạng thái (`$focus`, `$hover`, `$pressed`, `$disabled`) | có sẵn | có sẵn |

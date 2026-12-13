@@ -222,6 +222,7 @@ does not cover it.
   and extends its props with `OmitProps<BaseTagProps, "children">`. Example:
   `packages/component/src/tag/Tag.tsx`.
 - A block (or a component) that fills the screen defaults its `width` and `height` to the stage's size from `useViewport()` (1920x1080 on a TV), never a fixed 1920 or 1080, so a larger stage is filled. Read it in the component; add no listener.
+- A label in a box (a button, a tag, a tab, a chip) is centered top to bottom by the box alone: the row's `align: "center"` and the `Text`'s theme `lineHeight`; never nudge it with a `y` or an uneven padding. Both adapters draw a text line with its capitals in the middle of the line: @tv-stack/renderer by itself (`layoutText` gives the `baseline` it rasters at and the font's `capHeight`), @solidtv/renderer with `textBaselineMode: "cap"`, which `startSolidTV` sets (`solidTVRendererOptions` in `packages/app/src/solidtv.ts`). The conformance spec "a label's capitals are centered top to bottom in its Button and Tag, at every size" checks it on both, through the probes' `capBand(node)`.
 - Use `OmitProps` from `@tv-ui/base`, not TypeScript's `Omit`: `Omit` collapses props an adapter
   merges in through an index signature (`packages/base/src/host/types.ts`).
 - Strip the props you handle yourself with Solid's `omit(props, ...)` and spread the rest. Never
