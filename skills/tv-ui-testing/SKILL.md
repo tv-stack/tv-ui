@@ -166,6 +166,26 @@ probes if they cannot read the new thing yet. Do not test one adapter's internal
 rules of overlays belong there too: a Menu closed by a press outside takes focus off its items, and
 a Dialog, Sheet or Popover opened with `defaultOpen` gives focus to its trigger when it closes.
 
+## Feature suite
+
+`test/features.tsx` holds `runFeatures(name, probe, { skip })`: every opt-in extension of an
+adapter, driven by pointer, wheel and key events as a browser sends them (hover and the cursor,
+the wheel with and without a bar, a bar's thumb, OK and an arrow after the wheel, `view`/`onScroll`
+and CardGrid windowing, drag scrolling, touch, `focusVisible`, `nearestVisible` for a rail and a
+row, instant focus, `activeNode` after the focused node unmounts). Both browser adapters run it:
+`packages/adapter-solidtv/test/features.test.ts` and `packages/adapter-tvstack/test/features.test.ts`.
+The probe mounts a UI with the extensions a spec names, and drives `mouseMove`/`mouseDown`/`mouseUp`,
+`wheel`, `touchStart`/`touchMove`/`touchEnd` and `key` at stage coordinates; offsets are compared
+with `toBeCloseTo(…, 0)`, since a wheel notch eases. Every spec's `stop` runs even when it fails, so
+one failure does not leak a scroll watch into the next spec. The tvstack probe's canvas and wheel
+events carry their fields as prototype getters, as a browser's do (a spread of a DOM event copies
+none of them).
+
+**A new adapter must pass the full shared suite before it ships**: `runConformance` and
+`runFeatures`, from its own `test/`. Skip only a spec its renderer cannot draw (a gap on its docs
+page); a feature missing from an adapter is a failing spec, never a skip. A new extension, or a new
+behavior of one, gets a spec here in the same PR, and every browser adapter implements it.
+
 ## The tvstack adapter's tests
 
 `packages/adapter-tvstack/test/harness.ts` mounts a UI with `@tv-ui/adapter-tvstack` on a stage
@@ -173,7 +193,10 @@ without WebGL: the nodes are @tv-stack/renderer's own, laid out by its `runLayou
 at half the font size per character, and `advance(ms)` moves the frame clock. Read a node's kit side
 with `metaOf(node)` (its kind, props, `focused()`, a list's `content` and `offset`) and its children
 with `kitChildren(node)`; drive it with `adapter.keyDown(event)` and `adapter.pointer.down/move/up`
-at stage coordinates. They need @tv-stack/renderer built (`pnpm build`), like the example app.
+at stage coordinates. `mount` applies every extension that needs no layout by default (`ALL`:
+overlay, focus scope, image, clipboard, motion, hover, right click, paste files, reveal); pass
+`extensions` to choose. An extension's internals are reached with `internalOf(adapter)` from
+`src/kit.ts`. They need @tv-stack/renderer built (`pnpm build`), like the example app.
 
 ## Docs previews
 

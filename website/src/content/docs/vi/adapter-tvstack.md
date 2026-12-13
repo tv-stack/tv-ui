@@ -5,7 +5,7 @@ group: Guide
 order: 2.5
 ---
 
-`@tv-ui/adapter-tvstack` chạy mọi component của tv-ui trên [@tv-stack/renderer](https://github.com/tv-stack/stack/tree/main/packages/renderer): một cây node giữ sẵn, vẽ bằng WebGL1 khi có thay đổi, có hàng và cột, chữ vẽ bằng Canvas2D và atlas ảnh. Component giữ nguyên props và hành vi; chỉ cách vẽ thay đổi. Adapter vượt qua cùng [bộ kiểm thử tương thích](/docs/adapters#viết-một-adapter) với `@tv-ui/adapter-solidtv`, trừ một bài mà renderer không vẽ được (xoay).
+`@tv-ui/adapter-tvstack` chạy mọi component của tv-ui trên [@tv-stack/renderer](https://github.com/tv-stack/stack/tree/main/packages/renderer): một cây node giữ sẵn, vẽ bằng WebGL1 khi có thay đổi, có hàng và cột, chữ vẽ bằng Canvas2D và atlas ảnh. Component giữ nguyên props và hành vi; chỉ cách vẽ thay đổi. Adapter vượt qua cùng các bộ kiểm thử dùng chung với `@tv-ui/adapter-solidtv` ([bộ kiểm thử tương thích](/docs/adapters#viết-một-adapter) và bộ kiểm thử tính năng), trừ một bài mà renderer không vẽ được (xoay).
 
 ![Ứng dụng ví dụ trên @tv-stack/renderer: thanh điều hướng, hero với các nút và một hàng poster](/images/adapter-tvstack/1-home.jpg)
 
@@ -60,30 +60,69 @@ Biên dịch JSX của ứng dụng cho kit, như với mọi adapter (chế đ�
 
 | Tùy chọn | Mặc định | Tác dụng |
 | --- | --- | --- |
+| `extensions` | không có | Các tiện ích tùy chọn của adapter, mỗi tiện ích một subpath (ở dưới). Ứng dụng chỉ mang theo những tiện ích nó liệt kê. |
 | `fontFamily`, `fontSize` | `sans-serif`, 30 | Font của `Text` không ghi font, và của `measureText`. |
 | `announcer` | `false` | Đọc thông báo `announce` và nhãn khi có focus bằng speech synthesis của trình duyệt. |
-| `animate` | `true` | Tạo chuyển động cho `transition` và việc cuộn danh sách bằng `@tv-stack/renderer/animation`; chế độ giảm chuyển động sẽ tắt nó. |
+| `animate` | `true` | Tạo chuyển động cho `transition` và việc cuộn danh sách; chế độ giảm chuyển động sẽ tắt nó. |
 | `scrollDuration` | 250 | Thời gian (mili giây) một danh sách cuộn tới phần tử con đang có focus. |
 
-`tvstack(renderer, options)` chỉ tạo adapter, để dùng với `<HostProvider adapter={…}>`; hàm `keyDown(event)` của nó nhận phím.
+`tvstack(renderer, options)` chỉ tạo adapter, để dùng với `<HostProvider adapter={…}>`; hàm `handleKey(event)` của nó nhận phím của trang.
 
-## Adapter cung cấp gì
+## Tiện ích
 
-- `Box`, `Text`, `Focusable`, `List`, `VirtualList`, `Image`, `Overlay` và `FocusScope`: mọi host component của hợp đồng, với bộ từ vựng chung được ánh xạ sang thuộc tính node của renderer. Style theo trạng thái (`$focus`, `$hover`, `$pressed`, `$disabled`) được tính ở đây, và khi rời một trạng thái thì giao diện gốc trở lại.
-- Focus đúng như kit định nghĩa: danh sách di chuyển theo trục của nó, bỏ qua phần tử bị vô hiệu hóa và `wrap`; focus được đặt sâu bên trong một danh sách sẽ chọn phần tử con chứa nó; focus scope nhận các phím còn lại và giữ phím mũi tên khi có `trap`; nội dung của overlay là điểm dừng. Danh sách cuộn nội dung của nó (một translate layer, di chuyển trên GPU) tới phần tử con có focus: `auto` và `always` đặt nó vào chỗ phần tử đầu tiên bắt đầu, `edge` di chuyển ít nhất có thể, `none` không bao giờ di chuyển; khi cuộn tới cuối, sau phần tử cuối còn lại đúng khoảng lề ở đầu.
-- Con trỏ (`usePointer`), qua pointer event của canvas: hover đặt `$hover` và gọi `onHover` mà không chuyển focus, click hoặc chạm sẽ focus và bấm, `onPointerDown` nhận một lần nhấn cùng các lần di chuyển và lần thả của nó, click chuột phải tới `onContextMenu`, và lần nhấn bên ngoài overlay được báo lại.
-- `measureText`, `openTextInput` (một input DOM ẩn, như với `@tv-ui/adapter-solidtv`), `viewport`, `activeNode`, `hasFocusable`, `bounds`, `clipboard` (văn bản), `frames` (ticker của renderer) và `reducedMotion`.
+Các phần tùy chọn của hợp đồng là tiện ích (extension), mỗi tiện ích một subpath, cùng tên và cùng hành vi với tiện ích của `@tv-ui/adapter-solidtv`. Truyền những tiện ích ứng dụng dùng cho `render`:
 
-## Khác biệt với @tv-ui/adapter-solidtv
+```tsx
+import { createRenderer } from "@tv-stack/renderer";
+import { render } from "@tv-ui/adapter-tvstack";
+import { overlay } from "@tv-ui/adapter-tvstack/overlay";
+import { focusScope } from "@tv-ui/adapter-tvstack/focus-scope";
+import { scroll } from "@tv-ui/adapter-tvstack/scroll";
+import { dragScroll } from "@tv-ui/adapter-tvstack/drag-scroll";
+import { focusVisible } from "@tv-ui/adapter-tvstack/focus-visible";
 
-| | `@tv-ui/adapter-solidtv` | `@tv-ui/adapter-tvstack` |
+render(() => <App />, createRenderer({ target: document.body }), {
+  extensions: [overlay, focusScope, scroll, dragScroll, focusVisible],
+});
+```
+
+Thứ tự giống như trên `@tv-ui/adapter-solidtv`: `dragScroll`, `touch` và `nearestVisible` đặt sau `scroll`.
+
+## So sánh với @tv-ui/adapter-solidtv
+
+Hai adapter vượt qua cùng các bộ kiểm thử dùng chung: [bộ kiểm thử tương thích](/docs/adapters#viết-một-adapter) (`test/conformance.tsx`) và bộ kiểm thử tính năng (`test/features.tsx`), bộ này chạy mọi tiện ích bằng sự kiện con trỏ, con lăn và phím giống như trình duyệt gửi. Tính năng thiếu ở bất kỳ adapter nào sẽ làm build thất bại.
+
+| Tính năng | `@tv-ui/adapter-solidtv` | `@tv-ui/adapter-tvstack` |
 | --- | --- | --- |
-| Thiết lập | `createRenderer()` / `createRendererWith([...])` | `render(app, createRenderer())` |
-| Focus | focus manager của @solidtv/solid | của chính adapter, trên các node của renderer |
+| Thiết lập | `createRenderer()` / `createRendererWith([...])` | `render(app, renderer, { extensions })` |
+| Bộ máy focus | focus manager của @solidtv/solid | của chính adapter, trên các node của renderer |
 | Chữ | atlas MSDF hoặc Canvas | Canvas2D, cần nạp web font trước |
-| Phần tùy chọn | mỗi phần một module (`overlay`, `scroll`, `reveal`, …) | có sẵn: overlay, focus scope, clipboard, frames; các phần khác ở dưới chưa có |
+| `Box`, `Text`, `Focusable`, `List` | có sẵn | có sẵn |
+| `VirtualList` | có sẵn: chỉ tạo các phần tử gần phần tử được chọn | có sẵn: chỉ tạo các phần tử gần phần tử được chọn (adapter tự giữ cửa sổ) |
+| Style theo trạng thái (`$focus`, `$hover`, `$pressed`, `$disabled`) | có sẵn | có sẵn |
+| Transition | `x`, `y`, `width`, `height`, `color`, `alpha`, `scale`, `rotation` | `x`, `y`, `width`, `height`, `color`, `alpha`, `scale`; `rotation` bị bỏ qua (xem phần thiếu sót) |
+| `focus(node, { instant })` | có sẵn | có sẵn |
+| `parentNode`, `childNodes` | có sẵn | có sẵn |
+| `onLayout` | có sẵn | có sẵn, kiểm tra sau mỗi khung hình |
+| Con trỏ: hover, click, chạm, `onPointerDown`, hình con trỏ chuột | có sẵn (`usePointer`) | có sẵn (`usePointer`) |
+| Con lăn chuyển focus (không có thanh cuộn) | có sẵn | có sẵn |
+| `measureText`, `openTextInput` | có sẵn | có sẵn |
+| `Image` (`fit`, phủ màu, sự kiện tải, SVG) | `@tv-ui/adapter-solidtv/image` | `@tv-ui/adapter-tvstack/image` |
+| `Overlay`, `bounds`, `viewport` | `@tv-ui/adapter-solidtv/overlay` | `@tv-ui/adapter-tvstack/overlay` |
+| `FocusScope`, `activeNode`, `hasFocusable` | `@tv-ui/adapter-solidtv/focus-scope` | `@tv-ui/adapter-tvstack/focus-scope` |
+| `clipboard` | `@tv-ui/adapter-solidtv/clipboard` | `@tv-ui/adapter-tvstack/clipboard` |
+| Tệp khi dán | `@tv-ui/adapter-solidtv/paste-files` | `@tv-ui/adapter-tvstack/paste-files` |
+| `frames`, `reducedMotion` | `@tv-ui/adapter-solidtv/motion` | `@tv-ui/adapter-tvstack/motion` |
+| `onHover` | `@tv-ui/adapter-solidtv/hover` | `@tv-ui/adapter-tvstack/hover` |
+| `onContextMenu` | `@tv-ui/adapter-solidtv/right-click` | `@tv-ui/adapter-tvstack/right-click` |
+| Đưa focus vào tầm nhìn, `view`, `onScroll` | `@tv-ui/adapter-solidtv/reveal` | `@tv-ui/adapter-tvstack/reveal` |
+| Thanh cuộn và con lăn (`scroll`) | `@tv-ui/adapter-solidtv/scroll` | `@tv-ui/adapter-tvstack/scroll` |
+| Nhấn và kéo để cuộn | `@tv-ui/adapter-solidtv/drag-scroll` | `@tv-ui/adapter-tvstack/drag-scroll` |
+| Cảm ứng | `@tv-ui/adapter-solidtv/touch` | `@tv-ui/adapter-tvstack/touch` |
+| `nearestVisible` | `@tv-ui/adapter-solidtv/focus-entry` | `@tv-ui/adapter-tvstack/focus-entry` |
+| `focusVisible` | `@tv-ui/adapter-solidtv/focus-visible` | `@tv-ui/adapter-tvstack/focus-visible` |
 | `ref` | một `ElementNode` | một `Node` của @tv-stack/renderer |
-| Props riêng của thư viện trên box của kit | của @solidtv/solid, qua declaration merging | không có, trừ vài props các block dùng (ở dưới) |
+| Props riêng của thư viện trên box của kit | của @solidtv/solid, qua declaration merging | không có, trừ ba props các block dùng (ở dưới) |
 
 Các block truyền vài props của @solidtv/solid cho box thường: `src` và `onEvent` (`loaded`, `failed`) cho ảnh của card, và `forwardStates` trên card, để ảnh của nó vẽ vòng focus. Adapter hiểu ba props này, nên các block vẽ giống như trên `@tv-ui/adapter-solidtv`.
 
@@ -93,31 +132,34 @@ Những gì `@tv-stack/renderer` chưa có, và adapter xử lý thế nào:
 
 | Thiếu trong renderer | Trong adapter |
 | --- | --- |
-| Không xoay (chỉ dịch chuyển và phóng to đều) | `rotation` bị bỏ qua; bài kiểm thử tương ứng được bỏ qua. |
+| Không xoay (chỉ dịch chuyển và phóng to đều) | `rotation` bị bỏ qua; bài kiểm thử tương ứng được bỏ qua. Đây là tính năng duy nhất adapter không làm được. |
 | Không có sự kiện ảnh tải xong hay lỗi | Trình duyệt tải ảnh thêm một lần (thường từ cache) để gọi `onLoad` với kích thước ảnh và `onError`. |
 | Không có SVG (ảnh được giải mã thành bitmap) | Một SVG, ví dụ [Icon](/components/icon), được vẽ thành bitmap đúng kích thước box. |
+| `color` của một node là màu nền dưới ảnh, không phải màu phủ (tint) | `color` của một ảnh chỉ phủ màu lên chính ảnh: ảnh được vẽ thành bitmap nhân với màu đó (mỗi màu một lần), nên một [Icon](/components/icon) có màu không còn vẽ ra một ô vuông. Ảnh khác nguồn (cross-origin) không có CORS thì không đọc lại được và giữ nguyên màu gốc. |
 | Ảnh bị kéo giãn theo node | `contain` và `cover` được bố trí theo kích thước ảnh: chừa viền, hoặc cắt bớt. |
-| Chỉ tạo chuyển động cho `x`, `y`, `scale` và `alpha` | Transition của `width`, `height`, `color` hoặc `rotation` nhảy thẳng tới giá trị mới. |
+| Chỉ tạo chuyển động cho `x`, `y`, `scale` và `alpha` | `width`, `height` và `color` được adapter chuyển dần theo ticker của renderer. |
 | Hàng hoặc cột đặt mọi phần tử con ở đầu theo trục ngang | Box giữ `x` của nó trong cột (và `y` trong hàng), như hợp đồng của kit. |
 | Không có callback bố cục | `onLayout` được kiểm tra sau mỗi khung hình. |
 | Vùng cắt là hình chữ nhật | Box bo góc cắt phần tử con theo góc vuông. |
 | Viền chỉ được vẽ bên trong node | Viền có `offset` (vòng focus bên ngoài) là một node con nằm ngoài layout, vươn ra `offset + width` khỏi box: nó theo kích thước và bán kính của box và không làm dịch chuyển gì. Một box tự cắt con của nó thì cũng cắt vòng này, nên kit vẽ vòng viền trên box nằm cạnh nội dung bị cắt (ảnh của card, slide của carousel). |
-| Không có hit-test, phím hay con trỏ | Tất cả nằm trong adapter: mô hình focus của kit, và hit-test trên khung của các node. |
-| `./virtual` đặt phần tử theo kích thước cố định | `VirtualList` tạo mọi phần tử. |
+| Không có hit-test, phím hay con trỏ | Tất cả nằm trong adapter: mô hình focus của kit, hit-test trên khung của các node, và con lăn, kéo, cảm ứng từ sự kiện của canvas. |
+| `./virtual` đặt phần tử theo kích thước cố định | `VirtualList` tự giữ cửa sổ: nó tạo các phần tử gần phần tử được chọn, và padding thay chỗ cho phần còn lại, theo kích thước các phần tử đã tạo. |
 
-Những gì `@tv-ui/adapter-tvstack` chưa cung cấp: `scroll` (thanh cuộn và con lăn chuột), `view` và `onScroll` (một [Card Grid](/blocks/grid) dài sẽ tạo mọi hàng), kéo để cuộn, cử chỉ của tiện ích touch, `nearestVisible`, `focusVisible` (giao diện focus vẫn hiện khi dùng con trỏ) và con trỏ chuột, và tệp khi dán. Component dùng chúng sẽ hoạt động mà không có chúng, như trên mọi adapter thiếu chúng.
+Khi renderer có danh sách ảo tự đo phần tử, `fit` của ảnh cùng sự kiện tải và lỗi, callback bố cục và vị trí của phần tử con, thì cửa sổ `VirtualList` riêng của adapter, phần dò ảnh và bố trí `contain`/`cover`, việc kiểm tra `onLayout` mỗi khung hình và một phần hình học danh sách sẽ nhường cho renderer. SVG, phủ màu và xoay giữ nguyên cho tới khi renderer có chúng.
 
 ## Chạy thử
 
-`apps/tvstack` là một màn hình nhỏ gồm các block (thanh điều hướng, hero, hai hàng card, một dialog) trên adapter này:
+`apps/tvstack` là một màn hình nhỏ gồm các block (thanh điều hướng, hero, ba hàng card, một dialog) trên adapter này với mọi tiện ích, một màn hình tìm kiếm ở `#search` và một lưới card dài ở `#grid`:
 
 ```bash
 pnpm build
 pnpm --filter tvstack-example dev
 ```
 
-Mở tại http://localhost:5175. Phím mũi tên, Enter và Escape điều khiển; chuột hover và click được.
+Mở tại http://localhost:5175 (bảng tìm kiếm ở http://localhost:5175/#search, lưới ở http://localhost:5175/#grid). Phím mũi tên, Enter và Escape điều khiển; chuột hover, click, kéo và lăn được, trang có thanh cuộn, và ngón tay chạm và vuốt được.
 
 ![Một hàng card đã cuộn tới card có focus](/images/adapter-tvstack/3-rail-scrolled.jpg)
 
 ![Một dialog: focus ở bên trong, và trở lại nút More info khi đóng](/images/adapter-tvstack/6-dialog.jpg)
+
+![Bảng tìm kiếm: focus ở kết quả cuối của hàng đầu, hàng này đứng yên](/images/adapter-tvstack/9-search.jpg)

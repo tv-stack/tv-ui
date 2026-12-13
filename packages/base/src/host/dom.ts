@@ -1,8 +1,8 @@
-// DOM helpers every adapter that runs in a browser shares: key events in kit terms, and the
-// platform's text entry, a hidden DOM input (focusing one is what brings up a TV's or a phone's
+// DOM helpers every adapter that runs in a browser shares: key events in kit terms, the browser's
+// clipboard, the files a paste carries, and the platform's text entry, a hidden DOM input (focusing one is what brings up a TV's or a phone's
 // on-screen keyboard, runs input methods and receives pastes). No renderer: plain DOM.
 import { runWithOwner } from "solid-js";
-import type { HostKeyEvent, TextInputHandle, TextInputSession } from "./types";
+import type { HostAdapterExtension, HostClipboard, HostFile, HostKeyEvent, TextInputHandle, TextInputSession } from "./types";
 
 // What platforms call a remote's Back key: webOS (GoBack, 461), Tizen (XF86Back, 10009), browsers.
 const BACK_NAMES = new Set(["Back", "GoBack", "XF86Back", "BrowserBack"]);
@@ -172,3 +172,88 @@ export function openTextInput(session: TextInputSession): TextInputHandle | null
     },
   };
 }
+
+type AsyncClipboard = {
+  writeText?(text: string): Promise<void>;
+  readText?(): Promise<string>;
+  read?(): Promise<{ types: readonly string[]; getType(type: string): Promise<Blob> }[]>;
+};
+
+const clipboardApi = () => (typeof navigator !== "undefined" ? (navigator as { clipboard?: AsyncClipboard }).clipboard : undefined);
+
+/**
+ * The browser's async Clipboard API, for a menu's Copy and Paste: what every browser adapter's
+ * `clipboard` extension adds. A browser asks for permission to read it, or refuses outside a secure
+ * (https) page: the calls then resolve `false` and `null`, and the kit falls back on its own clipboard.
+ */
+export const domClipboard: HostClipboard = {
+  async writeText(text) {
+    try {
+      await clipboardApi()!.writeText!(text);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  async read() {
+    const c = clipboardApi();
+    try {
+      if (!c?.read) return c?.readText ? { text: await c.readText(), files: [] } : null;
+      let text = "";
+      const files: HostFile[] = [];
+      for (const item of await c.read()) {
+        for (const type of item.types) {
+          const blob = await item.getType(type);
+          if (type === "text/plain") text ||= await blob.text();
+          else if (!type.startsWith("text/")) files.push({ name: "", type, size: blob.size, data: blob });
+        }
+      }
+      return { text, files };
+    } catch {
+      return null;
+    }
+  },
+};
+
+/**
+ * A paste into a field also hands its files over (an image copied from a page, a file from the
+ * desktop), as the DOM's File objects in `onPaste`'s second argument: what every browser adapter's
+ * `paste-files` extension is. Without it, `onPaste` gets the text alone.
+ */
+export const pasteFiles: HostAdapterExtension = (adapter) => ({
+  ...adapter,
+  openTextInput(session) {
+    // The paste's files, read ahead of the text input's own paste handler (capture runs first).
+    let files: HostFile[] = [];
+    const onPaste = (e: ClipboardEvent) => {
+      files = Array.from(e.clipboardData?.files ?? [], (f) => ({ name: f.name, type: f.type, size: f.size, data: f }));
+    };
+    const listen = typeof document !== "undefined" && typeof document.addEventListener === "function";
+    if (listen) document.addEventListener("paste", onPaste as EventListener, true);
+    const stop = () => listen && document.removeEventListener("paste", onPaste as EventListener, true);
+    const handle = adapter.openTextInput({
+      ...session,
+      onInput: session.onInput,
+      onPaste: (text) => {
+        const taken = session.onPaste?.(text, { text, files });
+        files = [];
+        return taken;
+      },
+      onClose() {
+        stop();
+        session.onClose?.();
+      },
+    });
+    if (!handle) {
+      stop();
+      return null;
+    }
+    return {
+      update: handle.update,
+      close() {
+        stop();
+        handle.close();
+      },
+    };
+  },
+});

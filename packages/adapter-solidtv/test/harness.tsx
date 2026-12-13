@@ -21,7 +21,7 @@ class KeyboardEventStub extends Event {
 const stage = { root: { w: 1920, h: 1080 } };
 
 /** Sets absolute positions the way a layout pass would: flex children in a line, others at their x/y. */
-function layout(node: ElementNode, absX: number, absY: number): void {
+export function layout(node: ElementNode, absX: number, absY: number): void {
   node.rendered = true;
   // A list scrolling into place reads the stage size and asks the renderer node for an animation.
   // measure: a text whose content changes in a flex parent is measured after the change; its font is always ready here.
