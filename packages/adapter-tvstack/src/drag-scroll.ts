@@ -10,8 +10,7 @@ import {
   canScroll,
   dragAxis,
   dragOffset,
-  inertiaDistance,
-  inertiaDone,
+  inertia,
   isDrag,
   releaseVelocity,
   snapScroll,
@@ -73,16 +72,18 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
       const target = snapScroll({ ...d.start, offset: d.sent }, startsOf(area), velocity, tau);
       if (Math.abs(target - d.sent) >= 0.5) call(() => area.onDrag(target - d.sent, true));
     } else if (velocity !== 0 && !k.reduced()) {
+      // It slows down and comes to rest on a whole pixel, its speed falling smoothly to 0.
+      const path = inertia(velocity, d.sent, tau);
       let start: number | undefined;
       let travelled = 0;
       stopGlide = k.frames((time) => {
         start ??= time - 16;
         const elapsed = time - start;
-        const at = inertiaDistance(velocity, elapsed, tau);
+        const at = path.at(elapsed);
         const delta = at - travelled;
         travelled = at;
-        // At an end, or slow enough: it stops there.
-        if ((delta !== 0 && call(() => area.onDrag(delta, false)) !== true) || inertiaDone(velocity, elapsed, tau)) glide();
+        // At an end, or at rest: it stops there.
+        if ((delta !== 0 && call(() => area.onDrag(delta, false)) !== true) || elapsed >= path.duration) glide();
       });
     }
     return true;

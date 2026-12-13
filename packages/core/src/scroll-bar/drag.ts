@@ -1,5 +1,5 @@
 // The arithmetic of drag scrolling: when a press becomes a drag, where the content goes while it
-// follows the pointer, how fast it was going on release, how far inertia carries it, and the item a
+// follows the pointer, how fast it was going on release, how far its glide carries it, and the item a
 // snapping list settles on. Pure; part of `@tv-ui/core/scroll-bar`.
 import { maxScroll, type ScrollMetrics } from "./index";
 
@@ -66,20 +66,49 @@ export const INERTIA_TIME = 325;
  */
 export const TOUCH_INERTIA_TIME = 500;
 
-/** Under this speed (pixels per millisecond) inertia stops. */
-export const INERTIA_STOP = 0.02;
-
 /**
- * How far inertia has carried the content `elapsed` ms after a release at `velocity` (pixels per
- * millisecond): the speed decays exponentially, so it travels `velocity * tau` in all.
+ * The speed (pixels per millisecond: about one stage pixel a frame) under which a glide stops
+ * slowing down exponentially and eases to rest: its speed then falls evenly to 0.
  */
-export function inertiaDistance(velocity: number, elapsed: number, tau = INERTIA_TIME): number {
-  return velocity * tau * (1 - Math.exp(-elapsed / tau));
+export const INERTIA_SETTLE = 0.06;
+
+/** Where a glide is along its axis, and when it ends. */
+export interface Inertia {
+  /** How far (pixels, signed as the velocity) the glide has carried the content `elapsed` ms after the release. */
+  at(elapsed: number): number;
+  /** When it comes to rest, in milliseconds after the release. */
+  duration: number;
 }
 
-/** Whether inertia from `velocity` has slowed under {@link INERTIA_STOP} after `elapsed` ms. */
-export function inertiaDone(velocity: number, elapsed: number, tau = INERTIA_TIME): boolean {
-  return Math.abs(velocity * Math.exp(-elapsed / tau)) < INERTIA_STOP;
+/**
+ * The glide after a release at `velocity` (pixels per millisecond, not 0) from offset `from`. Its
+ * speed decays exponentially (falling to 37% each `tau` ms) down to {@link INERTIA_SETTLE}, then falls
+ * evenly to 0 at the same deceleration, so it never stops while still moving: it travels about
+ * `velocity * tau` in all. Its end is moved by under half a pixel so that it rests on a whole pixel
+ * (`from` plus the distance), where a renderer that draws a still list on whole pixels has nothing
+ * left to snap.
+ */
+export function inertia(velocity: number, from = 0, tau = INERTIA_TIME): Inertia {
+  const sign = Math.sign(velocity);
+  const v = Math.abs(velocity);
+  // Exponential while faster than the settle speed (none if the release was slower), for `t1` ms.
+  const settle = Math.min(v, INERTIA_SETTLE);
+  const t1 = tau * Math.log(v / settle);
+  const d1 = (v - settle) * tau;
+  // Then the speed falls evenly to 0 over about `settle * tau / 2` pixels, ending on a whole pixel.
+  const tail = (settle * tau) / 2;
+  const d2 = tail > 1 ? sign * (Math.round(from + sign * (d1 + tail)) - from) - d1 : tail;
+  const t2 = (2 * d2) / settle;
+  return {
+    duration: t1 + t2,
+    at: (elapsed) =>
+      sign *
+      (elapsed < t1
+        ? v * tau * (1 - Math.exp(-elapsed / tau))
+        : elapsed < t1 + t2
+          ? d1 + settle * (elapsed - t1) * (1 - (elapsed - t1) / (2 * t2))
+          : d1 + d2),
+  };
 }
 
 /**

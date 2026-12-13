@@ -259,7 +259,7 @@ const bars = scrollBar({ drag: true });
 ```
 
 - Press on the list and move: once the pointer has moved more than 6 pixels, it is a drag. The content follows the pointer 1:1, nothing is pressed and focus does not move; the cursor shows `grabbing`. A press that moves less still clicks as before. Before the press, the cursor is `pointer` over an item (a click presses it) and `grab` over the rest of the list.
-- Let go while moving: the list glides on and slows down (its speed from the last 100 ms, decaying exponentially), and stops at the end it reaches, without going past it. A press while it glides stops it there and presses nothing.
+- Let go while moving: the list glides on and slows down (its speed from the last 100 ms, decaying exponentially), its speed falling evenly to 0 at the end so it never stops mid-move, and comes to rest on a whole pixel, or at the end it reaches, without going past it. Each frame of the glide moves a little less than the one before. A press while it glides stops it there and presses nothing.
 - `drag: { snap: true }` eases to the nearest item's start on release instead of gliding.
 - A drag goes through the same scrolling as the wheel: it stops at the same end, and the wheel and the arrow keys go on from where the drag left the list (an arrow moves on from the focus, and the item it lands on scrolls into view).
 - Sideways, it drags the innermost row under the press; up and down, the innermost vertical list (a rail inside a page drags sideways, the page up and down).

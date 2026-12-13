@@ -158,6 +158,13 @@ stage. `tapEnd(x, y)` lifts a finger and then sends the mouse events and the cli
 up after a tap, unless the touchend was prevented: use it to check that a tap presses, that a swipe
 does not, and that a touch shows no hover.
 
+The shared feature suite's `requestAnimationFrame` stub (`packages/adapter-solidtv/test/features.test.ts`)
+runs a frame as a browser does: every 16 ms, every callback asked for in that frame with the same
+time. A stub that advanced the time per callback would make a glide that runs beside other frame
+loops see 48 ms frames. The glide spec in `test/features.tsx` records each frame's offset through the
+bar's `onScroll` (one a frame, with `motion` giving the frame clock) and fails on a frame that stands
+still, jumps or speeds up, and on a glide that stops mid-move or between pixels.
+
 ## Conformance suite
 
 `test/conformance.tsx` holds `runConformance(name, probe)`: kit-level specs that every adapter

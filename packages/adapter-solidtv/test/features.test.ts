@@ -64,9 +64,24 @@ runFeatures("solidtv", {
   extensions,
   async mount(ui, names: readonly FeatureName[]) {
     vi.stubGlobal("navigator", { clipboard: { writeText: async () => {}, readText: async () => "" } });
+    // Frames as a browser runs them: every 16 ms, each callback asked for in one frame with the same time.
     let frameTime = 0;
-    vi.stubGlobal("requestAnimationFrame", (cb: (t: number) => void) => setTimeout(() => cb((frameTime += 16)), 16));
-    vi.stubGlobal("cancelAnimationFrame", (h: ReturnType<typeof setTimeout>) => clearTimeout(h));
+    let nextId = 0;
+    let queued = new Map<number, (t: number) => void>();
+    let pending = false;
+    vi.stubGlobal("requestAnimationFrame", (cb: (t: number) => void) => {
+      if (!pending)
+        pending = !!setTimeout(() => {
+          pending = false;
+          frameTime += 16;
+          const run = queued;
+          queued = new Map();
+          for (const fn of run.values()) fn(frameTime);
+        }, 16);
+      queued.set(++nextId, cb);
+      return nextId;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => void queued.delete(id));
     const adapter: HostAdapter = extendAdapter(solidtv, ...names.map((n) => extensions[n]));
     const pointer = mountWithPointer(ui, {}, adapter);
     const win = pointer.window as EventTarget & { style: Record<string, string> };
