@@ -165,8 +165,15 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   which the reveal scrolls into place. With the opt-in `nearestVisible`
   (`@tv-ui/adapter-solidtv/focus-entry`, after `scroll`) a key into a scrolled list lands on its
   item that shows in full nearest the focus it comes from, and that list stays put; with none in full
-  view the default holds. The list that holds the focus is not changed by it: one rule, an arrow moves
-  one step from the focus. Pointer
+  view the default holds. It covers rows too: when the pointer scrolled a vertical list so the
+  focused row no longer shows in full, any arrow focuses the row that shows in full nearest it (first
+  at the top when the focus is above the view, last at the bottom when below; a row cut by an edge
+  does not count) without scrolling back, on the item that row's list remembers if it shows in full
+  (a grid's column, a tab bar's active tab), else the one nearest the focus's column; no row in full
+  view keeps the default. The extension's `setKeyEntry` hook takes the key with `stopPropagation`
+  (the document's focus manager never sees it, `focusVisible` on the window still does), focuses the
+  row in a microtask and returns `true`. Inside a row that still shows, an arrow still
+  moves one step from the focus. Pointer
   scrolling must never move focus; only a key does, in either mode.
   A row's `scrollBar()` draws no bar unless `horizontal: true`, and `ScrollBarProvider enabled={false}`
   hides every bar; in both cases the list still takes the wheel. A hidden bar takes no pointer, so

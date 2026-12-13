@@ -172,7 +172,7 @@ Looping animations (a [Spinner](/base/spinner), a [Skeleton](/base/skeleton)'s p
 | `pointerActive()` | `true` once a mouse moves or a wheel turns, `false` again after a remote key. Reactive. |
 | `drag?(node, orientation, onDrag, options?)` | Optional. Lets the mouse, a finger or a pen drag the list: a press over its viewport that moves more than 6 pixels is a drag, which presses nothing and moves no focus. Each move, the glide after the release, and with `options.snap` the ease to the nearest item, reach `onDrag(delta, smooth)` as the wheel's deltas reach `onWheel`. |
 
-`@tv-ui/adapter-solidtv/scroll` adds it: `createRendererWith([scroll])`. `@tv-ui/adapter-solidtv/drag-scroll` adds `drag`, after it: `createRendererWith([scroll, dragScroll])`. `@tv-ui/adapter-solidtv/focus-entry` adds `nearestVisible`, after it: a key into a list the pointer scrolled lands on what shows (see [Scroll Bar](/components/scroll-bar#where-the-remote-goes-on-after-the-pointer)).
+`@tv-ui/adapter-solidtv/scroll` adds it: `createRendererWith([scroll])`. `@tv-ui/adapter-solidtv/drag-scroll` adds `drag`, after it: `createRendererWith([scroll, dragScroll])`. `@tv-ui/adapter-solidtv/focus-entry` adds `nearestVisible`, after it: a key into a list the pointer scrolled lands on what shows, and an arrow from a row it scrolled out of view lands on the nearest row that shows (see [Scroll Bar](/components/scroll-bar#where-the-remote-goes-on-after-the-pointer)).
 
 ### Where a node shows
 

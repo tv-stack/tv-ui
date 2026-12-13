@@ -312,10 +312,13 @@ function listen(): () => void {
     for (const node of moved) if (!node.parent) moved.delete(node);
     // Back from the pointer. An arrow goes on from the focused item as if it still showed: the item it
     // moves to is brought into view by the reveal (./reveal), and in a list the pointer scrolled that
-    // it enters, it lands on the remembered item (or, with `nearestVisible`, on what shows). An arrow
-    // that moves nothing (an edge), OK or another key brings the focused item back into view first;
-    // OK does nothing more, so what it presses is what shows.
-    keyEntry?.(moved);
+    // it enters, it lands on the remembered item (or, with `nearestVisible`, on what shows). With
+    // `nearestVisible`, an arrow from a row the pointer scrolled out of view focuses the nearest row
+    // that shows instead, and goes no further. An arrow that moves nothing (an edge), OK or another
+    // key brings the focused item back into view first; OK does nothing more, so what it presses is
+    // what shows. A key taken here stops before the focus manager (on the document) but still reaches
+    // the window's other listeners, so `focusVisible` shows the ring again in the same press.
+    if (keyEntry?.(moved, e)) return moved.clear();
     if (e.key.startsWith("Arrow")) {
       const from = activeElement();
       const lists = new Set(moved);
@@ -329,7 +332,7 @@ function listen(): () => void {
     }
     if (revealFocus() && e.key === "Enter") {
       e.preventDefault();
-      e.stopImmediatePropagation();
+      e.stopPropagation();
     }
   };
   const onLeave = (e: MouseEvent) => {
@@ -385,10 +388,11 @@ export function revealFocus(): boolean {
 
 /**
  * What the first remote key after the pointer scrolled does first, given the lists the pointer
- * scrolled: picks the child each of them gives a key that enters it. Set by the `nearestVisible`
- * extension (./focus-entry).
+ * scrolled and the key: picks the child each of them gives a key that enters it, and returns `true`
+ * when it took the key (it focused something else, and the key goes no further). Set by the
+ * `nearestVisible` extension (./focus-entry).
  */
-let keyEntry: ((moved: Set<ElementNode>) => void) | undefined;
+let keyEntry: ((moved: Set<ElementNode>, e: KeyboardEvent) => boolean | void) | undefined;
 export const setKeyEntry = (entry: typeof keyEntry) => void (keyEntry = entry);
 
 const hostScroll: HostScroll = {

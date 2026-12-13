@@ -9,17 +9,21 @@ import { ScrollBar } from "@tv-ui/base/scroll-bar";
 import { CardGrid } from "@tv-ui/block/grid";
 import { mountWithPointer } from "./harness";
 import { solidtv } from "../src";
-import { scroll, scrollMetrics } from "../src/scroll";
+import { scroll, scrollMetrics, setKeyEntry } from "../src/scroll";
+import { nearestVisible } from "../src/focus-entry";
 import { scrolled } from "../src/view";
 
 let pointer: ReturnType<typeof mountWithPointer>;
-afterEach(() => pointer.cleanup());
+afterEach(() => {
+  pointer.cleanup();
+  setKeyEntry(undefined);
+});
 
 const ROWS = 10;
 const items = Array.from({ length: ROWS * 7 }, (_, i) => ({ id: `t${i}`, title: `Title ${i}` }));
 
 /** A screen's page list at the top of a 1080 stage, holding a flat grid of ten rows of seven. */
-async function mountGrid() {
+async function mountGrid(adapter = extendAdapter(solidtv, scroll)) {
   let frameTime = 0;
   vi.stubGlobal("requestAnimationFrame", (cb: (t: number) => void) => setTimeout(() => cb((frameTime += 16)), 16));
   vi.stubGlobal("cancelAnimationFrame", (h: ReturnType<typeof setTimeout>) => clearTimeout(h));
@@ -34,7 +38,7 @@ async function mountGrid() {
       </Box>
     ),
     {},
-    extendAdapter(solidtv, scroll),
+    adapter,
   );
   // The y a flex layout gives each row's box (the harness lays out without writing it).
   let y = 0;
@@ -129,4 +133,88 @@ test("Down from a focused row the wheel scrolled far away goes to the row below,
   const top = (page.y ?? 0) + row.y;
   expect(top).toBeGreaterThanOrEqual(0);
   expect(top + row.height).toBeLessThanOrEqual(1080);
+});
+
+/** Wheels the page by `by` pixels and lets the grid make the rows that now show. */
+async function wheelPage(by: number) {
+  await pointer.move(960, 500);
+  (pointer.window as EventTarget).dispatchEvent(
+    Object.assign(new Event("wheel"), { deltaX: 0, deltaY: by, deltaMode: 0, wheelDeltaY: -by, clientX: 960, clientY: 500, pageX: 960, pageY: 500 }),
+  );
+  await pointer.wait(400);
+  scrolled();
+  flush();
+  await pointer.wait(400);
+}
+
+/** A remote key: the window first, then the focus manager unless the window took it. */
+async function press(key: string, keyCode: number) {
+  const e = Object.assign(new Event("keydown", { cancelable: true }), { key, keyCode });
+  Object.defineProperty(e, "isTrusted", { value: true });
+  (pointer.window as EventTarget).dispatchEvent(e);
+  if (!e.defaultPrevented) await pointer.key(key, keyCode);
+  await pointer.wait(400);
+}
+
+/** Gives the made cards the x a flex layout gives them (200 wide, 40 apart), as the harness writes none. */
+function layOutCards(page: ElementNode) {
+  for (const row of page.children as ElementNode[]) (row.children.at(-1) as ElementNode).children.forEach((card, i) => ((card as ElementNode).x = i * 240));
+}
+
+/** The rows that show in full on the 1080 stage, given where the page is. */
+const inFull = (page: ElementNode) =>
+  (page.children as ElementNode[]).flatMap((row, r) => {
+    const top = (page.y ?? 0) + row.y;
+    return top >= 0 && top + row.height <= 1080 ? [r] : [];
+  });
+
+test("with nearestVisible, Down from a row the wheel scrolled far above focuses the first row in full view, same column, and the page stays", async () => {
+  const { page } = await mountGrid(extendAdapter(solidtv, scroll, nearestVisible));
+  await pointer.focus((page.children[0] as ElementNode).children.at(-1)!.children[2] as ElementNode);
+  await wheelPage(2400);
+  const y = page.y;
+  // Row 0 is far out of the window: only the focused row and the rows near the view are made.
+  expect(made(page)).not.toContain(3);
+  layOutCards(page);
+  const first = inFull(page)[0]!;
+  await press("ArrowDown", 40);
+  expect(pointer.active()?.announce).toBe(`Title ${first * 7 + 2}`);
+  expect(page.y).toBe(y);
+  // Keys go on from there: Down to the next row, scrolled into view as keys do.
+  await press("ArrowDown", 40);
+  expect(pointer.active()?.announce).toBe(`Title ${(first + 1) * 7 + 2}`);
+});
+
+test("with nearestVisible, Up from a far row the wheel scrolled below the view focuses the last row in full view, same column", async () => {
+  const { page } = await mountGrid(extendAdapter(solidtv, scroll, nearestVisible));
+  const far = (page.children as ElementNode[])[9]!;
+  solidtv.focus(far.children.at(-1) as ElementNode);
+  flush();
+  await pointer.wait(400);
+  await pointer.key("ArrowRight", 39);
+  await pointer.wait(400);
+  expect(pointer.active()?.announce).toBe("Title 64");
+  await wheelPage(-5000);
+  expect(page.y ?? 0).toBe(0);
+  layOutCards(page);
+  const last = inFull(page).at(-1)!;
+  await press("ArrowUp", 38);
+  expect(pointer.active()?.announce).toBe(`Title ${last * 7 + 1}`);
+  expect(page.y ?? 0).toBe(0);
+});
+
+test("with nearestVisible, Left and Right from a row the wheel scrolled away focus the nearest row in full view, in the grid's column", async () => {
+  for (const [key, code] of [["ArrowLeft", 37], ["ArrowRight", 39]] as const) {
+    const { page } = await mountGrid(extendAdapter(solidtv, scroll, nearestVisible));
+    await pointer.focus((page.children[0] as ElementNode).children.at(-1)!.children[3] as ElementNode);
+    await wheelPage(1200);
+    const y = page.y;
+    layOutCards(page);
+    const first = inFull(page)[0]!;
+    await press(key, code);
+    expect(pointer.active()?.announce).toBe(`Title ${first * 7 + 3}`);
+    expect(page.y).toBe(y);
+    pointer.cleanup();
+    setKeyEntry(undefined);
+  }
 });

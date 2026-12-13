@@ -204,7 +204,20 @@ export const bars = desktop ? scrollBar() : undefined;
 
 Sau khi chuột, một lần kéo hay một lần vuốt đã cuộn một danh sách, focus của remote có thể đang khuất. Phím mũi tên vẫn đi tiếp từ nó, như thể nó đang hiện: **Down** từ một thẻ mà hàng của nó đã bị cuộn khỏi màn hình sẽ focus hàng bên dưới, và **Right** từ một thẻ đã bị cuộn ra khỏi hàng của nó sẽ focus thẻ kế bên, mỗi mục được cuộn vào tầm nhìn đúng chỗ các phím mũi tên lẽ ra để nó. Không có gì cuộn ngược lại trước, và chỉ cần một phím. Một phím đi vào danh sách khác mà con trỏ đã cuộn (Down vào một hàng đã bị cuộn ngang) sẽ focus mục danh sách đó còn nhớ và cuộn nó về đúng chỗ. **OK** trên một mục có focus đang khuất sẽ đưa nó trở lại tầm nhìn và không nhấn gì, để thứ bạn nhấn là thứ bạn thấy; một phím mũi tên không còn chỗ để đi cũng làm vậy. Focus không bao giờ bị khuất.
 
-Ứng dụng có thể chọn để remote đi vào một danh sách đã cuộn ở chỗ nó đang hiện, bằng phần mở rộng `nearestVisible` của adapter, đặt sau `scroll`: một phím đi vào danh sách mà con trỏ đã cuộn sẽ rơi vào mục hiện trọn vẹn gần focus nó đi ra nhất (cùng cột, nếu không thì mục gần vùng nhìn nhất), và danh sách đó không cuộn. Khi không có mục nào hiện trọn vẹn, cách mặc định được giữ. Bên trong danh sách đang giữ focus, các phím mũi tên đi tới mục kế bên như trên: một quy tắc cho mọi hướng, để phím bạn nhấn luôn đi một bước từ focus. Khi focus đã vào, các phím mũi tên cuộn danh sách đó như mọi khi.
+Ứng dụng có thể chọn để remote đi tiếp từ thứ đang hiện, bằng phần mở rộng `nearestVisible` của adapter, đặt sau `scroll`. Nó đổi hai điều, và trong cả hai trường hợp không có gì cuộn ngược lại:
+
+- **Một phím đi vào danh sách mà con trỏ đã cuộn** sẽ rơi vào mục hiện trọn vẹn gần focus nó đi ra nhất (cùng cột, nếu không thì mục gần vùng nhìn nhất), và danh sách đó không cuộn.
+- **Một phím mũi tên từ một hàng mà con trỏ đã cuộn khuất.** Khi con lăn, thanh cuộn, một lần kéo hay một lần vuốt đã cuộn một trang, một lưới hay bất kỳ danh sách dọc nào khiến hàng đang có focus không còn hiện trọn vẹn, phím mũi tên kế tiếp sẽ focus một hàng đang hiện trọn vẹn, và trang đứng yên ở chỗ con trỏ để lại:
+
+| Hàng có focus đang ở | Phím | Focus đi tới |
+| --- | --- | --- |
+| phía trên vùng nhìn | **Down** hoặc **Up** | hàng hiện trọn vẹn đầu tiên, ở trên cùng |
+| phía dưới vùng nhìn | **Up** hoặc **Down** | hàng hiện trọn vẹn cuối cùng, ở dưới cùng |
+| phía trên hoặc dưới | **Left** hoặc **Right** | cùng hàng như với Up và Down: hàng gần hàng cũ nhất |
+
+Một hàng chỉ được tính là đang hiện khi các mục của nó hiện trọn vẹn: một hàng bị mép trên hay mép dưới cắt sẽ bị bỏ qua để lấy hàng kế tiếp vào trong. Một phím chỉ ra xa vùng nhìn (Up khi hàng có focus ở phía trên) cũng rơi vào hàng gần hàng cũ nhất, không vào một hàng đang khuất: vòng focus luôn hiện ở chỗ bạn thấy được, gần chỗ bạn rời nó nhất, và lần nhấn sau đi tiếp từ đó. Trong hàng đó, focus đi tới chỗ một phím đi vào hàng sẽ rơi vào nếu mục đó hiện trọn vẹn (lưới giữ cột của focus, thanh tab giữ tab đang chọn, nên mùa phim đang hiện không đổi), nếu không thì tới mục hiện trọn vẹn gần cột của focus cũ nhất (một hàng mà con trỏ đã cuộn ngang). Một lưới dài đã tạo mọi hàng đang hiện, nên những hàng nó chưa tạo không bao giờ được xét.
+
+Khi không có hàng nào hiện trọn vẹn, cách mặc định được giữ: phím đi một bước từ focus và cuộn tới đó. Bên trong một hàng mà focus vẫn còn ở đó (một thẻ bị cuộn ra khỏi hàng của nó), các phím mũi tên đi tới mục kế bên như trên. Khi focus đã trở lại, các phím mũi tên di chuyển và cuộn như mọi khi. Với `focusVisible` của adapter, vòng focus bị ẩn dưới con trỏ sẽ hiện lại trên hàng mà phím rơi vào, ngay trong lần nhấn đó.
 
 ```tsx
 import { createRendererWith } from "@tv-ui/adapter-solidtv";
@@ -214,7 +227,7 @@ import { nearestVisible } from "@tv-ui/adapter-solidtv/focus-entry";
 const { render } = createRendererWith([scroll, nearestVisible]);
 ```
 
-Nó chỉ chạy ở phím đầu tiên sau một lần con trỏ cuộn, và ứng dụng không import nó thì không phải mang nó theo. Dù theo cách nào, hover cũng không bao giờ dời focus.
+Nó chỉ chạy ở phím đầu tiên sau một lần con trỏ cuộn, và ứng dụng không import nó thì không phải mang nó theo. Một TV không có con trỏ không chạy phần nào của nó. Dù theo cách nào, hover cũng không bao giờ dời focus.
 
 ## Con lăn và bàn di chuột
 
@@ -323,7 +336,7 @@ Việc mờ dần và lớn lên dùng `motion.duration` và `motion.easing`.
 
 ## Focus và phím remote
 
-Thanh không nhận focus và không nhận phím: remote cuộn danh sách bằng cách di chuyển focus, như trước. Sau khi con trỏ đã cuộn một danh sách, phím **Up**, **Down**, **Left** hoặc **Right** kế tiếp đi tiếp từ focus như thể nó đang hiện, và mục nó rơi vào được cuộn về đúng chỗ; **OK** trên một mục có focus đang khuất đưa nó trở lại tầm nhìn thay vì nhấn nó. Cả hai đều ẩn thanh. Với `nearestVisible` của adapter, một phím đi vào danh sách mà con trỏ đã cuộn sẽ focus thứ đang hiện ở đó (xem [Remote đi tiếp từ đâu sau con trỏ](#remote-đi-tiếp-từ-đâu-sau-con-trỏ)).
+Thanh không nhận focus và không nhận phím: remote cuộn danh sách bằng cách di chuyển focus, như trước. Sau khi con trỏ đã cuộn một danh sách, phím **Up**, **Down**, **Left** hoặc **Right** kế tiếp đi tiếp từ focus như thể nó đang hiện, và mục nó rơi vào được cuộn về đúng chỗ; **OK** trên một mục có focus đang khuất đưa nó trở lại tầm nhìn thay vì nhấn nó. Cả hai đều ẩn thanh. Với `nearestVisible` của adapter, một phím đi vào danh sách mà con trỏ đã cuộn sẽ focus thứ đang hiện ở đó, và một phím mũi tên từ một hàng đã bị cuộn khuất sẽ focus hàng gần nhất đang hiện (xem [Remote đi tiếp từ đâu sau con trỏ](#remote-đi-tiếp-từ-đâu-sau-con-trỏ)).
 
 ## Chuột và con trỏ
 
@@ -341,7 +354,7 @@ Thanh không nói gì và không bao giờ có focus: trình đọc màn hình �
 
 ## Adapter
 
-Nó cần `scroll` không bắt buộc của adapter (xem [Host components](/base/host#cuộn)). Với `@tv-ui/adapter-solidtv`, nó đến từ `@tv-ui/adapter-solidtv/scroll`, cài bằng `createRendererWith([scroll])`. Không có nó, thanh không vẽ gì và các danh sách hoạt động như trước. `drag` còn cần khả năng kéo để cuộn của adapter: với `@tv-ui/adapter-solidtv`, đó là `dragScroll` từ `@tv-ui/adapter-solidtv/drag-scroll`, đặt sau `scroll`. Không có nó, `drag` không làm gì. `nearestVisible`, từ `@tv-ui/adapter-solidtv/focus-entry`, đặt sau `scroll`, cho một phím đi vào danh sách mà con trỏ đã cuộn rơi vào thứ đang hiện ở đó.
+Nó cần `scroll` không bắt buộc của adapter (xem [Host components](/base/host#cuộn)). Với `@tv-ui/adapter-solidtv`, nó đến từ `@tv-ui/adapter-solidtv/scroll`, cài bằng `createRendererWith([scroll])`. Không có nó, thanh không vẽ gì và các danh sách hoạt động như trước. `drag` còn cần khả năng kéo để cuộn của adapter: với `@tv-ui/adapter-solidtv`, đó là `dragScroll` từ `@tv-ui/adapter-solidtv/drag-scroll`, đặt sau `scroll`. Không có nó, `drag` không làm gì. `nearestVisible`, từ `@tv-ui/adapter-solidtv/focus-entry`, đặt sau `scroll`, cho một phím đi vào danh sách mà con trỏ đã cuộn rơi vào thứ đang hiện ở đó, và một phím mũi tên từ một hàng mà con trỏ đã cuộn khuất rơi vào hàng gần nhất đang hiện.
 
 ## Theme token
 

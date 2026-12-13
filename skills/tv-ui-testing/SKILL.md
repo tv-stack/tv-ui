@@ -127,8 +127,12 @@ moves; without a default bar (a TV) nothing is drawn. Block tests check what the
 scrolled focuses its remembered card scrolled to where keys rest it (`auto`: at its start), focus
 given to a far row scrolls the page and selects the row, an arrow from a focused item the wheel
 scrolled away (page or rail) moves one step and shows where it lands, OK brings it back, and with
-`nearestVisible` a key into a scrolled rail focuses what shows in full while the rail stays put; the
-same cases run in both modes. It dispatches each key on the stubbed
+`nearestVisible` a key into a scrolled rail focuses what shows in full while the rail stays put, and
+an arrow from a row the wheel scrolled above (or below) the view focuses the first (or last) row in
+full view while the page stays, Left and Right included, a cut row passed over, the ring shown in the
+same press with `focusVisible`; the shared cases run in both modes. `grid-window.test.tsx` runs the
+row cases on a windowed `CardGrid` scrolled far away (it writes the cards' x, which the harness lays
+out without). It dispatches each key on the stubbed
 window first (the scroll extension listens there) and on the document only if it was not taken.
 `focus-visible.test.tsx` checks the opt-in `focusVisible`: a mouse move, the wheel or a click takes
 `$focus` off the focused node (focus stays, hover shows on it), a key gives it back and moves on, a

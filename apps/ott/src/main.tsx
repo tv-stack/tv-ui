@@ -27,7 +27,8 @@ Config.fontSettings.fontFamily = darkTheme.typography.fontFamily;
 // `touch` makes a finger work as in a native app: a tap presses with no hover look, a swipe scrolls and
 // glides, and the page neither pans nor zooms; the mouse goes on working beside it. A TV gets neither.
 // `nearestVisible`: after the pointer scrolled a rail, a grid or the page, a key into it lands on the
-// card that shows nearest the focus instead of scrolling back to the one the list remembered.
+// card that shows nearest the focus instead of scrolling back to the one the list remembered, and an
+// arrow from a row scrolled out of view focuses the nearest row that shows, with no jump back.
 // `focusVisible`: while the mouse or a finger is in use the focus ring hides (focus stays put), and the
 // next key shows it again. It runs only once the pointer moves: a TV remote's keys never hide it.
 const extensions = [reveal, hover, scroll, dragScroll, nearestVisible, focusVisible, ...(hasTouch() ? [touch] : [])];

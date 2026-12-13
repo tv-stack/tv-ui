@@ -204,7 +204,20 @@ export const bars = desktop ? scrollBar() : undefined;
 
 After the mouse, a drag or a swipe scrolled a list, the remote's focus may be out of view. An arrow key still goes on from it, as if it showed: **Down** from a card whose row scrolled off the screen focuses the row below, and **Right** from a card scrolled out of its rail focuses its neighbour, each scrolled into view where the arrows would have left it. Nothing scrolls back first, and one key is enough. A key that enters another list the pointer scrolled (Down into a rail scrolled sideways) focuses the item that list remembered and scrolls it into place. **OK** on a focused item that is out of view brings it back into view and presses nothing, so what you press is what you see; an arrow with nowhere to go does the same. Focus never stays hidden.
 
-An app can choose instead to have the remote enter a scrolled list where it shows, with the adapter's `nearestVisible` extension, after `scroll`: a key that enters a list the pointer scrolled lands on its item that shows in full nearest the focus it comes from (the same column, else the one nearest the view), and that list does not scroll. Where none shows in full, the default holds. Inside the list that holds the focus, the arrows go to the neighbour as above: one rule for every direction, so the key you press always moves one step from the focus. Once focus is in, the arrows scroll that list as they always do.
+An app can choose instead to have the remote go on from what shows, with the adapter's `nearestVisible` extension, after `scroll`. It changes two things, and nothing scrolls back for either:
+
+- **A key into a list the pointer scrolled** lands on its item that shows in full nearest the focus it comes from (the same column, else the one nearest the view), and that list does not scroll.
+- **An arrow from a row the pointer scrolled out of view.** When the wheel, a bar, a drag or a swipe scrolled a page, a grid or any other vertical list so the focused row no longer shows in full, the next arrow focuses a row that does, and the page stays where the pointer left it:
+
+| The focused row is | Key | Focus goes to |
+| --- | --- | --- |
+| above the view | **Down** or **Up** | the first row in full view, at the top |
+| below the view | **Up** or **Down** | the last row in full view, at the bottom |
+| above or below | **Left** or **Right** | the same row as for Up and Down: the one nearest the old row |
+
+A row shows only when its items show in full: a row cut by the top or the bottom edge is passed over for the next one in. A key that points away from the view (Up with the focused row above it) lands on the row nearest the old one too, not on a row out of view: the ring always lands where you can see it, closest to where you left it, and the next press goes on from there. In that row, the focus goes where a key into it would land when that item shows in full (a grid keeps the focus's column, a tab bar its active tab, so the shown season does not change), else on the item that shows in full nearest the old focus's column (a rail the pointer scrolled sideways). A long grid has made every row that shows, so the rows it has not made never take part.
+
+Where no row shows in full, the default holds: the key moves one step from the focus and scrolls to it. Inside a row the focus is still in (a card scrolled out of its rail), the arrows go to the neighbour as above. Once the focus is back, the arrows move and scroll as they always do. With the adapter's `focusVisible`, the ring hidden under the pointer shows again on the row the key lands on, in the same press.
 
 ```tsx
 import { createRendererWith } from "@tv-ui/adapter-solidtv";
@@ -214,7 +227,7 @@ import { nearestVisible } from "@tv-ui/adapter-solidtv/focus-entry";
 const { render } = createRendererWith([scroll, nearestVisible]);
 ```
 
-It runs on the first key after a pointer scroll only, and an app that does not import it does not ship it. Hover never moves focus either way.
+It runs on the first key after a pointer scroll only, and an app that does not import it does not ship it. A TV without a pointer runs none of it. Hover never moves focus either way.
 
 ## Wheel and trackpad
 
@@ -323,7 +336,7 @@ Fading and growing use `motion.duration` and `motion.easing`.
 
 ## Focus and remote keys
 
-It takes no focus and no keys: the remote scrolls the list by moving its focus, as before. After the pointer scrolled a list, the next **Up**, **Down**, **Left** or **Right** moves on from the focus as if it showed, and the item it lands on scrolls into place; **OK** on a focused item out of view brings it back into view instead of pressing it. Either hides the bar. With the adapter's `nearestVisible`, a key that enters a list the pointer scrolled focuses what shows there instead (see [Where the remote goes on after the pointer](#where-the-remote-goes-on-after-the-pointer)).
+It takes no focus and no keys: the remote scrolls the list by moving its focus, as before. After the pointer scrolled a list, the next **Up**, **Down**, **Left** or **Right** moves on from the focus as if it showed, and the item it lands on scrolls into place; **OK** on a focused item out of view brings it back into view instead of pressing it. Either hides the bar. With the adapter's `nearestVisible`, a key that enters a list the pointer scrolled focuses what shows there instead, and an arrow from a row scrolled out of view focuses the nearest row that shows (see [Where the remote goes on after the pointer](#where-the-remote-goes-on-after-the-pointer)).
 
 ## Mouse and pointer
 
@@ -341,7 +354,7 @@ The bar says nothing and is never focused: a screen reader follows the focus, wh
 
 ## Adapters
 
-It needs the adapter's optional `scroll` (see [Host components](/base/host#scrolling)). Under `@tv-ui/adapter-solidtv` it comes from `@tv-ui/adapter-solidtv/scroll`, installed with `createRendererWith([scroll])`. Without it, the bar draws nothing and the lists work as before. `drag` also needs the adapter's drag scrolling: under `@tv-ui/adapter-solidtv`, `dragScroll` from `@tv-ui/adapter-solidtv/drag-scroll`, after `scroll`. Without it, `drag` does nothing. `nearestVisible`, from `@tv-ui/adapter-solidtv/focus-entry`, after `scroll`, has a key into a list the pointer scrolled land on what shows there.
+It needs the adapter's optional `scroll` (see [Host components](/base/host#scrolling)). Under `@tv-ui/adapter-solidtv` it comes from `@tv-ui/adapter-solidtv/scroll`, installed with `createRendererWith([scroll])`. Without it, the bar draws nothing and the lists work as before. `drag` also needs the adapter's drag scrolling: under `@tv-ui/adapter-solidtv`, `dragScroll` from `@tv-ui/adapter-solidtv/drag-scroll`, after `scroll`. Without it, `drag` does nothing. `nearestVisible`, from `@tv-ui/adapter-solidtv/focus-entry`, after `scroll`, has a key into a list the pointer scrolled land on what shows there, and an arrow from a row the pointer scrolled out of view land on the nearest row that shows.
 
 ## Theme tokens
 

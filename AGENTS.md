@@ -224,7 +224,15 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   opt-in `nearestVisible` (`@tv-ui/adapter-solidtv/focus-entry`, after `scroll`), a key into a
   list the pointer scrolled lands on its item that shows in full nearest the focus it comes from (the
   one nearest the view when the focus is off it) and that list does not scroll; with none in full
-  view, the default holds. Inside the list that holds the focus, an arrow still goes to the neighbour. The OTT app turns it on (`apps/ott/src/main.tsx`).
+  view, the default holds. It also covers rows: when the pointer scrolled a vertical list (a page, a
+  grid) so the focused row no longer shows in full, any arrow focuses the row that shows in full
+  nearest it (the first at the top when the focus is above the view, the last at the bottom when it
+  is below; a row cut by the edge is passed over) and nothing scrolls back; in that row it lands on
+  the item the row's list remembers when that shows in full (a grid's column, a tab bar's active tab),
+  else on the one nearest the focus's column (`nearestRow` in `packages/adapter-solidtv/src/focus-entry.ts`,
+  run from `scroll`'s key handler through `setKeyEntry`; it stops the key before the focus manager but
+  not before `focusVisible`, and focuses the row after it). With no row in full view, the default holds. Inside a row
+  that still shows, an arrow still goes to the neighbour. The OTT app turns it on (`apps/ott/src/main.tsx`).
   A row's `scrollBar()` takes the wheel and draws no bar unless `horizontal: true`; `ScrollBarProvider`
   (`enabled`) turns every bar below it off at runtime, and the wheel still scrolls.
 - Every screen scrolls by default: an app gives its bar once as `ScrollBarProvider`'s `bar`

@@ -172,7 +172,7 @@ Các hoạt ảnh lặp (một [Spinner](/base/spinner), nhịp nhấp nháy c�
 | `pointerActive()` | `true` khi chuột di chuyển hoặc con lăn quay, `false` trở lại sau một phím remote. Có tính phản ứng. |
 | `drag?(node, orientation, onDrag, options?)` | Tùy chọn. Cho chuột, ngón tay hoặc bút kéo danh sách: một lần nhấn trên khung nhìn mà di chuyển quá 6 pixel là một lần kéo, không nhấn gì và không dời focus. Mỗi bước di chuyển, đoạn trôi sau khi thả, và với `options.snap` đoạn trượt về mục gần nhất, đến `onDrag(delta, smooth)` như các delta của con lăn đến `onWheel`. |
 
-`@tv-ui/adapter-solidtv/scroll` thêm nó: `createRendererWith([scroll])`. `@tv-ui/adapter-solidtv/drag-scroll` thêm `drag`, sau nó: `createRendererWith([scroll, dragScroll])`. `@tv-ui/adapter-solidtv/focus-entry` thêm `nearestVisible`, sau nó: một phím đi vào danh sách mà con trỏ đã cuộn sẽ rơi vào thứ đang hiện (xem [Scroll Bar](/components/scroll-bar#remote-đi-tiếp-từ-đâu-sau-con-trỏ)).
+`@tv-ui/adapter-solidtv/scroll` thêm nó: `createRendererWith([scroll])`. `@tv-ui/adapter-solidtv/drag-scroll` thêm `drag`, sau nó: `createRendererWith([scroll, dragScroll])`. `@tv-ui/adapter-solidtv/focus-entry` thêm `nearestVisible`, sau nó: một phím đi vào danh sách mà con trỏ đã cuộn sẽ rơi vào thứ đang hiện, và một phím mũi tên từ một hàng nó đã cuộn khuất sẽ rơi vào hàng gần nhất đang hiện (xem [Scroll Bar](/components/scroll-bar#remote-đi-tiếp-từ-đâu-sau-con-trỏ)).
 
 ### Một node hiện ở đâu
 
