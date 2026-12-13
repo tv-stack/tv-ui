@@ -5,17 +5,18 @@
 // are left out (external): every app pays the same for them, and the check is about the kit.
 //
 // - The plain apps (plain-*.tsx: an Input and nothing else) must not contain any module of an
-//   opt-in feature or of a component they do not use, and must not grow past
-//   scripts/size-baseline.json by more than noise.
+//   opt-in feature or of a component they do not use. They and block-search (the search block
+//   with its default keyboard) must not grow past scripts/size-baseline.json by more than noise.
 // - Every other app shows what one feature (or one more component) costs on top of the plain
 //   styled Input.
 // - Each block app (block-<name>.tsx) imports one block of @tv-ui/block: it may contain only that
 //   block's modules and those of the blocks it is built from (BLOCK_DEPS), and no opt-in Input
 //   module. block-root-hero imports the hero from the package root, to show the root tree-shakes the same.
-//   An opt-in module of a block (pointer-seek) may appear only in the app named after it, and a
+//   An opt-in module of a block (pointer-seek, search/keyboard) may appear only in the app named after
+//   it (block-player-controls-pointer-seek, block-search-keyboard), and a
 //   block's scroll bar only in a block app named <block>-scroll-bar.
 //
-// Run `pnpm build` first. `--write` records the current plain sizes as the baseline.
+// Run `pnpm build` first. `--write` records the current sizes of the plain apps and block-search as the baseline.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
@@ -55,6 +56,9 @@ const FOCUS_VISIBLE = /\/adapter-solidtv\/dist\/focus-visible\.js$/;
 // extension point itself (the `extensions` loop, the props an extension adds to the focusable, the
 // paste data argument, a caret blink that follows its prop); every feature lives in its own module.
 const NOISE = 0.01;
+// The apps held to scripts/size-baseline.json: the plain apps, and the search block with its default
+// keyboard (another keyboard is the opt-in search/keyboard module).
+const BUDGETED = /^(plain-|block-search$)/;
 // The folders of @tv-ui/block's dist each block may pull in: itself, the blocks it is built from,
 // and the internal shared helpers.
 const BLOCK_DEPS = {
@@ -75,10 +79,11 @@ const BLOCK_DEPS = {
   states: ["states", "card"],
   "root-hero": ["hero", "card"],
   "player-controls-pointer-seek": ["player-controls"],
+  "search-keyboard": ["search", "grid", "keyboard", "card"],
   "rail-scroll-bar": ["rail", "card"],
 };
 // Opt-in modules inside a block: absent from every block app but the one named after it.
-const BLOCK_OPT_IN = /\/block\/dist\/player-controls\/pointer-seek\//;
+const BLOCK_OPT_IN = /\/block\/dist\/(?:player-controls\/(pointer-seek)|search\/(keyboard))\//;
 // What a block's scroll bar brings (the bar, the adapter's scroll module, the reduced-motion check):
 // allowed only in a block app named <block>-scroll-bar.
 const SCROLL_BAR_CODE = /\/scroll-bar\/|\/adapter-solidtv\/dist\/(scroll|motion|reveal|view)\.js$|\/base\/dist\/motion\//;
@@ -127,10 +132,15 @@ for (const file of apps) {
     if (blocks.length === 0) errors.push(`${name} contains no @tv-ui/block module: is the package built?`);
     const extra = blocks.filter((m) => !allowed.has(m[1] ?? "index")).map((m) => m[0]);
     if (extra.length) errors.push(`${name} contains other blocks' modules:\n    ${extra.join("\n    ")}`);
-    const optIn = block.endsWith("-pointer-seek") ? [] : paths.filter((m) => BLOCK_OPT_IN.test(m));
+    const optIn = paths.filter((m) => {
+      const hit = BLOCK_OPT_IN.exec(m);
+      return hit && !block.endsWith(`-${hit[1] ?? hit[2]}`);
+    });
     if (optIn.length) errors.push(`${name} contains an opt-in block module it does not import:\n    ${optIn.join("\n    ")}`);
     const bar = block.endsWith("-scroll-bar");
-    const leaked = paths.filter((m) => FEATURE.test(m) && !(bar && SCROLL_BAR_CODE.test(m)));
+    // The opt-in search keyboard's app imports a layout of its own.
+    const layouts = name === "block-search-keyboard";
+    const leaked = paths.filter((m) => FEATURE.test(m) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)));
     if (leaked.length) errors.push(`${name} contains opt-in Input modules:\n    ${leaked.join("\n    ")}`);
   }
   if (!name.startsWith("drag-scroll")) {
@@ -149,7 +159,7 @@ for (const file of apps) {
     const held = r.modules.filter((m) => FOCUS_ENTRY.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains the focus-entry extension it does not import:\n    ${held.join("\n    ")}`);
   }
-  if (!name.startsWith("keyboard-")) {
+  if (!name.startsWith("keyboard-") && name !== "block-search-keyboard") {
     const layouts = r.modules.filter((m) => KEYBOARD_LAYOUTS.test(m.replaceAll("\\", "/")));
     if (layouts.length) errors.push(`${name} contains opt-in keyboard layouts it does not import:\n    ${layouts.join("\n    ")}`);
   }
@@ -157,12 +167,14 @@ for (const file of apps) {
     const icons = r.modules.filter((m) => ICON_CODE.test(m.replaceAll("\\", "/")));
     if (icons.length) errors.push(`${name} contains icon code it does not use:\n    ${icons.join("\n    ")}`);
   }
-  if (name.startsWith("plain-")) {
-    const leaked = r.modules.filter((m) => FEATURE.test(m.replaceAll("\\", "/")) || UNUSED.test(m.replaceAll("\\", "/")));
-    if (leaked.length) errors.push(`${name} contains opt-in feature or unused component modules:\n    ${leaked.join("\n    ")}`);
+  if (BUDGETED.test(name)) {
     const base = baseline[name];
     const budget = base && Math.round(base.gzip * NOISE);
     if (base && !write && r.gzip > base.gzip + budget) errors.push(`${name} grew from ${base.gzip} to ${r.gzip} bytes gzipped (noise is ${budget})`);
+  }
+  if (name.startsWith("plain-")) {
+    const leaked = r.modules.filter((m) => FEATURE.test(m.replaceAll("\\", "/")) || UNUSED.test(m.replaceAll("\\", "/")));
+    if (leaked.length) errors.push(`${name} contains opt-in feature or unused component modules:\n    ${leaked.join("\n    ")}`);
   }
 }
 
@@ -175,7 +187,7 @@ const rows = Object.entries(results).map(([name, r]) => {
   const plain = results[vs];
   const base = baseline[name];
   const vsMain =
-    name.startsWith("plain-") && base
+    BUDGETED.test(name) && base
       ? `${r.gzip - base.gzip >= 0 ? "+" : ""}${r.gzip - base.gzip} vs baseline ${base.gzip} (${(((r.gzip - base.gzip) / base.gzip) * 100).toFixed(2)}%)`
       : "";
   // A block app has no Input to compare with: list the block folders it holds instead.
@@ -190,7 +202,7 @@ console.log(`Bundle sizes (kit code only; solid-js and @solidtv external):\n  ${
 if (write) {
   const out = Object.fromEntries(
     Object.entries(results)
-      .filter(([n]) => n.startsWith("plain-"))
+      .filter(([n]) => BUDGETED.test(n))
       .map(([n, r]) => [n, { min: r.min, gzip: r.gzip }]),
   );
   writeFileSync(baselineFile, JSON.stringify(out, null, 2) + "\n");

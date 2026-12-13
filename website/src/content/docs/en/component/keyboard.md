@@ -320,6 +320,7 @@ Every [base Keyboard](/base/keyboard#props) prop, with `look` from the theme, pl
 | `onKey` | `(key: KeyboardKey) => boolean \| void` | | Every key pressed, first; `true` handles it. |
 | `onInput` | `(text: string) => void` | | The text a key types. |
 | `onSubmit` | `(value: string) => void` | | Done, with the value. |
+| `onKeyDown` | `(event: HostKeyEvent) => boolean \| void` | | Every key sent while a key has focus, before the arrows move. Return `true` to consume it (Back to leave the screen, a hardware keyboard's letters). |
 | `wrap` | `boolean` | `false` | Left and Right go round a row. |
 | `autofocus` | `boolean` | `false` | Focuses the first key on mount. |
 | `disabled` | `boolean` | `false` | The keys ignore OK and the pointer, dimmed. |

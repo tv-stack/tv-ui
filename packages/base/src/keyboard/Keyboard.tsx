@@ -188,6 +188,12 @@ export interface KeyboardProps extends OmitProps<BoxProps, "children" | "width" 
    * its editing ends.
    */
   onSubmit?: (value: string) => void;
+  /**
+   * Called for every key the remote (or a hardware keyboard) sends while one of its keys has focus,
+   * before the arrows move between keys. Return `true` to consume it: Back to leave the screen,
+   * letters typed on a hardware keyboard.
+   */
+  onKeyDown?: (event: HostKeyEvent) => boolean | void;
   /** Left and Right go on from the other end of a row. Default `false`: they leave the keyboard. */
   wrap?: boolean;
   /** Gives focus to the first key on mount. */
@@ -344,6 +350,7 @@ export function Keyboard(props: KeyboardProps): Element {
   };
 
   const onKeyDown = (rect: KeyRect) => (e: HostKeyEvent) => {
+    if (props.onKeyDown?.(e) === true) return true;
     const direction = DIRECTIONS[e.key];
     if (!direction) return false;
     const to = keyboardMove(geometry(), rect, direction, { wrap: props.wrap });
@@ -366,6 +373,7 @@ export function Keyboard(props: KeyboardProps): Element {
     "onKey",
     "onInput",
     "onSubmit",
+    "onKeyDown",
     "wrap",
     "autofocus",
     "disabled",
