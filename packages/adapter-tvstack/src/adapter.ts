@@ -159,8 +159,8 @@ function probeImage(src: string, loaded: (img: HTMLImageElement) => void, failed
   if (typeof globalThis.Image !== "function") return;
   const img = new globalThis.Image();
   img.crossOrigin = "anonymous";
-  img.onload = () => loaded(img);
-  img.onerror = failed;
+  img.addEventListener("load", () => loaded(img), { once: true });
+  img.addEventListener("error", failed, { once: true });
   img.src = src;
 }
 

@@ -9,7 +9,9 @@
     "**/dist/**",
     "**/.astro/**",
     "**/coverage/**",
-    "website/public/**"
+    "website/public/**",
+    // The tv-stack submodule is another repository, linted there.
+    "vendor/**"
   ],
   "rules": {
     // Solid refs: `let list!: Node` is assigned by `ref={list}`, which the linter cannot see.
