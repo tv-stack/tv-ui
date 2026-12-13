@@ -1,6 +1,6 @@
 ---
 name: tv-ui-new-app
-description: Create a new app with tv-ui (under apps/<name> or outside the repo) on @tv-ui/app's defaults - the Vite preset, the renderer's start for @tv-ui/adapter-solidtv or @tv-ui/adapter-tvstack, the frame, routes and focus memory - and change a default for every app in @tv-ui/app instead of in one app. Use when asked to start an app, scaffold apps/<name>, or move app-level setup (stage, scroll bars, focus memory, router, index.html, vite.config) into the shared defaults.
+description: Create a new app with tv-ui (under apps/<name> or outside the repo) on @tv-ui/app's defaults - the Vite preset, the renderer's start for @tv-ui/adapter-solidtv, @tv-ui/adapter-lightning or @tv-ui/adapter-tvstack, the frame, routes and focus memory - and change a default for every app in @tv-ui/app instead of in one app. Use when asked to start an app, scaffold apps/<name>, or move app-level setup (stage, scroll bars, focus memory, router, index.html, vite.config) into the shared defaults.
 ---
 
 # Create an app on @tv-ui/app
@@ -23,10 +23,10 @@ every app wants it:
 - **Only this app** → the app.
 
 Defaults go through the adapter contract (`HostAdapter` in `packages/base/src/host/types.ts`):
-`@tv-ui/app` never imports a renderer except in its two starts (`src/solidtv.ts`,
-`src/tvstack.ts`). A default that needs something only one adapter has adds an optional member to
-`HostAdapter`, implements it in every adapter (`adapter-solidtv`, `adapter-tvstack`, `adapter-test`)
-and gets a spec in `test/conformance.tsx`. Both adapters must pass it; a skip in an adapter's
+`@tv-ui/app` never imports a renderer except in its three starts (`src/solidtv.ts`,
+`src/lightning.ts`, `src/tvstack.ts`). A default that needs something only one adapter has adds an optional member to
+`HostAdapter`, implements it in every adapter (`adapter-solidtv`, `adapter-lightning`, `adapter-tvstack`, `adapter-test`)
+and gets a spec in `test/conformance.tsx`. All adapters must pass it; a skip in an adapter's
 conformance test is a gap on its docs page.
 
 ## Layout
@@ -60,9 +60,9 @@ No `public/fonts` (the preset serves and copies `packages/app/fonts`), no `deskt
    });
    ```
 
-   `adapter: "tvstack"` for `@tv-ui/adapter-tvstack`. Outside the repository: `import { tvApp } from
+   `adapter: "lightning"` for `@tv-ui/adapter-lightning`, `adapter: "tvstack"` for `@tv-ui/adapter-tvstack`. Outside the repository: `import { tvApp } from
    "@tv-ui/app/vite"` and no `workspace`.
-2. `src/main.tsx`: `const { render } = await startSolidTV({ theme })` (or `startTvStack`), then
+2. `src/main.tsx`: `const { render } = await startSolidTV({ theme })` (or `startLightning` / `startTvStack`), then
    `render(() => <Router>{(p) => <nav.Frame theme={theme}>{p.children}</nav.Frame>}</Router>)`, or
    `<AppFrame>` without routes.
 3. `src/router.tsx`: `export const nav = createNavigation({ match: (path) => Router.match(path) })`,

@@ -8,12 +8,13 @@ Keep project rules here; `CLAUDE.md` imports this file.
 tv-ui is a UI kit for TV apps: components driven by a remote control (arrow keys, OK, Back),
 drawn on a 1920x1080 stage, with an optional pointer and touch. The kit is written for
 Solid 2 (`solid-js` ^2.0.5). It does not depend on any one TV renderer: it draws through an
-**adapter**. Two adapters run it: `@tv-ui/adapter-solidtv` on `@solidtv/solid` and
-`@solidtv/renderer`, and `@tv-ui/adapter-tvstack` on `@tv-stack/renderer` (WebGL1, from the
-`vendor/stack` submodule). The kit packages (core, base, component, block) list only `solid-js` as a
+**adapter**. Three adapters run it: `@tv-ui/adapter-solidtv` on `@solidtv/solid` and
+`@solidtv/renderer`, `@tv-ui/adapter-tvstack` on `@tv-stack/renderer` (WebGL1, from the
+`vendor/stack` submodule), and `@tv-ui/adapter-lightning` on `@lightningjs/renderer` (v3, WebGL or
+Canvas2D, from npm). The kit packages (core, base, component, block) list only `solid-js` as a
 peer and never import a renderer; only the adapters depend on one. `@tv-ui/app` holds the setup
-every app shares (see below): renderer-agnostic too, except its two starts, `@tv-ui/app/solidtv` and
-`@tv-ui/app/tvstack`, which take their adapter and renderer as optional peers.
+every app shares (see below): renderer-agnostic too, except its three starts, `@tv-ui/app/solidtv`,
+`@tv-ui/app/tvstack` and `@tv-ui/app/lightning`, which take their adapter and renderer as optional peers.
 
 The packages are published under the `@tv-ui` scope. Each layer depends only on the layers
 below it:
@@ -27,6 +28,7 @@ below it:
 | `@tv-ui/app`                | `packages/app`             | The setup every app shares, on by default, one subpath each: the stage and the browser setup (`src/stage.ts`, `src/browser.ts`: the stage covering the window on a TV, a desktop or a phone, input modes, the remote's keys, the wheel, the reload on resize), `scroll-bars` (the device's default bar, the "Show scroll bars" setting), `focus-memory` (focus given back on Back, at once, through the host contract), `frame` (`AppFrame`: theme, default scroll bars, Back), `router` (`createNavigation` on `@solidjs/router`: screen stack, deep links, the 404 restore, `nav.Frame`), the renderer starts `solidtv` (`startSolidTV`, the adapter's default extensions) and `tvstack` (`startTvStack`), `no-server-functions`, and `vite` (`tvApp`, the Vite preset: base, JSX, colors, the page's meta and CSS, the default font in `fonts/`). Docs: `website/src/content/docs/en/new-app.md`. |
 | `@tv-ui/adapter-solidtv`    | `packages/adapter-solidtv` | The adapter for `@solidtv/solid`: host components, focus, pointer, announcer, and opt-in extensions (`overlay`, `image`, `focus-scope`, `hover`, `clipboard`, `right-click`, `paste-files`, `motion`, `scroll`, `reveal`, `drag-scroll`, `focus-entry`, `focus-visible`, `touch`), one module each. `reveal` (`src/reveal.ts`, with `view`/`onScroll` from `src/view.ts`) reaches the host's lists only through the hooks in `src/list-hooks.ts`, so a plain app ships none of it.                                         |
 | `@tv-ui/adapter-tvstack`    | `packages/adapter-tvstack` | The adapter for `@tv-stack/renderer`: `tvstack(renderer, options)` and `render(app, renderer, { extensions })` (`src/adapter.ts`), with the internals its extensions share (`src/kit.ts`, reached through `internalOf(adapter)`). It offers every feature and extension of `@tv-ui/adapter-solidtv` with the same names and behavior, as the same opt-in subpaths (`overlay`, `focus-scope`, `image`, `clipboard`, `paste-files`, `motion`, `hover`, `right-click`, `reveal`, `scroll`, `drag-scroll`, `touch`, `focus-entry`, `focus-visible`), one module each, so a plain app ships none of them. The renderer has no focus, keys or pointer, so the core keeps the kit's focus model itself (lists, `VirtualList`'s window, scopes, overlays, `focus(node, { instant })`, `parentNode`/`childNodes`) over the renderer's nodes, hit-tests the pointer, and fills what the renderer lacks (`width`/`height`/`color` transitions, `onLayout`, a box's own `x` in a column); the `image` extension adds load events, SVG, tint and `contain`/`cover`. Extensions add pointer layers (`addLayer`, ordered) and key layers (`addKeyLayer`, real keys before the focus engine) and chain the `hooks` (`scrolled`, `laidOut`, `focused`, `pointer`). It honors the three @solidtv/solid props the blocks put on plain boxes (`src`, `onEvent`, `forwardStates`). A row or column of the renderer puts a child at `_lx`/`_ly` (`Node.place`, since stack PR #13) and adds the child's own `x`/`y`; the adapter reads a node's place as both (`startOf` in `src/kit.ts`) and `KitNode` keeps the kit's own offset across the line only (its `place` override). Its one gap (rotation) and what the renderer's PR #13 lets it simplify are on its docs page (`website/src/content/docs/en/adapter-tvstack.md`), with the comparison table of both adapters. |
+| `@tv-ui/adapter-lightning`  | `packages/adapter-lightning` | The adapter for `@lightningjs/renderer`: `lightning(renderer, options)` and `render(app, renderer, { extensions })` (`src/adapter.ts`), with the internals its extensions share (`src/kit.ts`, reached through `internalOf(adapter)`). The renderer has no Solid binding, layout, focus, keys or pointer, so the adapter brings a thin Solid 2 universal renderer (`@solidjs/universal`, in `src/kit.ts`) over Lightning's `INode`/`ITextNode`, a one-line flex layout (row or column, `gap`, `padding`, `justify`, `align`, `grow`) flushed on the stage's `frameTick`, and the kit's focus, list and pointer model, built like `@tv-ui/adapter-tvstack`'s (same extension names, layers and hooks). It draws radius and the outer focus ring with Lightning's own `Rounded`, `Border` and `RoundedWithBorder` shaders (`align: "outside"` and `gap`), registered for WebGL or Canvas2D, and animates with `node.animate()`. It passes the whole shared suite with no skip. Its tests run on a headless scene graph that mirrors Lightning's node API (`test/harness.ts`), since the renderer needs WebGL or a canvas. Docs: `website/src/content/docs/en/adapter-lightning.md`. |
 | `@tv-ui/adapter-test`       | `packages/adapter-test`    | A private, headless adapter for unit tests. Host nodes become plain records and a small focus engine drives Enter and the arrows. Not published.                                                                                                                                  |
 
 Other folders:
@@ -37,9 +39,9 @@ Other folders:
 - `website/`: the docs site (Astro). Pages are in `website/src/content/docs/{en,vi}/{base,component,block}/*.md`, plus guide pages in `en/` and `vi/`. Live previews are in `website/src/previews/{base,component,block}/<page>.tsx`. The site also has the apps gallery (`/apps`, from `website/src/apps.ts`) and each app's intro page (`website/src/pages/apps/<slug>.astro` and its `vi/` twin); the built app itself is copied in at `/apps/<slug>/preview/`.
 - `apps/ott/`: the OTT app (Vite), built from the blocks on `@tv-ui/app`'s defaults: it holds only its screens, data, state and routes. `src/main.tsx` starts it (`startSolidTV`) and renders the router in `nav.Frame`; `src/router.tsx` has one route per screen over `createNavigation` (`push`/`showSection`/`back`, focus given back on Back by `@tv-ui/app/focus-memory`, at once: the first frame after Back shows the card focused in place); `vite.config.js` is `tvApp({ name: "ott", baseEnv: "OTT_BASE", workspace })`, which builds it for `<BASE_PATH>/apps/ott/preview/` when `BASE_PATH` is set (or `OTT_BASE`), relative otherwise, and swaps the router's server-functions client for a no-op. In a browser the stage covers the window and the document never scrolls (`@tv-ui/app`: `stage`, `setupBrowser`, the preset's CSS): every scroll happens inside the canvas. The stage is 1920x1080 or larger on a TV or a desktop (a wide or tall window grows it); on a phone or a tablet (`isTouch`, a coarse pointer) it is drawn at 0.5 CSS pixels per stage pixel and is at least 960x540 (`stageFor`), so a phone held upright lays out to a stage about 960 wide, and the canvas draws at most 2 device pixels per CSS pixel and 2560x1440 device pixels (`pixelRatioFor`). Screens lay out to `stage.width` and `stage.height`, never a fixed 1920x1080 or a TV-only width; it is read once at start (a resize reloads the page on a desktop, a new width does on a phone: the browser bars and the on-screen keyboard change only the height), so a TV does no resize work. On a phone the preset's CSS fixes the body (no pan, bounce or pull to refresh), its meta turns off page zoom and keeps `viewport-fit` at `auto`, so the browser keeps the page out of the notch.
 - `.github/workflows/ci.yml` runs lint, build, typecheck, tests and the size check on every pull request. `.github/workflows/pages.yml` deploys the site, built with `BASE_PATH=/tv-ui`, to this repository's own Pages on every push to `main`: https://tv-stack.github.io/tv-ui/. The org's homepage (https://tv-stack.github.io/) and its apps gallery (`/apps`) live in the `tv-stack/tv-stack.github.io` repository, which this repository does not write to. See the `tv-ui-deploy` skill.
-- `scripts/size-check.mjs`, `scripts/size/*.tsx` and `scripts/size-baseline.json`: the bundle-size check. `plain-tvstack` is the plain Input on `@tv-ui/adapter-tvstack`, budgeted like the other plain apps and holding none of its extensions; each `tvstack-<extension>` app measures one extension against it. The `app-*` apps measure `@tv-ui/app` (its start, frame, router, and every default on each adapter: `app-solidtv`, `app-tvstack`) and are held to the baseline; no other app may hold its code.
-- `test/features.tsx`: the shared feature suite, `runFeatures(name, probe, { skip })`: every opt-in extension (overlay, focus scope, image, clipboard, paste files, motion, hover, right click, reveal with `view`/`onScroll` and CardGrid windowing, scroll with the wheel and a bar's thumb, drag scrolling, touch, `nearestVisible`, `focusVisible`, instant focus, `activeNode` after unmount) driven by pointer, wheel and key events as a browser sends them. Both browser adapters run it (`packages/adapter-solidtv/test/features.test.ts`, `packages/adapter-tvstack/test/features.test.ts`, whose canvas and wheel events carry their fields as prototype getters, as a browser's do).
-- `test/conformance.tsx`: the adapter conformance suite. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`, `packages/adapter-solidtv/test/conformance.test.ts`, `packages/adapter-tvstack/test/conformance.test.ts`); `runConformance(name, probe, { skip })` skips only specs a renderer cannot pass yet (a probe's optional `bounds(node)` reads where a node shows after layout and scroll; the headless test adapter has none), each a gap on the adapter's docs page and a debt to close (owner rule 1): a new feature adds no skip.
+- `scripts/size-check.mjs`, `scripts/size/*.tsx` and `scripts/size-baseline.json`: the bundle-size check. `plain-tvstack` is the plain Input on `@tv-ui/adapter-tvstack`, budgeted like the other plain apps and holding none of its extensions; each `tvstack-<extension>` app measures one extension against it. `plain-lightning` and the `lightning-<extension>` apps do the same for `@tv-ui/adapter-lightning`. The `app-*` apps measure `@tv-ui/app` (its start, frame, router, and every default on each adapter: `app-solidtv`, `app-tvstack`, `app-lightning`) and are held to the baseline; no other app may hold its code.
+- `test/features.tsx`: the shared feature suite, `runFeatures(name, probe, { skip })`: every opt-in extension (overlay, focus scope, image, clipboard, paste files, motion, hover, right click, reveal with `view`/`onScroll` and CardGrid windowing, scroll with the wheel and a bar's thumb, drag scrolling, touch, `nearestVisible`, `focusVisible`, instant focus, `activeNode` after unmount) driven by pointer, wheel and key events as a browser sends them. Every browser adapter runs it (`packages/adapter-solidtv/test/features.test.ts`, `packages/adapter-lightning/test/features.test.ts`, `packages/adapter-tvstack/test/features.test.ts`, whose canvas and wheel events carry their fields as prototype getters, as a browser's do).
+- `test/conformance.tsx`: the adapter conformance suite. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`, `packages/adapter-solidtv/test/conformance.test.ts`, `packages/adapter-lightning/test/conformance.test.ts`, `packages/adapter-tvstack/test/conformance.test.ts`); `runConformance(name, probe, { skip })` skips only specs a renderer cannot pass yet (a probe's optional `bounds(node)` reads where a node shows after layout and scroll; the headless test adapter has none), each a gap on the adapter's docs page and a debt to close (owner rule 1): a new feature adds no skip.
 - `tsconfig.base.json` (compiler options), `tsconfig.source.json` (adds `paths` from every
   `@tv-ui/*` import and subpath to its `src`). Each package's `tsconfig.json`, used by
   `pnpm typecheck`, extends `tsconfig.source.json`, so typecheck reads sources and needs no build.
@@ -56,7 +58,7 @@ The owner decided these rules. They hold over anything else in this file or in a
 sections below and the skills say how to follow them.
 
 1. **Every adapter, fully.** A kit feature or extension works on every adapter
-   (`@tv-ui/adapter-solidtv` and `@tv-ui/adapter-tvstack`), and the shared tests
+   (`@tv-ui/adapter-solidtv`, `@tv-ui/adapter-tvstack` and `@tv-ui/adapter-lightning`), and the shared tests
    (`test/conformance.tsx`, and `test/features.tsx` for the extensions) run against each. A change is not done while it works on one adapter
    only. The conformance skips and the gaps on an adapter's docs page are debts to close, never a
    place for a new feature: add no skip. A new adapter ships only when it passes the whole shared
@@ -167,7 +169,8 @@ Example on `@tv-ui/adapter-tvstack` (`apps/tvstack`; run `pnpm build` first, for
 pnpm --filter tvstack-example dev
 ```
 
-OTT app (`apps/ott`):
+OTT app (`apps/ott`; `dev:lightning` and `build:lightning` run it on `@tv-ui/adapter-lightning`
+instead, by `OTT_ADAPTER=lightning`, which swaps `src/start.ts` for `src/start-lightning.ts`):
 
 ```bash
 # Dev server at http://localhost:5174 (screens have their own URLs, e.g. /title/northern-line)
@@ -175,6 +178,10 @@ pnpm --filter ott dev
 
 # Static build in apps/ott/dist (relative URLs unless BASE_PATH or OTT_BASE is set)
 pnpm --filter ott build
+
+# The same on @tv-ui/adapter-lightning (the build goes to apps/ott/dist-lightning)
+pnpm --filter ott dev:lightning
+pnpm --filter ott build:lightning
 ```
 
 The linter is oxlint (`oxlint` at the root, version pinned), set in `.oxlintrc.json`: the
@@ -432,7 +439,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
     Never build the ring border by hand. In the host contract it is a `Border` with an `offset`
     (`packages/base/src/host/types.ts`), drawn by every adapter (adapter-solidtv: the shader's
     `align` 1 and `gap`, `toBorder` in `src/translate.ts`; adapter-tvstack: a ring node,
-    `KitNode.setBorder` in `src/adapter.ts`; conformance specs in `test/conformance.tsx`). A row or
+    `KitNode.setBorder` in `src/adapter.ts`; adapter-lightning: the `Border` or
+    `RoundedWithBorder` shader with `align: "outside"` and `gap`; conformance specs in `test/conformance.tsx`). A row or
     grid that clips leaves `ringReach(theme)` (7) of room around its items (`CardGrid`); content that
     must clip goes in a box beside the one that draws the ring (a card's artwork, a carousel slide).
   - **Button-like controls change their fill** (Button, Tabs, Pagination, Keyboard keys, Tag, Sidebar
@@ -469,8 +477,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   lacks adds an optional `HostAdapter` member, implemented in every adapter with a spec in
   `test/conformance.tsx` (the focus memory added `parentNode`, `childNodes` and `focus(node, { instant
   })`). The renderer starts are the only renderer code in it, and each is type-checked apart
-  (`packages/app/tsconfig.tvstack.json`): both adapters type the kit's `HostNode` as their own node.
-- A change to `@tv-ui/app` is a change to every app: build `apps/ott` and `apps/tvstack`, compare
+  (`packages/app/tsconfig.tvstack.json`, `packages/app/tsconfig.lightning.json`): each adapter types the kit's `HostNode` as their own node.
+- A change to `@tv-ui/app` is a change to every app: build `apps/ott` (on both of its adapters) and `apps/tvstack`, compare
   screenshots before and after, and give the app-* sizes in the PR. Focus never scales.
 
 ## Adapters
@@ -482,8 +490,9 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 - Every adapter offers every feature and extension the others do, with the same API and behavior,
   as the same opt-in subpaths (`@tv-ui/adapter-<name>/<extension>`). An extension added to one
   adapter is added to each browser adapter in the same PR, with a spec in `test/features.tsx`.
-- Each extension gets a size app (`scripts/size/tvstack-<extension>.tsx` for `adapter-tvstack`),
-  and the adapter's plain app (`plain-tvstack`) holds none of them and must not grow.
+- Each extension gets a size app (`scripts/size/tvstack-<extension>.tsx` for `adapter-tvstack`,
+  `scripts/size/lightning-<extension>.tsx` for `adapter-lightning`), and the adapter's plain app
+  (`plain-tvstack`, `plain-lightning`) holds none of them and must not grow.
 - The docs page of an adapter keeps its comparison table with `@tv-ui/adapter-solidtv` complete:
   no empty cells, in English and Vietnamese.
 

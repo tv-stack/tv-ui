@@ -5,5 +5,5 @@
   // tsconfig.test.json.
   "extends": "../../tsconfig.source.json",
   "include": ["src"],
-  "exclude": ["src/tvstack.ts", "src/**/*.test.ts", "src/**/*.test.tsx"]
+  "exclude": ["src/tvstack.ts", "src/lightning.ts", "src/**/*.test.ts", "src/**/*.test.tsx"]
 }

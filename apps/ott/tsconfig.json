@@ -20,5 +20,6 @@
       "@tv-ui/adapter-solidtv/*": ["../../packages/adapter-solidtv/src/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": ["src/start-lightning.ts"]
 }

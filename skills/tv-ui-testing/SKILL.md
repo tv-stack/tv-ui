@@ -164,7 +164,7 @@ does not, and that a touch shows no hover.
 must pass. Every kit feature and extension works fully on every adapter (owner rule 1 in
 `AGENTS.md`), so a behavior that both adapters share is tested here, not in one adapter's tests
 only. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`,
-`packages/adapter-solidtv/test/conformance.test.ts`, `packages/adapter-tvstack/test/conformance.test.ts`).
+`packages/adapter-solidtv/test/conformance.test.ts`, `packages/adapter-lightning/test/conformance.test.ts`, `packages/adapter-tvstack/test/conformance.test.ts`).
 A third argument, `{ skip: [titles] }`, skips the specs an adapter's renderer cannot pass (a gap its
 docs page lists: `@tv-ui/adapter-tvstack` skips "rotation is drawn"). Each skip is a debt to
 close, never a way to land a feature: add no new skip, and when a spec fails on one adapter, fix
@@ -189,8 +189,8 @@ a Dialog, Sheet or Popover opened with `defaultOpen` gives focus to its trigger 
 adapter, driven by pointer, wheel and key events as a browser sends them (hover and the cursor,
 the wheel with and without a bar, a bar's thumb, OK and an arrow after the wheel, `view`/`onScroll`
 and CardGrid windowing, drag scrolling, touch, `focusVisible`, `nearestVisible` for a rail and a
-row, instant focus, `activeNode` after the focused node unmounts). Both browser adapters run it:
-`packages/adapter-solidtv/test/features.test.ts` and `packages/adapter-tvstack/test/features.test.ts`.
+row, instant focus, `activeNode` after the focused node unmounts). All three browser adapters run it:
+`packages/adapter-solidtv/test/features.test.ts`, `packages/adapter-lightning/test/features.test.ts` and `packages/adapter-tvstack/test/features.test.ts`.
 The probe mounts a UI with the extensions a spec names, and drives `mouseMove`/`mouseDown`/`mouseUp`,
 `wheel`, `touchStart`/`touchMove`/`touchEnd` and `key` at stage coordinates; offsets are compared
 with `toBeCloseTo(…, 0)`, since a wheel notch eases. Every spec's `stop` runs even when it fails, so

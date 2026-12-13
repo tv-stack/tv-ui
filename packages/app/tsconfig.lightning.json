@@ -1,0 +1,5 @@
+{
+  // src/lightning.ts on its own: see tsconfig.json.
+  "extends": "../../tsconfig.source.json",
+  "files": ["src/lightning.ts"]
+}

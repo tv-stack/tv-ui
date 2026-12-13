@@ -41,7 +41,7 @@ const write = process.argv.includes("--write");
 // app that does not use one must not ship any of them. So do the navigation components (a folder in
 // base and component, a file in core), and @tv-ui/app (the app setup), which only the app-* apps import.
 const FEATURE =
-  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
+  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-(tvstack|lightning)\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
 // Paths of components a plain app does not use: their modules must be shaken out.
 const UNUSED = /\/(radio|slider|rating|select|number-input|otp-input|keyboard)\/|\/core\/dist\/(range|slider|choice|select|number|otp|keyboard)\.js$/;
 // The opt-in keyboard layouts: only an app named keyboard-<something> may hold them (keyboard.tsx,
@@ -52,13 +52,13 @@ const KEYBOARD_LAYOUTS = /\/(keyboard\/layouts|keyboard-layouts)\//;
 const ICON_CODE = /\/base\/dist\/icon\/|\/core\/dist\/icons\/|\/keyboard\/icons\//;
 // The adapter's drag scrolling: only an app named after it (drag-scroll) may hold it; a scroll bar
 // without `drag` must not.
-const DRAG_SCROLL = /\/adapter-(solidtv|tvstack)\/dist\/drag-scroll\.js$/;
+const DRAG_SCROLL = /\/adapter-(solidtv|tvstack|lightning)\/dist\/drag-scroll\.js$/;
 // The adapter's touch extension: only an app named for it (ending in -touch) may hold it.
-const TOUCH = /\/adapter-(solidtv|tvstack)\/dist\/touch\.js$/;
+const TOUCH = /\/adapter-(solidtv|tvstack|lightning)\/dist\/touch\.js$/;
 // The adapter's nearest-visible focus entry: only the app named for it (focus-entry) may hold it.
-const FOCUS_ENTRY = /\/adapter-(solidtv|tvstack)\/dist\/focus-entry\.js$/;
+const FOCUS_ENTRY = /\/adapter-(solidtv|tvstack|lightning)\/dist\/focus-entry\.js$/;
 // The adapter's focus-visible extension: only the app named for it (focus-visible) may hold it.
-const FOCUS_VISIBLE = /\/adapter-(solidtv|tvstack)\/dist\/focus-visible\.js$/;
+const FOCUS_VISIBLE = /\/adapter-(solidtv|tvstack|lightning)\/dist\/focus-visible\.js$/;
 // A dialog's drag to close: only the app named for it (dialog-drag) may hold it; a Dialog, an
 // AlertDialog or a Sheet without `drag` must not.
 const DIALOG_DRAG = /\/dialog\/drag\//;
@@ -71,7 +71,7 @@ const NOISE = 0.01;
 const BUDGETED = /^(plain-|block-search$|app-)/;
 // The apps whose defaults are the adapter's pointer extensions (drag, touch, focus entry, focus visible):
 // they may hold them without being named after each.
-const DEFAULTS = /^app-(solidtv|tvstack)$/;
+const DEFAULTS = /^app-(solidtv|tvstack|lightning)$/;
 // The folders of @tv-ui/block's dist each block may pull in: itself, the blocks it is built from,
 // and the internal shared helpers.
 const BLOCK_DEPS = {
@@ -137,8 +137,8 @@ for (const file of apps) {
   const name = file.replace(/\.[jt]sx?$/, "");
   const r = await measure(file);
   results[name] = r;
-  // A tvstack-<name> app is held to the rules of <name>: the extension it is named after is its own.
-  const feature = name.replace(/^tvstack-/, "");
+  // A tvstack-<name> or lightning-<name> app is held to the rules of <name>: the extension it is named after is its own.
+  const feature = name.replace(/^(tvstack|lightning)-/, "");
   if (name.startsWith("block-")) {
     const block = name.slice("block-".length);
     const allowed = new Set([...(BLOCK_DEPS[block] ?? []), "shared"]);
@@ -217,7 +217,7 @@ const rows = Object.entries(results).map(([name, r]) => {
   const cost = held || (!name.startsWith("plain-") && plain ? `+${r.gzip - plain.gzip} over ${vs}` : "");
   return `${name.padEnd(22)} ${String(r.min).padStart(7)} B min ${String(r.gzip).padStart(6)} B gzip   ${vsMain || cost}`;
 });
-console.log(`Bundle sizes (kit code only; solid-js, @solidtv and @tv-stack external):\n  ${rows.join("\n  ")}`);
+console.log(`Bundle sizes (kit code only; solid-js, @solidtv, @tv-stack and @lightningjs external):\n  ${rows.join("\n  ")}`);
 
 if (write) {
   const out = Object.fromEntries(

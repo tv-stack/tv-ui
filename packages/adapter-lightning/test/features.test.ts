@@ -1,0 +1,173 @@
+// The shared feature suite (test/features.tsx) on this adapter: every extension, driven as a browser
+// drives it: pointer and wheel events on the canvas, keys on the document (through `render`'s own
+// listener), on a headless stage whose frames step every 16 ms of the fake clock.
+import { vi } from "vitest";
+import { flush } from "solid-js";
+import type { INode } from "@lightningjs/renderer";
+import { useHost, type HostAdapter } from "@tv-ui/base";
+import { runFeatures, type FeatureName } from "../../../test/features";
+import { metaOf, render, type Stage } from "../src";
+import { internalOf } from "../src/kit";
+import { overlay } from "../src/overlay";
+import { focusScope } from "../src/focus-scope";
+import { image } from "../src/image";
+import { clipboard } from "../src/clipboard";
+import { motion } from "../src/motion";
+import { hover } from "../src/hover";
+import { rightClick } from "../src/right-click";
+import { pasteFiles } from "../src/paste-files";
+import { scroll } from "../src/scroll";
+import { reveal } from "../src/reveal";
+import { dragScroll } from "../src/drag-scroll";
+import { touch } from "../src/touch";
+import { nearestVisible } from "../src/focus-entry";
+import { focusVisible } from "../src/focus-visible";
+import { headlessStage } from "./harness";
+
+const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible };
+
+/** A wheel event as a browser makes it: its fields are getters on the prototype, not own fields. */
+class FakeWheel extends Event {
+  #d: [number, number, number, number];
+  constructor(x: number, y: number, dx: number, dy: number) {
+    super("wheel", { cancelable: true });
+    this.#d = [x, y, dx, dy];
+  }
+  get clientX() {
+    return this.#d[0];
+  }
+  get clientY() {
+    return this.#d[1];
+  }
+  get deltaX() {
+    return this.#d[2];
+  }
+  get deltaY() {
+    return this.#d[3];
+  }
+  get deltaMode() {
+    return 0;
+  }
+}
+
+function labels(node: INode, out: string[] = []): string[] {
+  const m = metaOf(node);
+  if (m?.kind === "focusable" && typeof m.props.label === "string") out.push(m.props.label);
+  for (const child of node.children as unknown as INode[]) labels(child, out);
+  return out;
+}
+
+runFeatures("lightning", {
+  extensions,
+  async mount(ui, names: readonly FeatureName[]) {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.stubGlobal("navigator", { clipboard: { writeText: async () => {}, readText: async () => "" } });
+    const canvas = Object.assign(new EventTarget(), {
+      tagName: "CANVAS",
+      style: { cursor: "", touchAction: "" } as Record<string, string>,
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 1920, height: 1080 }),
+      setPointerCapture() {},
+    });
+    vi.stubGlobal("window", new EventTarget());
+    const doc = new EventTarget();
+    vi.stubGlobal("document", doc);
+    const base = headlessStage();
+    let now = 0;
+    let running = true;
+    const loop = () => {
+      if (!running) return;
+      now += 16;
+      base.tick(now, 16);
+      setTimeout(loop, 16);
+    };
+    setTimeout(loop, 16);
+    const stage: Stage = {
+      ...base,
+      canvas: canvas as unknown as Stage["canvas"],
+    };
+    let host!: HostAdapter;
+    const adapter = render(
+      () => {
+        host = useHost();
+        host.usePointer({});
+        return ui();
+      },
+      stage,
+      { animate: false, extensions: names.map((n) => extensions[n]) },
+    );
+    const k = internalOf(adapter);
+    const wait = async (ms: number) => {
+      await vi.advanceTimersByTimeAsync(ms);
+      flush();
+    };
+    await wait(0);
+    adapter.flushLayout();
+    const pointer = (type: string, x: number, y: number, buttons: number, pointerType = "mouse") =>
+      canvas.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, button: 0, buttons, pointerId: 1, pointerType, shiftKey: false }));
+    return {
+      host: () => host,
+      focused: () => {
+        const f = k.focused();
+        return f ? metaOf(f)?.props.label : undefined;
+      },
+      focusLook: (node) => !!metaOf(node as INode)?.focused() && k.focusLook(),
+      hovered: (node) => !!metaOf(node as INode)?.hovered(),
+      labels: () => labels(adapter.app),
+      async key(name) {
+        const e = Object.assign(new Event("keydown", { cancelable: true }), { key: name });
+        Object.defineProperty(e, "isTrusted", { value: true });
+        doc.dispatchEvent(e);
+        await wait(400);
+      },
+      async focus(node) {
+        host.focus(node);
+        await wait(0);
+      },
+      async mouseMove(x, y) {
+        pointer("pointermove", x, y, 0);
+        await wait(600);
+      },
+      async mouseDown(x, y) {
+        pointer("pointerdown", x, y, 1);
+        flush();
+      },
+      async mouseDrag(x, y) {
+        pointer("pointermove", x, y, 1);
+        await wait(32);
+      },
+      async mouseUp(x, y) {
+        pointer("pointerup", x, y, 0);
+        await wait(600);
+      },
+      async wheel(x, y, deltaX, deltaY) {
+        canvas.dispatchEvent(new FakeWheel(x, y, deltaX, deltaY));
+        await wait(600);
+      },
+      async touchStart(x, y) {
+        pointer("pointerdown", x, y, 1, "touch");
+        flush();
+      },
+      async touchMove(x, y) {
+        pointer("pointermove", x, y, 1, "touch");
+        await wait(32);
+      },
+      async touchEnd(x, y) {
+        pointer("pointerup", x, y, 0, "touch");
+        await wait(600);
+      },
+      cursor: () => canvas.style.cursor ?? "",
+      touchAction: () => canvas.style.touchAction ?? "",
+      async layout() {
+        adapter.flushLayout();
+        await wait(0);
+      },
+      wait,
+      dispose() {
+        running = false;
+        adapter.dispose();
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+      },
+    };
+  },
+});

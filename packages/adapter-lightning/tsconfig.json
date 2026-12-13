@@ -1,0 +1,5 @@
+{
+  // The kit packages come from their sources: see tsconfig.source.json.
+  "extends": "../../tsconfig.source.json",
+  "include": ["src", "test"]
+}
