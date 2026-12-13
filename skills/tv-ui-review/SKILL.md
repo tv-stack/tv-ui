@@ -37,12 +37,14 @@ files, not only the hunks.
 ### Every adapter (owner rule 1)
 
 - [ ] The feature or extension works fully on `@tv-ui/adapter-solidtv` and
-      `@tv-ui/adapter-tvstack`. A solidtv-only extension, or a fix to one adapter's focus rules
-      without the other's (`packages/adapter-tvstack/src/adapter.ts`), is blocking.
-- [ ] Shared behavior is tested in `test/conformance.tsx`, which both adapters run. The PR adds no
-      entry to an adapter's conformance `skip` list and no new gap to its docs page.
+      `@tv-ui/adapter-tvstack`, with the same API, as the same subpath. A solidtv-only extension,
+      or a fix to one adapter's focus rules without the other's
+      (`packages/adapter-tvstack/src/adapter.ts`), is blocking.
+- [ ] Shared behavior is tested in `test/conformance.tsx` and, for an extension, in
+      `test/features.tsx`, which both adapters run. An adapter skips only specs its renderer cannot
+      draw yet (each a gap on its docs page); the PR adds no entry to a `skip` list and no new gap.
 - [ ] A new adapter passes the whole shared suite with no skip, and its docs page's comparison
-      table with `@tv-ui/adapter-solidtv` lists no gap, before it is published.
+      table with `@tv-ui/adapter-solidtv` has no gap or empty cell, before it is published.
 
 ### Focus and keys (see the `tv-ui-focus-navigation` skill)
 

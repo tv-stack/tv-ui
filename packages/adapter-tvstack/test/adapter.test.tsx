@@ -1,7 +1,8 @@
-import { describe, expect, test } from "vitest";
-import { flush } from "solid-js";
-import { Box, List, Text, Button, type HostLayout } from "@tv-ui/base";
+import { describe, expect, test, vi } from "vitest";
+import { createSignal, flush } from "solid-js";
+import { Box, HostImage, Image, List, Text, Button, Icon, type HostLayout } from "@tv-ui/base";
 import { kitChildren, metaOf } from "../src";
+import { Card } from "@tv-ui/block/card";
 import { mount } from "./harness";
 
 const key = (k: string) => ({ key: k, shift: false, ctrl: false, alt: false, meta: false, repeat: false });
@@ -101,6 +102,100 @@ describe("adapter-tvstack", () => {
     flush();
     expect(a._color).toBe(0x262626ff);
     expect(a._borderWidth).toBe(0);
+    dispose();
+  });
+
+  test("an image's color tints its picture and never fills the box (an Icon is white by default)", async () => {
+    const { root, dispose } = await mount(() => (
+      <Box width={300} height={100}>
+        <HostImage src="poster.png" width={200} height={100} color="#ff0000ff" />
+        <Icon icon={{ body: '<path d="M0 0h24v24H0z"/>' }} size={32} />
+      </Box>
+    ));
+    for (const image of kitChildren(root)) {
+      // The box and its picture keep no fill: the renderer draws a node's color under its image.
+      expect(image._color).toBe(0);
+      for (const picture of image.children) expect(picture._color).toBe(0);
+    }
+    dispose();
+  });
+
+  test("a list that ends before the stage's end does not scroll, wherever it starts", async () => {
+    // As the search panel's result rows: far from the stage's left, ending before its right.
+    const { adapter, root, dispose } = await mount(() => (
+      <List x={600} width={1250} gap={20}>
+        {Array.from({ length: 4 }, (_, i) => (
+          <Button label={`Card ${i}`} width={290} height={100} />
+        ))}
+      </List>
+    ));
+    const content = metaOf(root)!.content!;
+    adapter.focus(root);
+    for (let i = 0; i < 3; i++) adapter.keyDown(key("ArrowRight"));
+    flush();
+    expect(content._x).toBe(0);
+    dispose();
+  });
+
+  test("a list cut by a clipping parent scrolls to the parent's end, not the stage's", async () => {
+    const { adapter, root, dispose } = await mount(() => (
+      <Box x={600} width={1000} height={100} clip>
+        <List gap={20}>
+          {Array.from({ length: 5 }, (_, i) => (
+            <Button label={`Card ${i}`} width={300} height={100} />
+          ))}
+        </List>
+      </Box>
+    ));
+    const list = kitChildren(root)[0]!;
+    adapter.focus(list);
+    for (let i = 0; i < 4; i++) adapter.keyDown(key("ArrowRight"));
+    flush();
+    // Five cards reach 1580; the parent shows 1000 of them.
+    expect(metaOf(list)!.content!._x).toBe(-580);
+    dispose();
+  });
+});
+
+describe("adapter-tvstack reactivity", () => {
+  test("boxes and images read their props in the effects' compute, not their callbacks", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const [size, setSize] = createSignal(100);
+    const [src, setSrc] = createSignal("a.png");
+    const { dispose, settle } = await mount(() => (
+      <Box width={600} height={300}>
+        <Box width={size()} height={100} {...{ src: src(), onEvent: {} }} />
+        <HostImage src={src()} width={size()} height={100} fit="contain" color={size() > 100 ? "#ff0000ff" : undefined} />
+        <Image src={src()} width={size()} tint="#ff0000ff" style={{ radius: 8 }} />
+      </Box>
+    ));
+    setSize(200);
+    setSrc("b.png");
+    await settle();
+    const untracked = warn.mock.calls.map((args) => String(args[0])).filter((m) => m.includes("STRICT_READ_UNTRACKED"));
+    warn.mockRestore();
+    expect(untracked).toEqual([]);
+    dispose();
+  });
+
+  test("a card's artwork re-renders without untracked reads (focus moves, the image changes)", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const [image, setImage] = createSignal("a.png");
+    const { adapter, root, settle, dispose } = await mount(() => (
+      <List>
+        <Card item={{ id: 1, title: "A", image: image() }} />
+        <Card item={{ id: 2, title: "B", image: "b.png" }} />
+      </List>
+    ));
+    adapter.focus(root);
+    await settle();
+    adapter.keyDown(key("ArrowRight"));
+    await settle();
+    setImage("c.png");
+    await settle();
+    const untracked = warn.mock.calls.map((args) => String(args[0])).filter((m) => m.includes("STRICT_READ_UNTRACKED"));
+    warn.mockRestore();
+    expect(untracked).toEqual([]);
     dispose();
   });
 });

@@ -3,7 +3,20 @@
 // adapters' fallback measure does; the frame clock moves only through `advance`.
 import { flush, type Element } from "solid-js";
 import { Node } from "@tv-stack/renderer";
+import type { HostAdapterExtension } from "@tv-ui/base";
 import { kitChildren, tvstack, type Stage, type TvStackAdapter, type TvStackOptions } from "../src";
+import { overlay } from "../src/overlay";
+import { focusScope } from "../src/focus-scope";
+import { image } from "../src/image";
+import { clipboard } from "../src/clipboard";
+import { motion } from "../src/motion";
+import { hover } from "../src/hover";
+import { rightClick } from "../src/right-click";
+import { pasteFiles } from "../src/paste-files";
+import { reveal } from "../src/reveal";
+
+/** The extensions the conformance suite runs with: every one the kit's specs reach (as adapter-solidtv's suite). */
+export const ALL: HostAdapterExtension[] = [overlay, focusScope, image, clipboard, motion, hover, rightClick, pasteFiles, reveal];
 
 export interface Harness {
   adapter: TvStackAdapter;
@@ -47,10 +60,10 @@ export function headlessStage(): Stage & { advance(ms: number): void } {
   };
 }
 
-/** Renders `ui` with the adapter on a headless stage. */
+/** Renders `ui` with the adapter on a headless stage, with every extension in {@link ALL} unless `options.extensions` names others. */
 export async function mount(ui: () => Element, options: TvStackOptions = {}): Promise<Harness> {
   const stage = headlessStage();
-  const adapter = tvstack(stage, { animate: false, ...options });
+  const adapter = tvstack(stage, { animate: false, extensions: ALL, ...options });
   const dispose = adapter.render(ui);
   const settle = async () => {
     for (let i = 0; i < 3; i++) {

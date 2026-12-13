@@ -13,8 +13,9 @@ path is justified byte by byte in the PR. The size check in `scripts/size-check.
 
 An opt-in adapter extension is not done until every adapter has it (owner rule 1): a feature added
 as a `HostAdapterExtension` of `@tv-ui/adapter-solidtv` gets its counterpart in
-`@tv-ui/adapter-tvstack` (whose optional parts are built in) in the same PR, with a conformance spec
-when its behavior is shared.
+`@tv-ui/adapter-tvstack` (the same API, as the same subpath, one module in
+`packages/adapter-tvstack/src`) in the same PR, with a spec in `test/features.tsx`, which both
+adapters run, and a `tvstack-<extension>` size app measured against `plain-tvstack`.
 
 Packages under `@js-stack/*` follow the same shape for frameworks (owner rule 11): their core imports
 no UI framework, and each framework binding (Solid or another) is an optional subpath.
@@ -50,6 +51,7 @@ no UI framework, and each framework binding (Solid or another) is an optional su
 | An adapter capability (overlays, images, hover)   | An optional member of `HostAdapter` (`packages/base/src/host/types.ts`), added by a `HostAdapterExtension` in its own adapter module. | `packages/adapter-solidtv/src/image.tsx`, installed with `createRendererWith([image])`                          |
 | A look that follows the input in use (the focus ring hidden under the pointer) | A pointer extension (`pointerExtension` in `packages/adapter-solidtv/src/pointer-extension.ts`) in its own module: it runs only with `usePointer`. | `@tv-ui/adapter-solidtv/focus-visible` (`focusVisible`); the size check allows `focus-visible.js` only in `scripts/size/focus-visible.tsx` |
 | Work the host's own components would run for every app (focus brought into view, what part of a node shows) | A `HostAdapterExtension` in its own module that fills `listHooks` (`packages/adapter-solidtv/src/list-hooks.ts`); the host calls each hook only if it is set. An extension that needs it applies it itself. | `@tv-ui/adapter-solidtv/reveal` (`reveal`, with `view` and `onScroll`), which `scroll` applies; the size check keeps `reveal.js` and `view.js` out of the plain apps (`scripts/size/reveal.tsx` measures it) |
+| An extension of `@tv-ui/adapter-tvstack` | The same extension, with the same name and behavior, in its own module of `packages/adapter-tvstack/src` (a subpath of the same name in its `package.json`). It reaches the core through `internalOf(adapter)` (`src/kit.ts`): pointer layers (`addLayer`, by `order`), key layers (`addKeyLayer`), and the `hooks` it chains. An app passes it to `render(app, renderer, { extensions })`. | `@tv-ui/adapter-tvstack/scroll`; `scripts/size/tvstack-scroll.tsx` measures it against `plain-tvstack`, which must hold none of them |
 | A behaviour of another extension (where the remote goes after a pointer scroll) | A `HostAdapterExtension` in its own module that sets a hook of the extension it follows; put it after that one. | `@tv-ui/adapter-solidtv/focus-entry`: `createRendererWith([scroll, nearestVisible])` sets the key entry of `scroll` (`setKeyEntry`, which may take the key and return `true`); the size check allows `focus-entry.js` only in `scripts/size/focus-entry.tsx` |
 
 Rules for each shape:

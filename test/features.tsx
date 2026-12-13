@@ -1,0 +1,507 @@
+// The adapter feature suite: what each opt-in extension (and the pointer of the adapter's core) does,
+// as one set of specs every adapter runs, beside the conformance suite (./conformance.tsx). An
+// adapter's tests call `runFeatures(name, probe)` with a probe that mounts a UI with the named
+// extensions and drives the page the way a browser does: the mouse, the wheel, a finger, the remote's
+// keys. A missing extension or one that behaves otherwise fails here, on either adapter. It lives
+// with the repo's tests and is not published.
+import { describe, expect, test, vi } from "vitest";
+import { createSignal, Show, type Element } from "solid-js";
+import { Box, Button, List, useHost, type HostAdapter, type HostAdapterExtension, type HostNode, type HostScrollMetrics } from "@tv-ui/base";
+import { ScrollBar } from "@tv-ui/base/scroll-bar";
+import { CardGrid } from "@tv-ui/block/grid";
+
+/** The opt-in extensions every adapter offers, by the names they are exported under. */
+export const FEATURES = [
+  "overlay",
+  "focusScope",
+  "image",
+  "clipboard",
+  "motion",
+  "hover",
+  "rightClick",
+  "pasteFiles",
+  "scroll",
+  "reveal",
+  "dragScroll",
+  "touch",
+  "nearestVisible",
+  "focusVisible",
+] as const;
+export type FeatureName = (typeof FEATURES)[number];
+
+/** The subpath each extension is exported from, the same in every adapter package. */
+export const FEATURE_MODULES: Record<FeatureName, string> = {
+  overlay: "overlay",
+  focusScope: "focus-scope",
+  image: "image",
+  clipboard: "clipboard",
+  motion: "motion",
+  hover: "hover",
+  rightClick: "right-click",
+  pasteFiles: "paste-files",
+  scroll: "scroll",
+  reveal: "reveal",
+  dragScroll: "drag-scroll",
+  touch: "touch",
+  nearestVisible: "focus-entry",
+  focusVisible: "focus-visible",
+};
+
+/** A mounted app, driven as a browser drives it. Points are stage pixels. */
+export interface FeatureApp {
+  /** The adapter the app runs on, with its extensions. */
+  host(): HostAdapter;
+  /** The label of the focused node. */
+  focused(): string | undefined;
+  /** Whether a node shows its focus look (its `$focus` style). */
+  focusLook(node: HostNode): boolean;
+  /** Whether a node shows its hover look (`$hover`). */
+  hovered(node: HostNode): boolean;
+  /** The labels of every focusable made now. */
+  labels(): string[];
+  /** A real remote key (`"ArrowDown"`, `"Enter"`), as the page hears it; then the scrolls it starts end. */
+  key(name: string): Promise<void>;
+  /** Gives `node` focus through the adapter (`useFocus`, focus memory). */
+  focus(node: HostNode): Promise<void>;
+  /** The mouse moves to (x, y) without a button held; the hover throttle runs out. */
+  mouseMove(x: number, y: number): Promise<void>;
+  /** The mouse button goes down at (x, y). */
+  mouseDown(x: number, y: number): Promise<void>;
+  /** The mouse moves to (x, y) with the button held; a frame passes. */
+  mouseDrag(x: number, y: number): Promise<void>;
+  /** The mouse button goes up at (x, y), and the click that follows. */
+  mouseUp(x: number, y: number): Promise<void>;
+  /** The wheel turns over (x, y), by pixels. */
+  wheel(x: number, y: number, deltaX: number, deltaY: number): Promise<void>;
+  /** A finger touches, moves (a frame passes) and lifts, as a phone's browser reports it (a tap's own mouse events too). */
+  touchStart(x: number, y: number): Promise<void>;
+  touchMove(x: number, y: number): Promise<void>;
+  touchEnd(x: number, y: number): Promise<void>;
+  /** The canvas's mouse cursor ("" for the page's own). */
+  cursor(): string;
+  /** The canvas's `touch-action`. */
+  touchAction(): string;
+  /** Lets layout settle where a renderer would have laid the tree out (rows a grid made). */
+  layout(): Promise<void>;
+  /** Lets `ms` pass. */
+  wait(ms: number): Promise<void>;
+  dispose(): void;
+}
+
+export interface FeatureProbe {
+  /** The adapter package's extensions, each from its subpath, by name. */
+  extensions: Partial<Record<FeatureName, HostAdapterExtension>>;
+  /** Mounts `ui` with the pointer on and the named extensions applied, in order. */
+  mount(ui: () => Element, extensions: readonly FeatureName[]): Promise<FeatureApp>;
+}
+
+/** Registers the suite under `describe("features: <name>")`. `skip` names specs the adapter cannot pass yet. */
+export function runFeatures(name: string, probe: FeatureProbe, options: { skip?: readonly string[] } = {}): void {
+  const spec = (title: string, fn: () => Promise<void>) => (options.skip?.includes(title) ? test.skip : test)(title, fn);
+  describe(`features: ${name}`, () => {
+    let app: FeatureApp | undefined;
+    // What a spec started that outlives it (a scroll watch): stopped with the app, even when the spec fails.
+    const stops: (() => void)[] = [];
+    const cleanup = () => {
+      for (const stop of stops.splice(0)) stop();
+      app?.dispose();
+      app = undefined;
+    };
+    const mount = async (ui: () => Element, extensions: readonly FeatureName[] = []) => {
+      cleanup();
+      app = await probe.mount(ui, extensions);
+      return app;
+    };
+
+    /** Follows a list's scroll through the adapter's `scroll.watch`, as a scroll bar does. */
+    const metricsOf = (a: FeatureApp, list: HostNode) => {
+      let last: HostScrollMetrics = { content: 0, viewport: 0, offset: 0 };
+      const stop = a.host().scroll!.watch(list, "vertical", (m) => (last = m));
+      stops.push(stop);
+      return {
+        get: () => last,
+        stop,
+      };
+    };
+
+    /** A 1080-tall screen with a column of five 400-tall rows (2000, 920 to scroll) and a bar at its right edge. */
+    const page = (onPress = vi.fn(), drag = false) => {
+      const refs = { list: undefined as HostNode | undefined, rows: [] as HostNode[] };
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (refs.list = n)} orientation="vertical" gap={0} width={1800} height={2000} scroll="edge">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Button ref={(n) => (refs.rows[i] = n)} label={`Row ${i}`} y={i * 400} width={1800} height={400} onPress={onPress} />
+            ))}
+          </List>
+          <ScrollBar target={() => refs.list} x={1904} y={0} height={1080} show="always" drag={drag} />
+        </Box>
+      );
+      return { refs, ui };
+    };
+
+    /** Two rails of eight cards (400 wide, 500 apart) in a page, each with a sideways bar. */
+    const rails = () => {
+      const refs = { lists: [] as HostNode[], cards: [[], []] as HostNode[][] };
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List orientation="vertical" gap={0} width={1920} height={800} scroll="edge">
+            {[0, 1].map((r) => (
+              <Box y={r * 400} width={1920} height={400}>
+                <List ref={(n) => (refs.lists[r] = n)} gap={100} width={4000} height={400} scroll="auto">
+                  {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                    <Button ref={(n) => (refs.cards[r]![i] = n)} label={`Card ${r}.${i}`} x={i * 500} width={400} height={400} />
+                  ))}
+                </List>
+                <ScrollBar target={() => refs.lists[r]} orientation="horizontal" y={384} width={1920} />
+              </Box>
+            ))}
+          </List>
+        </Box>
+      );
+      return { refs, ui };
+    };
+
+    spec("every extension is exported, and adds what it promises", async () => {
+      for (const feature of FEATURES) expect(typeof probe.extensions[feature], feature).toBe("function");
+      let host!: HostAdapter;
+      const capture = () => {
+        host = useHost();
+        return <Box width={10} height={10} />;
+      };
+      const { host: get } = await mount(capture, ["overlay", "focusScope", "image", "clipboard", "motion", "scroll", "dragScroll", "focusVisible"]);
+      expect(get()).toBe(host);
+      expect(typeof host.Overlay).toBe("function");
+      expect(typeof host.bounds).toBe("function");
+      expect(typeof host.FocusScope).toBe("function");
+      expect(typeof host.activeNode).toBe("function");
+      expect(typeof host.hasFocusable).toBe("function");
+      expect(typeof host.viewport).toBe("function");
+      expect(typeof host.Image).toBe("function");
+      expect(typeof host.clipboard?.writeText).toBe("function");
+      expect(typeof host.frames).toBe("function");
+      expect(typeof host.reducedMotion?.()).toBe("boolean");
+      expect(typeof host.scroll?.watch).toBe("function");
+      expect(typeof host.scroll?.drag).toBe("function");
+      expect(typeof host.view).toBe("function");
+      expect(typeof host.onScroll).toBe("function");
+      expect(host.focusVisible?.()).toBe(true);
+      // A plain adapter has none of them: an app pays only for what it lists.
+      await mount(capture, []);
+      expect(host.Overlay).toBeUndefined();
+      expect(host.Image).toBeUndefined();
+      expect(host.scroll).toBeUndefined();
+      expect(host.view).toBeUndefined();
+      expect(host.focusVisible).toBeUndefined();
+      expect(host.clipboard).toBeUndefined();
+      // pasteFiles wraps the text entry.
+      const plainInput = host.openTextInput;
+      await mount(capture, ["pasteFiles"]);
+      expect(host.openTextInput).not.toBe(plainInput);
+      cleanup();
+    });
+
+    spec("hover marks the node under the mouse and moves no focus; the cursor is pointer over it; a real key clears both", async () => {
+      const { refs, ui } = page();
+      const a = await mount(ui);
+      await a.focus(refs.rows[0]!);
+      await a.mouseMove(600, 500);
+      expect(a.hovered(refs.rows[1]!)).toBe(true);
+      expect(a.focused()).toBe("Row 0");
+      expect(a.cursor()).toBe("pointer");
+      await a.key("ArrowDown");
+      expect(a.hovered(refs.rows[1]!)).toBe(false);
+      expect(a.cursor()).toBe("");
+      expect(a.focused()).toBe("Row 1");
+      cleanup();
+    });
+
+    spec("a click focuses and presses what it lands on, where it is: no list scrolls to it", async () => {
+      const onPress = vi.fn();
+      const { refs, ui } = page(onPress);
+      const a = await mount(ui, ["scroll"]);
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      await a.mouseMove(600, 1000);
+      await a.mouseDown(600, 1000);
+      await a.mouseUp(600, 1000);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(a.focused()).toBe("Row 2");
+      await a.wait(400);
+      expect(m.get().offset).toBeCloseTo(0, 0);
+      m.stop();
+      cleanup();
+    });
+
+    spec("without a scroll bar, the wheel steps a list's focus as the arrows do", async () => {
+      const { refs, ui } = page();
+      const a = await mount(ui);
+      await a.focus(refs.rows[0]!);
+      await a.wheel(600, 300, 0, 120);
+      expect(a.focused()).toBe("Row 1");
+      cleanup();
+    });
+
+    spec("scroll: a bar reads its list; the wheel over the list scrolls it by pixels and keeps the focus", async () => {
+      const { refs, ui } = page();
+      const a = await mount(ui, ["scroll"]);
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      expect(m.get()).toEqual({ content: 2000, viewport: 1080, offset: 0 });
+      await a.mouseMove(600, 300);
+      await a.wheel(600, 300, 0, 300);
+      expect(m.get().offset).toBeCloseTo(300, 0);
+      expect(a.focused()).toBe("Row 0");
+      expect(a.host().scroll!.pointerActive()).toBe(true);
+      // At the end it stops where the keys stop.
+      await a.wheel(600, 300, 0, 5000);
+      expect(m.get().offset).toBeCloseTo(920, 0);
+      m.stop();
+      cleanup();
+    });
+
+    spec("scroll: dragging the bar's thumb scrolls the list; hover and the click do not reach what is under it", async () => {
+      const onPress = vi.fn();
+      const { refs, ui } = page(onPress);
+      const a = await mount(ui, ["scroll"]);
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      await a.mouseMove(1912, 100);
+      expect(a.cursor()).toBe("pointer");
+      await a.mouseDown(1912, 100);
+      await a.mouseDrag(1912, 300);
+      await a.mouseUp(1912, 300);
+      await a.wait(100);
+      expect(m.get().offset).toBeGreaterThan(300);
+      expect(onPress).not.toHaveBeenCalled();
+      expect(a.focused()).toBe("Row 0");
+      m.stop();
+      cleanup();
+    });
+
+    spec("scroll: after the wheel scrolled the focus away, OK brings it back into view and presses nothing", async () => {
+      const onPress = vi.fn();
+      const { refs, ui } = page(onPress);
+      const a = await mount(ui, ["scroll"]);
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      await a.mouseMove(600, 300);
+      await a.wheel(600, 300, 0, 900);
+      expect(m.get().offset).toBeCloseTo(900, 0);
+      await a.key("Enter");
+      expect(onPress).not.toHaveBeenCalled();
+      expect(m.get().offset).toBeCloseTo(0, 0);
+      expect(a.host().scroll!.pointerActive()).toBe(false);
+      await a.key("Enter");
+      expect(onPress).toHaveBeenCalledTimes(1);
+      m.stop();
+      cleanup();
+    });
+
+    spec("scroll: after the wheel, an arrow goes on from the focused item and brings the next one into view", async () => {
+      const { refs, ui } = page();
+      const a = await mount(ui, ["scroll"]);
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      await a.mouseMove(600, 300);
+      await a.wheel(600, 300, 0, 900);
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Row 1");
+      expect(m.get().offset).toBeCloseTo(400, 0);
+      m.stop();
+      cleanup();
+    });
+
+    spec("reveal: view tells what part of a node shows; focus given to a far node scrolls it into view; onScroll hears it", async () => {
+      const { refs, ui } = page();
+      const a = await mount(ui, ["reveal"]);
+      const host = a.host();
+      await a.focus(refs.rows[0]!);
+      expect(host.view!(refs.rows[0]!, "vertical")).toEqual({ start: 0, end: 1080 });
+      expect(host.view!(refs.rows[3]!, "vertical").end).toBeLessThanOrEqual(0);
+      const heard = vi.fn();
+      const stop = host.onScroll!(heard);
+      await a.focus(refs.rows[3]!);
+      await a.wait(400);
+      const v = host.view!(refs.rows[3]!, "vertical");
+      expect(v.start).toBeLessThanOrEqual(0);
+      expect(v.end).toBeGreaterThanOrEqual(400);
+      expect(heard).toHaveBeenCalled();
+      stop();
+      cleanup();
+    });
+
+    spec("reveal: a long Card Grid makes only the rows near the view", async () => {
+      const items = Array.from({ length: 70 }, (_, i) => ({ id: `t${i}`, title: `Title ${i}` }));
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List orientation="vertical" y={0} gap={0} width={1920} scroll="edge">
+            <CardGrid flat autofocus items={items} columns={7} cardWidth={200} rowGap={40} />
+          </List>
+        </Box>
+      );
+      const a = await mount(ui, ["reveal"]);
+      await a.layout();
+      await a.wait(400);
+      await a.layout();
+      const made = a.labels().filter((l) => l.startsWith("Title"));
+      expect(made.length).toBeGreaterThan(0);
+      expect(made.length).toBeLessThan(70);
+      expect(made).toContain("Title 0");
+      expect(made).not.toContain("Title 69");
+      cleanup();
+    });
+
+    spec("drag-scroll: a press that moves drags the list, presses nothing and moves no focus; the cursor grabs", async () => {
+      const onPress = vi.fn();
+      const { refs, ui } = page(onPress, true);
+      const a = await mount(ui, ["scroll", "dragScroll"]);
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      await a.mouseMove(600, 700);
+      await a.mouseDown(600, 700);
+      await a.mouseDrag(600, 690);
+      await a.mouseDrag(600, 400);
+      expect(a.cursor()).toBe("grabbing");
+      expect(m.get().offset).toBeCloseTo(300, 0);
+      await a.mouseUp(600, 400);
+      expect(onPress).not.toHaveBeenCalled();
+      expect(a.focused()).toBe("Row 0");
+      expect(m.get().offset).toBeGreaterThanOrEqual(300);
+      // A press that does not move still clicks.
+      await a.wait(2000);
+      await a.mouseDown(600, 300);
+      await a.mouseUp(600, 300);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      m.stop();
+      cleanup();
+    });
+
+    spec("touch: the canvas takes every gesture, a tap presses and shows no hover, a swipe scrolls a list that drags", async () => {
+      const onPress = vi.fn();
+      const { refs, ui } = page(onPress, true);
+      const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      await a.touchStart(600, 500);
+      await a.touchEnd(600, 500);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(a.focused()).toBe("Row 1");
+      expect(a.hovered(refs.rows[1]!)).toBe(false);
+      expect(a.touchAction()).toBe("none");
+      await a.wait(1500);
+      await a.touchStart(600, 800);
+      await a.touchMove(600, 700);
+      await a.touchMove(600, 500);
+      await a.touchEnd(600, 500);
+      expect(m.get().offset).toBeGreaterThanOrEqual(300);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      m.stop();
+      cleanup();
+    });
+
+    spec("focus-visible: the mouse hides the focus look and keeps the focus; a key shows it again and moves on", async () => {
+      const { refs, ui } = page();
+      const a = await mount(ui, ["focusVisible"]);
+      await a.focus(refs.rows[0]!);
+      expect(a.focusLook(refs.rows[0]!)).toBe(true);
+      await a.mouseMove(1500, 900);
+      expect(a.focused()).toBe("Row 0");
+      expect(a.focusLook(refs.rows[0]!)).toBe(false);
+      expect(a.host().focusVisible!()).toBe(false);
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Row 1");
+      expect(a.focusLook(refs.rows[1]!)).toBe(true);
+      expect(a.host().focusVisible!()).toBe(true);
+      cleanup();
+    });
+
+    spec("without focus-visible, the mouse leaves the focus look on", async () => {
+      const { refs, ui } = page();
+      const a = await mount(ui);
+      await a.focus(refs.rows[0]!);
+      await a.mouseMove(1500, 900);
+      expect(a.focusLook(refs.rows[0]!)).toBe(true);
+      cleanup();
+    });
+
+    spec("a key into a rail the wheel scrolled focuses the card it remembered, scrolled to where keys rest it", async () => {
+      const { refs, ui } = rails();
+      const a = await mount(ui, ["scroll"]);
+      await a.focus(refs.cards[0]![0]!);
+      await a.mouseMove(960, 600);
+      await a.wheel(960, 600, 1200, 0);
+      expect(a.host().view!(refs.cards[1]![0]!, "horizontal").start).toBeCloseTo(1200, 0);
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Card 1.0");
+      expect(a.host().view!(refs.cards[1]![0]!, "horizontal").start).toBeCloseTo(0, 0);
+      cleanup();
+    });
+
+    spec("nearestVisible: the key focuses the card that shows nearest the focus, and the rail stays where the wheel left it", async () => {
+      const { refs, ui } = rails();
+      const a = await mount(ui, ["scroll", "nearestVisible"]);
+      await a.focus(refs.cards[0]![0]!);
+      await a.mouseMove(960, 600);
+      await a.wheel(960, 600, 1200, 0);
+      await a.key("ArrowDown");
+      // Cards 3 to 5 show in full; card 3 is the nearest to card 0 above.
+      expect(a.focused()).toBe("Card 1.3");
+      const v = a.host().view!(refs.cards[1]![3]!, "horizontal");
+      expect(v.start).toBeCloseTo(-300, 0);
+      expect(v.end).toBeCloseTo(1620, 0);
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Card 1.4");
+      cleanup();
+    });
+
+    spec("nearestVisible: an arrow from a row the wheel scrolled out of view focuses the nearest row that shows in full", async () => {
+      const { refs, ui } = page();
+      const a = await mount(ui, ["scroll", "nearestVisible"]);
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      await a.mouseMove(600, 300);
+      await a.wheel(600, 300, 0, 900);
+      await a.key("ArrowDown");
+      // Rows 3 (1200 - 900 = 300) shows in full; row 2 is cut at the top.
+      expect(a.focused()).toBe("Row 3");
+      expect(m.get().offset).toBeCloseTo(900, 0);
+      m.stop();
+      cleanup();
+    });
+
+    spec("focus given with instant places the lists at once, with no scroll animation", async () => {
+      const { refs, ui } = page();
+      const a = await mount(ui, ["scroll"]);
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      a.host().focus(refs.rows[4]!, { instant: true });
+      await a.wait(20);
+      expect(a.focused()).toBe("Row 4");
+      expect(m.get().offset).toBeCloseTo(920, 0);
+      m.stop();
+      cleanup();
+    });
+
+    spec("a focused node taken off the stage leaves nothing focused: activeNode is null", async () => {
+      const [shown, setShown] = createSignal(true);
+      let button: HostNode | undefined;
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <Show when={shown()}>
+            <Button ref={(n) => (button = n)} label="Gone" width={200} height={100} />
+          </Show>
+          <Button label="Stays" y={200} width={200} height={100} />
+        </Box>
+      );
+      const a = await mount(ui, ["overlay", "focusScope"]);
+      await a.focus(button!);
+      expect(a.focused()).toBe("Gone");
+      setShown(false);
+      await a.wait(50);
+      expect(a.host().activeNode!()).toBeNull();
+      expect(a.focused()).toBeUndefined();
+      cleanup();
+    });
+  });
+}

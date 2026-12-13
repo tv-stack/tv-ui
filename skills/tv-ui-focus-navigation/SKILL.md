@@ -245,8 +245,11 @@ Use `@tv-ui/adapter-test` (see the `tv-ui-testing` skill): `node.focus()`,
 `host.key("enter" | "left" | "right" | "up" | "down")` for the focus engine, `host.keyDown("Delete")`
 for any other key, and `expect(root.label).toBe(...)` for what is announced. Specs that every
 adapter must pass go in `test/conformance.tsx`. `@tv-ui/adapter-tvstack` keeps the same rules in its
-own focus engine (`packages/adapter-tvstack/src/adapter.ts`): a change to them changes it too, in the
-same PR, because every focus rule works on every adapter (owner rule 1).
+own focus engine (`packages/adapter-tvstack/src/adapter.ts`) and the same extensions (`scroll`,
+`reveal`, `dragScroll`, `touch`, `nearestVisible`, `focusVisible`, one module each in
+`packages/adapter-tvstack/src`): a change to them changes it too, with a spec in `test/features.tsx`,
+which both browser adapters run, in the same PR: every focus rule and extension works on every
+adapter (owner rule 1).
 
 Lists derived from data keep their identity (owner rule 10): when items are appended to a grid or a
 rail, the made rows and the focused node stay the same nodes, so the focus and each list's
