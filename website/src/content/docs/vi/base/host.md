@@ -176,7 +176,7 @@ Các hoạt ảnh lặp (một [Spinner](/base/spinner), nhịp nhấp nháy c�
 
 ### Một node hiện ở đâu
 
-Hai dịch vụ không bắt buộc khác cho phép một component chỉ tạo những gì ở gần vùng nhìn, như một [Card Grid](/blocks/grid#rows-made-near-the-view) dài làm với các hàng của nó:
+Hai dịch vụ không bắt buộc khác cho phép một component chỉ tạo những gì ở gần vùng nhìn, như một [Card Grid](/blocks/grid#rows-made-near-the-view) dài làm với các hàng của nó và một [ContentRail](/blocks/rail#long-rails) dài với các thẻ của nó:
 
 | Thành phần | Mô tả |
 | --- | --- |

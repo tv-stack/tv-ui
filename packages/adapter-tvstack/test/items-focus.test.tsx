@@ -105,7 +105,9 @@ test("a rail: a next page of new objects keeps the focused card and the scroll, 
   expect(app.adapter.activeNode?.()).toBe(card);
   const cardsNow = kitChildren(list!);
   expect(cardsNow).toHaveLength(12);
-  expect(cardsNow.findIndex((n) => n === card || n.children.includes(card))).toBe(5);
+  // The list's child that holds the card (its box, when the rail makes only the cards near the view).
+  const holds = (n: Node): boolean => n === card || n.children.some(holds);
+  expect(cardsNow.findIndex(holds)).toBe(5);
   // No jump: the row stays where it was.
   expect(content._x).toBe(at);
   await press("ArrowRight");

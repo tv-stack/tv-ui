@@ -9,6 +9,7 @@ import { createSignal, Show, type Element } from "solid-js";
 import { Box, Button, List, useHost, type HostAdapter, type HostAdapterExtension, type HostNode, type HostScrollMetrics } from "@tv-ui/base";
 import { ScrollBar } from "@tv-ui/base/scroll-bar";
 import { CardGrid } from "@tv-ui/block/grid";
+import { ContentRail } from "@tv-ui/block/rail";
 
 /** The opt-in extensions every adapter offers, by the names they are exported under. */
 export const FEATURES = [
@@ -349,6 +350,93 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(made.length).toBeLessThan(70);
       expect(made).toContain("Title 0");
       expect(made).not.toContain("Title 69");
+      cleanup();
+    });
+
+    /** A 1920-wide screen with one rail of `count` 200-wide cards at x 64. */
+    const rail = (count: number) => {
+      const page = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ id: `t${from + i}`, title: `Title ${from + i}` }));
+      const [items, setItems] = createSignal(page(0, count));
+      const refs = { list: undefined as HostNode | undefined };
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <ContentRail x={64} autofocus items={items()} cardWidth={200} ref={(n: HostNode) => (refs.list = n)} />
+        </Box>
+      );
+      const more = (n: number) => setItems((all) => [...all, ...page(all.length, n)]);
+      return { refs, ui, more };
+    };
+    const settle = async (a: FeatureApp) => {
+      await a.layout();
+      await a.wait(400);
+      await a.layout();
+    };
+    /** Whether the focused node shows in full along the row. */
+    const inView = (a: FeatureApp) => {
+      const node = a.host().activeNode!()!;
+      const v = a.host().view!(node, "horizontal");
+      return v.start <= 0 && v.end >= 200;
+    };
+
+    spec("reveal: a long Content Rail makes only the cards near the view", async () => {
+      const { ui } = rail(100);
+      const a = await mount(ui, ["reveal"]);
+      await settle(a);
+      const made = a.labels().filter((l) => l.startsWith("Title"));
+      expect(made).toContain("Title 0");
+      expect(made.length).toBeGreaterThan(5);
+      expect(made.length).toBeLessThan(30);
+      expect(made).not.toContain("Title 99");
+      cleanup();
+    });
+
+    spec("reveal: Right through a long Content Rail focuses each card in turn and keeps it in view", async () => {
+      const { ui } = rail(60);
+      const a = await mount(ui, ["reveal", "focusScope"]);
+      await settle(a);
+      expect(a.focused()).toBe("Title 0");
+      for (let i = 1; i < 60; i++) {
+        await a.key("ArrowRight");
+        expect(a.focused()).toBe(`Title ${i}`);
+        expect(inView(a)).toBe(true);
+      }
+      await settle(a);
+      const made = a.labels().filter((l) => l.startsWith("Title"));
+      expect(made).toContain("Title 59");
+      expect(made).not.toContain("Title 0");
+      cleanup();
+    });
+
+    spec("reveal: items appended to a Content Rail keep the focused card where it is", async () => {
+      const { ui, more } = rail(20);
+      const a = await mount(ui, ["reveal", "focusScope"]);
+      await settle(a);
+      for (let i = 0; i < 12; i++) await a.key("ArrowRight");
+      const node = a.host().activeNode!()!;
+      const before = a.host().view!(node, "horizontal");
+      more(50);
+      await settle(a);
+      expect(a.host().activeNode!()).toBe(node);
+      expect(a.focused()).toBe("Title 12");
+      expect(a.host().view!(node, "horizontal")).toEqual(before);
+      expect(a.labels()).not.toContain("Title 69");
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Title 13");
+      cleanup();
+    });
+
+    spec("reveal: focus given at once to a far card's stand-in makes the card, focused and in view", async () => {
+      const { refs, ui } = rail(100);
+      const a = await mount(ui, ["reveal", "focusScope"]);
+      await settle(a);
+      const host = a.host();
+      expect(a.labels()).not.toContain("Title 80");
+      // What focus memory does on Back: the way to the far card ends at its stand-in.
+      const standIn = host.childNodes!(host.childNodes!(refs.list!)[80]!)[0]!;
+      host.focus(standIn, { instant: true });
+      await settle(a);
+      expect(a.focused()).toBe("Title 80");
+      expect(inView(a)).toBe(true);
       cleanup();
     });
 

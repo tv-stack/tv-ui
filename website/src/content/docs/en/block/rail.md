@@ -52,7 +52,7 @@ Use `onFocusItem` to follow the focus, for example to show the focused title in 
 | `showText` | `boolean` | the variant's | Titles under the cards. |
 | `onSelect` | `(item: T, index: number) => void` | | Enter on a card. |
 | `onFocusItem` | `(item: T, index: number) => void` | | A card received focus. |
-| `renderItem` | `(item: T, index: Accessor<number>) => Element` | | Draws each item instead of a `Card`; set `height` with it. Called once per `id`: an item that comes back with the same `id` keeps what it drew. |
+| `renderItem` | `(item: T, index: Accessor<number>) => Element` | | Draws each item instead of a `Card`; set `height` with it. Called once per `id`: an item that comes back with the same `id` keeps what it drew. With it, every item is made (see [Long rails](#long-rails)). Read once. |
 | `height` | `number` | the card's height | Height of the row of cards. |
 | `width` | `number` | | Width of the block. The row itself has no width: it scrolls against the screen's edge, or a clipping parent's. |
 | `scrollBar` | `ScrollBarFeature` | the app's default bar | Pixel scrolling for the pointer, from [`@tv-ui/component/scroll-bar`](/components/scroll-bar): `scrollBar()` takes the wheel and draws no bar; `scrollBar({ horizontal: true })` also draws one under the cards, as wide as `width`. Without it, the default bar of the nearest [`ScrollBarProvider`](/components/scroll-bar); without that, none. |
@@ -68,6 +68,16 @@ Use `onFocusItem` to follow the focus, for example to show the focused title in 
 - **Enter** calls `onSelect` with the focused card.
 - **New items keep the focus.** The rail keeps one card per item `id`: when `items` changes (a next page appended, the list fetched again as new objects, items put in front), the cards whose `id` is still there stay, so the focused card keeps the focus.
 - The row scrolls (`scroll="auto"`) to keep the focused card in view. At its end, the last card keeps as much space before the screen's right edge as the rail keeps at its left: a rail at `x={64}` ends 64 pixels before the edge, by keys, the wheel, a drag or the bar alike (see [List](/base/list)).
+
+## Long rails
+
+A long rail (a row that grows to a hundred cards as pages load) makes only the cards near the view: those that show, two cards' width before and after them, and the cards next to the focused one, so Left and Right always land on a card that exists. Every other card is an empty box of the card's width, so the row is as long as all its cards: the scroll bar's thumb is sized for every card, and the keys, the wheel, a drag and a swipe stop with the same space after the last one. Cards far behind are let go, and made again when they come back.
+
+- **On a TV**, the remote's scroll makes the cards that show at once, and the ones out of view once its scroll has ended, so the frames of the scroll stay free. Nothing runs per frame.
+- **A next page appended** while a card holds the focus adds empty boxes after the last card: the focused card, the row's place and the focus stay as they were, and the new cards are made as they come near.
+- **Focus given to a card that is not made** (going back to a screen that remembered a far card) lands on the card's stand-in, which makes the card and hands the focus to it, already in view.
+
+There is no prop to set. It needs the adapter's `view` and `onScroll` ([Host components](/base/host)), which the `reveal` extension adds under both adapters (`scroll` applies it too, and `@tv-ui/app`'s starts turn it on). Under an adapter without them, or with `renderItem` (whose width the rail does not know), the rail makes every card.
 
 ## Mouse and pointer
 

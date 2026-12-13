@@ -1,6 +1,7 @@
-import { For, Show, createSignal, omit, type Accessor, type Element } from "solid-js";
-import { Box, List, Text, useTheme, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
-import { Card, cardHeight, type CardItem, type CardVariant } from "../card";
+import { For, Show, createSignal, omit, untrack, type Accessor, type Element } from "solid-js";
+import { Box, Focusable, List, Text, useTheme, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
+import { Card, cardHeight, cardSize, type CardItem, type CardVariant } from "../card";
+import { useRowWindow } from "../shared/row-window";
 import { lineOf, textOf } from "../shared/style";
 
 export interface ContentRailProps<T extends CardItem = CardItem> extends OmitProps<ListProps, "children" | "orientation" | "height"> {
@@ -19,7 +20,8 @@ export interface ContentRailProps<T extends CardItem = CardItem> extends OmitPro
   onFocusItem?: (item: T, index: number) => void;
   /**
    * Draws each item instead of the default {@link Card}. Give it a fixed height (`height`). Called
-   * once per `id`: an item that comes back with the same `id` keeps what it drew.
+   * once per `id`: an item that comes back with the same `id` keeps what it drew. Every item is made:
+   * a rail of default cards makes only those near the view. Read once.
    */
   renderItem?: (item: T, index: Accessor<number>) => Element;
   /** Height of the row of cards, with `renderItem`. Default: the card's full height. */
@@ -33,7 +35,9 @@ export interface ContentRailProps<T extends CardItem = CardItem> extends OmitPro
 
 /**
  * A titled horizontal row of cards. Left and Right move between cards, and the row scrolls to keep
- * the focused one in view; stack rails in a vertical `List` and Up and Down move between them.
+ * the focused one in view; stack rails in a vertical `List` and Up and Down move between them. A long
+ * rail makes only the cards near the view and the focus; the others keep their width, so the row and
+ * its bar measure the whole rail, and focus given to a far card makes it and brings it into view.
  */
 export function ContentRail<T extends CardItem = CardItem>(props: ContentRailProps<T>) {
   const theme = useTheme();
@@ -42,6 +46,12 @@ export function ContentRail<T extends CardItem = CardItem>(props: ContentRailPro
   const rest = omit(props, "title", "items", "variant", "cardWidth", "showText", "onSelect", "onFocusItem", "renderItem", "height", "width", "x", "y", "scrollBar", "ref");
   const rowHeight = () => props.height ?? cardHeight(theme, props.variant, props.cardWidth, props.showText);
   const titleHeight = () => (props.title ? lineOf(theme, "md") + theme.spacing.xs : 0);
+  const cardWidth = () => cardSize(props.variant, props.cardWidth).width;
+  // The cards near the view, the focused one and those next to it are made; the others are empty boxes
+  // of a card's width, so the row is as long as all its cards. Under an adapter without `view` and
+  // `onScroll`, or with `renderItem` (whose width the rail does not know), every card is made.
+  const cards = useRowWindow({ orientation: "horizontal", count: () => props.items.length, sizeOf: cardWidth, buffer: () => 2 * cardWidth() });
+  const windowed = cards.windowed && !untrack(() => props.renderItem);
   // The row, for a scroll bar to follow.
   const [row, setRow] = createSignal<HostNode | undefined>(undefined, { ownedWrite: true });
   const ref = (node: HostNode) => {
@@ -64,20 +74,35 @@ export function ContentRail<T extends CardItem = CardItem>(props: ContentRailPro
         {/* A card per id, not per object: a list fetched again (new objects, a page appended or put
             in front) keeps the cards already made, so the focused one keeps the focus. */}
         <For each={props.items} keyed={(item) => item.id}>
-          {(item, index) =>
-            props.renderItem ? (
-              props.renderItem(item(), index)
-            ) : (
+          {(item, index) => {
+            if (props.renderItem) return props.renderItem(item(), index);
+            const card = (autofocus?: boolean) => (
               <Card
                 item={item()}
                 variant={props.variant}
                 width={props.cardWidth}
                 showText={props.showText}
+                autofocus={autofocus}
                 onPress={() => props.onSelect?.(item(), index())}
-                onFocusChange={(focused) => focused && props.onFocusItem?.(item(), index())}
+                onFocusChange={(focused) => {
+                  if (!focused) return;
+                  cards.focus(index());
+                  props.onFocusItem?.(item(), index());
+                }}
               />
-            )
-          }
+            );
+            if (!windowed) return card();
+            // A card not made: a stand-in in its box that takes focus given to it (focus given back to
+            // a far card lands on it), makes the card, and hands the focus to it. Draws nothing.
+            const place = cards.place(index);
+            return (
+              <Box ref={place} width={cardWidth()} height={rowHeight()}>
+                <Show when={cards.near(index())} fallback={<Focusable width={0} height={0} alpha={0} onFocusChange={(focused) => focused && cards.enter(index())} />}>
+                  {card(untrack(() => cards.takesFocus(index())))}
+                </Show>
+              </Box>
+            );
+          }}
         </For>
       </List>
     </Box>

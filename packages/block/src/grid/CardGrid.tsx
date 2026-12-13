@@ -109,7 +109,7 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
   const slotHeight = (r: number) => (untrack(() => props.flat) ? (r === 0 ? top() : rowGap()) : 0) + rowHeight();
   // The rows near the view, the focused row and the rows next to it are made; the others are empty
   // boxes of their height, so the grid is as long as all its rows.
-  const rowWindow = useRowWindow({ count: rowCount, heightOf: slotHeight, buffer: () => rowHeight() + rowGap() });
+  const rowWindow = useRowWindow({ count: rowCount, sizeOf: slotHeight, buffer: () => rowHeight() + rowGap() });
   // `autofocus` focuses the first row when the grid is made, not when the row is made again later.
   let autofocused = false;
   const rowOf = (r: number, autofocus?: boolean) => {
