@@ -17,10 +17,11 @@ function scrollHost(start: HostScrollMetrics = { content: 3240, viewport: 1080, 
     deferred: false,
     bars: [] as HostScrollBarInput[],
     wheels: [] as ((delta: number, smooth: boolean) => boolean)[],
-    set(next: Partial<HostScrollMetrics>) {
+    drags: [] as ((delta: number, smooth: boolean) => boolean)[],
+    set(next: Partial<HostScrollMetrics>, flushNow = true) {
       metrics = { ...metrics, ...next };
       watchers.forEach((w) => w(metrics));
-      flush();
+      if (flushNow) flush();
     },
     pointer(on: boolean) {
       setPointer(on);
@@ -40,6 +41,10 @@ function scrollHost(start: HostScrollMetrics = { content: 3240, viewport: 1080, 
     },
     wheel(_node, _o, onWheel) {
       fake.wheels.push(onWheel);
+      return () => {};
+    },
+    drag(_node, _o, onDrag) {
+      fake.drags.push(onDrag);
       return () => {};
     },
     bar(_node, _o, input) {
@@ -293,4 +298,42 @@ test("the app's default bar: useScrollBar gives a block its own bar, else the pr
     </Box>
   ));
   expect(seen).toEqual({ default: shared, own, tv: undefined, none: undefined });
+});
+
+test("drag deltas stay monotonic when scroll.watch runs in the same frame before Solid flushes", async () => {
+  const { host, fake } = scrollHost();
+  await mount(() => <ScrollBar target={list} height={900} drag />, host);
+  fake.deferred = true;
+  const drag = fake.drags[0]!;
+  // Frame 1: drag moves to 100.
+  expect(drag(100, false)).toBe(true);
+  // Frame 2: watch reports 100 WITHOUT a Solid microtask flush (same renderer ticker pass), then glide adds 12.
+  fake.set({ offset: 100 }, false);
+  expect(drag(12, false)).toBe(true);
+  // Frame 3: watch reports 112 without flush, then glide adds 11.
+  fake.set({ offset: 112 }, false);
+  expect(drag(11, false)).toBe(true);
+  // Must advance monotonically (100 -> 112 -> 123), never jumping backwards to 0 + 12 = 12 or 100 + 11 = 111.
+  expect(fake.scrolled).toEqual([100, 112, 123]);
+  flush();
+});
+
+test("slow drag deltas below half a pixel are applied without dropping, and a zero delta cancels an in-flight wheel ease", async () => {
+  const { host, fake } = scrollHost();
+  await mount(() => <ScrollBar target={list} height={900} drag />, host);
+  fake.deferred = true;
+  const wheel = fake.wheels[0]!;
+  const drag = fake.drags[0]!;
+  // A wheel notch aims at 400; mid-ease the list is at 120.
+  wheel(400, true);
+  fake.set({ offset: 120 });
+  // A drag starting cancels the ease at 120 instead of adding to the old 400 aim.
+  expect(drag(0, false)).toBe(false);
+  expect(drag(20, false)).toBe(true);
+  expect(fake.scrolled.at(-1)).toBe(140);
+  fake.set({ offset: 140 });
+  // Sub-0.5 px drag steps still advance smoothly.
+  expect(drag(0.3, false)).toBe(true);
+  expect(drag(0.3, false)).toBe(true);
+  expect(fake.scrolled.at(-1)).toBeCloseTo(140.6, 4);
 });

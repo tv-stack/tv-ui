@@ -82,7 +82,7 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
         const delta = at - travelled;
         travelled = at;
         // At an end, or slow enough: it stops there.
-        if (call(() => area.onDrag(delta, false)) !== true || inertiaDone(velocity, elapsed, tau)) glide();
+        if ((delta !== 0 && call(() => area.onDrag(delta, false)) !== true) || inertiaDone(velocity, elapsed, tau)) glide();
       });
     }
     return true;
@@ -94,7 +94,10 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
     down(p) {
       const caught = stopGlide !== undefined;
       glide();
-      press = areasAt(k, areas, p.x, p.y).length > 0 ? { cx: p.clientX, cy: p.clientY, x: p.x, y: p.y, touch: p.type !== "mouse", caught } : undefined;
+      const under = areasAt(k, areas, p.x, p.y);
+      // A press that caught a glide stops any frame still queued on those lists at once too.
+      if (caught) for (const a of under) call(() => a.onDrag(0, false));
+      press = under.length > 0 ? { cx: p.clientX, cy: p.clientY, x: p.x, y: p.y, touch: p.type !== "mouse", caught } : undefined;
       // A press that caught a glide only stops it: it presses nothing.
       if (press?.caught) k.cancelClick();
     },
@@ -112,6 +115,8 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
           press = undefined;
           return false;
         }
+        // Cancel any wheel ease or snap still in flight so the drag starts where the list shows now.
+        call(() => area.onDrag(0, false));
         const start = metricsOf(area);
         drag = { area, start, sent: start.offset, samples: [], tau: press.touch ? TOUCH_INERTIA_TIME : INERTIA_TIME };
         // The press is a drag now: its release clicks nothing.
@@ -124,8 +129,7 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
       if (drag.samples.length > 32) drag.samples.shift();
       const next = dragOffset(drag.start, along);
       const delta = next - drag.sent;
-      drag.sent = next;
-      if (delta !== 0) call(() => drag!.area.onDrag(delta, false));
+      if (delta !== 0 && call(() => drag!.area.onDrag(delta, false)) === true) drag.sent = next;
       return true;
     },
     up() {

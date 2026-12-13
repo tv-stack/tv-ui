@@ -97,11 +97,11 @@ export function wheelPixels(delta: number, mode: number, page: number): number {
  * points, and clamps only at the end it moves towards: a list the remote left past an end (focus
  * scrolling may leave room after the last item) is not pulled back by the wheel.
  */
-export function wheelScroll(metrics: ScrollMetrics, delta: number): number | null {
+export function wheelScroll(metrics: ScrollMetrics, delta: number, min = 0.5): number | null {
   if (delta === 0) return null;
   const { offset } = metrics;
   const next = delta > 0 ? Math.min(offset + delta, Math.max(maxScroll(metrics), offset)) : Math.max(offset + delta, Math.min(0, offset));
-  return Math.abs(next - offset) < 0.5 || (delta > 0 ? next < offset : next > offset) ? null : next;
+  return Math.abs(next - offset) < min || (delta > 0 ? next < offset : next > offset) ? null : next;
 }
 
 /**
