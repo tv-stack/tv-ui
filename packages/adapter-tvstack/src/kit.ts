@@ -235,6 +235,8 @@ export interface TvStackInternal {
   };
   /** Whether the platform asks for less motion. */
   reduced: Accessor<boolean>;
+  /** How many animations run now (tweens of the renderer's animator and the adapter's own): what tests count. */
+  animations(): number;
   /** Calls `callback` each frame with the time, until the returned function is called. */
   frames(callback: (time: number) => void): () => void;
   /** Hooks the extensions fill: the core calls each, when set. */

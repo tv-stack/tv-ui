@@ -222,7 +222,15 @@ export const scroll: HostAdapterExtension = (base) => {
       setPointerOn(true);
       const w = e as WheelLike;
       if (w.ctrlKey) return; // a pinch: the page's zoom
-      const input = { deltaMode: 0, ...w };
+      // Read field by field: a DOM event's fields are getters on its prototype, which a spread drops.
+      const input = {
+        deltaX: w.deltaX,
+        deltaY: w.deltaY,
+        deltaMode: w.deltaMode ?? 0,
+        shiftKey: w.shiftKey,
+        wheelDeltaX: w.wheelDeltaX,
+        wheelDeltaY: w.wheelDeltaY,
+      };
       const smooth = wheelKind(input) === "notch";
       const ratio = stageRatio(k);
       const delta = (area: WheelArea) => {

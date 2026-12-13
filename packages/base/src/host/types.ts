@@ -524,8 +524,12 @@ export interface HostAdapter {
   usePointer(options: PointerOptions): void;
   /** Speaks `message` through the platform's screen reader, when one is on. */
   announce(message: string, options?: AnnounceOptions): void;
-  /** Moves focus to `node`, a {@link HostNode} from a `ref`. */
-  focus(node: HostNode): void;
+  /**
+   * Moves focus to `node`, a {@link HostNode} from a `ref`, and brings it into view in the lists
+   * around it where the adapter does. With `instant`, those lists are placed at once, with no scroll
+   * animation (focus given back on Back shows the screen as it was).
+   */
+  focus(node: HostNode, options?: { instant?: boolean }): void;
   /** The width of `text` in `font`, in stage pixels, as `Text` would draw it on one line. */
   measureText(text: string, font: TextFont): number;
   /**

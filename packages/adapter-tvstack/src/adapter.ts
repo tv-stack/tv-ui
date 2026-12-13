@@ -161,7 +161,9 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     };
   };
 
-  const moving = () => options.animate !== false && !untrack(reduced) && "canvas" in stage;
+  // An instant focus (focus given back on Back) runs no animation: its lists and its focus look land at once.
+  let instant = false;
+  const moving = () => !instant && options.animate !== false && !untrack(reduced) && "canvas" in stage;
   let animator: Animator | undefined;
   const animate = (node: Node, prop: "x" | "y" | "scale" | "alpha", value: number, duration: number, easing?: (t: number) => number) => {
     if (duration <= 0 || !moving()) {
@@ -388,7 +390,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
 
   const position = (list: Node) => {
     const m = metas.get(list)!;
-    return -startOf(m.content!, m.vertical);
+    return -startOf(m.content!, m.vertical) || 0;
   };
 
   function keyDown(event: HostKeyEvent): boolean {
@@ -1098,6 +1100,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     cursor,
     reduced,
     frames,
+    animations: () => (animator?.running ?? 0) + [...tweens.values()].reduce((n, t) => n + t.size, 0),
     hooks,
   };
 
@@ -1114,7 +1117,15 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       if (options.announcer) speak(message, !!opts?.interrupt);
     },
     focus(node, opts) {
-      focusNode(node as Node, "show", !!opts?.instant);
+      if (!opts?.instant) return void focusNode(node as Node, "show");
+      // The style effects the focus change sets off run in this flush, without their transitions.
+      instant = true;
+      try {
+        focusNode(node as Node, "show", true);
+        flush();
+      } finally {
+        instant = false;
+      }
     },
     measureText: measure,
     openTextInput,
