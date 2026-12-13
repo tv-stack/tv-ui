@@ -1,9 +1,17 @@
-import { Show, type Element } from "solid-js";
+import { Show, untrack, type Element } from "solid-js";
 import { Box, List, Text, useTheme, useViewport, type ScrollBarFeature } from "@tv-ui/component";
 import type { CardItem, CardVariant } from "../card";
 import { CardGrid } from "../grid";
 import { OnScreenKeyboard } from "../keyboard";
 import { lineOf, textOf } from "../shared/style";
+
+/**
+ * Another keyboard for `SearchPanel`, as `searchKeyboard(layouts)` from
+ * `@tv-ui/block/search/keyboard` makes one. Called once as the panel mounts, with the panel's
+ * props and the size of a key: it returns the keyboard, which edits `query` through `onQueryChange`
+ * and calls `onBack`, and its width, which the query field takes too.
+ */
+export type SearchKeyboard = (panel: Pick<SearchPanelProps, "query" | "onQueryChange" | "onBack" | "autofocus">, keySize: number) => { width: number; view: Element };
 
 export interface SearchPanelProps<T extends CardItem = CardItem> {
   /** The text typed so far (controlled). */
@@ -17,6 +25,13 @@ export interface SearchPanelProps<T extends CardItem = CardItem> {
   resultsTitle?: string;
   /** Shown instead of the results when there are none. Default: a "No results" line. */
   empty?: Element;
+  /**
+   * Another keyboard: `searchKeyboard(layouts)` from `@tv-ui/block/search/keyboard`, which types
+   * with the Keyboard's layouts (Vietnamese among them). Its own module, so an app that keeps the
+   * default pays nothing for it. Read once. Default: a to z and 0 to 9, six to a row, with Space,
+   * Delete and Clear.
+   */
+  keyboard?: SearchKeyboard;
   /** Back or Escape on a key of the keyboard. */
   onBack?: () => void;
   variant?: CardVariant;
@@ -50,7 +65,8 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
   const width = () => props.width ?? viewport().width - 2 * theme.spacing.xl;
   const height = () => props.height ?? 952;
   const keySize = 72;
-  const keyboardWidth = 6 * keySize + 5 * theme.spacing.xs;
+  const custom = untrack(() => props.keyboard)?.(props, keySize);
+  const keyboardWidth = custom?.width ?? 6 * keySize + 5 * theme.spacing.xs;
   const fieldHeight = lineOf(theme, "lg") + 2 * theme.spacing.sm;
   const hasQuery = () => props.query.length > 0;
   return (
@@ -70,14 +86,18 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
             {hasQuery() ? `${props.query}|` : (props.placeholder ?? "Search titles")}
           </Text>
         </Box>
-        <OnScreenKeyboard
-          keySize={keySize}
-          autofocus={props.autofocus ?? true}
-          onInput={(c) => props.onQueryChange(props.query + c)}
-          onDelete={() => props.onQueryChange(props.query.slice(0, -1))}
-          onClear={() => props.onQueryChange("")}
-          onBack={props.onBack}
-        />
+        {custom ? (
+          custom.view
+        ) : (
+          <OnScreenKeyboard
+            keySize={keySize}
+            autofocus={props.autofocus ?? true}
+            onInput={(c) => props.onQueryChange(props.query + c)}
+            onDelete={() => props.onQueryChange(props.query.slice(0, -1))}
+            onClear={() => props.onQueryChange("")}
+            onBack={props.onBack}
+          />
+        )}
       </Box>
       <CardGrid
         title={props.resultsTitle ?? (hasQuery() ? `Results for "${props.query}"` : "Popular")}

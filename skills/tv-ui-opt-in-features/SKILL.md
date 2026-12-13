@@ -77,6 +77,8 @@ minified, the built `dist`, Solid and the renderer external) and gzips it.
 - **Plain apps** (`plain-base.tsx`, `plain-component.tsx`, `plain-button.tsx`) must contain no
   module whose path matches `FEATURE` or `UNUSED`, and must not grow more than 1% (`NOISE`) over
   `scripts/size-baseline.json`.
+- **`block-search`** (the search block with its default keyboard) is held to
+  `scripts/size-baseline.json` the same way (`BUDGETED`), so another keyboard stays opt-in.
 - **Every other app** shows what one feature or component costs on top of its plain app
   (`plain-component` by default, or the one named in a first-line `// vs: plain-button` comment).
 
@@ -119,13 +121,14 @@ When you add an optional feature:
 
 `@tv-ui/block` has one subpath per block (`@tv-ui/block/rail`), each listed in `exports`, and
 optional block behavior is a subpath of its block (`@tv-ui/block/player-controls/pointer-seek`,
-passed in through a prop such as `timelineExtensions`). The size check bundles one app per block,
+passed in through a prop such as `timelineExtensions`; `@tv-ui/block/search/keyboard`, whose
+`searchKeyboard(layouts)` goes in `SearchPanel`'s `keyboard`). The size check bundles one app per block,
 `scripts/size/block-<name>.tsx`:
 
 - A block app may contain only that block's modules, those of the blocks it is built from
   (`BLOCK_DEPS` in `scripts/size-check.mjs`) and `shared`, and no opt-in Input module.
 - A block's opt-in module (matched by `BLOCK_OPT_IN`) may appear only in the app named after it
-  (`block-player-controls-pointer-seek.tsx`).
+  (`block-player-controls-pointer-seek.tsx`, `block-search-keyboard.tsx`).
 
 A new block adds its app and its `BLOCK_DEPS` entry; a new opt-in block module adds its app and
 its path to `BLOCK_OPT_IN`.
