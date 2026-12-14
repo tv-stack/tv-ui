@@ -41,7 +41,7 @@ const write = process.argv.includes("--write");
 // app that does not use one must not ship any of them. So do the navigation components (a folder in
 // base and component, a file in core), and @tv-ui/app (the app setup), which only the app-* apps import.
 const FEATURE =
-  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
+  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
 // Paths of components a plain app does not use: their modules must be shaken out.
 const UNUSED = /\/(radio|slider|rating|select|number-input|otp-input|keyboard)\/|\/core\/dist\/(range|slider|choice|select|number|otp|keyboard)\.js$/;
 // The opt-in keyboard layouts: only an app named keyboard-<something> may hold them (keyboard.tsx,
@@ -59,6 +59,9 @@ const TOUCH = /\/adapter-(solidtv|tvstack)\/dist\/touch\.js$/;
 const FOCUS_ENTRY = /\/adapter-(solidtv|tvstack)\/dist\/focus-entry\.js$/;
 // The adapter's focus-visible extension: only the app named for it (focus-visible) may hold it.
 const FOCUS_VISIBLE = /\/adapter-(solidtv|tvstack)\/dist\/focus-visible\.js$/;
+// The focus mask and the adapter's fixed focus: only the apps named for them (fixed-focus, focus-mask,
+// block-rail-focus-mask) may hold them; a List or a rail without them must not.
+const FIXED_FOCUS = /\/adapter-(solidtv|tvstack)\/dist\/fixed-focus\.js$|\/list\/focus-mask\//;
 // A dialog's drag to close: only the app named for it (dialog-drag) may hold it; a Dialog, an
 // AlertDialog or a Sheet without `drag` must not.
 const DIALOG_DRAG = /\/dialog\/drag\//;
@@ -95,6 +98,7 @@ const BLOCK_DEPS = {
   "player-controls-pointer-seek": ["player-controls"],
   "search-keyboard": ["search", "grid", "keyboard", "card"],
   "rail-scroll-bar": ["rail", "card"],
+  "rail-focus-mask": ["rail", "card"],
   "card-shimmer": ["card"],
 };
 // Opt-in modules inside a block: absent from every block app but the one named after it.
@@ -160,8 +164,10 @@ for (const file of apps) {
     const bar = block.endsWith("-scroll-bar");
     // The opt-in search keyboard's app imports a layout of its own.
     const layouts = name === "block-search-keyboard";
+    // A focus mask brings the adapter's fixed focus (with its reveal) and the reduced-motion check.
+    const mask = block.endsWith("-focus-mask");
     const shimmer = name === "block-card-shimmer";
-    const leaked = paths.filter((m) => FEATURE.test(m) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(shimmer && SHIMMER_CODE.test(m)));
+    const leaked = paths.filter((m) => FEATURE.test(m) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
     if (leaked.length) errors.push(`${name} contains opt-in Input modules:\n    ${leaked.join("\n    ")}`);
   }
   if (!feature.startsWith("drag-scroll") && !DEFAULTS.test(name)) {
@@ -179,6 +185,10 @@ for (const file of apps) {
   if (feature !== "focus-entry" && !DEFAULTS.test(name)) {
     const held = r.modules.filter((m) => FOCUS_ENTRY.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains the focus-entry extension it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (!/(fixed-focus|focus-mask)$/.test(name)) {
+    const held = r.modules.filter((m) => FIXED_FOCUS.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains the focus mask or fixed focus it does not import:\n    ${held.join("\n    ")}`);
   }
   if (name !== "dialog-drag") {
     const held = r.modules.filter((m) => DIALOG_DRAG.test(m.replaceAll("\\", "/")));

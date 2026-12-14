@@ -6,13 +6,14 @@
 // with the repo's tests and is not published.
 import { describe, expect, test, vi } from "vitest";
 import { createSignal, Show, type Element } from "solid-js";
-import { Box, Button, List, useHost, type HostAdapter, type HostAdapterExtension, type HostNode, type HostScrollMetrics } from "@tv-ui/base";
+import { Box, Button, List, useHost, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostScrollMetrics } from "@tv-ui/base";
 import { ScrollBar, scrollBar } from "@tv-ui/base/scroll-bar";
 import { CardGrid } from "@tv-ui/block/grid";
 import { ContentRail } from "@tv-ui/block/rail";
 import { Dialog } from "@tv-ui/base/dialog";
 import { dragToClose } from "@tv-ui/base/dialog/drag";
 import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
+import { focusMask } from "@tv-ui/component/list/focus-mask";
 
 /** The opt-in extensions every adapter offers, by the names they are exported under. */
 export const FEATURES = [
@@ -30,6 +31,7 @@ export const FEATURES = [
   "touch",
   "nearestVisible",
   "focusVisible",
+  "fixedFocus",
 ] as const;
 export type FeatureName = (typeof FEATURES)[number];
 
@@ -49,6 +51,7 @@ export const FEATURE_MODULES: Record<FeatureName, string> = {
   touch: "touch",
   nearestVisible: "focus-entry",
   focusVisible: "focus-visible",
+  fixedFocus: "fixed-focus",
 };
 
 /** A mounted app, driven as a browser drives it. Points are stage pixels. */
@@ -831,6 +834,196 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.wait(50);
       expect(a.host().activeNode!()).toBeNull();
       expect(a.focused()).toBeUndefined();
+      cleanup();
+    });
+
+    /**
+     * A row of ten 200-wide items, 20 apart (2180 long), with `fixedFocus` at its second place, in a
+     * 1000-wide clipping box (1180 to scroll), above a button; with a bar that drags, for the pointer.
+     */
+    const fixedRow = () => {
+      const refs = { list: undefined as HostNode | undefined, items: [] as HostNode[], below: undefined as HostNode | undefined };
+      const places: (FocusPlace | null)[] = [];
+      // A plain signal, as an app keeps the place for its mask: the adapter calls outside any owner.
+      const [shown, setShown] = createSignal<FocusPlace | null>(null);
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List orientation="vertical" gap={100} width={1920} height={1080} scroll="none">
+            <Box width={1000} height={200} clip>
+              <List ref={(n) => (refs.list = n)} gap={20} height={200} fixedFocus={1} onFocusPlace={(p) => (places.push(p), setShown(p))}>
+                {Array.from({ length: 10 }, (_, i) => (
+                  <Button ref={(n) => (refs.items[i] = n)} label={`Item ${i}`} width={200} height={200} />
+                ))}
+              </List>
+              <ScrollBar target={() => refs.list} orientation="horizontal" y={184} width={1000} drag />
+            </Box>
+            <Button ref={(n) => (refs.below = n)} label="Below" width={200} height={80} />
+          </List>
+        </Box>
+      );
+      return { refs, places, ui, shown, last: () => places[places.length - 1] };
+    };
+
+    spec("fixedFocus: the focus holds its place while the row scrolls under it, and moves only at the row's ends", async () => {
+      const { refs, places, ui, shown, last } = fixedRow();
+      const a = await mount(ui, ["fixedFocus", "scroll"]);
+      await a.layout();
+      await a.focus(refs.items[0]!);
+      const m = metricsOf(a, refs.list!, "horizontal");
+      expect(last()).toMatchObject({ x: 0, y: 0, width: 200, height: 200 });
+      expect(shown()).toMatchObject({ x: 0 });
+      // To its place: the focus moves, the row does not.
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Item 1");
+      expect(last()).toMatchObject({ x: 220, instant: false });
+      expect(shown()).toMatchObject({ x: 220 });
+      expect(m.get().offset).toBeCloseTo(0, 0);
+      // Past it: the row scrolls one item each key, and the place stays.
+      for (let i = 2; i <= 6; i++) {
+        const before = places.length;
+        await a.key("ArrowRight");
+        expect(a.focused()).toBe(`Item ${i}`);
+        expect(m.get().offset).toBeCloseTo((i - 1) * 220, 0);
+        for (const place of places.slice(before)) expect(place).toMatchObject({ x: 220, width: 200 });
+      }
+      // At the end the row cannot scroll further: the focus moves on along it.
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Item 7");
+      expect(m.get().offset).toBeCloseTo(1180, 0);
+      expect(last()).toMatchObject({ x: 7 * 220 - 1180, instant: false });
+      await a.key("ArrowRight");
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Item 9");
+      expect(last()!.x).toBeCloseTo(9 * 220 - 1180, 0);
+      // Back to the start: the place again, then the focus moves to the first item.
+      for (let i = 0; i < 9; i++) await a.key("ArrowLeft");
+      expect(a.focused()).toBe("Item 0");
+      expect(m.get().offset).toBeCloseTo(0, 0);
+      expect(last()).toMatchObject({ x: 0 });
+      cleanup();
+    });
+
+    spec("fixedFocus: focus entering the row is brought to its place, leaving it reports none, and focus given at once is instant", async () => {
+      const { refs, ui, last } = fixedRow();
+      const a = await mount(ui, ["fixedFocus", "scroll", "focusScope"]);
+      await a.layout();
+      await a.focus(refs.items[4]!);
+      const m = metricsOf(a, refs.list!, "horizontal");
+      // Given from outside, the focus lands at the row's place.
+      expect(a.focused()).toBe("Item 4");
+      expect(m.get().offset).toBeCloseTo(3 * 220, 0);
+      expect(last()).toMatchObject({ x: 220 });
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Below");
+      expect(last()).toBeNull();
+      // A key back into the row enters on its remembered item, at its place.
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("Item 4");
+      expect(last()).toMatchObject({ x: 220 });
+      // Focus given at once (Back): the row is placed and the place is reported as instant.
+      await a.key("ArrowDown");
+      a.host().focus(refs.items[8]!, { instant: true });
+      await a.wait(20);
+      expect(a.focused()).toBe("Item 8");
+      expect(m.get().offset).toBeCloseTo(1180, 0);
+      expect(last()).toMatchObject({ x: 8 * 220 - 1180, instant: true });
+      cleanup();
+    });
+
+    spec("fixedFocus: the wheel and a drag scroll the row under the focus; the next key brings it back to its place", async () => {
+      const { refs, ui, last } = fixedRow();
+      const a = await mount(ui, ["fixedFocus", "scroll", "dragScroll"]);
+      await a.layout();
+      await a.focus(refs.items[0]!);
+      for (let i = 0; i < 3; i++) await a.key("ArrowRight");
+      expect(a.focused()).toBe("Item 3");
+      const m = metricsOf(a, refs.list!, "horizontal");
+      expect(m.get().offset).toBeCloseTo(440, 0);
+      // The wheel scrolls the row and keeps the focus; the place follows the focused item at once.
+      await a.mouseMove(500, 100);
+      await a.wheel(500, 100, 300, 0);
+      expect(a.focused()).toBe("Item 3");
+      expect(m.get().offset).toBeCloseTo(740, 0);
+      await a.wait(20);
+      expect(last()).toMatchObject({ x: 660 - 740, instant: true });
+      // The next key goes on from the focused item, back at the place.
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Item 4");
+      expect(m.get().offset).toBeCloseTo(660, 0);
+      expect(last()).toMatchObject({ x: 220 });
+      // A drag moves the row and presses nothing; the next key puts the focus back at its place.
+      await a.mouseDown(600, 100);
+      await a.mouseDrag(500, 100);
+      await a.mouseDrag(300, 100);
+      await a.mouseUp(300, 100);
+      await a.wait(1000);
+      expect(a.focused()).toBe("Item 4");
+      expect(m.get().offset).toBeGreaterThan(700);
+      await a.key("ArrowLeft");
+      expect(a.focused()).toBe("Item 3");
+      expect(m.get().offset).toBeCloseTo(440, 0);
+      expect(last()).toMatchObject({ x: 220 });
+      cleanup();
+    });
+
+    spec("fixedFocus: a Content Rail's focus mask holds still while the rail scrolls, and Back puts it in place at once", async () => {
+      const items = Array.from({ length: 30 }, (_, i) => ({ id: `f${i}`, title: `F ${i}` }));
+      const [entry, setEntry] = createSignal("home");
+      forgetFocus("home");
+      forgetFocus("detail");
+      let frame: HostNode | undefined;
+      let rail: HostNode | undefined;
+      const ui = () => {
+        useFocusMemory(() => frame, entry);
+        return (
+          <Box width={1920} height={1080} ref={(n: HostNode) => (frame = n)}>
+            <Show when={entry()} keyed>
+              {(screen) =>
+                screen === "home" ? (
+                  <ContentRail x={64} autofocus items={items} cardWidth={200} fixedFocus={1} focusMask={focusMask()} ref={(n: HostNode) => (rail = n)} />
+                ) : (
+                  <Button autofocus label="Detail" width={200} height={80} />
+                )
+              }
+            </Show>
+          </Box>
+        );
+      };
+      const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      await settle(a);
+      expect(a.focused()).toBe("F 0");
+      // The mask: the box the rail draws after its row, with the theme's ring, at the focused card.
+      const maskOf = () => a.host().childNodes!(a.host().parentNode!(rail!)!)[1]!;
+      const maskX = () => a.host().bounds!(maskOf()).x;
+      await a.key("ArrowRight");
+      await a.wait(400);
+      await a.layout();
+      const held = maskX();
+      const gap = a.host().bounds!(a.host().activeNode!()!).x - held;
+      expect(gap).toBeCloseTo(0, 0);
+      for (let i = 2; i < 12; i++) {
+        await a.key("ArrowRight");
+        expect(a.focused()).toBe(`F ${i}`);
+        await a.layout();
+        // No slide: the mask is where it was, at once, while the cards move under it.
+        expect(maskX()).toBeCloseTo(held, 0);
+      }
+      await a.wait(400);
+      await a.layout();
+      expect(a.host().bounds!(a.host().activeNode!()!).x).toBeCloseTo(held, 0);
+      const saved = a.host().listState!(rail!)!.offset;
+      setEntry("detail");
+      await a.layout();
+      expect(a.focused()).toBe("Detail");
+      setEntry("home");
+      await a.layout();
+      await a.wait(0);
+      await a.layout();
+      expect(a.focused()).toBe("F 11");
+      expect(a.host().listState!(rail!)!.offset).toBeCloseTo(saved, 0);
+      expect(maskX()).toBeCloseTo(held, 0);
+      forgetFocus("home");
+      forgetFocus("detail");
       cleanup();
     });
 

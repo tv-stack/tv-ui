@@ -1,5 +1,5 @@
 import { For, Show, createSignal, omit, untrack, type Accessor, type Element } from "solid-js";
-import { Box, Focusable, List, Text, useTheme, type Color, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
+import { Box, Focusable, List, Text, useTheme, type Color, type FocusMaskFeature, type FocusMaskSlot, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
 import { Card, cardHeight, cardSize, type ArtworkLoading, type CardItem, type CardVariant } from "../card";
 import { useRowWindow } from "../shared/row-window";
 import { lineOf, textOf } from "../shared/style";
@@ -38,6 +38,14 @@ export interface ContentRailProps<T extends CardItem = CardItem> extends OmitPro
    * Give the rail a `width`: the bar spans it. Default: the app's default bar (`ScrollBarProvider`'s `bar`), else none.
    */
   scrollBar?: ScrollBarFeature;
+  /**
+   * Draws the focus once for the whole row, at a fixed place, instead of on each card: `focusMask()`
+   * from `@tv-ui/component/list/focus-mask`. The row keeps the focus at its `fixedFocus` place (the
+   * first, unless `fixedFocus` says another) and scrolls under it: the ring holds still while the cards
+   * move, and slides only near the row's ends, where it cannot scroll further, or as the focus enters
+   * the row. The cards then draw no ring of their own. Needs the adapter's `fixedFocus` extension. Read once.
+   */
+  focusMask?: FocusMaskFeature;
 }
 
 /**
@@ -50,7 +58,7 @@ export function ContentRail<T extends CardItem = CardItem>(props: ContentRailPro
   const theme = useTheme();
   // Its own scroll bar, else the app's default (ScrollBarProvider's `bar`), else none.
   const bar = useScrollBar(() => props.scrollBar);
-  const rest = omit(props, "title", "items", "variant", "cardWidth", "showText", "artworkColor", "artworkLoading", "onSelect", "onFocusItem", "renderItem", "height", "width", "x", "y", "scrollBar", "ref");
+  const rest = omit(props, "title", "items", "variant", "cardWidth", "showText", "artworkColor", "artworkLoading", "onSelect", "onFocusItem", "renderItem", "height", "width", "x", "y", "scrollBar", "focusMask", "ref");
   const rowHeight = () => props.height ?? cardHeight(theme, props.variant, props.cardWidth, props.showText);
   const titleHeight = () => (props.title ? lineOf(theme, "md") + theme.spacing.xs : 0);
   const cardWidth = () => cardSize(props.variant, props.cardWidth).width;
@@ -65,55 +73,72 @@ export function ContentRail<T extends CardItem = CardItem>(props: ContentRailPro
     setRow(node);
     if (typeof props.ref === "function") (props.ref as (node: HostNode) => void)(node);
   };
+  // With a focus mask, it draws the row (with `fixedFocus` unless the rail has its own) and the cards draw no ring.
+  const mask = untrack(() => props.focusMask);
+  const list = (fixed?: Parameters<FocusMaskSlot["list"]>[0]) => (
+    <List
+      height={rowHeight()}
+      scroll="auto"
+      {...fixed}
+      {...rest}
+      ref={ref}
+      orientation="horizontal"
+    >
+      {/* A card per id, not per object: a list fetched again (new objects, a page appended or put
+          in front) keeps the cards already made, so the focused one keeps the focus. */}
+      <For each={props.items} keyed={(item) => item.id}>
+        {(item, index) => {
+          if (props.renderItem) return props.renderItem(item(), index);
+          const card = (autofocus?: boolean) => (
+            <Card
+              item={item()}
+              variant={props.variant}
+              width={props.cardWidth}
+              showText={props.showText}
+              artworkColor={props.artworkColor}
+              artworkLoading={props.artworkLoading}
+              ring={!mask}
+              autofocus={autofocus}
+              onPress={() => props.onSelect?.(item(), index())}
+              onFocusChange={(focused) => {
+                if (!focused) return;
+                cards.focus(index());
+                props.onFocusItem?.(item(), index());
+              }}
+            />
+          );
+          if (!windowed) return card();
+          // A card not made: a stand-in in its box that takes focus given to it (focus given back to
+          // a far card lands on it), makes the card, and hands the focus to it. Draws nothing.
+          const place = cards.place(index);
+          return (
+            <Box ref={place} width={cardWidth()} height={rowHeight()}>
+              <Show when={cards.near(index())} fallback={<Focusable width={0} height={0} alpha={0} onFocusChange={(focused) => focused && cards.enter(index())} />}>
+                {card(untrack(() => cards.takesFocus(index())))}
+              </Show>
+            </Box>
+          );
+        }}
+      </For>
+    </List>
+  );
   const rail = (x: number | undefined, y: number | undefined) => (
     <Box direction="column" gap={theme.spacing.xs} x={x} y={y} width={props.width} height={titleHeight() + rowHeight()}>
       <Show when={props.title}>
         <Text {...textOf(theme, "md")}>{props.title}</Text>
       </Show>
       {/* No width on the list: it scrolls by its own length against the screen (or a clipping parent). */}
-      <List
-        height={rowHeight()}
-        scroll="auto"
-        {...rest}
-        ref={ref}
-        orientation="horizontal"
-      >
-        {/* A card per id, not per object: a list fetched again (new objects, a page appended or put
-            in front) keeps the cards already made, so the focused one keeps the focus. */}
-        <For each={props.items} keyed={(item) => item.id}>
-          {(item, index) => {
-            if (props.renderItem) return props.renderItem(item(), index);
-            const card = (autofocus?: boolean) => (
-              <Card
-                item={item()}
-                variant={props.variant}
-                width={props.cardWidth}
-                showText={props.showText}
-                artworkColor={props.artworkColor}
-                artworkLoading={props.artworkLoading}
-                autofocus={autofocus}
-                onPress={() => props.onSelect?.(item(), index())}
-                onFocusChange={(focused) => {
-                  if (!focused) return;
-                  cards.focus(index());
-                  props.onFocusItem?.(item(), index());
-                }}
-              />
-            );
-            if (!windowed) return card();
-            // A card not made: a stand-in in its box that takes focus given to it (focus given back to
-            // a far card lands on it), makes the card, and hands the focus to it. Draws nothing.
-            const place = cards.place(index);
-            return (
-              <Box ref={place} width={cardWidth()} height={rowHeight()}>
-                <Show when={cards.near(index())} fallback={<Focusable width={0} height={0} alpha={0} onFocusChange={(focused) => focused && cards.enter(index())} />}>
-                  {card(untrack(() => cards.takesFocus(index())))}
-                </Show>
-              </Box>
-            );
-          }}
-        </For>
-      </List>
+      {mask
+        ? mask({
+            list,
+            get width() {
+              return props.renderItem ? undefined : cardWidth();
+            },
+            get height() {
+              return props.renderItem ? undefined : cardSize(props.variant, props.cardWidth).height;
+            },
+          })
+        : list()}
     </Box>
   );
   // With a scroll bar, a box holds the rail and the bar, which sits under the cards.

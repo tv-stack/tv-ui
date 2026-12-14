@@ -1,0 +1,191 @@
+// Fixed focus: a list with `fixedFocus` keeps the focused child at one place on screen and scrolls
+// under it, and tells a focus mask (`onFocusPlace`) where the focus shows. A key that moves the focus
+// in such a list moves the row, not the focus, until the list cannot scroll further (near its start
+// and its end); focus that enters it, or comes back on Back, is brought to its place the same way, and
+// a click leaves it where it is. The list's own scrolling (@solidtv/solid's withScrolling) is kept off
+// (`scroll="none"`) and this moves it instead, eased by the list's own transition as a key's scroll is.
+// Event-driven: it runs once per focus change and per list move, never per frame on its own.
+// Opt-in: `createRendererWith([fixedFocus], options, target)`, from `@tv-ui/adapter-solidtv/fixed-focus`.
+// Without it, `fixedFocus` is ignored (the list scrolls as its `scroll` says) and no place is reported.
+import { createEffect, createRoot, runWithOwner } from "solid-js";
+import { ElementNode, activeElement } from "@solidtv/solid";
+import type { FocusPlace, HostAdapterExtension } from "@tv-ui/base";
+import { listHooks } from "./list-hooks";
+import { withoutAnimation } from "./instant";
+import { restList, reveal } from "./reveal";
+import { axisOf, isList, onScroll, orientationOf, restingMetrics, type ListNode } from "./view";
+
+/** A kit List under this adapter: the props `fixedFocus` and `onFocusPlace` land on the node. */
+interface FixedNode extends ListNode {
+  fixedFocus?: boolean | number;
+  onFocusPlace?: (place: FocusPlace | null) => void;
+}
+
+/** The slot a list with `fixedFocus` keeps the focus at, or null without it. */
+export function fixedSlot(node: ElementNode | undefined): number | null {
+  const fixed = node && isList(node) ? (node as FixedNode).fixedFocus : undefined;
+  return fixed === undefined || fixed === false ? null : fixed === true ? 0 : Math.max(0, fixed);
+}
+
+const contains = (outer: ElementNode, node: ElementNode | undefined) => {
+  for (let n = node; n; n = n.parent) if (n === outer) return true;
+  return false;
+};
+
+/** The child of `list` that holds `node`. */
+const childOf = (list: ElementNode, node: ElementNode) => {
+  let n: ElementNode | undefined = node;
+  while (n && n.parent !== list) n = n.parent;
+  return n;
+};
+
+// The place each list reported last: the same place is not reported again.
+const reported = new WeakMap<ElementNode, string>();
+
+/** Tells a list's focus mask where `child` shows once the list gets where it is going, in its own box as it rests. */
+function report(list: FixedNode, child: ElementNode, instant: boolean): void {
+  const call = list.onFocusPlace;
+  if (!call) return;
+  const o = orientationOf(list);
+  const vertical = o === "vertical";
+  const along = ((child[axisOf(o)] as number) || 0) - restingMetrics(list, o).offset;
+  const across = ((child[vertical ? "x" : "y"] as number) || 0);
+  const width = (child.width as number) || 0;
+  const height = (child.height as number) || 0;
+  const place = { x: vertical ? across : along, y: vertical ? along : across, width, height, instant };
+  const key = `${place.x} ${place.y} ${width} ${height}`;
+  if (reported.get(list) === key) return;
+  reported.set(list, key);
+  // Outside any owner, as the list's other callbacks run: the app may set signals in it.
+  runWithOwner(null, () => call(place));
+}
+
+// While this module moves a list itself, the place it reports is the one that counts.
+let holding = false;
+
+/** Moves `list` so `child` sits at its slot, as far as the list's ends allow, and reports where it shows. */
+function hold(list: FixedNode, slot: number, child: ElementNode, instant: boolean, move = true): void {
+  const o = orientationOf(list);
+  // The list's own scrolling stays off: this moves it.
+  if (list.scroll !== "none") list.scroll = "none";
+  if (move) {
+    const kids = list.children as ElementNode[];
+    const metrics = restingMetrics(list, o);
+    const max = Math.max(0, metrics.content - metrics.viewport);
+    const axis = axisOf(o);
+    const at = (child[axis] as number) || 0;
+    const from = (kids[Math.min(slot, kids.length - 1)]?.[axis] as number) || 0;
+    const offset = metrics.content <= metrics.viewport + 0.5 ? 0 : Math.min(max, Math.max(0, at - from));
+    if (Math.abs(offset - metrics.offset) >= 0.5) {
+      holding = true;
+      try {
+        if (instant) withoutAnimation(() => restList(list, o, offset));
+        else restList(list, o, offset);
+      } finally {
+        holding = false;
+      }
+    }
+  }
+  report(list, child, instant);
+}
+
+// The focus as this module last saw it, the node a click is about to focus, and one given at once.
+let last: ElementNode | undefined;
+let pressed: ElementNode | undefined;
+let instantNode: ElementNode | undefined;
+
+/** Each list with `fixedFocus` around `node` holds it at its slot (a click's focus is left where it is). */
+function holdAround(node: ElementNode | undefined, byPointer: boolean, instant: boolean): void {
+  for (let child = node, list = node?.parent; child && list; child = list, list = list.parent) {
+    const slot = fixedSlot(list);
+    if (slot !== null) hold(list as FixedNode, slot, child, instant, !byPointer);
+  }
+}
+
+let watching = false;
+/** Follows the focus, once for the app: the first List calls it. */
+function watchFocus(): void {
+  if (watching) return;
+  watching = true;
+  // Under no owner: the root outlives the screen whose first List made it.
+  runWithOwner(null, () =>
+    createRoot(() =>
+      createEffect(activeElement, (focused) => {
+        const node = focused instanceof ElementNode ? focused : undefined;
+        let byPointer = false;
+        for (let n = node; n && pressed && !byPointer; n = n.parent) byPointer = n === pressed;
+        pressed = undefined;
+        // Focus given at once to `instantNode` lands on it or inside it (a list hands it on).
+        const instant = !!instantNode && contains(instantNode, node);
+        instantNode = undefined;
+        // The lists the focus left show no mask.
+        for (let p = last?.parent; p; p = p.parent) {
+          const call = (p as FixedNode).onFocusPlace;
+          if (call && fixedSlot(p) !== null && !contains(p, node)) {
+            reported.delete(p);
+            runWithOwner(null, () => call(null));
+          }
+        }
+        last = node;
+        holdAround(node, byPointer, instant);
+      }),
+    ),
+  );
+  // The pointer moved a list under the focus (the wheel, a drag, a bar): its mask follows the focused child at once.
+  onScroll((lists) => {
+    if (holding || !last || !lists) return;
+    for (const list of lists) {
+      if (fixedSlot(list) === null || !contains(list, last)) continue;
+      const child = childOf(list, last);
+      if (child) report(list as FixedNode, child, true);
+    }
+  });
+}
+
+let hooked = false;
+
+/**
+ * Turns on `fixedFocus` and `onFocusPlace` on the adapter's lists: the focus stays at the list's slot
+ * while the list scrolls under it, and a focus mask hears where it shows. It applies `reveal` too.
+ */
+export const fixedFocus: HostAdapterExtension = (adapter) => {
+  // The reveal comes first (its `view`, `onScroll`, `listState` and `restoreList` too), and these hooks after its own.
+  adapter = reveal(adapter);
+  if (hooked) return adapter;
+  hooked = true;
+  const { made, selected, laidOut, pointerFocus, instant } = listHooks;
+  listHooks.made = () => {
+    made?.();
+    watchFocus();
+  };
+  // A key moved the selection: the list moves before its own scrolling would run (kept off here).
+  listHooks.selected = (list) => {
+    selected?.(list);
+    const slot = fixedSlot(list);
+    const child = list.children[list.selected ?? 0] as ElementNode | undefined;
+    if (slot === null || !child) return;
+    // Only a list that holds the focus moves: a selection set from outside waits for the focus.
+    if (last && contains(list, last)) hold(list as FixedNode, slot, child, false);
+    else if (list.scroll !== "none") list.scroll = "none";
+  };
+  // Its children took their sizes (cards made, a page appended): the focus goes back to its slot.
+  listHooks.laidOut = (list) => {
+    laidOut?.(list);
+    const slot = fixedSlot(list);
+    if (slot === null) return;
+    const child = last && contains(list, last) ? childOf(list, last) : undefined;
+    if (child) hold(list as FixedNode, slot, child, false);
+    else if (list.scroll !== "none") list.scroll = "none";
+  };
+  listHooks.pointerFocus = (node) => {
+    pointerFocus?.(node);
+    pressed = node;
+  };
+  listHooks.instant = (node) => {
+    instant?.(node);
+    instantNode = node;
+    // Forgotten once that focus has landed (a focus that did not move leaves no mark for the next one).
+    setTimeout(() => instantNode === node && (instantNode = undefined));
+  };
+  return adapter;
+};

@@ -57,6 +57,10 @@
     "./scroll-bar": {
       "types": "./dist/scroll-bar/index.d.ts",
       "import": "./dist/scroll-bar/index.js"
+    },
+    "./list/focus-mask": {
+      "types": "./dist/list/focus-mask/index.d.ts",
+      "import": "./dist/list/focus-mask/index.js"
     }
   },
   "scripts": {

@@ -198,6 +198,8 @@ function watchFocus(): void {
  * with which a long Card Grid makes only the rows near the view. `scroll` applies it too.
  */
 export const reveal: HostAdapterExtension = (adapter) => {
+  // Once: `fixedFocus` applies it first and chains its own hooks after these, which stay.
+  if (listHooks.made) return { ...adapter, view, onScroll, listState, restoreList };
   listHooks.made = watchFocus;
   listHooks.selected = scrolled;
   listHooks.laidOut = (list) => {

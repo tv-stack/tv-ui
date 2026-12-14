@@ -4,6 +4,7 @@ import { mount } from "@tv-ui/adapter-test";
 import { Box, List, type ScrollBarFeature, type ScrollBarSlot } from "@tv-ui/component";
 import { ContentRail } from ".";
 import { ContinueWatchingRail } from "../continue-watching";
+import { focusMask } from "@tv-ui/component/list/focus-mask";
 
 const items = [1, 2, 3, 4].map((i) => ({ id: i, title: `Title ${i}`, progress: i === 1 ? 0 : i === 4 ? 1 : 0.5 }));
 
@@ -82,4 +83,24 @@ test("items fetched again keep their cards by id: the focused card keeps the foc
   expect(host.focused()!.label).toBe("M3");
   // The index reported is the card's place now.
   expect(onFocusItem).toHaveBeenLastCalledWith(expect.objectContaining({ id: "m3" }), 4);
+});
+
+test("a focus mask: the rail holds the focus at its place, the mask rings the artwork, and the cards draw no ring", async () => {
+  const many = Array.from({ length: 12 }, (_, i) => ({ id: i, title: `Card ${i}` }));
+  const { root, host } = await mount(() => <ContentRail items={many} cardWidth={200} fixedFocus={1} focusMask={focusMask({ radius: 6 })} autofocus />);
+  await Promise.resolve();
+  const list = root.find((n) => n.kind === "list")!;
+  expect(list.props.fixedFocus).toBe(1);
+  const mask = list.parent!.children[1]!;
+  expect([mask.get("x"), mask.get("width"), mask.get("height"), mask.get("radius")]).toEqual([0, 200, 300, 6]);
+  host.key("right");
+  host.key("right");
+  host.key("right");
+  expect(host.focused()!.label).toBe("Card 3");
+  const step = mask.get("x") as number;
+  expect(step).toBeGreaterThan(200);
+  expect(list.scrollOffset).toBe(2 * step);
+  // The card's artwork draws no ring of its own while focused: the mask draws it.
+  const art = host.focused()!.find((n) => n !== host.focused() && n.props.style?.$focus?.border !== undefined)!;
+  expect(art.props.style.$focus.border.width).toBe(0);
 });

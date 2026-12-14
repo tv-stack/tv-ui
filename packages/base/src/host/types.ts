@@ -246,13 +246,36 @@ export interface ListProps extends OmitProps<BoxProps, "direction"> {
   wrap?: boolean;
   /** When the list scrolls to keep the focused child in view. Default `auto`. */
   scroll?: ListScroll;
+  /**
+   * Keeps the focus at one place on screen while the list scrolls under it: `true` at the list's
+   * first place, a number at the place of the child with that index when the list rests at its start
+   * (`1`: the second place). The arrows then move the row, not the focus, except near the start and
+   * the end, where the list cannot scroll further and the focus moves on along it. Focus that enters
+   * the list, or comes back on Back, is brought to that place the same way. Over `scroll`. Read once.
+   * Default off: the list scrolls as `scroll` says.
+   */
+  fixedFocus?: boolean | number;
+  /**
+   * With `fixedFocus`: called with where the focused child will show once the list's scroll gets
+   * where it is going, in the list's own box as it rests (before any scroll), each time that changes,
+   * and with `null` when the focus leaves the list. It runs outside any reactive owner, so it can set
+   * signals. A focus mask (`@tv-ui/base/list/focus-mask`)
+   * follows it: it holds still while the place does.
+   */
+  onFocusPlace?: (place: FocusPlace | null) => void;
   autofocus?: boolean;
   /** Called with the index of the child that gets focus. */
   onSelectedChange?: (index: number) => void;
 }
 
+/** Where a list with `fixedFocus` shows its focused child: see {@link ListProps.onFocusPlace}. */
+export interface FocusPlace extends HostLayout {
+  /** The move shows at once (focus given back on Back, `focus(node, { instant: true })`): nothing should animate to it. */
+  instant: boolean;
+}
+
 /** A list that renders only the items near the selection. */
-export interface VirtualListProps<T> extends OmitProps<ListProps, "children"> {
+export interface VirtualListProps<T> extends OmitProps<ListProps, "children" | "fixedFocus" | "onFocusPlace"> {
   each: readonly T[] | undefined | null | false;
   /** How many items are on screen at once. */
   displaySize: number;

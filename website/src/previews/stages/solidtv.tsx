@@ -14,6 +14,7 @@ import { focusScope } from "@tv-ui/adapter-solidtv/focus-scope";
 import { pasteFiles } from "@tv-ui/adapter-solidtv/paste-files";
 import { rightClick } from "@tv-ui/adapter-solidtv/right-click";
 import { scroll } from "@tv-ui/adapter-solidtv/scroll";
+import { fixedFocus } from "@tv-ui/adapter-solidtv/fixed-focus";
 import { usePointer } from "@tv-ui/component";
 import { Frame, type StageFactory } from "../frame";
 
@@ -27,8 +28,8 @@ export const start: StageFactory = async ({ Preview, theme, target }) => {
   Config.fontSettings.color = theme.colors.foreground;
 
   // The Input pages show the opt-in menus and file paste, the overlay pages dialogs, popovers and
-  // notifications, the media pages images and icons, the Scroll Bar pages scrolling: the extensions they need from the adapter.
-  const { render, renderer } = createRendererWith([overlay, focusScope, rightClick, hover, clipboard, pasteFiles, image, scroll], undefined, target);
+  // notifications, the media pages images and icons, the Scroll Bar pages scrolling, the List and rail pages a fixed focus: the extensions they need from the adapter.
+  const { render, renderer } = createRendererWith([overlay, focusScope, rightClick, hover, clipboard, pasteFiles, image, scroll, fixedFocus], undefined, target);
   // borderRadius, border and shadow draw through these shader types, as an app registers them at startup.
   registerDefaultShaders(renderer as Parameters<typeof registerDefaultShaders>[0]);
 

@@ -193,6 +193,16 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   signal gates it with `useFocusVisible()` from base (always `true` without the extension), so every
   focus look hides alike. Test it through `node.states.has("$focus")`
   (`packages/adapter-solidtv/test/focus-visible.test.tsx`).
+- Fixed focus (opt-in): `<List fixedFocus={1} onFocusPlace={setPlace}>` keeps the focus at the
+  place of item 1 while the list scrolls under it (near the ends the focus moves along; entry and
+  Back are brought to the place; a click is left; the wheel and a drag scroll by pixels and the next
+  arrow brings it back), and reports where the focus shows. `FocusMask` from
+  `@tv-ui/base/list/focus-mask` (styled: `@tv-ui/component/list/focus-mask`) draws the ring once at
+  that place, after the List in a box without a `direction`: still while the place is, sliding when it
+  changes, at once when `instant`, hidden off the list and under `useFocusVisible()`. The items draw no
+  ring of their own (`Card`'s `ring={false}`); blocks take `focusMask()` as a `FocusMaskFeature`.
+  Needs the adapter's `fixedFocus` extension (`@tv-ui/adapter-<name>/fixed-focus`, which applies
+  `reveal`); specs in `test/features.tsx` (`fixedFocus:`).
 - The hover look: under a theme, base `Focusable` adds to a style sheet without its own `$hover`
   a ring half `focus.ringWidth` wide (at least 2) in `colors.mutedForeground`, placed as the focus
   ring is (`focusRing(theme, color, width)`), with a base `noRing(theme)`. It stays distinct from the ring; the focused node shows no hover look (its
@@ -283,7 +293,7 @@ Use `@tv-ui/adapter-test` (see the `tv-ui-testing` skill): `node.focus()`,
 for any other key, and `expect(root.label).toBe(...)` for what is announced. Specs that every
 adapter must pass go in `test/conformance.tsx`. `@tv-ui/adapter-tvstack` keeps the same rules in its
 own focus engine (`packages/adapter-tvstack/src/adapter.ts`) and the same extensions (`scroll`,
-`reveal`, `dragScroll`, `touch`, `nearestVisible`, `focusVisible`, one module each in
+`reveal`, `dragScroll`, `touch`, `nearestVisible`, `focusVisible`, `fixedFocus`, one module each in
 `packages/adapter-tvstack/src`): a change to them changes it too, with a spec in `test/features.tsx`,
 which both browser adapters run, in the same PR: every focus rule and extension works on every
 adapter (owner rule 1).

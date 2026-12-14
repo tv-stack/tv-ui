@@ -36,9 +36,44 @@ A settings column with a custom gap:
 </List>;
 ```
 
+## Fixed focus and the focus mask
+
+With `fixedFocus`, the focus stays at one place and the row scrolls under it, and a `FocusMask` draws the focus ring once for the whole row instead of on each item. In the live example, the top row is a plain List: its ring moves with the tiles. The bottom row has `fixedFocus={1}` and a `FocusMask`: past the second place the ring holds still and only the tiles move; near the row's ends, where it cannot scroll further, the ring slides.
+
+<tv-preview name="component/list/fixedFocus"></tv-preview>
+
+```tsx
+import { FocusMask } from "@tv-ui/component/list/focus-mask";
+
+const [place, setPlace] = createSignal<FocusPlace | null>(null);
+
+<Box height={180}>
+  <List fixedFocus={1} onFocusPlace={setPlace}>
+    {tiles}
+  </List>
+  <FocusMask place={place()} />
+</Box>;
+```
+
+- **The ring holds still** while the place of the focus does not change, so it does not slide or flicker as the row moves. It slides to a new place over the theme's `motion` only when the place changes: near the start or the end of the row, or as the focus enters it.
+- **Back** puts it in place at once, with the row, with no slide.
+- It hides while the focus is outside the row and while the pointer is in use, and nothing scales: it is the theme's outer focus ring (`focus.ringWidth` in `colors.ring`, `focus.ringOffset` outside the item), following `radius` (default `radius.md`).
+- Draw the items with no focus ring of their own (keep their hover look). Put the mask after the List, in a box without a `direction`.
+- It needs the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-tvstack/fixed-focus`). See [Fixed focus](/base/list#fixed-focus) for how the row moves.
+
+A block that draws its own List takes the mask as a feature: `<ContentRail fixedFocus={1} focusMask={focusMask()} />` (see [ContentRail](/blocks/rail#fixed-focus)). `focusMask(options)` takes the `FocusMask` props below except `place`, `x`, `y`, `width` and `height`.
+
+| `FocusMask` prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `place` | `FocusPlace \| null` | required | What the List's `onFocusPlace` reported. `null` hides the mask. |
+| `x`, `y` | `number` | `0` | Where the List rests in the box the mask shares with it. |
+| `width`, `height` | `number` | the item's | Draws the ring this size instead of the focused item's. |
+| `radius` | `number` | `radius.md` | The items' corner radius. |
+| `motion` | `Motion` | the theme's `motion` | How the ring slides. |
+
 ## Props
 
-The same props as the [base List](/base/list) (`orientation`, `selected`, `scroll`, `wrap`, `onSelectedChange` and every Box prop); `VirtualList` takes the base VirtualList's (`each`, `displaySize` and so on). The only difference:
+The same props as the [base List](/base/list) (`orientation`, `selected`, `scroll`, `fixedFocus`, `onFocusPlace`, `wrap`, `onSelectedChange` and every Box prop); `VirtualList` takes the base VirtualList's (`each`, `displaySize` and so on). The only difference:
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -71,4 +106,4 @@ Works on every adapter; navigation and scrolling are the adapter's, as for the [
 
 ## Theme tokens
 
-`spacing.md`.
+`spacing.md`; the focus mask: `focus.ringWidth`, `focus.ringOffset`, `focus.ring`, `colors.ring`, `radius.md`, `motion.duration`, `motion.easing`.
