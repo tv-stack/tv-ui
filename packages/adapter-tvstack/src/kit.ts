@@ -251,7 +251,7 @@ export interface TvStackInternal {
   /**
    * Gives `node` the focus (where `entry` lands). `reveal`: `keys` scrolls each list around it as
    * its arrows do; `show` moves a list only when it leaves the node out of view; `none` (a click)
-   * moves nothing.
+   * moves nothing here (the `reveal` extension scrolls a list that cuts the clicked node).
    */
   focusNode(node: Node, reveal?: Reveal, instant?: boolean): boolean;
   entry(node: Node): Node | null;

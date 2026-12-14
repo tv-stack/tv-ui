@@ -2,7 +2,7 @@
 // under it, and tells a focus mask (`onFocusPlace`) where the focus shows, as under adapter-solidtv.
 // A key that moves the focus in such a list moves the row, not the focus, until the list cannot
 // scroll further (near its start and its end); focus that enters it, or comes back on Back, is
-// brought to its place the same way, and a click leaves it where it is. Event-driven: it runs once per
+// brought to its place the same way, and so is an item a click or a tap focuses. Event-driven: it runs once per
 // focus change and per list move, never per frame on its own.
 // Opt-in: `render(app, renderer, { extensions: [fixedFocus] })`, from `@tv-ui/adapter-tvstack/fixed-focus`.
 // Without it, `fixedFocus` is ignored (the list scrolls as its `scroll` says) and no place is reported.
@@ -84,21 +84,19 @@ export const fixedFocus: HostAdapterExtension = (adapter) => {
   // While this extension scrolls a list itself, the place it reports is the one that counts.
   let holding = false;
   const { focused: prevFocused, scrolled: prevScrolled, laidOut: prevLaidOut } = k.hooks;
-  const hold = (node: Node | null, byPointer: boolean, instant: boolean) => {
+  const hold = (node: Node | null, instant: boolean) => {
     holding = true;
     try {
-      holdAll(node, byPointer, instant);
+      holdAll(node, instant);
     } finally {
       holding = false;
     }
   };
-  const holdAll = (node: Node | null, byPointer: boolean, instant: boolean) => {
+  const holdAll = (node: Node | null, instant: boolean) => {
     for (const [list, m, slot, child] of fixedAround(k, node)) {
-      // A click leaves the list where it is: the focus mask goes to the card it pressed.
-      if (!byPointer) {
-        const offset = fixedOffset(k, list, m, slot, child);
-        if (Math.abs(offset - m.offset) >= 0.5) k.setOffset(list, offset, !instant);
-      }
+      // A click brings what it focused to the slot too, as a key would.
+      const offset = fixedOffset(k, list, m, slot, child);
+      if (Math.abs(offset - m.offset) >= 0.5) k.setOffset(list, offset, !instant);
       if (node) report(list, m, child, node, instant);
     }
   };
@@ -110,7 +108,7 @@ export const fixedFocus: HostAdapterExtension = (adapter) => {
       if (call && !(node && contains(p, node))) kitCall(() => call(null));
     }
     last = node;
-    hold(node, byPointer, !!instant);
+    hold(node, !!instant);
   };
   k.hooks.scrolled = (list) => {
     prevScrolled?.(list);
@@ -129,7 +127,7 @@ export const fixedFocus: HostAdapterExtension = (adapter) => {
     const child = m!.content!.children.find((c) => contains(c, last!));
     const at = shownAt.get(list);
     if (child && at !== undefined && Math.abs(startOf(child, m!.vertical) - m!.offset - at) < 0.5) return;
-    hold(last, false, true);
+    hold(last, true);
   };
   return adapter;
 };

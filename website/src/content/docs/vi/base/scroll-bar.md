@@ -78,7 +78,7 @@ Mọi prop của [Box](/base/host#box) trừ `children` và `direction`, thêm:
 | `thumbActive` | `BoxStyle` | | Giao diện của con chạy khi con trỏ nằm trên thanh hoặc đang kéo nó, đè lên `thumb`. |
 | `motion` | `Motion` | 150 ms, `ease-out` | Cách thanh mờ dần và lớn lên. Không có khi giảm chuyển động. |
 | `wheel` | `boolean` | `true` | Con lăn và bàn di chuột cuộn danh sách khi con trỏ nằm trên nó. Đọc một lần. |
-| `drag` | `boolean \| { snap?: boolean }` | `false` | Nhấn và kéo trên danh sách để cuộn nó, bằng chuột, ngón tay hoặc bút; `snap` dừng ở đầu mục gần nhất. Cần `scroll.drag` của adapter. Đọc một lần. |
+| `drag` | `boolean \| { snap?: boolean }` | `false` | Nhấn và kéo trên danh sách để cuộn nó qua thanh này, bằng chuột, ngón tay hoặc bút; `snap` dừng ở đầu mục gần nhất. Cần `scroll.drag` của adapter, mà `dragScroll` của nó kéo được mọi danh sách cuộn được, có hay không có thanh cuộn. Đọc một lần. |
 | `onScroll` | `(offset: number) => void` | | Được gọi với offset mà thanh đã cuộn danh sách tới: một lần kéo, một lần nhấn trên rãnh, con lăn. |
 
 ## Trạng thái

@@ -84,11 +84,12 @@ export interface ScrollBarProps extends OmitProps<BoxProps, "children" | "direct
    */
   wheel?: boolean;
   /**
-   * Press and drag scrolls the container, with the mouse, a finger or a pen: the content follows
-   * the pointer, glides on after the release and stops at the ends; a press that moves no more than
-   * a few pixels still clicks. `{ snap: true }` settles on the nearest item's start. It needs the
-   * adapter's drag scrolling (under @tv-ui/adapter-solidtv, its `dragScroll` extension); without
-   * it, it does nothing. Read once. Default `false`.
+   * Press and drag scrolls the container through this bar, with the mouse, a finger or a pen: the
+   * content follows the pointer, glides on after the release and stops at the ends, and the drag, the
+   * wheel and the bar share one offset; a press that moves no more than a few pixels still clicks.
+   * `{ snap: true }` settles on the nearest item's start. It needs the adapter's `dragScroll`
+   * extension, which drags every list that scrolls, with this bar or without one; `drag` routes the
+   * drag through the bar and adds `snap`. Read once. Default `false`.
    */
   drag?: boolean | { snap?: boolean };
   /** Called with the offset the bar scrolled the container to (a drag, a press on the track, the wheel). */

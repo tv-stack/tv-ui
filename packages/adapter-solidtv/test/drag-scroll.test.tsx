@@ -131,13 +131,19 @@ test("a finger drags too, and the page does not pan under it", async () => {
   expect(onPress).not.toHaveBeenCalled();
 });
 
-test("without drag on the bar, a press and move scrolls nothing", async () => {
-  const { list } = page(vi.fn(), false);
+test("without drag on the bar, a press and move still drags the list, and presses nothing", async () => {
+  const onPress = vi.fn();
+  const { list } = page(onPress, false);
   await pointer.move(600, 600);
   pointer.mouseDown(600, 600);
+  pointer.mouseMove(600, 590);
+  await pointer.wait(32);
   pointer.mouseMove(600, 400);
+  await pointer.wait(32);
   await pointer.mouseUp(600, 400);
-  expect(list().y ?? 0).toBe(0);
+  // Dragged 200 (and glided on from there).
+  expect(list().y ?? 0).toBeLessThanOrEqual(-200);
+  expect(onPress).not.toHaveBeenCalled();
 });
 
 test("a row whose content fits never drags", async () => {

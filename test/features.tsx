@@ -191,6 +191,27 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       return { refs, ui };
     };
 
+    /**
+     * A row of twelve chips (200 wide, 24 apart: 2664 long) with no scroll bar, at x 64 on a 1920
+     * stage, as an app's filter row: 1856 wide, scrolling at its edge. Chip 8 (1856 to 2056 on the
+     * stage) is cut by the stage's right edge.
+     */
+    const chips = (onPress = vi.fn()) => {
+      const refs = { list: undefined as HostNode | undefined, chips: [] as HostNode[] };
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (refs.list = n)} x={64} width={1856} height={80} gap={24} scroll="edge">
+            {Array.from({ length: 12 }, (_, i) => (
+              <Button ref={(n) => (refs.chips[i] = n)} label={`Chip ${i}`} width={200} height={80} onPress={onPress} />
+            ))}
+          </List>
+        </Box>
+      );
+      return { refs, ui };
+    };
+    /** Where a node shows on the stage along the row, once the lists get where they are going. */
+    const shownOf = (a: FeatureApp, node: HostNode) => a.host().view!(node, "horizontal");
+
     spec("every extension is exported, and adds what it promises", async () => {
       for (const feature of FEATURES) expect(typeof probe.extensions[feature], feature).toBe("function");
       let host!: HostAdapter;
@@ -245,19 +266,28 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
-    spec("a click focuses and presses what it lands on, where it is: no list scrolls to it", async () => {
+    spec("a click focuses and presses what it lands on; a list scrolls only to show a row it cuts", async () => {
       const onPress = vi.fn();
       const { refs, ui } = page(onPress);
       const a = await mount(ui, ["scroll"]);
       await a.focus(refs.rows[0]!);
       const m = metricsOf(a, refs.list!);
+      // Row 1 shows in full: nothing scrolls.
+      await a.mouseMove(600, 600);
+      await a.mouseDown(600, 600);
+      await a.mouseUp(600, 600);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(a.focused()).toBe("Row 1");
+      await a.wait(400);
+      expect(m.get().offset).toBeCloseTo(0, 0);
+      // Row 2 (800 to 1200) is cut by the stage's bottom: the page scrolls just enough to show it.
       await a.mouseMove(600, 1000);
       await a.mouseDown(600, 1000);
       await a.mouseUp(600, 1000);
-      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(onPress).toHaveBeenCalledTimes(2);
       expect(a.focused()).toBe("Row 2");
-      await a.wait(400);
-      expect(m.get().offset).toBeCloseTo(0, 0);
+      await a.wait(1000);
+      expect(m.get().offset).toBeCloseTo(120, 0);
       m.stop();
       cleanup();
     });
@@ -490,6 +520,106 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.mouseUp(600, 300);
       expect(onPress).toHaveBeenCalledTimes(1);
       m.stop();
+      cleanup();
+    });
+
+    spec("drag-scroll: a row with no scroll bar drags too; the drag presses nothing and moves no focus", async () => {
+      const onPress = vi.fn();
+      const { refs, ui } = chips(onPress);
+      const a = await mount(ui, ["scroll", "dragScroll"]);
+      await a.layout();
+      await a.focus(refs.chips[0]!);
+      const m = metricsOf(a, refs.list!, "horizontal");
+      expect(m.get().offset).toBe(0);
+      await a.mouseMove(1000, 40);
+      expect(a.cursor()).toBe("pointer");
+      await a.mouseDown(1000, 40);
+      await a.mouseDrag(990, 40);
+      await a.mouseDrag(700, 40);
+      expect(a.cursor()).toBe("grabbing");
+      expect(m.get().offset).toBeCloseTo(300, 0);
+      await a.mouseUp(700, 40);
+      expect(onPress).not.toHaveBeenCalled();
+      expect(a.focused()).toBe("Chip 0");
+      await a.wait(1000);
+      expect(m.get().offset).toBeGreaterThanOrEqual(300);
+      // It stops at the end the keys stop at: the last chip 64 before the stage's right edge.
+      await a.mouseDown(1000, 40);
+      await a.mouseDrag(990, 40);
+      await a.mouseDrag(-2000, 40);
+      await a.mouseUp(-2000, 40);
+      await a.wait(1000);
+      expect(m.get().offset).toBeCloseTo(2664 + 64 - 1856, 0);
+      expect(onPress).not.toHaveBeenCalled();
+      // A press that does not move still clicks.
+      await a.wait(2000);
+      await a.mouseDown(1000, 40);
+      await a.mouseUp(1000, 40);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      cleanup();
+    });
+
+    spec("reveal: a click on a chip the stage cuts at the right scrolls the row just enough to show it, the row's inset after it", async () => {
+      const onPress = vi.fn();
+      const { refs, ui } = chips(onPress);
+      const a = await mount(ui, ["scroll"]);
+      await a.layout();
+      await a.focus(refs.chips[0]!);
+      const m = metricsOf(a, refs.list!, "horizontal");
+      expect(shownOf(a, refs.chips[8]!).end).toBeCloseTo(64, 0);
+      await a.mouseMove(1880, 40);
+      await a.mouseDown(1880, 40);
+      await a.mouseUp(1880, 40);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(a.focused()).toBe("Chip 8");
+      await a.wait(1000);
+      // Chip 8 ends 64 before the stage's edge (1856), as far in as the row starts.
+      expect(m.get().offset).toBeCloseTo(8 * 224 + 200 + 64 - 1856, 0);
+      expect(shownOf(a, refs.chips[8]!)).toEqual({ start: -1656, end: 264 });
+      cleanup();
+    });
+
+    spec("reveal: a click on a chip the stage cuts at the left scrolls the row back just enough, the row's inset before it", async () => {
+      const { refs, ui } = chips();
+      const a = await mount(ui, ["scroll"]);
+      await a.layout();
+      await a.focus(refs.chips[0]!);
+      const m = metricsOf(a, refs.list!, "horizontal");
+      a.host().scroll!.scrollTo(refs.list!, "horizontal", 300);
+      await a.wait(100);
+      await a.layout();
+      expect(m.get().offset).toBeCloseTo(300, 0);
+      // Chip 1 shows from -12 to 188: the stage cuts it.
+      expect(shownOf(a, refs.chips[1]!).start).toBeCloseTo(12, 0);
+      await a.mouseMove(100, 40);
+      await a.mouseDown(100, 40);
+      await a.mouseUp(100, 40);
+      expect(a.focused()).toBe("Chip 1");
+      await a.wait(1000);
+      // It starts where the row starts: 64 from the stage's edge.
+      expect(m.get().offset).toBeCloseTo(224, 0);
+      expect(shownOf(a, refs.chips[1]!).start).toBeCloseTo(-64, 0);
+      cleanup();
+    });
+
+    spec("reveal: a click on a chip in full view, or a row in full view, scrolls nothing", async () => {
+      const { refs, ui } = chips();
+      const a = await mount(ui, ["scroll"]);
+      await a.layout();
+      await a.focus(refs.chips[0]!);
+      const m = metricsOf(a, refs.list!, "horizontal");
+      // Chip 7 ends at 1832, inside the 64 the row keeps at its end: it shows in full.
+      await a.mouseMove(1700, 40);
+      await a.mouseDown(1700, 40);
+      await a.mouseUp(1700, 40);
+      expect(a.focused()).toBe("Chip 7");
+      await a.wait(1000);
+      expect(m.get().offset).toBe(0);
+      await a.mouseDown(600, 40);
+      await a.mouseUp(600, 40);
+      expect(a.focused()).toBe("Chip 2");
+      await a.wait(1000);
+      expect(m.get().offset).toBe(0);
       cleanup();
     });
 
@@ -978,6 +1108,23 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(m.get().offset).toBeGreaterThan(700);
       await a.key("ArrowLeft");
       expect(a.focused()).toBe("Item 3");
+      expect(m.get().offset).toBeCloseTo(440, 0);
+      expect(last()).toMatchObject({ x: 220 });
+      cleanup();
+    });
+
+    spec("fixedFocus: a click brings the item it focuses to the place, as a key would", async () => {
+      const { refs, ui, last } = fixedRow();
+      const a = await mount(ui, ["fixedFocus", "scroll", "dragScroll"]);
+      await a.layout();
+      await a.focus(refs.items[0]!);
+      const m = metricsOf(a, refs.list!, "horizontal");
+      // Item 3 shows at 660: the click focuses it and the row brings it to the place (220).
+      await a.mouseMove(700, 100);
+      await a.mouseDown(700, 100);
+      await a.mouseUp(700, 100);
+      expect(a.focused()).toBe("Item 3");
+      await a.wait(1000);
       expect(m.get().offset).toBeCloseTo(440, 0);
       expect(last()).toMatchObject({ x: 220 });
       cleanup();

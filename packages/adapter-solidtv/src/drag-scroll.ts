@@ -1,12 +1,14 @@
-// The drag-scroll extension: press and drag scrolls the lists whose scroll bar asks for it (`drag`),
-// with the mouse, a finger or a pen, as a carousel on a web page does. The content follows the
-// pointer 1:1, glides on after the release and slows down (or eases to the nearest item with
-// `snap`), and stops at the ends. Every move goes through the bar's own wheel handler, so a drag, the
-// wheel and the remote share one offset. Opt-in, on top of `scroll`:
+// The drag-scroll extension: press and drag scrolls a list, with the mouse, a finger or a pen, as a
+// carousel on a web page does: every list whose items reach past where it shows (a rail, a row of
+// chips or tabs, a column), with a scroll bar or without one. The content follows the pointer 1:1,
+// glides on after the release and slows down (or eases to the nearest item with a bar's `snap`), and
+// stops at the ends. A list with a bar that asks for it (`drag`) moves through the bar's own wheel
+// handler, so a drag, the wheel and the remote share one offset; one without moves through the
+// `scroll` extension's `scrollTo`, which the keys and the reveal go on from. Opt-in, on top of `scroll`:
 // `createRendererWith([scroll, dragScroll], options, target)`, from `@tv-ui/adapter-solidtv/drag-scroll`.
 // Nothing runs until a pointer presses: no listener reacts to a remote key but to stop a glide.
 import { createEffect, getOwner, onCleanup, runWithOwner } from "solid-js";
-import { ElementNode } from "@solidtv/solid";
+import { ElementNode, rootNode } from "@solidtv/solid";
 import {
   canScroll,
   dragAxis,
@@ -26,6 +28,7 @@ import type { Orientation } from "@tv-ui/core";
 import { cursorArea, holdCursor } from "./cursor";
 import { animationFrames, prefersReducedMotion } from "./motion";
 import { inside, ratio, scrollMetrics, shown } from "./scroll";
+import { isList, orientationOf } from "./view";
 
 /** A browser's mouse events after a touch, and its click after a drag, come within this many ms. */
 const AFTER = 1000;
@@ -37,11 +40,61 @@ interface Area {
   snap: boolean;
 }
 const areas = new Set<Area>();
+// The tree the pointer hit-tests (its `root` option, else the app's), and the scroll extension's `scrollTo`.
+let root: ElementNode | undefined;
+let scrollTo: HostScroll["scrollTo"] | undefined;
 
-/** The areas under a stage point, innermost (smallest viewport) first. */
+/**
+ * A list with no bar that drags: it moves through `scrollTo`, at once while the pointer drags it and
+ * eased for a snap. It counts the offset it asked for, so two moves in one frame both count.
+ */
+function ownArea(node: ElementNode, o: Orientation): Area {
+  let to: number | undefined;
+  return {
+    node,
+    o,
+    snap: false,
+    onDrag(delta, smooth) {
+      const m = scrollMetrics(node, o);
+      // A new drag, or a press that caught a glide: it starts where the list shows now.
+      if (delta === 0) to = m.offset;
+      const from = to ?? m.offset;
+      const max = Math.max(0, m.content - m.viewport);
+      if (max === 0) return false;
+      const next = Math.min(max, Math.max(0, from + delta));
+      if (delta !== 0 && Math.abs(next - from) < 0.01) return false;
+      to = next;
+      scrollTo?.(node, o, next, smooth);
+      return true;
+    },
+  };
+}
+
+/**
+ * The lists under a stage point that a drag can move, innermost first: those whose bar asks for it
+ * (smallest viewport first), then every other list there, deepest first. A list is under the point
+ * when its parent's box holds it along the list (the list itself moves as it scrolls) and its own box
+ * across it; a clipping box the point is outside of hides what is in it.
+ */
 function areasAt(x: number, y: number): Area[] {
   const size = (a: Area) => (a.node.parent!.width || 0) * (a.node.parent!.height || 0);
-  return [...areas].filter((a) => a.node.parent && shown(a.node) && inside(a.node.parent, x, y)).sort((a, b) => size(a) - size(b));
+  const barred = [...areas].filter((a) => a.node.parent && shown(a.node) && inside(a.node.parent, x, y)).sort((a, b) => size(a) - size(b));
+  const own: Area[] = [];
+  const taken = new Set([...areas].map((a) => a.node));
+  const visit = (node: ElementNode) => {
+    if (node.alpha === 0 || node.hidden || (node.clipping && !inside(node, x, y))) return;
+    for (const child of node.children) {
+      if (!(child instanceof ElementNode)) continue;
+      visit(child);
+      if (!isList(child) || taken.has(child) || !inside(node, x, y)) continue;
+      const o = orientationOf(child);
+      const at = ((o === "vertical" ? child.lng.absX : child.lng.absY) as number) || 0;
+      const across = (o === "vertical" ? x : y) - at;
+      if (across >= 0 && across <= ((o === "vertical" ? child.width : child.height) || 0)) own.push(ownArea(child, o));
+    }
+  };
+  if (root && scrollTo) visit(root);
+  return [...barred, ...own];
 }
 
 /** The cursor over a stage point no pressable covers: `grab` over a list that drags and can scroll. */
@@ -52,7 +105,8 @@ const startsOf = (node: ElementNode, o: Orientation) =>
   node.children.filter((c): c is ElementNode => c instanceof ElementNode).map((c) => ((o === "vertical" ? c.y : c.x) as number) || 0);
 
 /** Window listeners for the drag; returns the cleanup. */
-function listen(): () => void {
+function listen(from: ElementNode): () => void {
+  root = from;
   if (typeof window === "undefined" || typeof window.addEventListener !== "function") return () => {};
   // A press not yet a drag: where it began (client pixels), and whether it caught a glide.
   let press: { x: number; y: number; touch?: number; caught: boolean; el: unknown } | undefined;
@@ -222,6 +276,7 @@ function listen(): () => void {
   cursorArea.at = grabAt;
   return () => {
     cursorArea.at = undefined;
+    root = undefined;
     for (const [type, fn, options] of listeners) window.removeEventListener(type, fn, options);
     if (press) up();
     glide();
@@ -235,24 +290,29 @@ const drag: NonNullable<HostScroll["drag"]> = (node, o, onDrag, options) => {
 };
 
 /**
- * Adds press-and-drag scrolling to `scroll` (apply it after `scroll`): a scroll bar with `drag` lets
- * the mouse, a finger or a pen drag its list while `usePointer` is on. A press that moves more than
- * 6 pixels is a drag: it presses nothing, moves no focus and shows the `grabbing` cursor; one that
- * does not still clicks. Between the items of a list that drags, the cursor is `grab`. The release
- * glides on (none while motion is reduced) or snaps, and the wheel and the remote go on from where
- * the drag left the list.
+ * Adds press-and-drag scrolling to `scroll` (apply it after `scroll`): while `usePointer` is on, the
+ * mouse, a finger or a pen drags any list whose items reach past where it shows (a rail, a row of
+ * chips or tabs, a column), and a scroll bar with `drag` drags its list through the bar. A press that
+ * moves more than 6 pixels (a finger: 10 page pixels) is a drag: it presses nothing, moves no focus
+ * and shows the `grabbing` cursor; one that does not still clicks. Between the items of a list that
+ * drags, the cursor is `grab`. The release glides on (none while motion is reduced) or snaps, and the
+ * wheel and the remote go on from where the drag left the list.
  */
-export const dragScroll: HostAdapterExtension = (adapter) => ({
-  ...adapter,
-  scroll: adapter.scroll && { ...adapter.scroll, drag },
-  usePointer(options: PointerOptions) {
-    const enabled = options.enabled ?? true;
-    if (typeof enabled !== "function") {
-      if (enabled) onCleanup(listen());
-    } else {
-      const owner = getOwner();
-      createEffect(enabled, (on) => (on ? runWithOwner(owner, listen) : undefined));
-    }
-    adapter.usePointer(options);
-  },
-});
+export const dragScroll: HostAdapterExtension = (adapter) => {
+  scrollTo = adapter.scroll?.scrollTo;
+  return {
+    ...adapter,
+    scroll: adapter.scroll && { ...adapter.scroll, drag },
+    usePointer(options: PointerOptions) {
+      const enabled = options.enabled ?? true;
+      const start = () => listen((options.root as ElementNode | undefined) ?? rootNode);
+      if (typeof enabled !== "function") {
+        if (enabled) onCleanup(start());
+      } else {
+        const owner = getOwner();
+        createEffect(enabled, (on) => (on ? runWithOwner(owner, start) : undefined));
+      }
+      adapter.usePointer(options);
+    },
+  };
+};
