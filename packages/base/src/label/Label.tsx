@@ -1,5 +1,5 @@
 import { For, Show, createMemo, omit } from "solid-js";
-import { highlightRuns, maskText, wrapLines, type Color } from "@tv-ui/core";
+import { ELLIPSIS, headBefore, highlightRuns, maskText, wrapLines, type Color } from "@tv-ui/core";
 import { Box, Text, useMeasureText, type BoxProps, type OmitProps } from "../host";
 
 /** A piece of a drawn line: which part of the label it comes from, and whether it matched the highlight. */
@@ -88,10 +88,11 @@ export function Label(props: LabelProps) {
       let end = line.end;
       let ellipsis = "";
       if (index === cut) {
-        // Shorten the last line until it and an ellipsis fit.
-        ellipsis = "…";
-        while (end > from && measure(full.slice(from, end).trimEnd() + ellipsis) > props.width!) end--;
-        while (end > from && /\s/.test(full[end - 1]!)) end--;
+        // The last line takes the rest of its paragraph, cut after every character that fits beside
+        // the ellipsis (never inside one), its trailing spaces dropped.
+        ellipsis = ELLIPSIS;
+        const para = full.indexOf("\n", from);
+        end = from + headBefore(full.slice(from, para < 0 ? full.length : para), props.width!, measure).length;
       }
       for (const range of ranges) {
         if (range.end <= from) continue;

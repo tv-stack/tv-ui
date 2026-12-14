@@ -57,7 +57,7 @@ Every [Box](/base/host#box) prop except `children`, `direction`, `justify` and `
 | `maskChar` | `string` | `"•"` | The mask's character. |
 | `align` | `"start" \| "center" \| "end"` | `"start"` | Lines' alignment inside `width`. |
 | `width` | `number` | | Wraps at this width. Without it, one line per `\n`. |
-| `maxLines` | `number` | | With `width`, at most this many lines, the last cut short with `…`. |
+| `maxLines` | `number` | | With `width`, at most this many lines, the last cut short with `…` after every character that fits (never inside one). |
 | `fontFamily` | `string` | | The font. |
 | `fontSize` | `number` | `30` | The size. |
 | `lineHeight` | `number` | `fontSize * 4 / 3` | Space from one line to the next. |

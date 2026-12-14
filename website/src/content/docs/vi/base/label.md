@@ -57,7 +57,7 @@ Mọi prop của [Box](/base/host#box) trừ `children`, `direction`, `justify` 
 | `maskChar` | `string` | `"•"` | Ký tự che. |
 | `align` | `"start" \| "center" \| "end"` | `"start"` | Căn các dòng trong `width`. |
 | `width` | `number` | | Xuống dòng ở độ rộng này. Không có, mỗi `\n` một dòng. |
-| `maxLines` | `number` | | Với `width`, nhiều nhất bấy nhiêu dòng, dòng cuối cắt bằng `…`. |
+| `maxLines` | `number` | | Với `width`, nhiều nhất bấy nhiêu dòng, dòng cuối cắt bằng `…` sau mọi ký tự còn vừa (không bao giờ tách đôi một ký tự). |
 | `fontFamily` | `string` | | Font. |
 | `fontSize` | `number` | `30` | Cỡ chữ. |
 | `lineHeight` | `number` | `fontSize * 4 / 3` | Khoảng cách giữa các dòng. |

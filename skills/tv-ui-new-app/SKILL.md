@@ -77,7 +77,8 @@ No `public/fonts` (the preset serves and copies `packages/app/fonts`), no `deskt
 
 ## Turning a default off
 
-Every default has an option (the docs page's table): `off: ["touch"]` on the start, `browser: {
+Every default has an option (the docs page's table): `off: ["touch"]` on the start (`"truncate"` for
+the precise text cut), `browser: {
 reloadOnResize: false }`, `scrollBar={null}` on the frame, `tvApp({ html: false })`. `off` keeps the
 code; `extensions: [...]` lists exactly what is bundled.
 

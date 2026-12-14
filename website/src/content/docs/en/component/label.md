@@ -78,7 +78,7 @@ With a `width`, `align` places each line at the start, the center or the end:
 
 ### Wrapping and a line limit
 
-With a `width`, the text wraps at spaces. `maxLines` keeps that many lines and ends the last one with `…`: a synopsis on a card:
+With a `width`, the text wraps at spaces. `maxLines` keeps that many lines and ends the last one with `…`, after every character that fits, so no gap is left before it: a synopsis on a card:
 
 <tv-preview name="component/label/wrap"></tv-preview>
 

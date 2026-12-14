@@ -79,6 +79,11 @@ export const prose = stylex.create({
   tableScroll: {
     maxWidth: "100%",
   },
+  // A picture (a screenshot of an app, 1920 wide) shrinks to the column: nothing scrolls sideways.
+  img: {
+    maxWidth: "100%",
+    height: "auto",
+  },
   // Tables: a framed panel, a quiet header row, hairlines between rows.
   table: {
     width: "100%",
@@ -142,6 +147,7 @@ export interface ProseClasses {
   preCode?: string;
   table?: string;
   tableScroll?: string;
+  img?: string;
   th?: string;
   td?: string;
   preview?: string;
@@ -158,6 +164,7 @@ export const proseClasses: ProseClasses = {
   preCode: cx(prose.preCode),
   table: cx(prose.table),
   tableScroll: cx(prose.tableScroll),
+  img: cx(prose.img),
   th: cx(prose.cell, prose.th),
   td: cx(prose.cell, prose.td),
   preview: cx(prose.preview),
@@ -180,7 +187,7 @@ export function styleHtml(html: string, classes: ProseClasses = proseClasses): s
       .replace(/<td\b[^>]*>[\s\S]*?<\/td>/g, (cell) => cell.replace(/<a\b[^>]*>/g, (a) => addClass(a, classes.cellLink)))
       // Each table in a frame that scrolls it sideways.
       .replace(/<table\b[\s\S]*?<\/table>/g, (table) => `<div class="${classes.tableScroll ?? ""}">${table}</div>`)
-      .replace(/<(h2|h3|strong|table|th|td|tv-preview)\b[^>]*>/g, (tag, name: string) =>
+      .replace(/<(h2|h3|strong|table|th|td|img|tv-preview)\b[^>]*>/g, (tag, name: string) =>
         addClass(tag, classes[name === "tv-preview" ? "preview" : (name as keyof ProseClasses)]),
       )
       .replace(/<a\b(?![^>]*\sclass=")[^>]*>/g, (a) => addClass(a, classes.a))

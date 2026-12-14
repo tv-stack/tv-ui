@@ -5,6 +5,7 @@ import { Column, Row, VirtualColumn, VirtualRow } from "@solidtv/solid/primitive
 import type { BoxProps, FocusableProps, ListProps, TextProps, VirtualListProps } from "@tv-ui/base";
 import { toNodeProps } from "./translate";
 import { toHostKey, type KeyLike } from "./text";
+import { textHooks } from "./text-hooks";
 import { setPressTarget, takeOffered, type PressTarget } from "./press";
 import { listHooks } from "./list-hooks";
 
@@ -80,12 +81,15 @@ function followFocus(this: ElementNode, hasFocus: boolean, focused: ElementNode 
   if (index >= 0 && index !== this.selected) this.selected = index;
 }
 
-/** Kit text as a @solidtv/solid `<text>`: `width` is the wrap width. */
+/**
+ * Kit text as a @solidtv/solid `<text>`: `width` is the wrap width. With the `truncate` extension,
+ * text cut by `maxLines` is cut by it (`textHooks.cut`) and the renderer gets lines that each fit.
+ */
 export function Text(props: TextProps): Element {
-  const rest = omit(props as TextProps & { maxWidth?: number }, "width", "children");
+  const rest = omit(props as TextProps & { maxWidth?: number }, "width", "children", "truncate");
   return (
     <text {...(rest as object)} maxWidth={props.width} contain={props.width === undefined ? undefined : "width"}>
-      {props.children as string}
+      {(textHooks.cut ? textHooks.cut(props) : props.children) as string}
     </text>
   );
 }

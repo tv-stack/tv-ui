@@ -6,7 +6,7 @@
 // with the repo's tests and is not published.
 import { describe, expect, test, vi } from "vitest";
 import { createSignal, Show, type Element } from "solid-js";
-import { Box, Button, List, Text, useHost, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostScrollMetrics } from "@tv-ui/base";
+import { Box, Button, List, Text, useHost, useMeasureText, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostScrollMetrics } from "@tv-ui/base";
 import { ScrollBar, scrollBar } from "@tv-ui/base/scroll-bar";
 import { CardGrid } from "@tv-ui/block/grid";
 import { ContentRail } from "@tv-ui/block/rail";
@@ -15,6 +15,7 @@ import { dragToClose } from "@tv-ui/base/dialog/drag";
 import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
 import { darkTheme } from "@tv-ui/component";
+import { ELLIPSIS, boundaries, type TextTruncate } from "@tv-ui/core";
 
 /** The opt-in extensions every adapter offers, by the names they are exported under. */
 export const FEATURES = [
@@ -34,6 +35,7 @@ export const FEATURES = [
   "focusVisible",
   "fixedFocus",
   "scrollPastEnd",
+  "truncate",
 ] as const;
 export type FeatureName = (typeof FEATURES)[number];
 
@@ -55,6 +57,7 @@ export const FEATURE_MODULES: Record<FeatureName, string> = {
   focusVisible: "focus-visible",
   fixedFocus: "fixed-focus",
   scrollPastEnd: "scroll-past-end",
+  truncate: "truncate",
 };
 
 /** A mounted app, driven as a browser drives it. Points are stage pixels. */
@@ -85,6 +88,8 @@ export interface FeatureApp {
   ring(node: HostNode): { x: number; y: number; width: number; height: number; radius: number } | null;
   /** Whether the renderer clips `node`'s children to its box. */
   clips(node: HostNode): boolean;
+  /** The text a Text node hands its renderer to draw (its lines joined by `\n`). */
+  text(node: HostNode): string;
   /** Gives `node` focus through the adapter (`useFocus`, focus memory). */
   focus(node: HostNode): Promise<void>;
   /** The mouse moves to (x, y) without a button held; the hover throttle runs out. */
@@ -2423,6 +2428,89 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       forgetFocus("home-paged");
       forgetFocus("detail-paged");
       cleanup();
+    });
+    // truncate: text cut by maxLines keeps every character that fits before the ellipsis, measured
+    // by the adapter's own measure (the renderer's font).
+    const cutText = async (text: string, width: number, maxLines: number, options: { truncate?: TextTruncate } = {}) => {
+      let measure: (s: string) => number = () => 0;
+      let node: HostNode | undefined;
+      function Measure() {
+        const m = useMeasureText();
+        measure = (s) => m(s, { fontSize: 30 });
+        return null;
+      }
+      const a = await mount(
+        () => (
+          <Box width={800} height={400}>
+            <Measure />
+            <Text ref={(n) => (node = n)} width={width} maxLines={maxLines} fontSize={30} truncate={options.truncate}>
+              {text}
+            </Text>
+          </Box>
+        ),
+        ["truncate"],
+      );
+      await a.layout();
+      return { shown: a.text(node!), measure };
+    };
+    /** The cut line fits, and the next character that shows would not fit beside the ellipsis. */
+    const expectTightCut = (text: string, line: string, width: number, measure: (s: string) => number) => {
+      expect(line.endsWith(ELLIPSIS)).toBe(true);
+      expect(line).not.toMatch(/\s…$/);
+      expect(measure(line)).toBeLessThanOrEqual(width);
+      const head = line.slice(0, -ELLIPSIS.length);
+      const at = text.indexOf(head) + head.length;
+      expect(boundaries(text)).toContain(at);
+      let end = at;
+      for (const stop of boundaries(text).filter((b) => b > at)) {
+        end = stop;
+        if (text.slice(at, stop).trim() !== "") break;
+      }
+      expect(measure((head + text.slice(at, end)).trimEnd() + ELLIPSIS)).toBeGreaterThan(width);
+    };
+
+    spec("truncate: text cut by maxLines keeps every character that fits before the ellipsis", async () => {
+      const text = "A Charlie Brown Christmas";
+      for (const width of [200, 260, 330]) {
+        const { shown, measure } = await cutText(text, width, 1);
+        expectTightCut(text, shown, width, measure);
+        expect(shown).not.toContain("\n");
+      }
+    });
+
+    spec("truncate: no space is left before the ellipsis", async () => {
+      // A width where the cut falls right after "Brown ": the space goes, the ellipsis follows "Brown".
+      const { measure } = await cutText("x", 100, 1);
+      const width = Math.floor(measure("A Charlie Brown " + ELLIPSIS));
+      const { shown } = await cutText("A Charlie Brown Christmas", width, 1);
+      expect(shown).toBe("A Charlie Brown" + ELLIPSIS);
+    });
+
+    spec("truncate: on many lines, whole words before the last line and the ellipsis on the last only", async () => {
+      const text = "Holiday Ever After: A Disney World Wish Come True, a story told again";
+      const { shown, measure } = await cutText(text, 360, 2);
+      const lines = shown.split("\n");
+      expect(lines).toHaveLength(2);
+      expect(lines[0]!.includes(ELLIPSIS)).toBe(false);
+      expect(text.startsWith(lines[0]!)).toBe(true);
+      expect(measure(lines[0]!)).toBeLessThanOrEqual(360);
+      expect(measure(lines[0] + " " + text.slice(lines[0]!.length + 1).split(" ")[0])).toBeGreaterThan(360);
+      expectTightCut(text, lines[1]!, 360, measure);
+    });
+
+    spec("truncate: a cut never splits a character, Vietnamese accents precomposed or combining", async () => {
+      const text = "Những người khốn khổ ở Hà Nội";
+      for (const form of [text, text.normalize("NFD")]) {
+        for (const width of [180, 250, 310]) {
+          const { shown, measure } = await cutText(form, width, 1);
+          expectTightCut(form, shown, width, measure);
+        }
+      }
+    });
+
+    spec("truncate: text that fits is not cut, and truncate=\"word\" keeps the renderer's cut", async () => {
+      expect((await cutText("Short title", 600, 1)).shown).toBe("Short title");
+      expect((await cutText("A Charlie Brown Christmas", 260, 1, { truncate: "word" })).shown).toBe("A Charlie Brown Christmas");
     });
   });
 }

@@ -51,7 +51,12 @@ export function boundaries(value: string): number[] {
     while (i < value.length) {
       out.push(i);
       i += codePointLength(value, i);
-      while (i < value.length && COMBINING.test(value[i]!)) i++;
+      // Marks, variation selectors and skin tones stay on the character; a joiner takes the next one too.
+      for (;;) {
+        if (i < value.length && COMBINING.test(value[i]!)) i += value.charCodeAt(i) === 0x200d && i + 1 < value.length ? 1 + codePointLength(value, i + 1) : 1;
+        else if (value.charCodeAt(i) === 0xd83c && value.charCodeAt(i + 1) >= 0xdffb && value.charCodeAt(i + 1) <= 0xdfff) i += 2;
+        else break;
+      }
     }
   }
   out.push(value.length);

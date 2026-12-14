@@ -221,7 +221,10 @@ vertical list that rings only each row's thumbnail; a Card Grid's mask on its ar
 columns and holding its row, held keys in all four directions, Back, the wheel and a drag), `scrollPastEnd` (the place kept to the
 row's last item, entry and an instant focus at the end, the wheel and a drag stopping where the keys
 stop, a Content Rail's still mask with Back at its last card and held keys both ways, a Card Grid
-holding its row to the last), instant focus, `activeNode` after the focused node unmounts). Both browser adapters run it:
+holding its row to the last), `truncate` (text cut by `maxLines` fits its width while one more
+character would not, no space before `…`, whole words on every line but the last, Vietnamese accents
+precomposed and combining never split, `truncate="word"` left to the renderer; read through the
+probe's `text(node)`), instant focus, `activeNode` after the focused node unmounts). Both browser adapters run it:
 `packages/adapter-solidtv/test/features.test.ts` and `packages/adapter-tvstack/test/features.test.ts`.
 The probe mounts a UI with the extensions a spec names, and drives `mouseMove`/`mouseDown`/`mouseUp`,
 `wheel`, `touchStart`/`touchMove`/`touchEnd`, `key` and `repeat` (a held key's repeat: the keydown

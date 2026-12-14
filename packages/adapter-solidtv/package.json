@@ -77,6 +77,10 @@
     "./scroll-past-end": {
       "types": "./dist/scroll-past-end.d.ts",
       "import": "./dist/scroll-past-end.js"
+    },
+    "./truncate": {
+      "types": "./dist/truncate.d.ts",
+      "import": "./dist/truncate.js"
     }
   },
   "scripts": {

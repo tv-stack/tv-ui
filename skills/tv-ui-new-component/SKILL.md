@@ -96,6 +96,10 @@ Rules (see `packages/component/src/tag/Tag.tsx`):
   row's `align: "center"` and the `Text`'s `lineHeight` from `theme.typography`, as `Button` does.
   Both adapters put a line's capitals in the middle of its line, so never nudge a label with a `y`,
   an uneven padding or a box taller than the line.
+- A text that can outgrow its box (a title, a synopsis) gets a `width` and `maxLines`; never cut it
+  yourself (`slice`, a character count). With the adapter's `truncate` extension (on in `@tv-ui/app`)
+  the last line keeps every character that fits before `…`; `truncate="word"` on the `Text` keeps the
+  renderer's cut after a whole word.
 - Pass `label` down (the text, unless the user set one) so the control is announced.
 
 ## 5. Opt-in parts and adapter needs

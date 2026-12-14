@@ -41,7 +41,7 @@ const write = process.argv.includes("--write");
 // app that does not use one must not ship any of them. So do the navigation components (a folder in
 // base and component, a file in core), and @tv-ui/app (the app setup), which only the app-* apps import.
 const FEATURE =
-  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|scroll-past-end)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
+  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|scroll-past-end|truncate)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
 // Paths of components a plain app does not use: their modules must be shaken out.
 const UNUSED = /\/(radio|slider|rating|select|number-input|otp-input|keyboard)\/|\/core\/dist\/(range|slider|choice|select|number|otp|keyboard)\.js$/;
 // The opt-in keyboard layouts: only an app named keyboard-<something> may hold them (keyboard.tsx,
@@ -65,6 +65,9 @@ const FIXED_FOCUS = /\/adapter-(solidtv|tvstack)\/dist\/fixed-focus\.js$|\/list\
 // Scrolling past the end, on top of fixed focus: only the apps named for it (scroll-past-end,
 // tvstack-scroll-past-end) may hold it; an app with fixed focus alone must not.
 const SCROLL_PAST_END = /\/adapter-(solidtv|tvstack)\/dist\/scroll-past-end\.js$/;
+// The adapter's truncate extension (text cut after every character that fits before the ellipsis):
+// only the apps named for it (truncate, tvstack-truncate) and the app-* defaults may hold it.
+const TRUNCATE = /\/adapter-(solidtv|tvstack)\/dist\/truncate\.js$/;
 // A dialog's drag to close: only the app named for it (dialog-drag) may hold it; a Dialog, an
 // AlertDialog or a Sheet without `drag` must not.
 const DIALOG_DRAG = /\/dialog\/drag\//;
@@ -196,6 +199,10 @@ for (const file of apps) {
   if (!name.endsWith("scroll-past-end")) {
     const held = r.modules.filter((m) => SCROLL_PAST_END.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains scrolling past the end it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (feature !== "truncate" && !DEFAULTS.test(name)) {
+    const held = r.modules.filter((m) => TRUNCATE.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains the truncate extension it does not import:\n    ${held.join("\n    ")}`);
   }
   if (name !== "dialog-drag") {
     const held = r.modules.filter((m) => DIALOG_DRAG.test(m.replaceAll("\\", "/")));

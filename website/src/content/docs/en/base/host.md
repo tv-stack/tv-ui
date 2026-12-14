@@ -84,11 +84,27 @@ One run of text.
 | --- | --- | --- |
 | `x`, `y` | `number` | Position in the parent. |
 | `width` | `number` | Wraps the text at this width. |
-| `maxLines` | `number` | With `width`, at most this many lines; the last one is cut short. |
+| `maxLines` | `number` | With `width`, at most this many lines; the last one is cut short with `…`. |
+| `truncate` | `"char" \| "word"` | How the last line is cut, with the adapter's `truncate` extension: `"char"` (its default) keeps every character that fits before `…`, `"word"` ends it after its last whole word. See [Cutting text](#cutting-text). |
 | `fontFamily`, `fontSize`, `lineHeight` | `string`, `number`, `number` | Load the font as your adapter requires. |
 | `color` | `Color` | Text color. |
 | `alpha` | `number` | Opacity. |
 | `children` | `string` | The text. |
+
+### Cutting text
+
+A text longer than its `maxLines` ends its last line with `…`. Without help, the renderer ends that line after its last whole word, which can leave a wide gap before the edge: `A Charlie Brown…` on a card that has room for `A Charlie Brown Chri…`. The adapter's opt-in `truncate` extension cuts there instead: every line but the last breaks between words, and the last keeps every character that fits before `…`, with no space left before it. The cut is measured with the renderer's own font (`measureText`), by binary search: about a dozen measurements for a title, made when the text, the font, the width or `maxLines` changes, never per frame. It never splits a character: a Vietnamese letter keeps its accents, precomposed or combining, and an emoji stays whole.
+
+`@tv-ui/app`'s starts turn it on (`off: ["truncate"]` leaves it out). Without `@tv-ui/app`, add it like any extension:
+
+```tsx
+import { createRendererWith } from "@tv-ui/adapter-solidtv";
+import { truncate } from "@tv-ui/adapter-solidtv/truncate";
+
+createRendererWith([truncate]).render(() => <App />);
+```
+
+On `@tv-ui/adapter-tvstack`, import it from `@tv-ui/adapter-tvstack/truncate` and pass it in `extensions`. A Text with `truncate="word"` keeps the renderer's cut after a whole word. A title that scrolls while it is focused (a marquee) shows its whole text; the cut applies to the text at rest.
 
 ## Image
 

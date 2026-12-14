@@ -18,12 +18,13 @@ import { dragScroll } from "@tv-ui/adapter-solidtv/drag-scroll";
 import { nearestVisible } from "@tv-ui/adapter-solidtv/focus-entry";
 import { focusVisible } from "@tv-ui/adapter-solidtv/focus-visible";
 import { touch } from "@tv-ui/adapter-solidtv/touch";
+import { truncate } from "@tv-ui/adapter-solidtv/truncate";
 import type { Element } from "solid-js";
 import { appRoot, setupBrowser, type BrowserOptions } from "./browser";
 import { hasTouch, stage as defaultStage, type Stage } from "./stage";
 
 /** The default extensions, by name: what each one is for is on the `@tv-ui/app` docs page. */
-export type SolidTVDefault = "focusScope" | "reveal" | "hover" | "scroll" | "dragScroll" | "nearestVisible" | "focusVisible" | "touch";
+export type SolidTVDefault = "focusScope" | "reveal" | "hover" | "scroll" | "dragScroll" | "nearestVisible" | "focusVisible" | "touch" | "truncate";
 
 /**
  * The adapter's extensions an app gets by default, in the order they apply: `focusScope` (the focused
@@ -31,7 +32,8 @@ export type SolidTVDefault = "focusScope" | "reveal" | "hover" | "scroll" | "dra
  * away is scrolled into view; a long grid makes only the rows near the view), `hover`, `scroll` (the
  * scroll bars, the wheel), `dragScroll` (a press or a swipe drags a list), `nearestVisible` (a key into
  * a list the pointer scrolled lands on what shows), `focusVisible` (the focus ring hides while the
- * pointer is in use), and `touch` on anything with a touch screen. A TV runs none of the pointer's.
+ * pointer is in use), `touch` on anything with a touch screen, and `truncate` (text cut by `maxLines`
+ * keeps every character that fits before the ellipsis). A TV runs none of the pointer's.
  */
 export function solidTVDefaults(off: readonly SolidTVDefault[] = []): HostAdapterExtension[] {
   const all: [SolidTVDefault, HostAdapterExtension][] = [
@@ -43,6 +45,7 @@ export function solidTVDefaults(off: readonly SolidTVDefault[] = []): HostAdapte
     ["nearestVisible", nearestVisible],
     ["focusVisible", focusVisible],
     ["touch", touch],
+    ["truncate", truncate],
   ];
   return all.filter(([name]) => !off.includes(name) && (name !== "touch" || hasTouch())).map(([, ext]) => ext);
 }

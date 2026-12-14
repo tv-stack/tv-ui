@@ -246,6 +246,8 @@ export interface TvStackInternal {
   cancelClick(): void;
   /** Set by the extensions: forgets the focus last given, so a layout does not reveal it again (./reveal). */
   settle?(): void;
+  /** Set by truncate: a Text's text as it shows; with a `width` and `maxLines`, cut to its lines (./truncate). */
+  cut?(text: string, props: Record<string, any>): string;
   /** Set by focus-entry: what the first key after a pointer scroll does first (./scroll). */
   keyEntry?(moved: Set<Node>, e: DomKey): boolean | void;
   /**

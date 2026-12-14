@@ -13,6 +13,7 @@ import { dragScroll } from "@tv-ui/adapter-tvstack/drag-scroll";
 import { nearestVisible } from "@tv-ui/adapter-tvstack/focus-entry";
 import { focusVisible } from "@tv-ui/adapter-tvstack/focus-visible";
 import { touch } from "@tv-ui/adapter-tvstack/touch";
+import { truncate } from "@tv-ui/adapter-tvstack/truncate";
 import { usePointer, type HostAdapterExtension } from "@tv-ui/base";
 import { darkTheme } from "@tv-ui/component";
 import type { Element } from "solid-js";
@@ -20,13 +21,13 @@ import { appRoot, setupBrowser, type BrowserOptions } from "./browser";
 import { hasTouch, stage as defaultStage, type Stage } from "./stage";
 
 /** The default extensions, by name, as on @tv-ui/adapter-solidtv (`SolidTVDefault`). */
-export type TvStackDefault = "focusScope" | "reveal" | "hover" | "scroll" | "dragScroll" | "nearestVisible" | "focusVisible" | "touch";
+export type TvStackDefault = "focusScope" | "reveal" | "hover" | "scroll" | "dragScroll" | "nearestVisible" | "focusVisible" | "touch" | "truncate";
 
 /**
  * The adapter's extensions an app gets by default, the same as `solidTVDefaults` and in the same
  * order: `focusScope` (the focused node and the kit's tree, for the focus memory and the frame's
- * Back), `reveal`, `hover`, `scroll`, `dragScroll`, `nearestVisible`, `focusVisible`, and `touch` on
- * anything with a touch screen. A TV runs none of the pointer's.
+ * Back), `reveal`, `hover`, `scroll`, `dragScroll`, `nearestVisible`, `focusVisible`, `touch` on
+ * anything with a touch screen, and `truncate`. A TV runs none of the pointer's.
  */
 export function tvStackDefaults(off: readonly TvStackDefault[] = []): HostAdapterExtension[] {
   const all: [TvStackDefault, HostAdapterExtension][] = [
@@ -38,6 +39,7 @@ export function tvStackDefaults(off: readonly TvStackDefault[] = []): HostAdapte
     ["nearestVisible", nearestVisible],
     ["focusVisible", focusVisible],
     ["touch", touch],
+    ["truncate", truncate],
   ];
   return all.filter(([name]) => !off.includes(name) && (name !== "touch" || hasTouch())).map(([, ext]) => ext);
 }
