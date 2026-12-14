@@ -74,6 +74,7 @@ Cả hai đều là tùy chọn: app giữ bàn phím mặc định không mang 
 | `columns` | `number` | `4` | Số kết quả mỗi hàng. |
 | `cardWidth` | `number` | `200` hoặc `320` | |
 | `showText` | `boolean` | `true` | Tên phim dưới thẻ kết quả. |
+| `titleMarquee` | `TitleMarquee` | không có | Cho tên phim dài hơn thẻ chạy ngang khi thẻ được focus hoặc hover: `titleMarquee()` từ `@tv-ui/block/card/marquee`, xem [Card](/blocks/card#title-marquee). |
 | `autofocus` | `boolean` | `true` | Bàn phím nhận focus khi gắn vào. |
 | `width` | `number` | bề rộng stage trừ 128 | `useViewport()` trừ `spacing.xl` của theme ở mỗi bên: 1792 trên TV. |
 | `height` | `number` | `952` | |

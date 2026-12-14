@@ -591,7 +591,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `packages/base/src/motion/index.ts`); nothing is laid out again per frame. When it stops being
   active it is back at its start with the ellipsis; under reduced motion it never moves.
 - Card titles take it as a feature: `titleMarquee()` from `@tv-ui/block/card/marquee` in the
-  `titleMarquee` prop of `Card`, `ContentRail`, `CardGrid` (and `ContinueWatchingRail`, through the
+  `titleMarquee` prop of `Card`, `ContentRail`, `CardGrid`, `SearchPanel`, `EpisodeList` (and `ContinueWatchingRail`, through the
   rail). `Card` reads it once and spreads its handlers on its focusable. Specs: the `marquee:` specs
   in `test/conformance.tsx` (no move when the text fits, the delay on focus, hover, back on blur, the
   clip), on every adapter; size apps `marquee` and `block-card-marquee` (`MARQUEE_CODE` in

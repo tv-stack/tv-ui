@@ -74,6 +74,7 @@ Both are opt-in: an app that keeps the default keyboard ships neither the Keyboa
 | `columns` | `number` | `4` | Results per row. |
 | `cardWidth` | `number` | `200` or `320` | |
 | `showText` | `boolean` | `true` | Titles under the result cards. |
+| `titleMarquee` | `TitleMarquee` | none | Moves a result's title too long for its card sideways while the card is focused or hovered: `titleMarquee()` from `@tv-ui/block/card/marquee`, see [Card](/blocks/card#title-marquee). |
 | `autofocus` | `boolean` | `true` | The keyboard takes focus on mount. |
 | `width` | `number` | the stage's width less 128 | `useViewport()` less the theme's `spacing.xl` on each side: 1792 on a TV. |
 | `height` | `number` | `952` | |
