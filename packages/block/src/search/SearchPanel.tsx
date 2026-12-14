@@ -1,6 +1,6 @@
 import { Show, untrack, type Element } from "solid-js";
 import { Box, List, Text, useTheme, useViewport, type ScrollBarFeature } from "@tv-ui/component";
-import type { CardItem, CardVariant } from "../card";
+import type { CardItem, CardVariant, TitleMarquee } from "../card";
 import { CardGrid } from "../grid";
 import { OnScreenKeyboard } from "../keyboard";
 import { lineOf, textOf } from "../shared/style";
@@ -41,6 +41,8 @@ export interface SearchPanelProps<T extends CardItem = CardItem> {
   cardWidth?: number;
   /** Titles under the result cards. Default `true`: results are often unfamiliar, so they are named. */
   showText?: boolean;
+  /** Moves a result's title too long for its card sideways while the card is focused or hovered: `titleMarquee()` from `@tv-ui/block/card/marquee`. Default none (cut with an ellipsis). */
+  titleMarquee?: TitleMarquee;
   /** Default: The stage's width less the theme's `spacing.xl` on each side: 1792 on a 1920 TV stage. */
   width?: number;
   /** Default 952. */
@@ -106,6 +108,7 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
         columns={props.columns ?? 4}
         cardWidth={props.cardWidth ?? (props.variant === "landscape" ? 320 : 200)}
         showText={props.showText ?? true}
+        titleMarquee={props.titleMarquee}
         width={width() - keyboardWidth - theme.spacing.xl}
         height={height()}
         onSelect={props.onSelect}

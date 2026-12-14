@@ -22,6 +22,10 @@
       "types": "./dist/card/shimmer/index.d.ts",
       "import": "./dist/card/shimmer/index.js"
     },
+    "./card/marquee": {
+      "types": "./dist/card/marquee/index.d.ts",
+      "import": "./dist/card/marquee/index.js"
+    },
     "./rail": {
       "types": "./dist/rail/index.d.ts",
       "import": "./dist/rail/index.js"

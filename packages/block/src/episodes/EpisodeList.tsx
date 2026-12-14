@@ -1,6 +1,6 @@
 import { For, Show, createMemo, createSignal, untrack } from "solid-js";
 import { Box, Focusable, List, Text, useTheme, useViewport, type HostNode, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
-import { Card, cardHeight } from "../card";
+import { Card, cardHeight, type TitleMarquee } from "../card";
 import { lineOf, rowStyle, textOf, useRowFocus } from "../shared/style";
 
 export interface Episode {
@@ -36,6 +36,8 @@ export interface EpisodeListProps {
   onSelect?: (episode: Episode, season: Season) => void;
   /** Thumbnail width. Default 400. */
   cardWidth?: number;
+  /** Moves a card title too long for its card sideways while the card is focused or hovered: `titleMarquee()` from `@tv-ui/block/card/marquee`. Default none (cut with an ellipsis). */
+  titleMarquee?: TitleMarquee;
   /** Default: The stage's width less the theme's `spacing.xl` on each side: 1792 on a 1920 TV stage. */
   width?: number;
   /**
@@ -99,6 +101,7 @@ export function EpisodeList(props: EpisodeListProps) {
               <Card
                 variant="landscape"
                 width={props.cardWidth}
+                titleMarquee={props.titleMarquee}
                 item={{
                   id: episode.id,
                   title: `${episode.number}. ${episode.title}`,

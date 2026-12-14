@@ -147,14 +147,16 @@ optional block behavior is a subpath of its block (`@tv-ui/block/player-controls
 passed in through a prop such as `timelineExtensions`; `@tv-ui/block/search/keyboard`, whose
 `searchKeyboard(layouts)` goes in `SearchPanel`'s `keyboard`; `@tv-ui/block/card/shimmer`, whose
 `artworkShimmer()` goes in a `Card`'s, `ContentRail`'s or `CardGrid`'s `artworkLoading` and an
-`Artwork`'s `loading`). The size check bundles one app per block,
+`Artwork`'s `loading`; `@tv-ui/block/card/marquee`, whose `titleMarquee()` goes in their
+`titleMarquee`). The size check bundles one app per block,
 `scripts/size/block-<name>.tsx`:
 
 - A block app may contain only that block's modules, those of the blocks it is built from
   (`BLOCK_DEPS` in `scripts/size-check.mjs`) and `shared`, and no opt-in Input module.
 - A block's opt-in module (matched by `BLOCK_OPT_IN`) may appear only in the app named after it
   (`block-player-controls-pointer-seek.tsx`, `block-search-keyboard.tsx`, `block-card-shimmer.tsx`,
-  which may also hold the base Skeleton and its frame loop: `SHIMMER_CODE`).
+  which may also hold the base Skeleton and its frame loop: `SHIMMER_CODE`; `block-card-marquee.tsx`,
+  which may also hold the Marquee and its clock: `MARQUEE_CODE`).
 
 A new block adds its app and its `BLOCK_DEPS` entry; a new opt-in block module adds its app and
 its path to `BLOCK_OPT_IN`.

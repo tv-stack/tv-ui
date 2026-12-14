@@ -1,6 +1,6 @@
 import { For, Repeat, Show, createSignal, omit, onCleanup, untrack, type Element } from "solid-js";
 import { Box, Focusable, List, Text, ringReach, useActiveNode, useFocus, useTheme, type Color, type FocusMaskFeature, type FocusMaskSlot, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
-import { Card, cardHeight, cardSize, type ArtworkLoading, type CardItem, type CardVariant } from "../card";
+import { Card, cardHeight, cardSize, type ArtworkLoading, type TitleMarquee, type CardItem, type CardVariant } from "../card";
 import { useRowWindow } from "../shared/row-window";
 import { lineOf, textOf } from "../shared/style";
 
@@ -29,6 +29,8 @@ export interface CardGridProps<T extends CardItem = CardItem> extends OmitProps<
   artworkColor?: Color;
   /** Drawn over each card's artwork while its image loads: `artworkShimmer()` from `@tv-ui/block/card/shimmer`. Default none. */
   artworkLoading?: ArtworkLoading;
+  /** Moves a card title too long for its card sideways while the card is focused or hovered: `titleMarquee()` from `@tv-ui/block/card/marquee`. Default none (cut with an ellipsis). */
+  titleMarquee?: TitleMarquee;
   /** Space between rows. Default `spacing.lg`. */
   rowGap?: number;
   onSelect?: (item: T, index: number) => void;
@@ -77,7 +79,7 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
   // scrolls by itself; without one, the page around it scrolls it.
   const fallbackBar = useScrollBar();
   const bar = () => props.scrollBar ?? (props.height !== undefined ? fallbackBar() : undefined);
-  const rest = omit(props, "title", "items", "columns", "variant", "cardWidth", "showText", "artworkColor", "artworkLoading", "rowGap", "onSelect", "onFocusItem", "renderItem", "fallback", "height", "x", "y", "scrollBar", "ref", "flat", "focusMask");
+  const rest = omit(props, "title", "items", "columns", "variant", "cardWidth", "showText", "artworkColor", "artworkLoading", "titleMarquee", "rowGap", "onSelect", "onFocusItem", "renderItem", "fallback", "height", "x", "y", "scrollBar", "ref", "flat", "focusMask");
   // With a focus mask (not flat), it draws the rows' list (with `fixedFocus` unless the grid has its own) and the cards draw no ring.
   const mask = untrack(() => (props.flat ? undefined : props.focusMask));
   const gap = () => theme.spacing.md;
@@ -183,6 +185,7 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
                 showText={props.showText}
                 artworkColor={props.artworkColor}
                 artworkLoading={props.artworkLoading}
+                titleMarquee={props.titleMarquee}
                 onPress={() => props.onSelect?.(item(), index())}
                 onFocusChange={(on) => {
                   focused = on;

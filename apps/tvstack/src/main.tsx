@@ -21,11 +21,20 @@ import { search } from "@tv-ui/component/icons";
 import { TopNav } from "@tv-ui/block/top-nav";
 import { HeroBanner } from "@tv-ui/block/hero";
 import { ContentRail } from "@tv-ui/block/rail";
+import { titleMarquee } from "@tv-ui/block/card/marquee";
 import { SearchPanel } from "@tv-ui/block/search";
 
 const photo = (seed: string, w: number, h: number) => `https://picsum.photos/seed/tvui-${seed}/${w}/${h}`;
 const titles = ["Glass Orchard", "Northern Line", "Harbor Lights", "Quiet Field", "Paper Moons", "Salt and Cedar", "Night Train", "Low Tide", "Copper Sky", "Long Winter"];
 const items = (from: number) => titles.map((title, i) => ({ id: `${from}-${i}`, title, subtitle: `${2020 + ((i + from) % 6)}`, image: photo(`${from}-${i}`, 240, 360) }));
+
+// Titles too long for a landscape card: they move while the card is focused or hovered.
+const episodes = ["The Hunger Games: Sunrise on the Reaping", "Salt and Cedar: The Complete Second Season", "Night Train", "Harbor Lights: Episode Four, The Storm", "Copper Sky"].map((title, i) => ({
+  id: `episode-${i}`,
+  title,
+  subtitle: `S1 · E${i + 1}`,
+  image: photo(`episode-${i}`, 400, 225),
+}));
 
 const inset = 64;
 
@@ -67,6 +76,7 @@ function Home() {
         <ContentRail x={inset} width={stage.width - inset} title="Trending now" items={items(1)} />
         <ContentRail x={inset} width={stage.width - inset} title="Because you watched" items={items(2)} />
         <ContentRail x={inset} width={stage.width - inset} title="Watch again" items={items(4)} />
+        <ContentRail x={inset} width={stage.width - inset} title="Continue watching" variant="landscape" items={episodes} titleMarquee={titleMarquee()} />
       </List>
       {bar()?.({ target: page, orientation: "vertical", x: 0, y: 0, width: stage.width, height: stage.height })}
       <Dialog open={open()} onOpenChange={setOpen} title="The Glass Orchard" description="Drawn by @tv-stack/renderer." width={640}>

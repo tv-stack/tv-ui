@@ -33,6 +33,7 @@ const read: Record<ProbeStyleKey, (n: Node) => unknown> = {
     return n._borderWidth ? { width: n._borderWidth, color: color(n._borderColor) } : undefined;
   },
   rotation: () => undefined,
+  clip: (n) => !!n._clip,
 };
 
 const probeNode = (node: Node): ProbeNode & { node: Node } => {

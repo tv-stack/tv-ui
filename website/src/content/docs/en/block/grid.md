@@ -124,6 +124,7 @@ There is no prop to set, and a short grid that fits makes all its rows. It needs
 | `showText` | `boolean` | the variant's | Titles under the cards. |
 | `artworkColor` | `Color` | `skeletonColor(theme)` | Each card's artwork fill while its image loads (see [Card](/blocks/card#loading)). |
 | `artworkLoading` | `ArtworkLoading` | none | Drawn over each card's artwork while its image loads: `artworkShimmer()` from `@tv-ui/block/card/shimmer`. |
+| `titleMarquee` | `TitleMarquee` | none | Moves a card title too long for its card sideways while the card is focused or hovered: `titleMarquee()` from `@tv-ui/block/card/marquee`, see [Card](/blocks/card#title-marquee). |
 | `rowGap` | `number` | `spacing.lg` | Space between rows. |
 | `onSelect` | `(item: T, index: number) => void` | | Enter on a card. |
 | `onFocusItem` | `(item: T, index: number) => void` | | A card received focus. |

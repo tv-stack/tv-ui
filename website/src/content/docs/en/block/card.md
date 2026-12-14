@@ -58,6 +58,7 @@ interface CardItem {
 | `label` | `string` | from the item | What the announcer reads. |
 | `artworkColor` | `Color` | `skeletonColor(theme)` | The artwork's fill while its image loads, when it fails and when there is none. |
 | `artworkLoading` | `ArtworkLoading` | none | Drawn over the artwork while its image loads: `artworkShimmer()`, see [Loading](#loading). |
+| `titleMarquee` | `TitleMarquee` | none | Moves a title too long for the card sideways while the card is focused or hovered: `titleMarquee()`, see [Title marquee](#title-marquee). Read once. |
 
 `Artwork` props: `src`, `width`, `height` (required), `radius` (default `radius.md`; read once, and `0` draws square corners with no rounding shader, the cheapest a full-screen backdrop can be), `title` (shown on the placeholder when there is no `src`), `color` (placeholder fill, default the skeleton color) and `loading` (as `artworkLoading` on `Card`). Once its image shows, `Artwork` turns its fill transparent, so the renderer draws the image alone.
 
@@ -80,6 +81,25 @@ import { artworkShimmer } from "@tv-ui/block/card/shimmer";
 ```
 
 The shimmer is a [Skeleton](/base/skeleton) in the placeholder's color and corners. It runs only while the image loads and stops when it shows or fails. `artworkShimmer({ animation: "pulse" })` breathes instead, `period` sets one cycle in milliseconds, and `highlight` sets the band's color. Under reduced motion a shimmer pulses. Each loading card runs a frame loop, so keep it for screens that are not scrolled fast on a slow TV.
+
+## Title marquee
+
+A title too long for its card is cut with an ellipsis. To let it be read in full, pass `titleMarquee()` from its own subpath: while the card is focused (with its focus look showing) or hovered by the mouse, the title rests for a second, scrolls sideways at a steady speed, rests at the end and goes round again; a title that fits never moves, and when the card loses the focus and the pointer its title is back at its start, cut. A [ContentRail](/blocks/rail) or a [CardGrid](/blocks/grid) hands it to every card. Move along the row with the remote, or hover a card:
+
+<tv-preview name="block/card/marquee"></tv-preview>
+
+```tsx
+import { titleMarquee } from "@tv-ui/block/card/marquee";
+
+<ContentRail
+  title="Continue watching"
+  variant="landscape"
+  items={episodes}
+  titleMarquee={titleMarquee()}
+/>;
+```
+
+`titleMarquee({ speed, delay, pause, loop, gap })` takes the timing of the [Marquee](/components/marquee): 60 pixels per second, 1 s before each pass and 1.5 s after it by default, and a copy that follows the title round (`loop: "gap"`), or `loop: "reset"` to show the start again at the end. The title moves as one text node inside a clipping box, so nothing is laid out again while it moves; only the focused or hovered card runs it, and under reduced motion no title moves. An app without it ships none of its code. Hover needs the adapter's `hover` extension (on in `@tv-ui/app`'s starts).
 
 ## Helpers
 

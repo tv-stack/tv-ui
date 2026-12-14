@@ -45,6 +45,7 @@ It is usually a section of a [TitleDetail](/blocks/title-detail).
 | `onSeasonChange` | `(id) => void` | | A tab took focus and switched the season. |
 | `onSelect` | `(episode: Episode, season: Season) => void` | | Enter on an episode. |
 | `cardWidth` | `number` | `400` | Thumbnail width. |
+| `titleMarquee` | `TitleMarquee` | none | Moves an episode title too long for its card sideways while the card is focused or hovered: `titleMarquee()` from `@tv-ui/block/card/marquee`, see [Card](/blocks/card#title-marquee). |
 | `width` | `number` | the stage's width less 128 | `useViewport()` less the theme's `spacing.xl` on each side: 1792 on a TV. |
 | `scrollBar` | `ScrollBarFeature` | the app's default bar | Pixel scrolling of the episodes for the pointer, from [`@tv-ui/component/scroll-bar`](/components/scroll-bar): `scrollBar()` takes the wheel and draws no bar; `scrollBar({ horizontal: true })` also draws one under the episodes. Without it, the default bar of the nearest [`ScrollBarProvider`](/components/scroll-bar); without that, none. |
 

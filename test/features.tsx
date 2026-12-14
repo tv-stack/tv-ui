@@ -6,7 +6,7 @@
 // with the repo's tests and is not published.
 import { describe, expect, test, vi } from "vitest";
 import { createSignal, Show, type Element } from "solid-js";
-import { Box, Button, List, Text, useHost, useMeasureText, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostScrollMetrics } from "@tv-ui/base";
+import { Box, Button, Focusable, List, Marquee, Text, createMarqueeTrigger, useHost, useMeasureText, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostScrollMetrics } from "@tv-ui/base";
 import { ScrollBar, scrollBar } from "@tv-ui/base/scroll-bar";
 import { CardGrid } from "@tv-ui/block/grid";
 import { ContentRail } from "@tv-ui/block/rail";
@@ -2506,6 +2506,50 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           expectTightCut(form, shown, width, measure);
         }
       }
+    });
+
+    spec("truncate: a marquee at rest is cut tight before the ellipsis; while it moves its line shows the whole title", async () => {
+      const title = "The Hunger Games: Sunrise on the Reaping";
+      const width = 300;
+      let measure: (s: string) => number = () => 0;
+      let wrap: HostNode | undefined;
+      let row: HostNode | undefined;
+      let other: HostNode | undefined;
+      function Row() {
+        const m = useMeasureText();
+        measure = (s) => m(s, { fontSize: 30 });
+        const trigger = createMarqueeTrigger();
+        return (
+          <List orientation="vertical" gap={20}>
+            <Focusable ref={(n) => (row = n)} label="Row" width={340} height={60} {...trigger.focusable}>
+              <Box ref={(n) => (wrap = n)} width={width} height={40}>
+                <Marquee fontSize={30} lineHeight={40} width={width} delay={300} speed={200} active={trigger.active()}>
+                  {title}
+                </Marquee>
+              </Box>
+            </Focusable>
+            <Focusable ref={(n) => (other = n)} label="Other" width={340} height={60} />
+          </List>
+        );
+      }
+      const a = await mount(() => <Row />, ["truncate", "motion", "focusScope"]);
+      const lines = () => a.host().childNodes!(a.host().childNodes!(wrap!)[0]!);
+      await a.layout();
+      // At rest: one line, cut after every character that fits before the ellipsis.
+      expect(lines()).toHaveLength(1);
+      expectTightCut(title, a.text(lines()[0]!), width, measure);
+      // Focused, after the delay: the moving line (and its copy) hold the whole title.
+      await a.focus(row!);
+      await a.wait(800);
+      expect(lines()).toHaveLength(2);
+      expect(a.text(lines()[0]!)).toBe(title);
+      expect(a.text(lines()[1]!)).toBe(title);
+      // The focus leaves: back to the tight cut.
+      await a.focus(other!);
+      await a.layout();
+      expect(lines()).toHaveLength(1);
+      expectTightCut(title, a.text(lines()[0]!), width, measure);
+      cleanup();
     });
 
     spec("truncate: text that fits is not cut, and truncate=\"word\" keeps the renderer's cut", async () => {
