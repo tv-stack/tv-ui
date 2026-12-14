@@ -1,7 +1,7 @@
 import { useTheme as useBaseTheme, type ThemeTokens } from "@tv-ui/base";
 
 export { ThemeProvider, type Color, type ThemeTokens, type TextStyleToken, type Easing, type EasingName } from "@tv-ui/base";
-export { focusRing, noRing, focusFill, focusFills, ringReach, type RingBorder } from "@tv-ui/core";
+export { focusRing, noRing, focusFill, focusFills, ringReach, skeletonColor, type RingBorder } from "@tv-ui/core";
 
 // Sizes for a 1920x1080 stage viewed from about three metres.
 const shared: Omit<ThemeTokens, "colors"> = {

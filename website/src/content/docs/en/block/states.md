@@ -92,4 +92,4 @@ With [`usePointer`](/base/pointer) running, hovering a button shows its hover lo
 
 ## Theme tokens
 
-`colors.foreground`, `mutedForeground`, `muted` (skeletons), and the [Button](/components/button) tokens; `typography.lg`, `md`, `sm`; `spacing.md`, `lg`; `radius.sm`, `md`.
+`colors.foreground`, `mutedForeground`, `secondary` (skeletons, through `skeletonColor`, the color cards then show while their images load), and the [Button](/components/button) tokens; `typography.lg`, `md`, `sm`; `spacing.md`, `lg`; `radius.sm`, `md`.

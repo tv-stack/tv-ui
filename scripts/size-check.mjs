@@ -12,8 +12,8 @@
 // - Each block app (block-<name>.tsx) imports one block of @tv-ui/block: it may contain only that
 //   block's modules and those of the blocks it is built from (BLOCK_DEPS), and no opt-in Input
 //   module. block-root-hero imports the hero from the package root, to show the root tree-shakes the same.
-//   An opt-in module of a block (pointer-seek, search/keyboard) may appear only in the app named after
-//   it (block-player-controls-pointer-seek, block-search-keyboard), and a
+//   An opt-in module of a block (pointer-seek, search/keyboard, card/shimmer) may appear only in the app named after
+//   it (block-player-controls-pointer-seek, block-search-keyboard, block-card-shimmer), and a
 //   block's scroll bar only in a block app named <block>-scroll-bar.
 // - plain-tvstack is the plain styled Input on @tv-ui/adapter-tvstack: it holds none of that adapter's
 //   extensions (one opt-in subpath each) and is held to the baseline too. Each tvstack-<name> app adds
@@ -95,12 +95,16 @@ const BLOCK_DEPS = {
   "player-controls-pointer-seek": ["player-controls"],
   "search-keyboard": ["search", "grid", "keyboard", "card"],
   "rail-scroll-bar": ["rail", "card"],
+  "card-shimmer": ["card"],
 };
 // Opt-in modules inside a block: absent from every block app but the one named after it.
-const BLOCK_OPT_IN = /\/block\/dist\/(?:player-controls\/(pointer-seek)|search\/(keyboard))\//;
+const BLOCK_OPT_IN = /\/block\/dist\/(?:player-controls\/(pointer-seek)|search\/(keyboard)|card\/(shimmer))\//;
 // What a block's scroll bar brings (the bar, the adapter's scroll module, the reduced-motion check):
 // allowed only in a block app named <block>-scroll-bar.
 const SCROLL_BAR_CODE = /\/scroll-bar\/|\/adapter-solidtv\/dist\/(scroll|motion|reveal|view)\.js$|\/base\/dist\/motion\//;
+// What the card's opt-in shimmer brings (the base Skeleton, its frame loop, the reduced-motion check):
+// allowed only in block-card-shimmer.
+const SHIMMER_CODE = /\/block\/dist\/card\/shimmer\/|\/base\/dist\/(skeleton|motion)\/|\/core\/dist\/loop\.js$/;
 const BLOCK_MODULE = /\/block\/dist\/(?:([^/]+)\/)?[^/]+\.js$/;
 
 async function measure(file) {
@@ -150,13 +154,14 @@ for (const file of apps) {
     if (extra.length) errors.push(`${name} contains other blocks' modules:\n    ${extra.join("\n    ")}`);
     const optIn = paths.filter((m) => {
       const hit = BLOCK_OPT_IN.exec(m);
-      return hit && !block.endsWith(`-${hit[1] ?? hit[2]}`);
+      return hit && !block.endsWith(`-${hit[1] ?? hit[2] ?? hit[3]}`);
     });
     if (optIn.length) errors.push(`${name} contains an opt-in block module it does not import:\n    ${optIn.join("\n    ")}`);
     const bar = block.endsWith("-scroll-bar");
     // The opt-in search keyboard's app imports a layout of its own.
     const layouts = name === "block-search-keyboard";
-    const leaked = paths.filter((m) => FEATURE.test(m) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)));
+    const shimmer = name === "block-card-shimmer";
+    const leaked = paths.filter((m) => FEATURE.test(m) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(shimmer && SHIMMER_CODE.test(m)));
     if (leaked.length) errors.push(`${name} contains opt-in Input modules:\n    ${leaked.join("\n    ")}`);
   }
   if (!feature.startsWith("drag-scroll") && !DEFAULTS.test(name)) {

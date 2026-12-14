@@ -91,6 +91,8 @@ There is no prop to set, and a short grid that fits makes all its rows. It needs
 | `variant` | `"poster" \| "landscape"` | `"poster"` | Card shape. |
 | `cardWidth` | `number` | the variant's | Artwork width. With a `width`, the least: the cards grow, keeping their shape, so the columns fill the width exactly (see [Equal margins](#equal-margins)). |
 | `showText` | `boolean` | the variant's | Titles under the cards. |
+| `artworkColor` | `Color` | `skeletonColor(theme)` | Each card's artwork fill while its image loads (see [Card](/blocks/card#loading)). |
+| `artworkLoading` | `ArtworkLoading` | none | Drawn over each card's artwork while its image loads: `artworkShimmer()` from `@tv-ui/block/card/shimmer`. |
 | `rowGap` | `number` | `spacing.lg` | Space between rows. |
 | `onSelect` | `(item: T, index: number) => void` | | Enter on a card. |
 | `onFocusItem` | `(item: T, index: number) => void` | | A card received focus. |

@@ -5,7 +5,7 @@ group: Component
 order: 60
 ---
 
-`Image` draws a picture (a poster, a thumbnail, a banner, a logo) in a box of the size you give it. While the picture loads, the box shows `colors.muted`; when it arrives it fades in with the theme's motion; when it cannot load, an image icon and the `alt` text take its place, so the layout never jumps. It is built on the base [Image](/base/image).
+`Image` draws a picture (a poster, a thumbnail, a banner, a logo) in a box of the size you give it. While the picture loads, the box shows the skeleton color (`skeletonColor(theme)`, the `colors.secondary` a [Skeleton](/components/skeleton) draws), never white; when it arrives it fades in with the theme's motion; when it cannot load, an image icon and the `alt` text take its place, so the layout never jumps. It is built on the base [Image](/base/image).
 
 An image is not a focus stop. To make one pressable, put it in a focusable (see [Focusable posters](#focusable-posters)).
 
@@ -68,7 +68,7 @@ With a `width` and neither `height` nor `aspectRatio`, the height follows the pi
 
 ### Fallback
 
-A picture that cannot load (a wrong address, the network) shows an image icon and, in a box at least 200 pixels wide, its `alt` text. Pass `fallback` to draw your own, such as the title; `showFallback={false}` leaves the muted box:
+A picture that cannot load (a wrong address, the network) shows an image icon and, in a box at least 200 pixels wide, its `alt` text. Pass `fallback` to draw your own, such as the title; `showFallback={false}` leaves the skeleton-colored box:
 
 <tv-preview name="component/image/fallback"></tv-preview>
 
@@ -105,7 +105,7 @@ A picture that cannot load (a wrong address, the network) shows an image icon an
 
 ### Corners, background and tint
 
-`radius` rounds the corners of the picture itself (default `radius.md`; `0` for square). `color` is the box behind it, shown while it loads and around a `contain` picture: pass `"#00000000"` for none. `tint` multiplies the picture's colors: white (the default) keeps them, gray mutes a logo:
+`radius` rounds the corners of the picture itself (default `radius.md`; `0` for square). `color` is the box behind it, shown while it loads and around a `contain` picture (default the skeleton color): pass another color for one image, or `"#00000000"` for none. `tint` multiplies the picture's colors: white (the default) keeps them, gray mutes a logo:
 
 <tv-preview name="component/image/look"></tv-preview>
 
@@ -260,7 +260,7 @@ Every [base Image](/base/image) prop, plus:
 | `fit` | `"cover" \| "contain" \| "fill"` | `"cover"` | How the picture fills the box. |
 | `aspectRatio` | `number` | | Width over height: the height from `width` before the picture arrives. |
 | `radius` | `number` | `radius.md` | Rounds the picture's corners. |
-| `color` | `Color` | `colors.muted` | The box behind the picture. |
+| `color` | `Color` | `skeletonColor(theme)` | The box behind the picture, shown while it loads. |
 | `tint` | `Color` | white | Multiplies the picture's colors. |
 | `svg` | `boolean` | `false` | The source is an SVG whose address does not end in `.svg` (a `data:` URL). |
 | `placeholder` | `Element` | | Drawn over the box while the picture loads. |
@@ -275,7 +275,7 @@ Every [base Image](/base/image) prop, plus:
 
 | State | Look |
 | --- | --- |
-| loading | The box in `colors.muted`, with `placeholder` if given. |
+| loading | The box in the skeleton color, with `placeholder` if given. The picture draws nothing until it is in, on every adapter: no white box. |
 | loaded | The picture fades in over the box. |
 | error, or no `src` | An image icon in `colors.mutedForeground`, and `alt` below it, or `fallback`. |
 
@@ -293,8 +293,8 @@ An image is not announced. Name what a pressable picture does in its focusable's
 
 ## Adapters
 
-`Image` draws with the adapter's optional `Image` host component. Under `@tv-ui/adapter-solidtv` that is the opt-in `image` module (`@tv-ui/adapter-solidtv/image`): a `<view src>` whose `fit` becomes the renderer's `resizeMode`, whose `tint` is the node's color, and whose load and failure come from the renderer's `loaded` and `failed` events. The renderer loads a picture once it is first on screen. Without the module, every Image shows its fallback, so an app that shows no pictures does not ship the module.
+`Image` draws with the adapter's optional `Image` host component. Under `@tv-ui/adapter-solidtv` that is the opt-in `image` module (`@tv-ui/adapter-solidtv/image`): a `<view src>` whose `fit` becomes the renderer's `resizeMode`, whose `tint` is the node's color, and whose load and failure come from the renderer's `loaded` and `failed` events. The renderer loads a picture once it is first on screen. Under `@tv-ui/adapter-tvstack` the same `image` extension draws it; on both, nothing is drawn for the picture until it has loaded, so the box's color shows while it loads. Without the module, every Image shows its fallback, so an app that shows no pictures does not ship the module.
 
 ## Theme tokens
 
-`colors.muted` (the box), `mutedForeground` (fallback icon and text); `radius.md`; `motion.duration`, `motion.easing` (fade-in); `typography.fontFamily`, `sm` (fallback text); `spacing.xs`, `sm`.
+`colors.secondary` (the box, through `skeletonColor`), `mutedForeground` (fallback icon and text); `radius.md`; `motion.duration`, `motion.easing` (fade-in); `typography.fontFamily`, `sm` (fallback text); `spacing.xs`, `sm`.

@@ -125,7 +125,7 @@ Hai adapter vượt qua cùng các bộ kiểm thử dùng chung: [bộ kiểm t
 | `ref` | một `ElementNode` | một `Node` của @tv-stack/renderer |
 | Props riêng của thư viện trên box của kit | của @solidtv/solid, qua declaration merging | không có, trừ ba props các block dùng (ở dưới) |
 
-Các block truyền vài props của @solidtv/solid cho box thường: `src` và `onEvent` (`loaded`, `failed`) cho ảnh của card, và `forwardStates` trên card, để ảnh của nó vẽ vòng focus. Adapter hiểu ba props này, nên các block vẽ giống như trên `@tv-ui/adapter-solidtv`.
+Các block truyền vài props của @solidtv/solid cho box thường: `src` và `onEvent` (`loaded`, `failed`) cho ảnh của card, và `forwardStates` trên card, để ảnh của nó vẽ vòng focus. Adapter hiểu ba props này, nên các block vẽ giống như trên `@tv-ui/adapter-solidtv`. Giống ở đó, một box có `src` chỉ được vẽ bằng ảnh của nó: `color` của box là màu phủ (tint) của ảnh, không bao giờ là màu nền, nên không có gì được vẽ cho tới khi ảnh tải xong và màu skeleton của artwork hiện trong lúc tải, không phải một box trắng. Bài kiểm thử conformance "an image box paints nothing until its image is in" kiểm tra điều này trên cả hai adapter.
 
 ## Thiếu sót
 
@@ -146,7 +146,7 @@ Những gì `@tv-stack/renderer` chưa có, và adapter xử lý thế nào:
 | Không có hit-test, phím hay con trỏ | Tất cả nằm trong adapter: mô hình focus của kit, hit-test trên khung của các node, và con lăn, kéo, cảm ứng từ sự kiện của canvas. |
 | `./virtual` đặt phần tử theo kích thước cố định | `VirtualList` tự giữ cửa sổ: nó tạo các phần tử gần phần tử được chọn, và padding thay chỗ cho phần còn lại, theo kích thước các phần tử đã tạo. |
 
-Renderer mà adapter đang ghim (stack PR #13) nay đã có `fit` của ảnh cùng sự kiện tải và lỗi, callback bố cục và độ lệch của phần tử con. Adapter đã đọc độ lệch này; phần dò ảnh, bố trí `contain`/`cover` và việc kiểm tra `onLayout` mỗi khung hình sẽ nhường cho renderer trong một thay đổi sau, còn cửa sổ `VirtualList` thì khi danh sách ảo của renderer tự đo phần tử. SVG, phủ màu và xoay giữ nguyên cho tới khi renderer có chúng.
+Renderer mà adapter đang ghim (stack PR #13) nay đã có `fit` của ảnh cùng sự kiện tải và lỗi, callback bố cục và độ lệch của phần tử con. Adapter đã đọc độ lệch này, và ảnh của một box thường (ảnh của card) báo `loaded` và `failed` từ chính sự kiện của renderer, khi ảnh đã được vẽ, nên khung giữ chỗ của nó còn đó cho tới lúc ấy; phần dò ảnh của extension `Image`, bố trí `contain`/`cover` và việc kiểm tra `onLayout` mỗi khung hình sẽ nhường cho renderer trong một thay đổi sau, còn cửa sổ `VirtualList` thì khi danh sách ảo của renderer tự đo phần tử. SVG, phủ màu và xoay giữ nguyên cho tới khi renderer có chúng.
 
 ## Chạy thử
 

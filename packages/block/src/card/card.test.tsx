@@ -3,6 +3,7 @@ import { flush } from "solid-js";
 import { mount, type TestNode } from "@tv-ui/adapter-test";
 import { ThemeProvider, darkTheme } from "@tv-ui/component";
 import { Artwork, Card, cardHeight, cardLabel, cardSize } from ".";
+import { artworkShimmer } from "./shimmer";
 
 const item = { id: 1, title: "Harbor Lights", subtitle: "S1 · E2", image: "poster.jpg", progress: 0.42 };
 const focusable = (root: TestNode) => root.find((n) => n.kind === "focusable")!;
@@ -43,7 +44,9 @@ test("a poster card: focus draws the ring without scaling, Enter presses, progre
   // The card draws nothing itself (no border, no fill: no quad); the placeholder and the image, given
   // the card's states, draw the ring.
   expect(tile.get("border")).toBeUndefined();
-  const frame = root.find((n) => n.props.color === darkTheme.colors.muted)!;
+  // The placeholder, in the skeleton color (the progress bar's track shares it, without the frame).
+  const placeholder = (n: TestNode) => n.find((c) => c.props.color === darkTheme.colors.secondary && c.props.style !== undefined);
+  const frame = placeholder(root)!;
   const sheet = frame.props.style as { $focus: { border: unknown } };
   expect(sheet.$focus.border).toEqual({ width: darkTheme.focus.ringWidth, color: darkTheme.colors.ring, offset: 3 });
   const image = root.find((n) => n.props.src === item.image)!;
@@ -51,7 +54,7 @@ test("a poster card: focus draws the ring without scaling, Enter presses, progre
   // Once the image shows, the placeholder is let go: the card draws the image alone.
   (image.props.onEvent as { loaded: () => void }).loaded();
   flush();
-  expect(root.find((n) => n.props.color === darkTheme.colors.muted)).toBeUndefined();
+  expect(placeholder(root)).toBeUndefined();
   tile.press();
   expect(onPress).toHaveBeenCalledOnce();
   const fill = root.find((n) => n.props.color === darkTheme.colors.ring);
@@ -67,9 +70,32 @@ test("a landscape card shows its title and subtitle under the artwork", async ()
 test("artwork: the image passes through as src over the placeholder; the title shows without an image", async () => {
   const { root } = await mount(() => <Artwork src="a.jpg" title="Night Train" width={300} height={200} />);
   // The placeholder fill shows until the image does (the test adapter loads no image).
-  expect(root.get("color")).toBe(darkTheme.colors.muted);
+  expect(root.get("color")).toBe(darkTheme.colors.secondary);
   expect(root.find((n) => n.props.src === "a.jpg")).toBeTruthy();
   expect(root.find((n) => n.kind === "text")).toBeUndefined();
   const { root: plain } = await mount(() => <Artwork title="Night Train" width={300} height={200} />);
   expect(plain.find((n) => n.kind === "text")!.text).toBe("Night Train");
+});
+
+test("a card's placeholder takes its own color, and an opt-in loading look shows only while the image loads", async () => {
+  // The shimmer: a Skeleton over the placeholder, a box in the same color holding the band.
+  const shimmer = (n: TestNode) => n.find((c) => c.kind === "box" && c.children.length > 0 && c.children.every((b) => b.props.color === "#fafafa14"))?.parent;
+  const { root } = await mount(() => <Card item={item} artworkColor="#123456ff" artworkLoading={artworkShimmer()} />);
+  const placeholder = root.find((n) => n.props.color === "#123456ff")!;
+  expect(placeholder).toBeTruthy();
+  // The shimmer is a Skeleton over the placeholder, in its color and corners.
+  const look = shimmer(placeholder)!;
+  expect(look.get("color")).toBe("#123456ff");
+  expect(look.get("radius")).toBe(darkTheme.radius.md);
+  root.find((n) => n.props.src === item.image)!.load();
+  expect(shimmer(root)).toBeUndefined();
+  // A failed image keeps the still placeholder: no shimmer.
+  const { root: broken } = await mount(() => <Card item={item} artworkLoading={artworkShimmer()} />);
+  expect(shimmer(broken)).toBeTruthy();
+  broken.find((n) => n.props.src === item.image)!.fail();
+  expect(shimmer(broken)).toBeUndefined();
+  expect(broken.find((n) => n.props.color === darkTheme.colors.secondary && n.props.style !== undefined)).toBeTruthy();
+  // No image: the title, no shimmer.
+  const { root: none } = await mount(() => <Card item={{ id: 2, title: "Quiet Field" }} artworkLoading={artworkShimmer()} />);
+  expect(shimmer(none)).toBeUndefined();
 });

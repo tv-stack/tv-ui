@@ -3,9 +3,9 @@ import { mount } from "@tv-ui/adapter-test";
 import { darkTheme } from "../theme";
 import { Image } from "./Image";
 
-test("muted placeholder, theme corners and fade-in; an icon and the alt text when it fails", async () => {
+test("skeleton-colored placeholder, theme corners and fade-in; an icon and the alt text when it fails", async () => {
   const { root, host } = await mount(() => <Image src="poster.jpg" alt="The Expanse poster" width={320} height={180} />);
-  expect(root.get("color")).toBe(darkTheme.colors.muted);
+  expect(root.get("color")).toBe(darkTheme.colors.secondary);
   const image = host.images[0]!;
   expect(image.props.radius).toBe(darkTheme.radius.md);
   expect(image.props.transition).toEqual({ alpha: { duration: darkTheme.motion.duration, easing: darkTheme.motion.easing } });

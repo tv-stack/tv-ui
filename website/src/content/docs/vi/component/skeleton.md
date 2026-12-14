@@ -7,6 +7,8 @@ order: 28
 
 `Skeleton` là một khung giữ chỗ khi tải có style, màu secondary của theme: một khối, một hình tròn hoặc một dòng chữ nhấp nháy (hoặc lấp lánh) cho tới khi nội dung tới. `SkeletonText` là một đoạn gồm nhiều dòng. Cả hai được xây dựng trên [Skeleton](/base/skeleton) của base.
 
+Màu này là `skeletonColor(theme)` (từ `@tv-ui/component`): mọi khung giữ chỗ khi tải trong kit đều dùng nó, nên một [Image](/components/image) và một [Card](/blocks/card#loading) hiện cùng màu này khi ảnh của chúng đang tải, và [trạng thái đang tải](/blocks/states) vẽ các hàng của nó bằng màu này. Hãy dùng nó cho khung giữ chỗ của riêng bạn.
+
 ## Import
 
 ```tsx
