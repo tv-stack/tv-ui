@@ -13,7 +13,7 @@ import type { FocusPlace, HostAdapterExtension } from "@tv-ui/base";
 import { listHooks } from "./list-hooks";
 import { withoutAnimation } from "./instant";
 import { restList, reveal } from "./reveal";
-import { axisOf, fixedSlot, goingTo, isList, onScroll, orientationOf, restingMetrics, type ListNode } from "./view";
+import { axisOf, fixedSlot, goingTo, onScroll, orientationOf, restingMetrics, type ListNode } from "./view";
 
 export { fixedSlot };
 
