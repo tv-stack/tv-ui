@@ -1,5 +1,6 @@
 // A home screen of the kit's blocks, drawn by @tv-stack/renderer: a top nav, a hero with buttons,
-// two rails of cards, and a dialog; with `#search`, the search panel (a keyboard and a grid of
+// two rails of cards, and a dialog (it grows in and fades out; on a touch or mouse screen a pill
+// drags it down to close); with `#search`, the search panel (a keyboard and a grid of
 // results); with `#grid`, a long grid of cards that makes only the rows near the view. Arrows, Enter
 // and Escape (or a remote's Back) drive it; the mouse hovers, clicks, turns the wheel and drags the
 // scroll bars and the lists, a finger taps and swipes. @tv-ui/app starts it with the defaults every
@@ -16,6 +17,7 @@ import { motion } from "@tv-ui/adapter-tvstack/motion";
 import { rightClick } from "@tv-ui/adapter-tvstack/right-click";
 import { Box, Button, Dialog, Icon, List, Text, darkTheme, useScrollBar, useTheme, type HostNode } from "@tv-ui/component";
 import { scrollBar } from "@tv-ui/component/scroll-bar";
+import { dragToClose } from "@tv-ui/component/dialog/drag";
 import { CardGrid } from "@tv-ui/block/grid";
 import { search } from "@tv-ui/component/icons";
 import { TopNav } from "@tv-ui/block/top-nav";
@@ -69,7 +71,7 @@ function Home() {
         <ContentRail x={inset} width={stage.width - inset} title="Watch again" items={items(4)} />
       </List>
       {bar()?.({ target: page, orientation: "vertical", x: 0, y: 0, width: stage.width, height: stage.height })}
-      <Dialog open={open()} onOpenChange={setOpen} title="The Glass Orchard" description="Drawn by @tv-stack/renderer." width={640}>
+      <Dialog open={open()} onOpenChange={setOpen} title="The Glass Orchard" description="Drawn by @tv-stack/renderer." width={640} drag={dragToClose()}>
         <Button onPress={() => setOpen(false)}>Close</Button>
       </Dialog>
     </Box>
