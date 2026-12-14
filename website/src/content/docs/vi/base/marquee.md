@@ -93,8 +93,8 @@ Vòng lặp có khoảng cách là mặc định vì trên TV nó không bao gi�
 | Trạng thái | Hiển thị |
 | --- | --- |
 | vừa khung | Chữ đứng yên. Không có đồng hồ nào chạy. |
-| quá dài, không active | Bị cắt ở `width` bằng dấu ba chấm. Không có đồng hồ nào chạy. |
-| quá dài, active | Sau `delay`, chữ và bản sao chạy trong một khung cắt chúng ở `width`. |
+| quá dài, không active | Bị cắt ở `width` bằng dấu ba chấm (với extension `truncate` của adapter, mọi ký tự vừa chỗ đều được giữ trước nó). Không có đồng hồ nào chạy. |
+| quá dài, active | Sau `delay`, cả dòng chữ và bản sao, không bị cắt, chạy trong một khung cắt chúng ở `width`. |
 | giảm chuyển động | Không bao giờ chạy: bị cắt bằng dấu ba chấm. |
 
 ## Focus và phím remote

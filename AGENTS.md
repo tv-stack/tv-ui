@@ -589,7 +589,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   shows the start at once). It moves one text node (and its copy) inside a box that clips only while
   it moves, by fractions of a pixel, on the adapter's frame clock (`createElapsed` in
   `packages/base/src/motion/index.ts`); nothing is laid out again per frame. When it stops being
-  active it is back at its start with the ellipsis; under reduced motion it never moves.
+  active it is back at its start with the ellipsis; under reduced motion it never moves. At rest its
+  line is a `Text` with `width` and `maxLines={1}`, so the `truncate` extension cuts it tight before
+  the ellipsis; the moving line and its copy have no width and hold the whole text (spec "truncate: a
+  marquee at rest is cut tight…" in `test/features.tsx`).
 - Card titles take it as a feature: `titleMarquee()` from `@tv-ui/block/card/marquee` in the
   `titleMarquee` prop of `Card`, `ContentRail`, `CardGrid`, `SearchPanel`, `EpisodeList` (and `ContinueWatchingRail`, through the
   rail). `Card` reads it once and spreads its handlers on its focusable. Specs: the `marquee:` specs

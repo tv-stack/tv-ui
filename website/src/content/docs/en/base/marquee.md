@@ -93,8 +93,8 @@ The gap loop is the default because on a TV it never jumps: the eye follows one 
 | State | Look |
 | --- | --- |
 | fits | The text, still. No clock runs. |
-| too long, not active | Cut at `width` with an ellipsis. No clock runs. |
-| too long, active | After `delay`, the text and its copy move inside a box that clips them at `width`. |
+| too long, not active | Cut at `width` with an ellipsis (with the adapter's `truncate` extension, every character that fits stays before it). No clock runs. |
+| too long, active | After `delay`, the whole text and its copy, uncut, move inside a box that clips them at `width`. |
 | reduced motion | Never moves: cut with an ellipsis. |
 
 ## Focus and remote keys
