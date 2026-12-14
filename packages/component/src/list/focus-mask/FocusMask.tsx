@@ -48,7 +48,8 @@ export function FocusMask(props: FocusMaskProps): Element {
 export type FocusMaskOptions = OmitProps<FocusMaskProps, "place" | "x" | "y" | "width" | "height">;
 
 /**
- * A focus mask for a block's List, passed as its `focusMask` prop: `<ContentRail focusMask={focusMask()} />`.
+ * A focus mask for a block's List, passed as its `focusMask` prop: `<ContentRail focusMask={focusMask()} />`,
+ * `<CardGrid focusMask={focusMask()} />`.
  * The List keeps the focus at its `fixedFocus` place (the first, unless the block was given another)
  * and the block's items draw no focus ring of their own: the mask draws it once, at the focus's place,
  * hugging the item with its corners (the options' `radius`, else the block's items', else `radius.md`), and it
@@ -58,9 +59,9 @@ export function focusMask(options: FocusMaskOptions = {}): FocusMaskFeature {
   return (slot) => {
     const [place, setPlace] = createSignal<FocusPlace | null>(null, { ownedWrite: true });
     return (
-      <Box>
+      <Box {...slot.frame}>
         {slot.list({ fixedFocus: true, onFocusPlace: setPlace })}
-        <FocusMask {...options} radius={options.radius ?? slot.radius} place={place()} width={slot.width} height={slot.height} />
+        <FocusMask {...options} radius={options.radius ?? slot.radius} place={place()} x={slot.x} y={slot.y} width={slot.width} height={slot.height} />
       </Box>
     );
   };

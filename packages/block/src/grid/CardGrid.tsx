@@ -1,5 +1,5 @@
 import { For, Repeat, Show, createSignal, omit, onCleanup, untrack, type Element } from "solid-js";
-import { Box, Focusable, List, Text, ringReach, useActiveNode, useFocus, useTheme, type Color, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
+import { Box, Focusable, List, Text, ringReach, useActiveNode, useFocus, useTheme, type Color, type FocusMaskFeature, type FocusMaskSlot, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
 import { Card, cardHeight, cardSize, type ArtworkLoading, type CardItem, type CardVariant } from "../card";
 import { useRowWindow } from "../shared/row-window";
 import { lineOf, textOf } from "../shared/style";
@@ -44,6 +44,17 @@ export interface CardGridProps<T extends CardItem = CardItem> extends OmitProps<
    */
   scrollBar?: ScrollBarFeature;
   /**
+   * Draws the focus once for the whole grid instead of on each card: `focusMask()` from
+   * `@tv-ui/component/list/focus-mask`. The rows keep the focus at their `fixedFocus` place (the first
+   * row, unless `fixedFocus` says another): Left and Right slide the ring between the columns, and Up
+   * and Down scroll the rows under it while it holds still, sliding only near the grid's first and last
+   * rows, where it cannot scroll further, or as the focus enters the grid. A grid without a `height`
+   * does not scroll by itself: the ring slides from row to row while the page scrolls it. The ring
+   * hugs each card's artwork with its corners; the cards then draw no ring of their own. Needs the
+   * adapter's `fixedFocus` extension. Not with `flat`. Read once.
+   */
+  focusMask?: FocusMaskFeature;
+  /**
    * Draws the title and the rows straight into the parent vertical `List` (a screen's page list)
    * instead of a list of its own, so the whole page scrolls row by row: one scroller, one scroll
    * bar, the header scrolling away with the grid. Each row after the first gets `rowGap` above it,
@@ -66,7 +77,9 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
   // scrolls by itself; without one, the page around it scrolls it.
   const fallbackBar = useScrollBar();
   const bar = () => props.scrollBar ?? (props.height !== undefined ? fallbackBar() : undefined);
-  const rest = omit(props, "title", "items", "columns", "variant", "cardWidth", "showText", "artworkColor", "artworkLoading", "rowGap", "onSelect", "onFocusItem", "renderItem", "fallback", "height", "x", "y", "scrollBar", "ref", "flat");
+  const rest = omit(props, "title", "items", "columns", "variant", "cardWidth", "showText", "artworkColor", "artworkLoading", "rowGap", "onSelect", "onFocusItem", "renderItem", "fallback", "height", "x", "y", "scrollBar", "ref", "flat", "focusMask");
+  // With a focus mask (not flat), it draws the rows' list (with `fixedFocus` unless the grid has its own) and the cards draw no ring.
+  const mask = untrack(() => (props.flat ? undefined : props.focusMask));
   const gap = () => theme.spacing.md;
   const least = () => props.cardWidth ?? cardSize(props.variant).width;
   const columns = () =>
@@ -166,6 +179,7 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
                 item={item()}
                 variant={props.variant}
                 width={cardWidth()}
+                ring={!mask}
                 showText={props.showText}
                 artworkColor={props.artworkColor}
                 artworkLoading={props.artworkLoading}
@@ -204,6 +218,43 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
   // leaves the ring room too. The clip box stays the list's parent: the renderer stops a list's
   // scroll at its clipping parent's edge.
   const room = Math.max(theme.focus.ringWidth, ringReach(theme)) + theme.spacing.xs;
+  const rowsOf = (at?: { x: number; y: number; end: number }, fixed?: Parameters<FocusMaskSlot["list"]>[0]) => (
+    <List scroll="auto" gap={rowGap()} x={at?.x} y={at?.y} padding={at ? [0, 0, at.end, 0] : undefined} {...fixed} {...rest} ref={ref} orientation="vertical">
+      <Repeat count={rowCount()}>
+        {(r) => {
+          if (!rowWindow.windowed) return rowOf(r);
+          const place = rowWindow.place(r);
+          return (
+            <Box ref={place} height={rowHeight()}>
+              {rowIn(r)}
+            </Box>
+          );
+        }}
+      </Repeat>
+    </List>
+  );
+  // The mask rings the focused card (its width, the theme's `radius.md` corners: the artwork's) over its
+  // artwork's height, without the title under it; a `renderItem` grid's mask takes the focused node's size.
+  // In a clip box, the List's parent is a clipping frame as large as it: a List stops its scroll at its
+  // clipping parent's edge. Without one, the frame is as large as every row, so the page around the grid
+  // measures it whole.
+  const maskSlot = (at?: { x: number; y: number; end: number }): FocusMaskSlot => ({
+    list: (fixed) => rowsOf(at, fixed),
+    x: at?.x,
+    y: at?.y,
+    frame: {
+      get width() {
+        return at ? clipWidth() : props.width;
+      },
+      get height() {
+        return at ? clipHeight() : rowCount() * (rowHeight() + rowGap()) - rowGap();
+      },
+      clip: !!at,
+    },
+    get height() {
+      return props.renderItem ? undefined : cardSize(props.variant, cardWidth() ?? least()).height;
+    },
+  });
   const rowsList = (at?: { x: number; y: number; end: number }) => (
     <Show
       when={props.items.length > 0}
@@ -217,21 +268,11 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
         )
       }
     >
-      <List scroll="auto" gap={rowGap()} x={at?.x} y={at?.y} padding={at ? [0, 0, at.end, 0] : undefined} {...rest} ref={ref} orientation="vertical">
-        <Repeat count={rowCount()}>
-          {(r) => {
-            if (!rowWindow.windowed) return rowOf(r);
-            const place = rowWindow.place(r);
-            return (
-              <Box ref={place} height={rowHeight()}>
-                {rowIn(r)}
-              </Box>
-            );
-          }}
-        </Repeat>
-      </List>
+      {mask ? mask(maskSlot(at)) : rowsOf(at)}
     </Show>
   );
+  const clipWidth = () => (props.width === undefined ? undefined : props.width + 2 * room);
+  const clipHeight = () => props.height! - top() + 2 * room;
   const grid = (x: number | undefined, y: number | undefined) => (
     <Show
       when={props.height !== undefined}
@@ -245,7 +286,7 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
       <Box x={x} y={y} width={props.width} height={props.height}>
         {/* The title stays above the clip box, so the rows scrolled up go under it, not over it. */}
         {title()}
-        <Box x={-room} y={top() - room} width={props.width === undefined ? undefined : props.width + 2 * room} height={props.height! - top() + 2 * room} clip>
+        <Box x={-room} y={top() - room} width={clipWidth()} height={clipHeight()} clip>
           {rowsList({ x: room, y: room, end: room })}
         </Box>
       </Box>

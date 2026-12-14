@@ -57,7 +57,7 @@ Một danh sách ảo trên một kho nội dung lớn:
 | `scroll` | `"auto" \| "edge" \| "always" \| "none"` | `"auto"` | Khi nào danh sách dịch các mục để giữ mục đang chọn trên màn hình. |
 | `wrap` | `boolean` | | Đi quá mục cuối sẽ quay về mục đầu. |
 | `fixedFocus` | `boolean \| number` | | Giữ focus ở một chỗ cố định trong khi danh sách cuộn bên dưới: `true` ở chỗ đầu tiên, một số là chỗ của mục có chỉ số đó khi danh sách nằm ở đầu. Xem [Focus cố định](#focus-cố-định). Được ưu tiên hơn `scroll`. Chỉ đọc một lần. |
-| `onFocusPlace` | `(place: FocusPlace \| null) => void` | | Với `fixedFocus`: mục đang có focus sẽ hiện ở đâu khi cuộn xong, trong khung của chính danh sách (`x`, `y`, `width`, `height`, và `instant` khi nó đến ngay lập tức), và `null` khi focus rời danh sách. Hàm chạy bên ngoài mọi reactive owner, nên có thể set signal. Một [focus mask](#focus-cố-định) đi theo nó. |
+| `onFocusPlace` | `(place: FocusPlace \| null) => void` | | Với `fixedFocus`: node đang có focus sẽ hiện ở đâu khi cuộn xong, trong khung của chính danh sách (`x`, `y`, `width`, `height`, và `instant` khi nó đến ngay lập tức), và `null` khi focus rời danh sách. Đó là khung của chính node có focus, dù nó nằm ở đâu trong mục của danh sách: một thẻ trong một hàng của lưới, ảnh thu nhỏ của một hàng có chữ bên cạnh. Hàm chạy bên ngoài mọi reactive owner, nên có thể set signal. Một [focus mask](#focus-cố-định) đi theo nó. |
 | `autofocus` | `boolean` | | Nhận focus (cho phần tử con đang được chọn) khi được mount. |
 | `onSelectedChange` | `(index: number) => void` | | Được gọi với chỉ số của phần tử con nhận focus. Hàm chạy bên ngoài mọi reactive owner, nên có thể set signal. |
 | `gap` | `number` | theo adapter | Khoảng cách giữa các mục. Mặc định của @solidtv/solid là 30. |
@@ -108,6 +108,7 @@ Với `fixedFocus`, focus đứng yên ở một chỗ trên màn hình và danh
 - **Focus đi vào danh sách** (một phím từ hàng phía trên, một `useFocus`) và **focus được trả lại khi Back** cũng được đưa về chỗ đó; một cú nhấp chuột để nguyên thứ nó đã focus ở chỗ của nó.
 - **Một trang được nối thêm** sau focus (hàng đang ở cuối, focus đã qua khỏi chỗ của nó) để nguyên hàng và focus ở chỗ chúng đang hiện; phím mũi tên kế tiếp đưa mục kế tiếp về chỗ đó.
 - **Con lăn, kéo và Scroll Bar** vẫn cuộn danh sách theo pixel bên dưới focus; phím mũi tên kế tiếp đi tiếp từ mục đang có focus và đưa nó về lại chỗ của nó.
+- **Danh sách dọc và lưới** cũng làm như vậy. Trong danh sách dọc, Lên và Xuống di chuyển các hàng bên dưới focus. Trong lưới (một danh sách dọc gồm các hàng, có `fixedFocus`), Trái và Phải di chuyển focus và chỗ của nó dọc theo hàng, còn Lên và Xuống cuộn các hàng bên dưới nó.
 
 `fixedFocus={true}` giữ focus ở chỗ đầu tiên của danh sách (chỗ của mục đầu tiên); `fixedFocus={1}` ở chỗ thứ hai, để mục đứng trước focus vẫn còn thấy được. Danh sách báo focus hiện ở đâu qua `onFocusPlace`; một `FocusMask` đi theo nó và vẽ focus một lần cho cả danh sách:
 

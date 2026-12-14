@@ -70,3 +70,36 @@ export const fixedFocus = () => {
     </List>
   );
 };
+
+/** A row of a vertical list: a thumbnail that takes the focus, with its title and a line beside it. */
+function ThumbRow(props: { index: number }) {
+  const theme = useTheme();
+  return (
+    <Box direction="row" gap={32} align="center" width={1200} height={162}>
+      <Tile index={props.index} ring={false} />
+      <Box direction="column" gap={8} width={860}>
+        <Text fontSize={36} color={theme.colors.foreground}>{`Title ${props.index + 1}`}</Text>
+        <Text fontSize={28} color={theme.colors.mutedForeground}>
+          Only the thumbnail takes the ring; the text stays out of it.
+        </Text>
+      </Box>
+    </Box>
+  );
+}
+
+export const fixedFocusVertical = () => {
+  const theme = useTheme();
+  const [place, setPlace] = createSignal<FocusPlace | null>(null);
+  // Three rows show, in a box that clips them with room for the ring; the list sits 8 in from its edges.
+  // The list has no height: it scrolls against the clip box, its parent.
+  return (
+    <Box x={64} y={64} width={1216} height={3 * 162 + 2 * 24 + 16} clip>
+      <List orientation="vertical" x={8} y={8} gap={24} fixedFocus onFocusPlace={setPlace} autofocus>
+        {tiles.map((i) => (
+          <ThumbRow index={i} />
+        ))}
+      </List>
+      <FocusMask place={place()} x={8} y={8} radius={theme.radius.md} />
+    </Box>
+  );
+};

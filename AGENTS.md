@@ -398,9 +398,18 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   arrow moves the row by one item; near its start and end, where it cannot scroll further, the focus
   moves along it; focus that enters it (a key, `useFocus`, focus memory on Back) is brought to the
   place, a click is left where it is, and the wheel, a drag and a bar still scroll it by pixels (the
-  next arrow brings the focus back). With it the list reports where its focused child will show
+  next arrow brings the focus back). With it the list reports where its focused node will show
   (`onFocusPlace`: `x`, `y`, `width`, `height` in the list's own box as it rests, `instant` for a focus
-  given at once, `null` when the focus leaves), and a `FocusMask` (`@tv-ui/base/list/focus-mask`;
+  given at once, `null` when the focus leaves): the focused node's own box, wherever it sits in the
+  list's child (a card in a grid's row, the thumbnail of a row with its text beside it), summed up
+  from it through every node and list in between where their scrolls are going; a focused node of no
+  size (a windowed row's stand-in) reports nothing, and a list inside one with fixed focus that lays
+  out (a row made on Back) reports the place again at once. It works the same along either axis: a
+  vertical list moves its rows under the focus, and a grid (a vertical list of rows with `fixedFocus`)
+  moves the place along the row with Left and Right and scrolls the rows under it with Up and Down. A
+  List with fixed focus under @solidtv/solid has no length along its axis (no `height` on a vertical
+  one): it moves its own box, which the renderer stops drawing once that box leaves its clipping
+  parent; it scrolls against that parent. A `FocusMask` (`@tv-ui/base/list/focus-mask`;
   styled in `@tv-ui/component/list/focus-mask` with the theme's ring right on the item's edge, no
   gap: `maskRing(theme)`, offset 0; its corners are the item's `radius`, which a block passes as the
   slot's `radius` (`ContentRail`: `cardRadius(theme)`, the artwork's), plus the ring's width, so the
@@ -409,7 +418,12 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `motion` when it does, lands at once when `instant`, hides when the focus leaves and under
   `useFocusVisible()`, and never scales. A block takes it as a feature (`focusMask()`, a
   `FocusMaskFeature` from `packages/base/src/list/List.tsx`): `<ContentRail fixedFocus={1}
-  focusMask={focusMask()} />` draws its row through the slot's `list` and its cards with `ring={false}`.
+  focusMask={focusMask()} />` draws its row through the slot's `list` and its cards with `ring={false}`;
+  `<CardGrid height={840} fixedFocus focusMask={focusMask()} />` (not `flat`) draws its rows' list the
+  same way, the slot's `x`/`y` the list's place in the clip box and its `frame` a clipping box as large
+  as that box (the List's parent, where its scroll stops); without a `height`, a box as large as every
+  row, so the page around the grid measures it whole and scrolls to it. The mask is as tall as the
+  artwork (the slot's `height`, without the title).
   It is the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, which keeps
   @solidtv/solid's own scrolling off for the list and moves it through `listHooks`;
   `@tv-ui/adapter-tvstack/fixed-focus`, through `hooks.focused`/`scrolled`/`laidOut`), each applying
@@ -417,7 +431,9 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   each extension moves it only if the focused child no longer shows where it last reported: a page
   appended after the focus leaves the row and the focus in place (a jump would show cards the row
   window has not made yet), and the next key moves on. The headless test adapter has it built in. Specs:
-  the `fixedFocus:` specs in `test/features.tsx`; size apps `fixed-focus`, `tvstack-fixed-focus`,
+  the `fixedFocus:` specs in `test/features.tsx` (rails, a vertical list of thumbnails with their text,
+  a Card Grid: bounds and corners, still and sliding, held keys in every direction, Back, the wheel and
+  a drag); size apps `fixed-focus`, `tvstack-fixed-focus`,
   `focus-mask` and `block-rail-focus-mask` (`FIXED_FOCUS` in `scripts/size-check.mjs`).
 - Press and drag scrolling is opt-in: a bar with `drag` (`scrollBar({ drag: true })`) and the
   adapter's `dragScroll` extension after `scroll` (`@tv-ui/adapter-solidtv/drag-scroll`). A press

@@ -69,6 +69,35 @@ Give the grid the width between the screen's insets, and its columns fill it: th
 />;
 ```
 
+### Fixed focus
+
+By default the ring moves with the focus and the rows scroll to keep the focused row in view. With `fixedFocus` and a focus mask, the ring stays on one row of the screen and the rows move under it:
+
+<tv-preview name="block/grid/focusMaskGrid"></tv-preview>
+
+```tsx
+import { focusMask } from "@tv-ui/component/list/focus-mask";
+
+<CardGrid
+  title="Action"
+  items={movies}
+  columns={6}
+  width={1600}
+  height={840}
+  fixedFocus
+  focusMask={focusMask()}
+/>;
+```
+
+- **Left and Right** slide the ring from column to column over the theme's `motion`; the rows stay.
+- **Up and Down**, past the ring's row, scroll the rows by one, and the ring holds still: no slide, no flicker. Near the first and last rows, where the grid cannot scroll further, and **as the focus enters the grid**, the ring slides to the card.
+- **Back** shows the grid with its rows where they were and the ring on the card at once.
+- The wheel, a drag and the scroll bar scroll the rows under the focus, and the ring stays on its card; the next key brings the card back to the ring's row.
+- The ring hugs the artwork, not the title under it: drawn right outside its edge with no gap, its corners the card's radius plus the ring's width. It hides while the pointer is in use. Nothing scales.
+- **Holding any arrow** never shows an empty place: every row the scroll passed stays made until the focus settles.
+
+A grid without a `height` does not scroll by itself: the page around it does, and the ring slides from row to row. `fixedFocus` alone keeps the focus at its row with each card's own ring. Not with `flat`. Both need the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-tvstack/fixed-focus`); without it the grid scrolls as before.
+
 ### Rows made near the view
 
 A long grid makes only the rows near the view: those that show, a row's height above and below them, and the rows next to the focused one, so an arrow always lands on a row that exists. Every other row is an empty box of the row's height, so the page is as long as the whole grid: the scroll bar's thumb is sized for every row, and the keys, the wheel, a drag and a swipe stop with the same space after the last row. Rows far behind are let go, and made again when they come back.
@@ -100,6 +129,7 @@ There is no prop to set, and a short grid that fits makes all its rows. It needs
 | `fallback` | `Element` | | Shown instead of the grid when `items` is empty. |
 | `height` | `number` | | Height of the grid, heading included; rows scroll inside it. The grid clips them with room to spare outside its `width` and `height` (the theme's `focus.ringWidth` plus `spacing.xs` on every side), so a focused card at an edge keeps its whole ring. |
 | `flat` | `boolean` | `false` | Puts the heading and the rows straight into the parent vertical `List`, so the screen scrolls as one page (see above). `x` places every row, `rowGap` adds space above each row after the first, on top of the parent's gap, and `autofocus` focuses the first card. `height`, `scrollBar` and the list props are not used. Read once. |
+| `focusMask` | `FocusMaskFeature` | | Draws the focus once for the whole grid at a fixed row: `focusMask()` from [`@tv-ui/component/list/focus-mask`](/components/list). The rows keep the focus at their `fixedFocus` place (the first row unless `fixedFocus` says another), and the cards draw no ring of their own. See [Fixed focus](#fixed-focus). Not with `flat`. Read once. |
 | `scrollBar` | `ScrollBarFeature` | the app's default bar, with a `height` | A scroll bar over the grid's right edge, under the heading; give the grid a `width` and a `height`, for the pointer: `scrollBar()` from [`@tv-ui/component/scroll-bar`](/components/scroll-bar). Without it, a grid with a `height` (which scrolls by itself) draws the default bar of the nearest [`ScrollBarProvider`](/components/scroll-bar); a grid without one scrolls with the page around it. |
 
 ## Focus and remote keys

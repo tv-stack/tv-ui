@@ -28,15 +28,30 @@ function fixedOffset(k: TvStackInternal, list: Node, m: Meta, slot: number, chil
 // Where each list last showed its focused child along its line, from its own start as it rests.
 const shownAt = new WeakMap<Node, number>();
 
-/** Tells a list's focus mask where its focused child shows once its scroll gets where it is going, in its own box as it rests. */
-function report(list: Node, m: Meta, child: Node, instant: boolean): void {
-  const v = m.vertical;
-  const along = startOf(child, v) - m.offset;
-  shownAt.set(list, along);
+/**
+ * Tells a list's focus mask where the focused node shows once the scrolls get where they are going, in
+ * the list's own box as it rests: the focused node itself, not only the list's child that holds it (a
+ * card in a grid's row, the thumbnail of a row with text beside it). A node of no size (a windowed
+ * row's stand-in, which hands the focus on to its row once made) reports nothing.
+ */
+function report(list: Node, m: Meta, child: Node, focused: Node, instant: boolean): void {
+  shownAt.set(list, startOf(child, m.vertical) - m.offset);
   const call = m.props.onFocusPlace as ((place: FocusPlace | null) => void) | undefined;
-  if (!call) return;
-  const across = startOf(child, !v);
-  kitCall(() => call({ x: v ? across : along, y: v ? along : across, width: child._w, height: child._h, instant }));
+  if (!call || !focused._w || !focused._h) return;
+  let x = 0;
+  let y = 0;
+  for (let n: Node | null = focused; n && n !== list; n = n.parent) {
+    const outer: Meta | undefined = n.parent ? metas.get(n.parent) : undefined;
+    // A list's content sits where its scroll is going, back from the list's start along its axis.
+    if (outer?.content === n) {
+      if (outer.vertical) y -= outer.offset;
+      else x -= outer.offset;
+    } else {
+      x += startOf(n, false);
+      y += startOf(n, true);
+    }
+  }
+  kitCall(() => call({ x, y, width: focused._w, height: focused._h, instant }));
 }
 
 /** The lists with `fixedFocus` around `node`, each with its child that holds it. */
@@ -84,7 +99,7 @@ export const fixedFocus: HostAdapterExtension = (adapter) => {
         const offset = fixedOffset(k, list, m, slot, child);
         if (Math.abs(offset - m.offset) >= 0.5) k.setOffset(list, offset, !instant);
       }
-      report(list, m, child, instant);
+      if (node) report(list, m, child, node, instant);
     }
   };
   k.hooks.focused = (node, byPointer, instant) => {
@@ -102,7 +117,7 @@ export const fixedFocus: HostAdapterExtension = (adapter) => {
     const m = list && metas.get(list);
     if (holding || !m || !last || k.focused() !== last || fixedSlot(m) === null || !contains(list!, last)) return;
     const child = m.content!.children.find((c) => contains(c, last!));
-    if (child) report(list!, m, child, true);
+    if (child) report(list!, m, child, last, true);
   };
   k.hooks.laidOut = (list) => {
     prevLaidOut?.(list);

@@ -25,7 +25,7 @@ export const absOf = (node: ElementNode, o: Orientation) => ((o === "vertical" ?
 export const isList = (node: ElementNode) => (node as { scrollToIndex?: unknown }).scrollToIndex !== undefined;
 export const orientationOf = (list: ElementNode): Orientation => (list.flexDirection === "column" ? "vertical" : "horizontal");
 /** A node's place in its parent along `o`, where it is going: a list scrolling along `o` is where its scroll sends it. */
-const goingTo = (n: ElementNode, o: Orientation) => (isList(n) && orientationOf(n) === o ? targetOf(n as ListNode, o) : (n[axisOf(o)] as number) || 0);
+export const goingTo = (n: ElementNode, o: Orientation) => (isList(n) && orientationOf(n) === o ? targetOf(n as ListNode, o) : (n[axisOf(o)] as number) || 0);
 
 /** The stage's length along `o`. */
 const stageOf = (node: ElementNode, o: Orientation): number => {

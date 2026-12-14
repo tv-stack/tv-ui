@@ -13,7 +13,7 @@ import type { FocusPlace, HostAdapterExtension } from "@tv-ui/base";
 import { listHooks } from "./list-hooks";
 import { withoutAnimation } from "./instant";
 import { restList, reveal } from "./reveal";
-import { axisOf, isList, onScroll, orientationOf, restingMetrics, type ListNode } from "./view";
+import { axisOf, goingTo, isList, onScroll, orientationOf, restingMetrics, type ListNode } from "./view";
 
 /** A kit List under this adapter: the props `fixedFocus` and `onFocusPlace` land on the node. */
 interface FixedNode extends ListNode {
@@ -50,18 +50,33 @@ const alongOf = (list: ElementNode, child: ElementNode) => {
   return ((child[axisOf(o)] as number) || 0) - restingMetrics(list, o).offset;
 };
 
-/** Tells a list's focus mask where `child` shows once the list gets where it is going, in its own box as it rests. */
+/**
+ * Tells a list's focus mask where the focused node shows once the lists get where they are going, in
+ * the list's own box as it rests: the focused node itself, not only the list's child that holds it
+ * (a card in a grid's row, the thumbnail of a row with text beside it). Nothing is reported while the
+ * focus is not in `child` yet (a key's selection, before the focus lands) or sits on a node of no size
+ * (a windowed row's stand-in, which hands the focus on to its row once made).
+ */
 function report(list: FixedNode, child: ElementNode, instant: boolean): void {
-  const along = alongOf(list, child);
-  shownAt.set(list, along);
+  const o = orientationOf(list);
+  shownAt.set(list, alongOf(list, child));
   const call = list.onFocusPlace;
-  if (!call) return;
-  const vertical = orientationOf(list) === "vertical";
-  const across = ((child[vertical ? "x" : "y"] as number) || 0);
-  const width = (child.width as number) || 0;
-  const height = (child.height as number) || 0;
-  const place = { x: vertical ? across : along, y: vertical ? along : across, width, height, instant };
-  const key = `${place.x} ${place.y} ${width} ${height}`;
+  const focused = last && contains(child, last) ? last : undefined;
+  if (!call || !focused) return;
+  const width = (focused.width as number) || 0;
+  const height = (focused.height as number) || 0;
+  if (!width || !height) return;
+  let x = 0;
+  let y = 0;
+  for (let n: ElementNode | undefined = focused; n && n !== list; n = n.parent) {
+    x += goingTo(n, "horizontal");
+    y += goingTo(n, "vertical");
+  }
+  const offset = restingMetrics(list, o).offset;
+  if (o === "vertical") y -= offset;
+  else x -= offset;
+  const place = { x, y, width, height, instant };
+  const key = `${x} ${y} ${width} ${height}`;
   if (reported.get(list) === key) return;
   reported.set(list, key);
   // Outside any owner, as the list's other callbacks run: the app may set signals in it.
@@ -181,11 +196,17 @@ export const fixedFocus: HostAdapterExtension = (adapter) => {
   // Children before it that moved it (cards made, the first layout) put it back at its slot.
   listHooks.laidOut = (list) => {
     laidOut?.(list);
+    // A list inside one with fixed focus laid out (a grid's row made, as on Back): the focused card
+    // took its place in it, and the mask goes there at once.
+    for (let p = list.parent; p && last && contains(list, last); p = p.parent) {
+      const child = fixedSlot(p) !== null ? childOf(p, last) : undefined;
+      if (child) report(p as FixedNode, child, true);
+    }
     const slot = fixedSlot(list);
     if (slot === null) return;
     const child = last && contains(list, last) ? childOf(list, last) : undefined;
     const at = shownAt.get(list);
-    if (child && at !== undefined && Math.abs(alongOf(list, child) - at) < 0.5) return;
+    if (child && at !== undefined && Math.abs(alongOf(list, child) - at) < 0.5) return report(list as FixedNode, child, true);
     if (child) hold(list as FixedNode, slot, child, false);
     else if (list.scroll !== "none") list.scroll = "none";
   };

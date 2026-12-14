@@ -360,10 +360,11 @@ export class TestNode {
   }
 
   /**
-   * A list with `fixedFocus` that holds the focus (in its child `index`): scrolls so that child sits at
-   * its slot, as far as its ends allow, and reports where it shows (`onFocusPlace`).
+   * A list with `fixedFocus` that holds the focus (in its child `index`, on `focused`): scrolls so that
+   * child sits at its slot, as far as its ends allow, and reports where the focused node shows
+   * (`onFocusPlace`), in the list's box as it rests. A focused node of no size reports nothing.
    */
-  holdFocus(index: number, instant: boolean): void {
+  holdFocus(index: number, instant: boolean, focused: TestNode): void {
     const slot = this.fixedSlot();
     const kids = this.children;
     if (slot === null || !kids[index]) return;
@@ -373,12 +374,26 @@ export class TestNode {
       this.scrollOffset = offset;
       this.host.notifyScroll(this);
     }
-    const vertical = this.orientation === "vertical";
-    const child = kids[index]!;
-    const size = (key: "width" | "height") => (typeof child.get(key) === "number" ? (child.get(key) as number) : 0);
-    const across = (typeof child.get(vertical ? "x" : "y") === "number" ? (child.get(vertical ? "x" : "y") as number) : 0);
-    const along = start - offset;
-    this.props.onFocusPlace?.({ x: vertical ? across : along, y: vertical ? along : across, width: size("width"), height: size("height"), instant });
+    const num = (n: TestNode, key: "x" | "y" | "width" | "height") => (typeof n.get(key) === "number" ? (n.get(key) as number) : 0);
+    const width = num(focused, "width");
+    const height = num(focused, "height");
+    if (!width || !height) return;
+    // Up from the focused node: a list places a child by the sizes and gaps before it, less its scroll; a box by `x` and `y`.
+    let x = 0;
+    let y = 0;
+    for (let n: TestNode | null = focused; n && n !== this; n = n.parent) {
+      const p = n.parent;
+      if (p?.orientation) {
+        const along = p.#startOf(p.children.indexOf(n)) - p.scrollOffset;
+        const vertical = p.orientation === "vertical";
+        x += vertical ? num(n, "x") : along;
+        y += vertical ? along : num(n, "y");
+      } else {
+        x += num(n, "x");
+        y += num(n, "y");
+      }
+    }
+    this.props.onFocusPlace?.({ x, y, width, height, instant });
   }
 
   contains(node: TestNode): boolean {

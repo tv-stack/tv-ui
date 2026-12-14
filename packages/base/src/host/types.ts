@@ -256,9 +256,11 @@ export interface ListProps extends OmitProps<BoxProps, "direction"> {
    */
   fixedFocus?: boolean | number;
   /**
-   * With `fixedFocus`: called with where the focused child will show once the list's scroll gets
+   * With `fixedFocus`: called with where the focused node will show once the list's scroll gets
    * where it is going, in the list's own box as it rests (before any scroll), each time that changes,
-   * and with `null` when the focus leaves the list. It runs outside any reactive owner, so it can set
+   * and with `null` when the focus leaves the list. It is the focused node's own box, wherever it is
+   * in the list's child: a card in a grid's row (Left and Right move the place, Up and Down scroll the
+   * rows under it), the thumbnail of a row that has its text beside it. It runs outside any reactive owner, so it can set
    * signals. A focus mask (`@tv-ui/base/list/focus-mask`)
    * follows it: it holds still while the place does.
    */
