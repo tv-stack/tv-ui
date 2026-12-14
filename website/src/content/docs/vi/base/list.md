@@ -139,6 +139,10 @@ Dưới `@tv-ui/adapter-solidtv` và `@tv-ui/adapter-tvstack` đây là tiện �
 Mặc định một danh sách có `fixedFocus` dừng ở cuối của nó, nên gần cuối focus đi tiếp dọc theo hàng. Thêm `scrollPastEnd` thì danh sách cuộn qua khỏi mục cuối: mỗi phím mũi tên dời hàng đi một mục cho đến mục cuối cùng, mục đó cũng về đúng chỗ, với khoảng trống phía sau. Khi đó focus, và mask phủ lên nó, chỉ di chuyển ở đầu hàng, trước khi đến chỗ của nó; với `fixedFocus={true}` mục có focus luôn nằm ở đầu danh sách.
 
 ```tsx
+import { scrollPastEnd } from "@tv-ui/adapter-solidtv/scroll-past-end";
+
+const { render } = createRendererWith([scrollPastEnd]);
+
 <List fixedFocus scrollPastEnd onFocusPlace={setPlace}>
   {tiles}
 </List>;
@@ -148,6 +152,8 @@ Mặc định một danh sách có `fixedFocus` dừng ở cuối của nó, nê
 - **Con lăn chuột, kéo và Scroll Bar** đi xa bằng các phím, không hơn: cho đến khi mục cuối nằm ở đúng chỗ. Con trượt của thanh cuộn đo theo độ dài đó, nên nó chạm cuối rãnh ở đấy.
 - **Một danh sách vừa màn hình** cũng cuộn, để mục có focus luôn ở đúng chỗ.
 - **Danh sách dọc và lưới** dùng nó như vậy: các hàng cuộn tiếp cho đến khi hàng cuối nằm ở đúng chỗ.
+
+Đây là một tiện ích tự chọn riêng, `scrollPastEnd`, từ `@tv-ui/adapter-solidtv/scroll-past-end` và `@tv-ui/adapter-tvstack/scroll-past-end`: nó áp dụng `fixedFocus` (và `reveal`), nên hãy liệt kê nó thay cho `fixedFocus`. Một ứng dụng chỉ dùng focus cố định không mang theo chút mã nào của nó. Không có nó, `scrollPastEnd` bị bỏ qua và danh sách dừng ở cuối.
 
 ## Chuột và con trỏ
 

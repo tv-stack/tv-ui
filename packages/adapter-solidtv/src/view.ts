@@ -5,7 +5,6 @@
 import { ElementNode } from "@solidtv/solid";
 import type { HostView } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
-import { listHooks } from "./list-hooks";
 
 /** What @solidtv/solid's list scrolling (withScrolling) keeps on a Row or a Column. */
 export interface ListNode extends ElementNode {
@@ -70,21 +69,12 @@ export function contentOf(node: ElementNode, o: Orientation): number {
  * scrolled once it gets where it is going: a key's scroll counts at its end.
  */
 export function restingMetrics(node: ElementNode, o: Orientation): { content: number; viewport: number; offset: number } {
-  return { ...extentOf(node, o), offset: restOf(node as ListNode, o) - targetOf(node as ListNode, o) };
-}
-
-/**
- * A list's viewport and the content its scroll runs over: its children, plus the space the remote
- * leaves after the last one (`listView`'s `trail`), or as far as a list that scrolls past its end
- * (`scrollPastEnd`, through `listHooks.reach`) goes, when that is further.
- */
-export function extentOf(node: ElementNode, o: Orientation): { content: number; viewport: number } {
-  const view = listView(node, o);
+  const list = node as ListNode;
+  const view = listView(list, o);
   const viewport = Math.max(0, view.end - view.at);
-  let content = contentOf(node, o);
+  let content = contentOf(list, o);
   if (content > viewport) content += view.trail;
-  const past = listHooks.reach?.(node, o);
-  return { content: past ? Math.max(content, past + viewport) : content, viewport };
+  return { content, viewport, offset: restOf(list, o) - targetOf(list, o) };
 }
 
 /** Where `node` starts on the stage along `o` once the lists around it get where they are going. */

@@ -83,18 +83,6 @@ export const fixedFocus: HostAdapterExtension = (adapter) => {
   let last: Node | null = null;
   // While this extension scrolls a list itself, the place it reports is the one that counts.
   let holding = false;
-  // With `scrollPastEnd`, a list runs on until its last child sits at its slot: the keys, the wheel,
-  // a drag, a bar and the focus memory all read that end from the list's geometry.
-  const geometry = k.geometry;
-  k.geometry = (list) => {
-    const g = geometry(list);
-    const m = metas.get(list);
-    const slot = fixedSlot(m);
-    const kids = m?.content?.children;
-    if (slot === null || !m!.props.scrollPastEnd || !kids?.length) return g;
-    const reach = startOf(kids[kids.length - 1]!, m!.vertical) - startOf(kids[Math.min(slot, kids.length - 1)]!, m!.vertical);
-    return reach > g.max ? { ...g, max: reach, length: reach + g.view } : g;
-  };
   const { focused: prevFocused, scrolled: prevScrolled, laidOut: prevLaidOut } = k.hooks;
   const hold = (node: Node | null, byPointer: boolean, instant: boolean) => {
     holding = true;

@@ -107,6 +107,11 @@ Near its end a row with `fixedFocus` cannot scroll further, so the focus and its
 <tv-preview name="block/rail/scrollPastEndRail"></tv-preview>
 
 ```tsx
+import { scrollPastEnd } from "@tv-ui/adapter-solidtv/scroll-past-end";
+import { focusMask } from "@tv-ui/component/list/focus-mask";
+
+const { render } = createRendererWith([scrollPastEnd]);
+
 <ContentRail
   title="Trending now"
   items={trending}
@@ -121,6 +126,8 @@ Near its end a row with `fixedFocus` cannot scroll further, so the focus and its
 - **The wheel, a drag and the scroll bar** reach as far as the keys and no further: until the last card sits at the start. The bar's thumb measures that length.
 - **Holding Left or Right** to the end and back never shows an empty place where a card should be.
 - Without a focus mask, each card's own ring stays at the start the same way.
+
+It needs the adapter's `scrollPastEnd` extension (`@tv-ui/adapter-solidtv/scroll-past-end`, `@tv-ui/adapter-tvstack/scroll-past-end`), which applies `fixedFocus` too; an app with fixed focus alone carries none of its code. Without it, the rail stops at its end as before.
 
 ## Long rails
 

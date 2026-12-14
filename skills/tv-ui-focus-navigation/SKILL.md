@@ -213,10 +213,11 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   moves its own box, which stops drawing once it leaves that parent).
   `scrollPastEnd` (with `fixedFocus`; `ContentRail` and `CardGrid` pass it through) lets the list
   scroll past its last child, so the focus keeps its place to the end (`fixedFocus scrollPastEnd`:
-  every item comes to the start) and the mask never slides there. The extension lengthens the list's
-  scroll extent itself (adapter-solidtv: `listHooks.reach`, read by `extentOf` in `src/view.ts`;
-  adapter-tvstack: it wraps `k.geometry`), so the keys, the wheel, a drag, a bar, `listState` and
-  focus memory all stop where the last child sits at the place.
+  every item comes to the start) and the mask never slides there. It is its own extension,
+  `scrollPastEnd` (`@tv-ui/adapter-<name>/scroll-past-end`, applying `fixedFocus`), so fixed focus
+  alone costs nothing more. It lengthens the list itself (adapter-solidtv: the list's end padding,
+  which @solidtv/solid's flex fits it to; adapter-tvstack: it wraps `k.geometry`), so the keys, the
+  wheel, a drag, a bar, `listState` and focus memory all stop where the last child sits at the place.
   Needs the adapter's `fixedFocus` extension (`@tv-ui/adapter-<name>/fixed-focus`, which applies
   `reveal`); specs in `test/features.tsx` (`fixedFocus:`, `scrollPastEnd:`).
 - The hover look: under a theme, base `Focusable` adds to a style sheet without its own `$hover`

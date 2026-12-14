@@ -262,8 +262,10 @@ export interface ListProps extends OmitProps<BoxProps, "direction"> {
    * fixed place too, with empty space after them), and the focus or its mask never moves along the
    * row; focus that enters the list or comes back on Back lands at the place the same way. The
    * wheel, a drag and a scroll bar reach as far as the keys: until the last child sits at the fixed
-   * place, and the bar measures that length. A list that fits on screen scrolls too. Read once.
-   * Default off: the list stops at its end and the focus moves on along it there.
+   * place, and the bar measures that length. A list that fits on screen scrolls too. Needs the
+   * adapter's `scrollPastEnd` extension (`@tv-ui/adapter-<name>/scroll-past-end`, which applies
+   * `fixedFocus`); without it the prop is ignored. Read once. Default off: the list stops at its end
+   * and the focus moves on along it there.
    */
   scrollPastEnd?: boolean;
   /**

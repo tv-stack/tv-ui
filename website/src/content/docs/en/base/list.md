@@ -139,6 +139,10 @@ Under `@tv-ui/adapter-solidtv` and `@tv-ui/adapter-tvstack` it is the opt-in `fi
 By default a list with `fixedFocus` stops at its end, so near the end the focus moves on along the row. Add `scrollPastEnd` and the list scrolls past its last item instead: each arrow moves the row by one item up to the last one, which comes to the place too, with empty space after it. The focus, and a mask over it, then moves only at the row's start, before it reaches its place; with `fixedFocus={true}` the focused item is always at the list's start.
 
 ```tsx
+import { scrollPastEnd } from "@tv-ui/adapter-solidtv/scroll-past-end";
+
+const { render } = createRendererWith([scrollPastEnd]);
+
 <List fixedFocus scrollPastEnd onFocusPlace={setPlace}>
   {tiles}
 </List>;
@@ -148,6 +152,8 @@ By default a list with `fixedFocus` stops at its end, so near the end the focus 
 - **The wheel, a drag and a Scroll Bar** reach as far as the keys and no further: until the last item sits at the place. The bar's thumb measures that length, so it reaches the end of its track there.
 - **A list that fits on the screen** scrolls too, so its focused item is always at the place.
 - **Vertical lists and grids** take it the same way: the rows scroll on until the last row sits at the place.
+
+It is its own opt-in extension, `scrollPastEnd`, from `@tv-ui/adapter-solidtv/scroll-past-end` and `@tv-ui/adapter-tvstack/scroll-past-end`: it applies `fixedFocus` (and `reveal`), so list it instead of `fixedFocus`. An app with fixed focus alone carries none of it. Without it, `scrollPastEnd` is ignored and the list stops at its end.
 
 ## Mouse and pointer
 

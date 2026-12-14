@@ -61,7 +61,7 @@ const [place, setPlace] = createSignal<FocusPlace | null>(null);
 - Nó ẩn khi focus ở ngoài hàng và khi con trỏ đang được dùng, và không có gì phóng to.
 - Vẽ các mục không có vòng focus riêng (giữ dáng hover của chúng). Đặt mask sau List, trong một box không có `direction`.
 - Nó cần tiện ích `fixedFocus` của adapter (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-tvstack/fixed-focus`). Xem [Focus cố định](/base/list#focus-cố-định) để biết hàng di chuyển thế nào.
-- Với `scrollPastEnd`, hàng cuộn qua khỏi mục cuối, nên mask đứng yên đến tận cuối: xem [Đến tận cuối](/base/list#đến-tận-cuối).
+- Với `scrollPastEnd`, hàng cuộn qua khỏi mục cuối, nên mask đứng yên đến tận cuối: xem [Đến tận cuối](/base/list#đến-tận-cuối). Nó cần tiện ích `scrollPastEnd` của adapter (`@tv-ui/adapter-solidtv/scroll-past-end`, `@tv-ui/adapter-tvstack/scroll-past-end`).
 
 Một block tự vẽ List của nó nhận mask như một tính năng: `<ContentRail fixedFocus={1} focusMask={focusMask()} />` (xem [ContentRail](/blocks/rail#fixed-focus)) hoặc `<CardGrid fixedFocus focusMask={focusMask()} />` (xem [CardGrid](/blocks/grid#fixed-focus)). `focusMask(options)` nhận các props của `FocusMask` bên dưới trừ `place`, `x`, `y`, `width` và `height`.
 

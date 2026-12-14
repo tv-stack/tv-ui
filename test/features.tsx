@@ -33,6 +33,7 @@ export const FEATURES = [
   "nearestVisible",
   "focusVisible",
   "fixedFocus",
+  "scrollPastEnd",
 ] as const;
 export type FeatureName = (typeof FEATURES)[number];
 
@@ -53,6 +54,7 @@ export const FEATURE_MODULES: Record<FeatureName, string> = {
   nearestVisible: "focus-entry",
   focusVisible: "focus-visible",
   fixedFocus: "fixed-focus",
+  scrollPastEnd: "scroll-past-end",
 };
 
 /** A mounted app, driven as a browser drives it. Points are stage pixels. */
@@ -981,7 +983,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
 
     spec("scrollPastEnd: the focus keeps its place to the row's last item, and the row scrolls past its end", async () => {
       const { refs, places, ui, last } = fixedRow(true);
-      const a = await mount(ui, ["fixedFocus", "scroll"]);
+      const a = await mount(ui, ["scrollPastEnd", "scroll"]);
       await a.layout();
       await a.focus(refs.items[0]!);
       const m = metricsOf(a, refs.list!, "horizontal");
@@ -1015,7 +1017,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
 
     spec("scrollPastEnd: focus entering the row, or given at once, lands at its place at the row's end too", async () => {
       const { refs, ui, last } = fixedRow(true);
-      const a = await mount(ui, ["fixedFocus", "scroll", "focusScope"]);
+      const a = await mount(ui, ["scrollPastEnd", "scroll", "focusScope"]);
       await a.layout();
       await a.focus(refs.items[9]!);
       const m = metricsOf(a, refs.list!, "horizontal");
@@ -1038,7 +1040,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
 
     spec("scrollPastEnd: the wheel and a drag scroll as far as the keys go, and no further", async () => {
       const { refs, ui, last } = fixedRow(true);
-      const a = await mount(ui, ["fixedFocus", "scroll", "dragScroll"]);
+      const a = await mount(ui, ["scrollPastEnd", "scroll", "dragScroll"]);
       await a.layout();
       await a.focus(refs.items[7]!);
       const m = metricsOf(a, refs.list!, "horizontal");
@@ -1093,7 +1095,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           </Box>
         );
       };
-      const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      const a = await mount(ui, ["scrollPastEnd", "reveal", "focusScope", "overlay"]);
       await settle(a);
       expect(a.focused()).toBe("E 0");
       const maskOf = () => a.host().childNodes!(a.host().parentNode!(rail!)!)[1]!;
@@ -1136,7 +1138,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           <ContentRail x={64} autofocus items={items} cardWidth={200} fixedFocus scrollPastEnd focusMask={focusMask()} ref={(n: HostNode) => (rail = n)} />
         </Box>
       );
-      const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      const a = await mount(ui, ["scrollPastEnd", "reveal", "focusScope", "overlay"]);
       await settle(a);
       const mask = () => a.host().childNodes!(a.host().parentNode!(rail!)!)[1]!;
       const held = a.host().bounds!(mask()).x;
@@ -1648,7 +1650,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
 
     spec("scrollPastEnd: a Card Grid's rows scroll past the last row, so the mask holds its row to the end", async () => {
       const { refs, grid, mask } = maskGrid(40, { scrollPastEnd: true });
-      const a = await mount(() => <Box width={1920} height={1080}>{grid()}</Box>, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      const a = await mount(() => <Box width={1920} height={1080}>{grid()}</Box>, ["scrollPastEnd", "reveal", "focusScope", "overlay"]);
       await settle(a);
       const held = a.host().bounds!(mask(a));
       for (let r = 1; r < 10; r++) {
