@@ -23,9 +23,10 @@ import { nearestVisible } from "../src/focus-entry";
 import { focusVisible } from "../src/focus-visible";
 import { fixedFocus } from "../src/fixed-focus";
 import { scrollPastEnd } from "../src/scroll-past-end";
+import { truncate } from "../src/truncate";
 import { scrolled } from "../src/view";
 
-const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd };
+const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, truncate };
 
 const CODES: Record<string, number> = { Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
 
@@ -127,6 +128,7 @@ runFeatures("solidtv", {
         return { x: b.x - out, y: b.y - out, width: b.width + 2 * out, height: b.height + 2 * out, radius: radius ? radius + out : 0 };
       },
       clips: (node) => !!(node as ElementNode).clipping,
+      text: (node) => String((node as ElementNode).text ?? ""),
       async focus(node) {
         await pointer.focus(node as ElementNode);
         flush();

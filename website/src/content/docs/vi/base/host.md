@@ -84,11 +84,27 @@ Một đoạn văn bản.
 | --- | --- | --- |
 | `x`, `y` | `number` | Vị trí trong phần tử cha. |
 | `width` | `number` | Ngắt dòng văn bản ở độ rộng này. |
-| `maxLines` | `number` | Khi có `width`, tối đa bấy nhiêu dòng; dòng cuối bị cắt ngắn. |
+| `maxLines` | `number` | Khi có `width`, tối đa bấy nhiêu dòng; dòng cuối bị cắt ngắn bằng `…`. |
+| `truncate` | `"char" \| "word"` | Cách cắt dòng cuối, với extension `truncate` của adapter: `"char"` (mặc định của nó) giữ mọi ký tự còn vừa trước `…`, `"word"` kết thúc sau từ trọn vẹn cuối cùng. Xem [Cắt chữ](#cắt-chữ). |
 | `fontFamily`, `fontSize`, `lineHeight` | `string`, `number`, `number` | Tải font theo cách adapter của bạn yêu cầu. |
 | `color` | `Color` | Màu chữ. |
 | `alpha` | `number` | Độ mờ đục. |
 | `children` | `string` | Nội dung văn bản. |
+
+### Cắt chữ
+
+Văn bản dài hơn `maxLines` sẽ kết thúc dòng cuối bằng `…`. Tự renderer thì kết thúc dòng đó sau từ trọn vẹn cuối cùng, có thể để lại một khoảng trống lớn trước mép: `A Charlie Brown…` trên một thẻ còn chỗ cho `A Charlie Brown Chri…`. Extension `truncate` (tùy chọn) của adapter cắt ở đó thay cho renderer: mọi dòng trừ dòng cuối vẫn ngắt giữa các từ, còn dòng cuối giữ mọi ký tự còn vừa trước `…`, không để khoảng trắng trước nó. Chỗ cắt được đo bằng chính font của renderer (`measureText`) theo tìm kiếm nhị phân: khoảng chục lần đo cho một tiêu đề, chỉ khi văn bản, font, độ rộng hoặc `maxLines` thay đổi, không bao giờ theo từng khung hình. Nó không bao giờ tách đôi một ký tự: chữ tiếng Việt giữ nguyên dấu, dù dựng sẵn hay tổ hợp, và emoji luôn nguyên vẹn.
+
+Các hàm khởi động của `@tv-ui/app` bật nó sẵn (`off: ["truncate"]` để bỏ). Khi không dùng `@tv-ui/app`, thêm nó như mọi extension khác:
+
+```tsx
+import { createRendererWith } from "@tv-ui/adapter-solidtv";
+import { truncate } from "@tv-ui/adapter-solidtv/truncate";
+
+createRendererWith([truncate]).render(() => <App />);
+```
+
+Với `@tv-ui/adapter-tvstack`, import nó từ `@tv-ui/adapter-tvstack/truncate` và truyền vào `extensions`. Text có `truncate="word"` giữ cách cắt của renderer, sau một từ trọn vẹn. Tiêu đề chạy chữ khi được focus (marquee) hiện toàn bộ văn bản; việc cắt chỉ áp dụng cho văn bản lúc đứng yên.
 
 ## Image
 

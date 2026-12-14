@@ -135,6 +135,7 @@ Each default, what it does, and how to turn it off. The adapters columns say whe
 | Nearest visible | After the pointer scrolled a list, a key into it, or an arrow along it, lands on what shows instead of scrolling back. | `nearestVisible` extension | `off: ["nearestVisible"]` | yes | yes |
 >>>>>>> 3fb9491 (Nearest visible: an arrow along a list the pointer scrolled lands on what shows)
 | Focus visible | The focus ring hides while the pointer is in use and comes back at the next key. | `focusVisible` extension | `off: ["focusVisible"]` | yes | yes |
+| Precise text cut | Text cut by `maxLines` (a card's title) keeps every character that fits before `…`, not only whole words, measured once per change with the renderer's font. | `truncate` extension | `off: ["truncate"]` | yes | yes |
 | Touch | On anything with a touch screen: a tap presses with no hover, a swipe scrolls and glides, the page never pans or zooms. | `touch` extension, the preset's CSS | `off: ["touch"]` | yes | yes |
 | Page | No page zoom or scroll, the canvas takes every gesture, the body fixed on a phone, the build's base for `appRoot()`, and WebGL or the Canvas2D fallback for `@solidtv/renderer`. | `tvApp` | `tvApp({ html: false })` | yes | yes |
 | Lean router | The router's server-functions client (about 13 KB) swapped for a no-op module: an app on a static host has no server. | `tvApp` | Alias `@solidjs/web/server-functions` yourself | yes | yes |

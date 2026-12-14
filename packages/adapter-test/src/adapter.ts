@@ -1,5 +1,5 @@
 import { createRenderEffect, createSignal, flush, mapArray, onCleanup, untrack, type Accessor, type Element } from "solid-js";
-import type { Direction } from "@tv-ui/core";
+import { truncateText, type Direction } from "@tv-ui/core";
 import type { HostAdapter, HostFile, HostKeyEvent, HostNode, HostPasteData, PointerOptions, TextFont, TextInputHandle, TextInputSession } from "@tv-ui/base";
 import { TestNode, type TestNodeKind } from "./node";
 
@@ -136,8 +136,8 @@ export function createTestHost(): TestHost {
 
   // A host component reads its setup props (ref, autofocus, onLayout, onMount) once, as it is made.
   const node = (kind: TestNodeKind) => (props: Record<string, any>) => untrack(() => makeNode(kind, props));
-  const makeNode = (kind: TestNodeKind, props: Record<string, any>) => {
-    const created = new TestNode(kind, props, host, () => props.children);
+  const makeNode = (kind: TestNodeKind, props: Record<string, any>, children: () => unknown = () => props.children) => {
+    const created = new TestNode(kind, props, host, children);
     if (kind === "image") {
       host.images.push(created);
       onCleanup(() => host.images.splice(host.images.indexOf(created), 1));
@@ -227,7 +227,15 @@ export function createTestHost(): TestHost {
     },
     notifyScroll,
     Box: node("box"),
-    Text: node("text"),
+    // Text cut by `maxLines` as every adapter cuts it (truncateText), measured by testMeasureText.
+    Text: (props: Record<string, any>) =>
+      untrack(() =>
+        makeNode("text", props, () => {
+          const c = props.children;
+          if ((typeof c !== "string" && typeof c !== "number") || !props.width || !props.maxLines || props.truncate === "word") return c;
+          return truncateText(String(c), props.width, props.maxLines, (s) => testMeasureText(s, props));
+        }),
+      ),
     Image: node("image") as HostAdapter["Image"],
     Focusable: node("focusable"),
     List: node("list"),

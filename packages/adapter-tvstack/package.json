@@ -1,7 +1,7 @@
 {
   "name": "@tv-ui/adapter-tvstack",
   "version": "0.0.0",
-  "description": "Runs tv-ui on @tv-stack/renderer (WebGL1, a retained node tree): the host components (Box, Text, Focusable, List, VirtualList), focus, pointer and announcer for @tv-ui/base and @tv-ui/component, with the same opt-in extensions as @tv-ui/adapter-solidtv (overlay, focus-scope, image, clipboard, motion, hover, right-click, paste-files, scroll, reveal, drag-scroll, touch, focus-entry, focus-visible).",
+  "description": "Runs tv-ui on @tv-stack/renderer (WebGL1, a retained node tree): the host components (Box, Text, Focusable, List, VirtualList), focus, pointer and announcer for @tv-ui/base and @tv-ui/component, with the same opt-in extensions as @tv-ui/adapter-solidtv (overlay, focus-scope, image, clipboard, motion, hover, right-click, paste-files, scroll, reveal, drag-scroll, touch, focus-entry, focus-visible, truncate).",
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -77,6 +77,10 @@
     "./scroll-past-end": {
       "types": "./dist/scroll-past-end.d.ts",
       "import": "./dist/scroll-past-end.js"
+    },
+    "./truncate": {
+      "types": "./dist/truncate.d.ts",
+      "import": "./dist/truncate.js"
     }
   },
   "scripts": {

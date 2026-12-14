@@ -24,9 +24,10 @@ import { nearestVisible } from "../src/focus-entry";
 import { focusVisible } from "../src/focus-visible";
 import { fixedFocus } from "../src/fixed-focus";
 import { scrollPastEnd } from "../src/scroll-past-end";
+import { truncate } from "../src/truncate";
 import { headlessStage } from "./harness";
 
-const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd };
+const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, truncate };
 
 /** A wheel event as a browser makes it: its fields are getters on the prototype, not own fields. */
 class FakeWheel extends Event {
@@ -153,6 +154,7 @@ runFeatures("tvstack", {
         return { x: b.x + ring.x, y: b.y + ring.y, width: ring._w, height: ring._h, radius: ring.radius };
       },
       clips: (node) => !!(node as KitNode)._clip,
+      text: (node) => (node as KitNode).text ?? "",
       async focus(node) {
         host.focus(node);
         await wait(0);

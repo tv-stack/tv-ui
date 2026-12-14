@@ -922,8 +922,10 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       createRenderEffect(
         () => {
           const c = props.children;
+          const text = Array.isArray(c) ? c.join("") : c == null || c === false ? "" : String(c);
           return {
-            text: Array.isArray(c) ? c.join("") : c == null || c === false ? "" : String(c),
+            // With the truncate extension, text cut by maxLines comes as lines that each fit.
+            text: internal.cut ? internal.cut(text, props) : text,
             x: props.x ?? 0,
             y: props.y ?? 0,
             w: props.width,

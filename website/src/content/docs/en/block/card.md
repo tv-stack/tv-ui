@@ -54,7 +54,7 @@ interface CardItem {
 | `item` | `CardItem` | required | What the card shows. |
 | `variant` | `"poster" \| "landscape"` | `"poster"` | Shape, see above. |
 | `width` | `number` | `240` or `400` | Artwork width; the height follows the aspect ratio. |
-| `showText` | `boolean` | landscape only | Shows the title and subtitle under the artwork. |
+| `showText` | `boolean` | landscape only | Shows the title and subtitle under the artwork, each on one line. A line too long for the card ends with `…`; with the adapter's `truncate` extension (on in `@tv-ui/app`), after every character that fits, so no gap is left before it (see "Cutting text" in [Host components](/base/host)). |
 | `label` | `string` | from the item | What the announcer reads. |
 | `artworkColor` | `Color` | `skeletonColor(theme)` | The artwork's fill while its image loads, when it fails and when there is none. |
 | `artworkLoading` | `ArtworkLoading` | none | Drawn over the artwork while its image loads: `artworkShimmer()`, see [Loading](#loading). |

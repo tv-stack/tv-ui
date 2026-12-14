@@ -1,5 +1,5 @@
 import type { Accessor, Component, Element } from "solid-js";
-import type { Color, Easing, Orientation } from "@tv-ui/core";
+import type { Color, Easing, Orientation, TextTruncate } from "@tv-ui/core";
 
 /**
  * Where an adapter names its node type, through declaration merging:
@@ -138,8 +138,18 @@ export interface TextProps extends TextPropsExtra {
   y?: number;
   /** Wraps at this width. */
   width?: number;
-  /** With `width`: at most this many lines, the last one cut short. */
+  /** With `width`: at most this many lines, the last one cut short with an ellipsis. */
   maxLines?: number;
+  /**
+   * How text longer than `maxLines` is cut on its last line, with the adapter's `truncate` extension
+   * (on in `@tv-ui/app`'s starts): `"char"` (its default) keeps every character that fits before the
+   * ellipsis (`A Charlie Brown Chri…`), so no gap is left after it; `"word"` ends the line after its
+   * last whole word (`A Charlie Brown…`), the renderer's own cut and the only one without the
+   * extension. Lines before the last break between words either way, and a cut never splits a
+   * character (an accent, an emoji). The cut is measured with the renderer's font when the text, the
+   * font, the width or `maxLines` changes, never per frame.
+   */
+  truncate?: TextTruncate;
   fontFamily?: string;
   fontSize?: number;
   lineHeight?: number;

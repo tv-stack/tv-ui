@@ -78,7 +78,7 @@ Với `width`, `align` đặt mỗi dòng ở đầu, giữa hoặc cuối:
 
 ### Xuống dòng và giới hạn dòng
 
-Với `width`, chữ xuống dòng ở khoảng trắng. `maxLines` giữ bấy nhiêu dòng và kết thúc dòng cuối bằng `…`: tóm tắt phim trên một thẻ:
+Với `width`, chữ xuống dòng ở khoảng trắng. `maxLines` giữ bấy nhiêu dòng và kết thúc dòng cuối bằng `…`, sau mọi ký tự còn vừa, nên không để lại khoảng trống trước nó: tóm tắt phim trên một thẻ:
 
 <tv-preview name="component/label/wrap"></tv-preview>
 
