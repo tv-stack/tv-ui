@@ -40,7 +40,8 @@ const within = (r: number, [lo, hi]: Range) => r >= lo && r <= hi;
  * the view and the rows next to the focus, so an arrow lands on a row that exists and the next rows
  * are there before they show. While the focus moves (a remote key, whose scroll follows it), the rows
  * out of view are made and dropped only once it has settled, so the frames of the key's scroll stay
- * free; any other scroll (a wheel, a drag, a swipe and its glide) makes them at once, so a fast glide
+ * free; until then every row that showed at a place the scroll was sent to stays made, so a held key,
+ * whose scroll trails the focus, never shows an empty place where a row was dropped; any other scroll (a wheel, a drag, a swipe and its glide) makes them at once, so a fast glide
  * never shows an empty row. `sizeOf(r)` is row `r`'s box length along `orientation` (`vertical`, a
  * grid's rows, by default; `horizontal` for a rail's cards).
  */
@@ -60,6 +61,10 @@ export function useRowWindow(options: { count: () => number; sizeOf: (r: number)
   const [settled, setSettled] = createSignal<{ rows: Range; focus: number }>({ rows: [0, guess], focus: 0 });
   // The focus moved in the last moments: the rows out of view wait for it to settle.
   const [moving, setMoving] = createSignal(false);
+  // The rows shown at each place the scroll was sent to since the focus started moving. A held
+  // key sends the scroll on before it gets anywhere: the row draws somewhere between where it started
+  // and where it is going, so every row it passed stays made until the focus settles.
+  const [passed, setPassed] = createSignal(new Set<number>());
   let wanted = -1;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const settle = () => {
@@ -67,6 +72,7 @@ export function useRowWindow(options: { count: () => number; sizeOf: (r: number)
     timer = setTimeout(() => {
       setSettled({ rows: untrack(buffered), focus: untrack(focused) });
       setMoving(false);
+      setPassed(new Set<number>());
     }, SETTLE);
   };
   const moved = () => {
@@ -103,6 +109,12 @@ export function useRowWindow(options: { count: () => number; sizeOf: (r: number)
     }
     const same = (a: Range, b: Range) => a[0] === b[0] && a[1] === b[1];
     if (!same(untrack(shown), [lo, hi])) setShown([lo, hi]);
+    if (untrack(moving)) {
+      const rows = untrack(passed);
+      const size = rows.size;
+      for (let r = lo; r <= hi; r++) rows.add(r);
+      if (rows.size > size) setPassed(new Set(rows));
+    }
     if (!same(untrack(buffered), [blo, bhi])) {
       setBuffered([blo, bhi]);
       // At rest the buffer is what is wanted: a later key starts from it, not from an older one.
@@ -119,7 +131,7 @@ export function useRowWindow(options: { count: () => number; sizeOf: (r: number)
       if (r === f || within(r, shown())) return true;
       if (!moving() && (within(r, buffered()) || Math.abs(r - f) <= 1)) return true;
       const later = settled();
-      return within(r, later.rows) || Math.abs(r - later.focus) <= 1;
+      return within(r, later.rows) || Math.abs(r - later.focus) <= 1 || passed().has(r);
     },
     place: (r) => {
       const at = typeof r === "number" ? () => r : r;

@@ -106,6 +106,7 @@ With `fixedFocus`, the focus stays at one place on the screen and the list scrol
 - **Past its place**, each arrow moves the row by one item, and the focus stays where it is.
 - **Near the start and the end**, where the list cannot scroll further, the focus moves along the row instead: from the first item to its place, and on to the last item.
 - **Focus that enters the list** (a key from the row above, a `useFocus`) and **focus given back on Back** are brought to the place the same way; a click leaves what it focused where it is.
+- **A page appended** after the focus (the row was at its end, the focus past its place) leaves the row and the focus where they show; the next arrow brings the next item to the place.
 - **The wheel, a drag and a Scroll Bar** still scroll the list by pixels under the focus; the next arrow goes on from the focused item and brings it back to its place.
 
 `fixedFocus={true}` keeps the focus at the list's first place (the place of its first item); `fixedFocus={1}` at its second, so the item before the focus stays in view. The list reports where the focus shows through `onFocusPlace`; a `FocusMask` follows it and draws the focus once for the whole list:
@@ -121,13 +122,13 @@ const [place, setPlace] = createSignal<FocusPlace | null>(null);
   </List>
   <FocusMask
     place={place()}
-    border={{ width: 4, color: "#ffffffff", offset: 3 }}
+    border={{ width: 4, color: "#ffffffff", offset: 0 }}
     radius={12}
   />
 </Box>;
 ```
 
-The mask holds still while the place does not change, so only the items move under it, and slides to a new place (near the ends, or as the focus enters the list) over `motion` (200 ms by default, none under reduced motion). Focus given at once (Back) puts it there with no slide. It hides while the focus is out of the list and while the pointer is in use (`useFocusVisible`). Put it after the List in a box without a `direction`, with the List at the mask's `x` and `y` (0 by default); the items then draw no focus look of their own. `width` and `height` draw it another size than the focused item. The styled mask, with the theme's ring, is on the [component List page](/components/list#fixed-focus-and-the-focus-mask).
+The mask holds still while the place does not change, so only the items move under it, and slides to a new place (near the ends, or as the focus enters the list) over `motion` (200 ms by default, none under reduced motion). Focus given at once (Back) puts it there with no slide. It hides while the focus is out of the list and while the pointer is in use (`useFocusVisible`). Put it after the List in a box without a `direction`, with the List at the mask's `x` and `y` (0 by default); the items then draw no focus look of their own. `width` and `height` draw it another size than the focused item. An outer `border` with `offset: 0` hugs the item, and its corners are the mask's `radius` plus the border's width; give the items' radius so the curves stay concentric. The styled mask, with the theme's ring, is on the [component List page](/components/list#fixed-focus-and-the-focus-mask).
 
 Under `@tv-ui/adapter-solidtv` and `@tv-ui/adapter-tvstack` it is the opt-in `fixedFocus` extension, from `@tv-ui/adapter-solidtv/fixed-focus` and `@tv-ui/adapter-tvstack/fixed-focus` (it applies `reveal` too). Without it, `fixedFocus` is ignored: the list scrolls as its `scroll` says and reports no place.
 

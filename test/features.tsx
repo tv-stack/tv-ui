@@ -14,6 +14,7 @@ import { Dialog } from "@tv-ui/base/dialog";
 import { dragToClose } from "@tv-ui/base/dialog/drag";
 import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
+import { darkTheme } from "@tv-ui/component";
 
 /** The opt-in extensions every adapter offers, by the names they are exported under. */
 export const FEATURES = [
@@ -68,6 +69,18 @@ export interface FeatureApp {
   labels(): string[];
   /** A real remote key (`"ArrowDown"`, `"Enter"`), as the page hears it; then the scrolls it starts end. */
   key(name: string): Promise<void>;
+  /**
+   * The key again as the remote repeats it while held: the page hears it and one repeat (50 ms)
+   * passes. The scroll it starts may still be running when the next one comes.
+   */
+  repeat(name: string): Promise<void>;
+  /** A node's corner radius, as the renderer draws it. */
+  radius(node: HostNode): number;
+  /**
+   * The outer ring the renderer draws around `node` (a `border` with an `offset`), in stage pixels:
+   * its outer edge and its outer corners' radius; `null` when it draws none.
+   */
+  ring(node: HostNode): { x: number; y: number; width: number; height: number; radius: number } | null;
   /** Gives `node` focus through the adapter (`useFocus`, focus memory). */
   focus(node: HostNode): Promise<void>;
   /** The mouse moves to (x, y) without a button held; the hover throttle runs out. */
@@ -1024,6 +1037,121 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(maskX()).toBeCloseTo(held, 0);
       forgetFocus("home");
       forgetFocus("detail");
+      cleanup();
+    });
+
+    spec("fixedFocus: a Content Rail's focus mask hugs the focused card: its bounds plus the ring, its corners the card's plus the ring", async () => {
+      const items = Array.from({ length: 30 }, (_, i) => ({ id: `h${i}`, title: `H ${i}` }));
+      let rail: HostNode | undefined;
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <ContentRail x={64} y={100} autofocus items={items} fixedFocus={1} focusMask={focusMask()} ref={(n: HostNode) => (rail = n)} />
+        </Box>
+      );
+      const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      await settle(a);
+      const ring = darkTheme.focus.ringWidth;
+      const mask = () => a.host().childNodes!(a.host().parentNode!(rail!)!)[1]!;
+      for (let i = 0; i < 5; i++) {
+        const card = a.host().activeNode!()!;
+        // The artwork: the card's first child, whose corners the ring follows.
+        const art = a.host().childNodes!(card)[0]!;
+        const b = a.host().bounds!(card);
+        const drawn = a.ring(mask())!;
+        expect(drawn).not.toBeNull();
+        expect(drawn.x).toBeCloseTo(b.x - ring, 0);
+        expect(drawn.y).toBeCloseTo(b.y - ring, 0);
+        expect(drawn.width).toBeCloseTo(b.width + 2 * ring, 0);
+        expect(drawn.height).toBeCloseTo(b.height + 2 * ring, 0);
+        expect(a.radius(art)).toBeGreaterThan(0);
+        expect(a.radius(mask())).toBe(a.radius(art));
+        expect(drawn.radius).toBe(a.radius(art) + ring);
+        await a.key("ArrowRight");
+        await settle(a);
+      }
+      cleanup();
+    });
+
+    spec("fixedFocus: holding Left or Right through a long Content Rail leaves no empty place in its view", async () => {
+      const items = Array.from({ length: 80 }, (_, i) => ({ id: `r${i}`, title: `R ${i}` }));
+      let rail: HostNode | undefined;
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <ContentRail x={64} autofocus items={items} cardWidth={200} fixedFocus focusMask={focusMask()} ref={(n: HostNode) => (rail = n)} />
+        </Box>
+      );
+      const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      await settle(a);
+      // Each card's box: where it starts in the row, and its width.
+      const boxes = a.host().childNodes!(rail!);
+      const start = a.host().bounds!(boxes[0]!).x;
+      const step = a.host().bounds!(boxes[1]!).x - start;
+      const width = a.host().bounds!(boxes[0]!).width;
+      /**
+       * A held key sends the row's scroll on before it gets where it was going: from frame to frame it
+       * shows anywhere between the offsets it was sent to since the key went down. Every card that
+       * shows at one of them, or between two, must be made.
+       */
+      const hold = async (key: string, times: number) => {
+        let lo = a.host().listState!(rail!)!.offset;
+        let hi = lo;
+        for (let i = 0; i < times; i++) {
+          await a.repeat(key);
+          const offset = a.host().listState!(rail!)!.offset;
+          lo = Math.min(lo, offset);
+          hi = Math.max(hi, offset);
+          const made = new Set(a.labels());
+          const missing = items.filter((_, c) => start + c * step - hi < 1920 && start + c * step + width - lo > 0 && !made.has(`R ${c}`));
+          expect(missing.map((item) => item.title)).toEqual([]);
+        }
+        await settle(a);
+      };
+      await hold("ArrowRight", 40);
+      expect(a.focused()).toBe("R 40");
+      await hold("ArrowLeft", 30);
+      expect(a.focused()).toBe("R 10");
+      await hold("ArrowRight", 50);
+      await hold("ArrowLeft", 60);
+      expect(a.focused()).toBe("R 0");
+      // Once the focus settles, the cards far from the view go again.
+      expect(a.labels()).not.toContain("R 60");
+      cleanup();
+    });
+
+    spec("fixedFocus: a page appended while the focus is at the rail's end keeps the row and the focus where they show; the next key moves on", async () => {
+      const page = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${from + i}`, title: `P ${from + i}` }));
+      const [items, setItems] = createSignal(page(0, 12));
+      let rail: HostNode | undefined;
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <ContentRail x={64} autofocus items={items()} cardWidth={200} fixedFocus focusMask={focusMask()} ref={(n: HostNode) => (rail = n)} />
+        </Box>
+      );
+      const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      await settle(a);
+      for (let i = 0; i < 11; i++) await a.key("ArrowRight");
+      await settle(a);
+      expect(a.focused()).toBe("P 11");
+      const card = a.host().activeNode!()!;
+      const before = a.host().bounds!(card).x;
+      const offset = a.host().listState!(rail!)!.offset;
+      const mask = a.host().childNodes!(a.host().parentNode!(rail!)!)[1]!;
+      const maskX = a.host().bounds!(mask).x;
+      setItems((all) => [...all, ...page(all.length, 20)]);
+      await settle(a);
+      // Nothing moves: the row, the focused card and the mask stay where they show.
+      expect(a.host().activeNode!()).toBe(card);
+      expect(a.host().listState!(rail!)!.offset).toBeCloseTo(offset, 0);
+      expect(a.host().bounds!(card).x).toBeCloseTo(before, 0);
+      expect(a.host().bounds!(mask).x).toBeCloseTo(maskX, 0);
+      // The next key brings the next card to the slot, the cards it shows made.
+      await a.key("ArrowRight");
+      await settle(a);
+      expect(a.focused()).toBe("P 12");
+      const start = a.host().bounds!(a.host().childNodes!(rail!)[0]!).x + a.host().listState!(rail!)!.offset;
+      expect(a.host().bounds!(a.host().activeNode!()!).x).toBeCloseTo(start, 0);
+      expect(a.host().bounds!(mask).x).toBeCloseTo(start, 0);
+      for (let c = 12; c < 19; c++) expect(a.labels()).toContain(`P ${c}`);
       cleanup();
     });
 

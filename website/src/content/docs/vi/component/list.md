@@ -57,7 +57,8 @@ const [place, setPlace] = createSignal<FocusPlace | null>(null);
 
 - **Vòng focus đứng yên** khi chỗ của focus không đổi, nên nó không trượt hay chớp khi hàng di chuyển. Nó chỉ trượt tới chỗ mới theo `motion` của theme khi chỗ đó đổi: gần đầu hoặc cuối hàng, hoặc khi focus đi vào hàng.
 - **Back** đặt nó vào chỗ ngay lập tức, cùng với hàng, không trượt.
-- Nó ẩn khi focus ở ngoài hàng và khi con trỏ đang được dùng, và không có gì phóng to: đó là vòng focus bên ngoài của theme (`focus.ringWidth` màu `colors.ring`, cách mục `focus.ringOffset`), theo `radius` (mặc định `radius.md`).
+- **Nó ôm sát mục**: vòng focus của theme (`focus.ringWidth` màu `colors.ring`) được vẽ ngay bên ngoài mép của mục, không có khe hở, và góc của nó là `radius` của mục (mặc định `radius.md`) cộng độ dày vòng, nên các đường cong đồng tâm. Một block tự truyền bán kính của các mục của nó (các thẻ của `ContentRail`); hãy truyền `radius` khi các mục của bạn có góc khác. Với theme có `focus.ring` là `"inner"`, vòng được vẽ bên trong mục.
+- Nó ẩn khi focus ở ngoài hàng và khi con trỏ đang được dùng, và không có gì phóng to.
 - Vẽ các mục không có vòng focus riêng (giữ dáng hover của chúng). Đặt mask sau List, trong một box không có `direction`.
 - Nó cần tiện ích `fixedFocus` của adapter (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-tvstack/fixed-focus`). Xem [Focus cố định](/base/list#focus-cố-định) để biết hàng di chuyển thế nào.
 
@@ -68,7 +69,7 @@ Một block tự vẽ List của nó nhận mask như một tính năng: `<Conte
 | `place` | `FocusPlace \| null` | bắt buộc | Thứ mà `onFocusPlace` của List đã báo. `null` ẩn mask. |
 | `x`, `y` | `number` | `0` | Chỗ List nằm trong box mà mask dùng chung với nó. |
 | `width`, `height` | `number` | của mục | Vẽ vòng focus với kích thước này thay vì của mục đang focus. |
-| `radius` | `number` | `radius.md` | Bán kính góc của các mục. |
+| `radius` | `number` | của các mục trong block, nếu không thì `radius.md` | Bán kính góc của các mục: góc ngoài của vòng là giá trị này cộng độ dày vòng. |
 | `motion` | `Motion` | `motion` của theme | Cách vòng focus trượt. |
 
 ## Props
@@ -106,4 +107,4 @@ Chạy được trên mọi adapter; điều hướng và cuộn là của adapt
 
 ## Theme token
 
-`spacing.md`; focus mask: `focus.ringWidth`, `focus.ringOffset`, `focus.ring`, `colors.ring`, `radius.md`, `motion.duration`, `motion.easing`.
+`spacing.md`; focus mask: `focus.ringWidth`, `focus.ring`, `colors.ring`, `radius.md`, `motion.duration`, `motion.easing` (nó không dùng `focus.ringOffset`: nó ôm sát mục).

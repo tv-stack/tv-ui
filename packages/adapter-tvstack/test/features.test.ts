@@ -7,7 +7,7 @@ import { Node } from "@tv-stack/renderer";
 import { useHost, type HostAdapter } from "@tv-ui/base";
 import { runFeatures, type FeatureName } from "../../../test/features";
 import { metaOf, render, type Stage } from "../src";
-import { internalOf } from "../src/kit";
+import { internalOf, type KitNode } from "../src/kit";
 import { overlay } from "../src/overlay";
 import { focusScope } from "../src/focus-scope";
 import { image } from "../src/image";
@@ -136,6 +136,20 @@ runFeatures("tvstack", {
         Object.defineProperty(e, "isTrusted", { value: true });
         doc.dispatchEvent(e);
         await wait(400);
+      },
+      async repeat(name) {
+        const e = Object.assign(new Event("keydown", { cancelable: true }), { key: name, repeat: true });
+        Object.defineProperty(e, "isTrusted", { value: true });
+        doc.dispatchEvent(e);
+        await wait(50);
+      },
+      radius: (node) => (node as KitNode).radius,
+      ring(node) {
+        // The ring is a node of its own, outside the box (KitNode.setBorder).
+        const ring = (node as KitNode).ring;
+        if (!ring || ring.hidden) return null;
+        const b = host.bounds!(node);
+        return { x: b.x + ring.x, y: b.y + ring.y, width: ring._w, height: ring._h, radius: ring.radius };
       },
       async focus(node) {
         host.focus(node);

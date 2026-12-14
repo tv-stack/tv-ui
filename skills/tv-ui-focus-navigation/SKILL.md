@@ -45,7 +45,9 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   makes the row and hands focus to it. The rows next to the focused one are always made, so an arrow
   never lands on an empty row. A long `ContentRail` does the same along its row
   (`useRowWindow({ orientation: "horizontal" })`): each card in a box of its width, the cards next to
-  the focused one always made.
+  the focused one always made. While the focus moves, every row that showed at a place the scroll
+  was sent to stays made until it settles: a held key's scroll trails the focus, so the row draws
+  between where it started and its target, and must never show a dropped row there.
 - New items never drop the focus. A block that draws focusables from an `items` prop keeps the
   focused node when `items` changes (a next page appended, the list fetched again as new objects,
   items put in front): never derive new arrays (rows cut with a `chunk()`) into a `For` keyed by
@@ -199,7 +201,10 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   arrow brings it back), and reports where the focus shows. `FocusMask` from
   `@tv-ui/base/list/focus-mask` (styled: `@tv-ui/component/list/focus-mask`) draws the ring once at
   that place, after the List in a box without a `direction`: still while the place is, sliding when it
-  changes, at once when `instant`, hidden off the list and under `useFocusVisible()`. The items draw no
+  changes, at once when `instant`, hidden off the list and under `useFocusVisible()`. The styled mask
+  hugs the item (`maskRing`: the theme's ring at offset 0) with the item's corners plus the ring's
+  width; a block passes its items' radius as the slot's `radius`. A page appended after the focus at
+  the row's end moves nothing; the next key moves on. The items draw no
   ring of their own (`Card`'s `ring={false}`); blocks take `focusMask()` as a `FocusMaskFeature`.
   Needs the adapter's `fixedFocus` extension (`@tv-ui/adapter-<name>/fixed-focus`, which applies
   `reveal`); specs in `test/features.tsx` (`fixedFocus:`).

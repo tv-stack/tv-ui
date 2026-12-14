@@ -1,7 +1,8 @@
 import { expect, test, vi } from "vitest";
 import { createSignal, flush } from "solid-js";
 import { mount } from "@tv-ui/adapter-test";
-import { Box, List, type ScrollBarFeature, type ScrollBarSlot } from "@tv-ui/component";
+import { Box, List, darkTheme, type ScrollBarFeature, type ScrollBarSlot } from "@tv-ui/component";
+import { cardRadius } from "../card";
 import { ContentRail } from ".";
 import { ContinueWatchingRail } from "../continue-watching";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
@@ -103,4 +104,15 @@ test("a focus mask: the rail holds the focus at its place, the mask rings the ar
   // The card's artwork draws no ring of its own while focused: the mask draws it.
   const art = host.focused()!.find((n) => n !== host.focused() && n.props.style?.$focus?.border !== undefined)!;
   expect(art.props.style.$focus.border.width).toBe(0);
+});
+
+test("a focus mask follows the cards' corners: their artwork's radius, with the ring right on their edge", async () => {
+  const many = Array.from({ length: 12 }, (_, i) => ({ id: i, title: `Card ${i}` }));
+  const { root, host } = await mount(() => <ContentRail items={many} cardWidth={200} fixedFocus focusMask={focusMask()} autofocus />);
+  await Promise.resolve();
+  const mask = root.find((n) => n.kind === "list")!.parent!.children[1]!;
+  const art = host.focused()!.find((n) => n !== host.focused() && n.get("radius") !== undefined)!;
+  expect(mask.get("radius")).toBe(art.get("radius"));
+  expect(mask.get("radius")).toBe(cardRadius(darkTheme));
+  expect(mask.get("border")).toMatchObject({ width: darkTheme.focus.ringWidth, offset: 0 });
 });

@@ -1,6 +1,6 @@
 import { For, Show, createSignal, omit, untrack, type Accessor, type Element } from "solid-js";
 import { Box, Focusable, List, Text, useTheme, type Color, type FocusMaskFeature, type FocusMaskSlot, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
-import { Card, cardHeight, cardSize, type ArtworkLoading, type CardItem, type CardVariant } from "../card";
+import { Card, cardHeight, cardRadius, cardSize, type ArtworkLoading, type CardItem, type CardVariant } from "../card";
 import { useRowWindow } from "../shared/row-window";
 import { lineOf, textOf } from "../shared/style";
 
@@ -131,6 +131,10 @@ export function ContentRail<T extends CardItem = CardItem>(props: ContentRailPro
       {mask
         ? mask({
             list,
+            // The cards' corners, which the mask follows; a `renderItem` rail's are its own (the theme's default).
+            get radius() {
+              return props.renderItem ? undefined : cardRadius(theme);
+            },
             get width() {
               return props.renderItem ? undefined : cardWidth();
             },

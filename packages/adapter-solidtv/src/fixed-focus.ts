@@ -41,14 +41,22 @@ const childOf = (list: ElementNode, node: ElementNode) => {
 
 // The place each list reported last: the same place is not reported again.
 const reported = new WeakMap<ElementNode, string>();
+// Where each list last showed its focused child along its line, from its own start as it rests.
+const shownAt = new WeakMap<ElementNode, number>();
+
+/** Where `child` shows along `list`'s line once the list gets where it is going. */
+const alongOf = (list: ElementNode, child: ElementNode) => {
+  const o = orientationOf(list);
+  return ((child[axisOf(o)] as number) || 0) - restingMetrics(list, o).offset;
+};
 
 /** Tells a list's focus mask where `child` shows once the list gets where it is going, in its own box as it rests. */
 function report(list: FixedNode, child: ElementNode, instant: boolean): void {
+  const along = alongOf(list, child);
+  shownAt.set(list, along);
   const call = list.onFocusPlace;
   if (!call) return;
-  const o = orientationOf(list);
-  const vertical = o === "vertical";
-  const along = ((child[axisOf(o)] as number) || 0) - restingMetrics(list, o).offset;
+  const vertical = orientationOf(list) === "vertical";
   const across = ((child[vertical ? "x" : "y"] as number) || 0);
   const width = (child.width as number) || 0;
   const height = (child.height as number) || 0;
@@ -168,12 +176,16 @@ export const fixedFocus: HostAdapterExtension = (adapter) => {
     if (last && contains(list, last)) hold(list as FixedNode, slot, child, false);
     else if (list.scroll !== "none") list.scroll = "none";
   };
-  // Its children took their sizes (cards made, a page appended): the focus goes back to its slot.
+  // Its children took their sizes. A page appended after the focus leaves the focused child where it
+  // shows: the row stays (a jump would show cards not made yet), and the next key moves on from there.
+  // Children before it that moved it (cards made, the first layout) put it back at its slot.
   listHooks.laidOut = (list) => {
     laidOut?.(list);
     const slot = fixedSlot(list);
     if (slot === null) return;
     const child = last && contains(list, last) ? childOf(list, last) : undefined;
+    const at = shownAt.get(list);
+    if (child && at !== undefined && Math.abs(alongOf(list, child) - at) < 0.5) return;
     if (child) hold(list as FixedNode, slot, child, false);
     else if (list.scroll !== "none") list.scroll = "none";
   };

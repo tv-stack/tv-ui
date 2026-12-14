@@ -106,6 +106,7 @@ Với `fixedFocus`, focus đứng yên ở một chỗ trên màn hình và danh
 - **Qua khỏi chỗ của nó**, mỗi phím mũi tên dịch hàng đi một mục, còn focus đứng yên.
 - **Gần đầu và cuối**, nơi danh sách không cuộn thêm được nữa, focus di chuyển dọc hàng: từ mục đầu tiên tới chỗ của nó, rồi tới mục cuối cùng.
 - **Focus đi vào danh sách** (một phím từ hàng phía trên, một `useFocus`) và **focus được trả lại khi Back** cũng được đưa về chỗ đó; một cú nhấp chuột để nguyên thứ nó đã focus ở chỗ của nó.
+- **Một trang được nối thêm** sau focus (hàng đang ở cuối, focus đã qua khỏi chỗ của nó) để nguyên hàng và focus ở chỗ chúng đang hiện; phím mũi tên kế tiếp đưa mục kế tiếp về chỗ đó.
 - **Con lăn, kéo và Scroll Bar** vẫn cuộn danh sách theo pixel bên dưới focus; phím mũi tên kế tiếp đi tiếp từ mục đang có focus và đưa nó về lại chỗ của nó.
 
 `fixedFocus={true}` giữ focus ở chỗ đầu tiên của danh sách (chỗ của mục đầu tiên); `fixedFocus={1}` ở chỗ thứ hai, để mục đứng trước focus vẫn còn thấy được. Danh sách báo focus hiện ở đâu qua `onFocusPlace`; một `FocusMask` đi theo nó và vẽ focus một lần cho cả danh sách:
@@ -121,13 +122,13 @@ const [place, setPlace] = createSignal<FocusPlace | null>(null);
   </List>
   <FocusMask
     place={place()}
-    border={{ width: 4, color: "#ffffffff", offset: 3 }}
+    border={{ width: 4, color: "#ffffffff", offset: 0 }}
     radius={12}
   />
 </Box>;
 ```
 
-Mask đứng yên khi chỗ của focus không đổi, nên chỉ có các mục chạy bên dưới nó, và trượt tới chỗ mới (gần hai đầu, hoặc khi focus đi vào danh sách) theo `motion` (mặc định 200 ms, không có khi giảm chuyển động). Focus được trao ngay lập tức (Back) đặt nó vào chỗ mà không trượt. Nó ẩn khi focus ở ngoài danh sách và khi con trỏ đang được dùng (`useFocusVisible`). Đặt nó sau List trong một box không có `direction`, với List ở `x` và `y` của mask (mặc định 0); khi đó các mục không tự vẽ dáng focus. `width` và `height` vẽ nó với kích thước khác mục đang focus. Mask có kiểu dáng, với vòng focus của theme, ở [trang List của component](/components/list#focus-cố-định-và-focus-mask).
+Mask đứng yên khi chỗ của focus không đổi, nên chỉ có các mục chạy bên dưới nó, và trượt tới chỗ mới (gần hai đầu, hoặc khi focus đi vào danh sách) theo `motion` (mặc định 200 ms, không có khi giảm chuyển động). Focus được trao ngay lập tức (Back) đặt nó vào chỗ mà không trượt. Nó ẩn khi focus ở ngoài danh sách và khi con trỏ đang được dùng (`useFocusVisible`). Đặt nó sau List trong một box không có `direction`, với List ở `x` và `y` của mask (mặc định 0); khi đó các mục không tự vẽ dáng focus. `width` và `height` vẽ nó với kích thước khác mục đang focus. Một `border` bên ngoài với `offset: 0` ôm sát mục, và góc của nó là `radius` của mask cộng độ dày border; hãy truyền bán kính của các mục để các đường cong đồng tâm. Mask có kiểu dáng, với vòng focus của theme, ở [trang List của component](/components/list#focus-cố-định-và-focus-mask).
 
 Dưới `@tv-ui/adapter-solidtv` và `@tv-ui/adapter-tvstack` đây là tiện ích tự chọn `fixedFocus`, từ `@tv-ui/adapter-solidtv/fixed-focus` và `@tv-ui/adapter-tvstack/fixed-focus` (nó áp dụng cả `reveal`). Không có nó, `fixedFocus` bị bỏ qua: danh sách cuộn theo `scroll` và không báo chỗ nào.
 

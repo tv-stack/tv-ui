@@ -105,6 +105,26 @@ runFeatures("solidtv", {
         if (!e.defaultPrevented) await pointer.key(name, CODES[name] ?? 0);
         await wait(400);
       },
+      async repeat(name) {
+        const e = Object.assign(new Event("keydown", { cancelable: true }), { key: name, keyCode: CODES[name] ?? 0, repeat: true });
+        Object.defineProperty(e, "isTrusted", { value: true });
+        win.dispatchEvent(e);
+        // A held key repeats its keydown, with no keyup between, and no time for the scroll to end.
+        const held = Object.assign(new Event("keydown"), { key: name, keyCode: CODES[name] ?? 0, repeat: true });
+        if (!e.defaultPrevented) pointer.document.dispatchEvent(Object.defineProperty(held, "isTrusted", { value: true }));
+        await wait(50);
+      },
+      radius: (node) => Number((node as ElementNode).borderRadius ?? 0),
+      ring(node) {
+        // The rounded shader draws a border with \`align\` 1 outside the box, \`gap\` away, its corners
+        // the box's radius plus the gap and the width (concentric).
+        const border = (node as ElementNode).border as { width?: number; gap?: number; align?: number } | undefined;
+        if (!border?.width || border.align !== 1) return null;
+        const out = (border.gap ?? 0) + border.width;
+        const b = adapter.bounds!(node);
+        const radius = Number((node as ElementNode).borderRadius ?? 0);
+        return { x: b.x - out, y: b.y - out, width: b.width + 2 * out, height: b.height + 2 * out, radius: radius ? radius + out : 0 };
+      },
       async focus(node) {
         await pointer.focus(node as ElementNode);
         flush();

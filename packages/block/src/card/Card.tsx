@@ -1,5 +1,5 @@
 import { Show, omit, untrack } from "solid-js";
-import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, focusRing, noRing } from "@tv-ui/component";
+import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, type ThemeTokens, focusRing, noRing } from "@tv-ui/component";
 import { motionOf, textOf } from "../shared/style";
 import { CardArtwork, type ArtworkLoading } from "./Artwork";
 
@@ -63,6 +63,9 @@ export function cardHeight(theme: ReturnType<typeof useTheme>, variant: CardVari
   return art + 2 * theme.spacing.xs + textOf(theme, "sm").lineHeight! * 2;
 }
 
+/** The corner radius of a card's artwork (`radius.md`): what its ring, and a focus mask over a row of cards, follow. */
+export const cardRadius = (theme: ThemeTokens): number => theme.radius.md;
+
 /**
  * A focusable poster or thumbnail: artwork with a focus ring (it grows only with a theme `focus.scale` above 1), an optional progress
  * bar, and the title and subtitle under it. Enter calls `onPress`.
@@ -105,6 +108,7 @@ export function Card(props: CardProps) {
           title={showText() ? undefined : props.item.title}
           width={size().width}
           height={size().height}
+          radius={cardRadius(theme)}
           color={props.artworkColor}
           loading={props.artworkLoading}
           frame={frame}
