@@ -62,15 +62,49 @@ const [place, setPlace] = createSignal<FocusPlace | null>(null);
 - Vẽ các mục không có vòng focus riêng (giữ dáng hover của chúng). Đặt mask sau List, trong một box không có `direction`.
 - Nó cần tiện ích `fixedFocus` của adapter (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-tvstack/fixed-focus`). Xem [Focus cố định](/base/list#focus-cố-định) để biết hàng di chuyển thế nào.
 
-Một block tự vẽ List của nó nhận mask như một tính năng: `<ContentRail fixedFocus={1} focusMask={focusMask()} />` (xem [ContentRail](/blocks/rail#fixed-focus)). `focusMask(options)` nhận các props của `FocusMask` bên dưới trừ `place`, `x`, `y`, `width` và `height`.
+Một block tự vẽ List của nó nhận mask như một tính năng: `<ContentRail fixedFocus={1} focusMask={focusMask()} />` (xem [ContentRail](/blocks/rail#fixed-focus)) hoặc `<CardGrid fixedFocus focusMask={focusMask()} />` (xem [CardGrid](/blocks/grid#fixed-focus)). `focusMask(options)` nhận các props của `FocusMask` bên dưới trừ `place`, `x`, `y`, `width` và `height`.
 
 | Prop của `FocusMask` | Kiểu | Mặc định | Mô tả |
 | --- | --- | --- | --- |
 | `place` | `FocusPlace \| null` | bắt buộc | Thứ mà `onFocusPlace` của List đã báo. `null` ẩn mask. |
 | `x`, `y` | `number` | `0` | Chỗ List nằm trong box mà mask dùng chung với nó. |
-| `width`, `height` | `number` | của mục | Vẽ vòng focus với kích thước này thay vì của mục đang focus. |
+| `width`, `height` | `number` | của node có focus | Vẽ vòng focus với kích thước này thay vì của node đang focus (ảnh của một thẻ, không gồm tiêu đề). |
 | `radius` | `number` | của các mục trong block, nếu không thì `radius.md` | Bán kính góc của các mục: góc ngoài của vòng là giá trị này cộng độ dày vòng. |
 | `motion` | `Motion` | `motion` của theme | Cách vòng focus trượt. |
+
+
+### Danh sách dọc và lưới
+
+Một danh sách dọc giữ focus ở chỗ của nó theo cùng cách: Lên và Xuống di chuyển các hàng bên dưới vòng focus. Mask bao quanh chính node có focus, không phải cả hàng, nên trong một hàng có ảnh thu nhỏ và chữ bên cạnh, chỉ ảnh thu nhỏ nhận vòng focus. Trong ví dụ trực tiếp, ba hàng hiện ra; qua khỏi hàng đầu, vòng focus đứng yên và các hàng di chuyển; gần các hàng cuối, vòng focus trượt xuống.
+
+<tv-preview name="component/list/fixedFocusVertical"></tv-preview>
+
+```tsx
+const [place, setPlace] = createSignal<FocusPlace | null>(null);
+
+<Box width={1216} height={550} clip>
+  <List
+    orientation="vertical"
+    x={8}
+    y={8}
+    gap={24}
+    fixedFocus
+    onFocusPlace={setPlace}
+  >
+    {movies.map((movie) => (
+      <Box direction="row" gap={32}>
+        <Thumbnail movie={movie} />
+        <Text>{movie.title}</Text>
+      </Box>
+    ))}
+  </List>
+  <FocusMask place={place()} x={8} y={8} />
+</Box>;
+```
+
+Một lưới là một danh sách dọc gồm các hàng: đặt `fixedFocus` cho danh sách dọc. Trái và Phải trượt vòng focus giữa các cột; Lên và Xuống cuộn các hàng bên dưới nó trong khi nó giữ nguyên hàng, và nó chỉ trượt gần hàng đầu và hàng cuối, hoặc khi focus đi vào lưới. Một [CardGrid](/blocks/grid#fixed-focus) nhận mask như một tính năng: `<CardGrid height={840} fixedFocus focusMask={focusMask()} />`.
+
+Khi List cắt các mục của nó trong một box riêng (như trên), hãy đặt mask vào chính box đó, với List ở `x` và `y` của mask: box đó là cha của List, nơi việc cuộn của nó dừng lại, và nó chừa chỗ quanh các mục cho vòng focus. Đừng đặt chiều dài cho List theo trục của nó (ở đây là không có `height`): nó cuộn theo box đó.
 
 ## Props
 

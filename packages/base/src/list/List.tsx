@@ -44,7 +44,7 @@ export interface ScrollBarSlot {
 export type ScrollBarFeature = (slot: ScrollBarSlot) => Element;
 
 /**
- * What a block that draws a List (a rail) hands a focus mask: its List, to draw with the props the mask
+ * What a block that draws a List (a rail, a grid) hands a focus mask: its List, to draw with the props the mask
  * gives it, and the look of its items. See {@link FocusMaskFeature}.
  */
 export interface FocusMaskSlot {
@@ -53,9 +53,21 @@ export interface FocusMaskSlot {
    * `onFocusPlace` the mask follows. Call it once.
    */
   list: (props: { fixedFocus: boolean | number; onFocusPlace: (place: FocusPlace | null) => void }) => Element;
+  /**
+   * Where the List sits in the box it shares with the mask (the List is drawn there by the block):
+   * the mask is offset by it. Default 0.
+   */
+  x?: number;
+  y?: number;
+  /**
+   * The box that holds the List and the mask, when the block needs one of its own: a clipping box a
+   * grid scrolls its rows in (a List stops its scroll at its clipping parent's edge, so that box must be
+   * its parent). Default a plain box at 0, 0.
+   */
+  frame?: { x?: number; y?: number; width?: number; height?: number; clip?: boolean };
   /** The items' corner radius, which the mask follows. */
   radius?: number;
-  /** The size of the item's focus look, when it is not the whole item (a card's artwork, with its title under it). */
+  /** The size of the item's focus look, when it is not the whole focused node (a card's artwork, with its title under it). */
   width?: number;
   height?: number;
 }

@@ -57,7 +57,7 @@ A virtual list over a large catalogue:
 | `scroll` | `"auto" \| "edge" \| "always" \| "none"` | `"auto"` | When the list shifts its items to keep the selection on screen. |
 | `wrap` | `boolean` | | Moving past the last item returns to the first. |
 | `fixedFocus` | `boolean \| number` | | Keeps the focus at one place while the list scrolls under it: `true` at the first place, a number at the place of that item when the list rests at its start. See [Fixed focus](#fixed-focus). Over `scroll`. Read once. |
-| `onFocusPlace` | `(place: FocusPlace \| null) => void` | | With `fixedFocus`: where the focused item shows once the scroll ends, in the list's own box (`x`, `y`, `width`, `height`, and `instant` when it lands at once), and `null` when the focus leaves the list. It runs outside any reactive owner, so it can set signals. A [focus mask](#fixed-focus) follows it. |
+| `onFocusPlace` | `(place: FocusPlace \| null) => void` | | With `fixedFocus`: where the focused node shows once the scroll ends, in the list's own box (`x`, `y`, `width`, `height`, and `instant` when it lands at once), and `null` when the focus leaves the list. It is the focused node's own box wherever it sits in the list's item: a card in a grid's row, the thumbnail of a row with its text beside it. It runs outside any reactive owner, so it can set signals. A [focus mask](#fixed-focus) follows it. |
 | `autofocus` | `boolean` | | Takes focus (for its selected child) when it mounts. |
 | `onSelectedChange` | `(index: number) => void` | | Called with the index of the child that gets focus. It runs outside any reactive owner, so it can set signals. |
 | `gap` | `number` | the adapter's | Space between items. @solidtv/solid's default is 30. |
@@ -108,6 +108,7 @@ With `fixedFocus`, the focus stays at one place on the screen and the list scrol
 - **Focus that enters the list** (a key from the row above, a `useFocus`) and **focus given back on Back** are brought to the place the same way; a click leaves what it focused where it is.
 - **A page appended** after the focus (the row was at its end, the focus past its place) leaves the row and the focus where they show; the next arrow brings the next item to the place.
 - **The wheel, a drag and a Scroll Bar** still scroll the list by pixels under the focus; the next arrow goes on from the focused item and brings it back to its place.
+- **Vertical lists and grids** work the same way. In a vertical list, Up and Down move the rows under the focus. In a grid (a vertical list of rows with `fixedFocus`), Left and Right move the focus, and its place, along the row, and Up and Down scroll the rows under it.
 
 `fixedFocus={true}` keeps the focus at the list's first place (the place of its first item); `fixedFocus={1}` at its second, so the item before the focus stays in view. The list reports where the focus shows through `onFocusPlace`; a `FocusMask` follows it and draws the focus once for the whole list:
 

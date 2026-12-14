@@ -6,7 +6,7 @@
 // with the repo's tests and is not published.
 import { describe, expect, test, vi } from "vitest";
 import { createSignal, Show, type Element } from "solid-js";
-import { Box, Button, List, useHost, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostScrollMetrics } from "@tv-ui/base";
+import { Box, Button, List, Text, useHost, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostScrollMetrics } from "@tv-ui/base";
 import { ScrollBar, scrollBar } from "@tv-ui/base/scroll-bar";
 import { CardGrid } from "@tv-ui/block/grid";
 import { ContentRail } from "@tv-ui/block/rail";
@@ -1152,6 +1152,304 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.host().bounds!(a.host().activeNode!()!).x).toBeCloseTo(start, 0);
       expect(a.host().bounds!(mask).x).toBeCloseTo(start, 0);
       for (let c = 12; c < 19; c++) expect(a.labels()).toContain(`P ${c}`);
+      cleanup();
+    });
+
+    /**
+     * A vertical list of ten rows, each a 240x135 thumbnail (a focusable) with a 600-wide text box
+     * beside it, 20 apart, three rows shown in a clipping box: the rows a "Coming soon" list draws. Its
+     * focus mask comes from `focusMask()`, the list at 8, 8 in the clip box the mask shares with it.
+     */
+    const thumbList = () => {
+      const refs = { list: undefined as HostNode | undefined, thumbs: [] as HostNode[], below: undefined as HostNode | undefined };
+      const places: (FocusPlace | null)[] = [];
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List orientation="vertical" gap={40} width={1920} height={1080} scroll="none">
+            {focusMask({ radius: 12 })({
+              list: (fixed) => (
+                <List
+                  ref={(n) => (refs.list = n)}
+                  orientation="vertical"
+                  x={8}
+                  y={8}
+                  gap={20}
+                  fixedFocus={fixed.fixedFocus}
+                  onFocusPlace={(p) => (places.push(p), fixed.onFocusPlace(p))}
+                >
+                  {Array.from({ length: 10 }, (_, i) => (
+                    <Box direction="row" gap={24} align="center" width={864} height={135}>
+                      <Button ref={(n) => (refs.thumbs[i] = n)} label={`Row ${i}`} width={240} height={135} radius={12} />
+                      <Box direction="column" gap={8} width={600}>
+                        <Text fontSize={36}>{`Title ${i}`}</Text>
+                        <Text fontSize={28}>A line beside the thumbnail.</Text>
+                      </Box>
+                    </Box>
+                  ))}
+                </List>
+              ),
+              x: 8,
+              y: 8,
+              radius: 12,
+              frame: { x: 64, y: 100, width: 880, height: 461, clip: true },
+            })}
+            <Button ref={(n) => (refs.below = n)} label="Below" width={200} height={80} />
+          </List>
+        </Box>
+      );
+      const mask = (a: FeatureApp) => a.host().childNodes!(a.host().parentNode!(refs.list!)!)[1]!;
+      return { refs, places, ui, mask, last: () => places[places.length - 1] };
+    };
+
+    /** The mask rings `node` right on its edge: its bounds plus the ring, its corners `radius` plus the ring. */
+    const expectRinged = (a: FeatureApp, mask: HostNode, node: HostNode, radius: number) => {
+      const ring = darkTheme.focus.ringWidth;
+      const b = a.host().bounds!(node);
+      const drawn = a.ring(mask)!;
+      expect(drawn).not.toBeNull();
+      expect(drawn.x).toBeCloseTo(b.x - ring, 0);
+      expect(drawn.y).toBeCloseTo(b.y - ring, 0);
+      expect(drawn.width).toBeCloseTo(b.width + 2 * ring, 0);
+      expect(drawn.height).toBeCloseTo(b.height + 2 * ring, 0);
+      expect(a.radius(mask)).toBe(radius);
+      expect(drawn.radius).toBe(radius + ring);
+    };
+
+    spec("fixedFocus: a vertical list's focus mask rings only the focused row's thumbnail, holds still while the rows scroll, and slides at the list's ends", async () => {
+      const { refs, places, ui, mask, last } = thumbList();
+      const a = await mount(ui, ["fixedFocus", "scroll", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(refs.thumbs[0]!);
+      await settle(a);
+      const m = metricsOf(a, refs.list!);
+      // The thumbnail's own box, not the row's: the text beside it stays out of the ring.
+      expect(last()).toMatchObject({ x: 0, y: 0, width: 240, height: 135 });
+      expectRinged(a, mask(a), refs.thumbs[0]!, 12);
+      const held = a.host().bounds!(mask(a)).y;
+      // Past the first place the rows scroll one each key and the place does not change: no slide.
+      for (let i = 1; i <= 6; i++) {
+        const before = places.length;
+        await a.key("ArrowDown");
+        expect(a.focused()).toBe(`Row ${i}`);
+        expect(m.get().offset).toBeCloseTo(i * 155, 0);
+        for (const place of places.slice(before)) expect(place).toMatchObject({ x: 0, y: 0, width: 240 });
+        await a.layout();
+        expect(a.host().bounds!(mask(a)).y).toBeCloseTo(held, 0);
+      }
+      await settle(a);
+      expectRinged(a, mask(a), refs.thumbs[6]!, 12);
+      // At the end the list cannot scroll further (its end is where the rows stop): the place moves
+      // on, and the mask slides to it.
+      await a.key("ArrowDown");
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Row 8");
+      const end = m.get().offset;
+      expect(end).toBeLessThan(8 * 155);
+      expect(last()).toMatchObject({ x: 0, instant: false });
+      expect(last()!.y).toBeCloseTo(8 * 155 - end, 0);
+      await a.key("ArrowDown");
+      await settle(a);
+      expect(m.get().offset).toBeCloseTo(end, 0);
+      expect(last()!.y).toBeCloseTo(9 * 155 - end, 0);
+      expectRinged(a, mask(a), refs.thumbs[9]!, 12);
+      // Leaving hides it; a key back in enters on the remembered row, at its place.
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Below");
+      expect(last()).toBeNull();
+      await a.key("ArrowUp");
+      await settle(a);
+      expect(a.focused()).toBe("Row 9");
+      expectRinged(a, mask(a), refs.thumbs[9]!, 12);
+      cleanup();
+    });
+
+    /** A 4-column grid of landscape cards with a height (it scrolls its rows itself), a focus mask and fixed focus. */
+    const maskGrid = (count: number, more: Record<string, unknown> = {}) => {
+      const items = Array.from({ length: count }, (_, i) => ({ id: `g${i}`, title: `G ${i}` }));
+      const refs = { grid: undefined as HostNode | undefined };
+      const grid = () => (
+        <CardGrid x={64} y={40} width={1200} height={760} columns={4} variant="landscape" autofocus items={items} fixedFocus focusMask={focusMask()} ref={(n: HostNode) => (refs.grid = n)} {...more} />
+      );
+      const mask = (a: FeatureApp) => a.host().childNodes!(a.host().parentNode!(refs.grid!)!)[1]!;
+      return { items, refs, grid, mask };
+    };
+
+    spec("fixedFocus: a Card Grid's focus mask slides between columns, holds its row while Up and Down scroll the rows, and slides at the grid's ends", async () => {
+      const { refs, grid, mask } = maskGrid(40);
+      const a = await mount(() => <Box width={1920} height={1080}>{grid()}</Box>, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      await settle(a);
+      expect(a.focused()).toBe("G 0");
+      // The ring hugs the artwork (the card's first child), not the title under it.
+      const art = () => a.host().childNodes!(a.host().activeNode!()!)[0]!;
+      const radius = a.radius(art());
+      expect(radius).toBeGreaterThan(0);
+      expectRinged(a, mask(a), art(), radius);
+      // Left and Right: the rows stay, the mask goes to the next column.
+      const xs: number[] = [];
+      for (let c = 1; c < 4; c++) {
+        await a.key("ArrowRight");
+        await settle(a);
+        expect(a.focused()).toBe(`G ${c}`);
+        expectRinged(a, mask(a), art(), radius);
+        xs.push(a.host().bounds!(mask(a)).x);
+      }
+      expect(new Set(xs).size).toBe(3);
+      expect(a.host().listState!(refs.grid!)!.offset).toBeCloseTo(0, 0);
+      // Up and Down: the rows scroll one each key under a mask that holds still, in the same column.
+      const held = a.host().bounds!(mask(a));
+      for (let r = 1; r <= 5; r++) {
+        await a.key("ArrowDown");
+        expect(a.focused()).toBe(`G ${r * 4 + 3}`);
+        await a.layout();
+        expect(a.host().bounds!(mask(a)).y).toBeCloseTo(held.y, 0);
+        expect(a.host().bounds!(mask(a)).x).toBeCloseTo(held.x, 0);
+        expect(a.host().listState!(refs.grid!)!.offset).toBeGreaterThan(0);
+      }
+      await settle(a);
+      expectRinged(a, mask(a), art(), radius);
+      // Near the last rows the grid cannot scroll further: the mask slides down to the focused row.
+      for (let r = 6; r < 10; r++) await a.key("ArrowDown");
+      await settle(a);
+      expect(a.focused()).toBe("G 39");
+      expect(a.host().bounds!(mask(a)).y).toBeGreaterThan(held.y + 100);
+      expectRinged(a, mask(a), art(), radius);
+      await a.key("ArrowLeft");
+      await settle(a);
+      expect(a.focused()).toBe("G 38");
+      expectRinged(a, mask(a), art(), radius);
+      // Back up to the first row: the rows scroll back, and the mask ends on the first row again.
+      for (let r = 0; r < 9; r++) await a.key("ArrowUp");
+      await settle(a);
+      expect(a.focused()).toBe("G 2");
+      expect(a.host().listState!(refs.grid!)!.offset).toBeCloseTo(0, 0);
+      expectRinged(a, mask(a), art(), radius);
+      cleanup();
+    });
+
+    spec("fixedFocus: holding any arrow through a long Card Grid with a focus mask leaves no empty place in its view", async () => {
+      const { items, refs, grid } = maskGrid(240);
+      const a = await mount(() => <Box width={1920} height={1080}>{grid()}</Box>, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      await settle(a);
+      const rows = a.host().childNodes!(refs.grid!);
+      const offsetNow = () => a.host().listState!(refs.grid!)!.offset;
+      const start = a.host().bounds!(rows[0]!).y + offsetNow();
+      const step = a.host().bounds!(rows[1]!).y - a.host().bounds!(rows[0]!).y;
+      const height = a.host().bounds!(rows[0]!).height;
+      // The clip box the rows show in.
+      const clip = a.host().bounds!(a.host().parentNode!(refs.grid!)!);
+      /** A held key: every card of a row that shows at an offset it was sent to, or between two, is made. */
+      const hold = async (key: string, times: number) => {
+        let lo = offsetNow();
+        let hi = lo;
+        for (let i = 0; i < times; i++) {
+          await a.repeat(key);
+          lo = Math.min(lo, offsetNow());
+          hi = Math.max(hi, offsetNow());
+          const made = new Set(a.labels());
+          const missing = items.filter((_, c) => {
+            const top = start + Math.floor(c / 4) * step;
+            return top - lo < clip.y + clip.height && top + height - hi > clip.y && !made.has(`G ${c}`);
+          });
+          expect(missing.map((item) => item.title)).toEqual([]);
+        }
+        await settle(a);
+      };
+      await hold("ArrowDown", 30);
+      expect(a.focused()).toBe("G 120");
+      await hold("ArrowRight", 3);
+      expect(a.focused()).toBe("G 123");
+      await hold("ArrowUp", 20);
+      expect(a.focused()).toBe("G 43");
+      await hold("ArrowLeft", 3);
+      expect(a.focused()).toBe("G 40");
+      await hold("ArrowDown", 50);
+      await hold("ArrowUp", 60);
+      expect(a.focused()).toBe("G 0");
+      expect(a.labels()).not.toContain("G 160");
+      cleanup();
+    });
+
+    spec("fixedFocus: Back puts a Card Grid's rows and its focus mask in place at once", async () => {
+      const { refs, grid, mask } = maskGrid(120);
+      const [entry, setEntry] = createSignal("home");
+      forgetFocus("home");
+      forgetFocus("detail");
+      let frame: HostNode | undefined;
+      const ui = () => {
+        useFocusMemory(() => frame, entry);
+        return (
+          <Box width={1920} height={1080} ref={(n: HostNode) => (frame = n)}>
+            <Show when={entry()} keyed>
+              {(screen) => (screen === "home" ? grid() : <Button autofocus label="Detail" width={200} height={80} />)}
+            </Show>
+          </Box>
+        );
+      };
+      const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      await settle(a);
+      for (let r = 0; r < 12; r++) await a.key("ArrowDown");
+      await a.key("ArrowRight");
+      await a.key("ArrowRight");
+      await settle(a);
+      expect(a.focused()).toBe("G 50");
+      const saved = a.host().listState!(refs.grid!)!.offset;
+      const place = a.host().bounds!(mask(a));
+      expect(saved).toBeGreaterThan(0);
+      setEntry("detail");
+      await a.layout();
+      expect(a.focused()).toBe("Detail");
+      setEntry("home");
+      await a.layout();
+      await a.wait(0);
+      await a.layout();
+      // The row made for the focus lays its cards out as that frame is drawn: the mask takes the card's place then.
+      await a.layout();
+      // The first frame: the rows where they were, the focused card and the mask on it, nothing sliding.
+      expect(a.focused()).toBe("G 50");
+      expect(a.host().listState!(refs.grid!)!.offset).toBeCloseTo(saved, 0);
+      expect(a.host().bounds!(mask(a)).x).toBeCloseTo(place.x, 0);
+      expect(a.host().bounds!(mask(a)).y).toBeCloseTo(place.y, 0);
+      const art = a.host().childNodes!(a.host().activeNode!()!)[0]!;
+      expectRinged(a, mask(a), art, a.radius(art));
+      forgetFocus("home");
+      forgetFocus("detail");
+      cleanup();
+    });
+
+    spec("fixedFocus: the wheel and a drag scroll a Card Grid's rows under the focus, the mask follows its card, and the next key brings it back", async () => {
+      // With a bar that drags: the wheel and a drag scroll the rows through it.
+      const { refs, grid, mask } = maskGrid(80, { scrollBar: scrollBar({ drag: true }) });
+      const a = await mount(() => <Box width={1920} height={1080}>{grid()}</Box>, ["fixedFocus", "scroll", "dragScroll", "focusScope", "overlay"]);
+      await settle(a);
+      for (let r = 0; r < 4; r++) await a.key("ArrowDown");
+      await settle(a);
+      expect(a.focused()).toBe("G 16");
+      const held = a.host().bounds!(mask(a)).y;
+      const before = a.host().listState!(refs.grid!)!.offset;
+      await a.mouseMove(600, 500);
+      await a.wheel(600, 500, 0, 200);
+      await settle(a);
+      expect(a.focused()).toBe("G 16");
+      expect(a.host().listState!(refs.grid!)!.offset).toBeCloseTo(before + 200, 0);
+      // The mask stays on its card, which the wheel moved.
+      const art = () => a.host().childNodes!(a.host().activeNode!()!)[0]!;
+      expectRinged(a, mask(a), art(), a.radius(art()));
+      await a.key("ArrowDown");
+      await settle(a);
+      expect(a.focused()).toBe("G 20");
+      expect(a.host().bounds!(mask(a)).y).toBeCloseTo(held, 0);
+      // A drag moves the rows and presses nothing; the next key puts the focus back at its place.
+      await a.mouseDown(600, 600);
+      await a.mouseDrag(600, 500);
+      await a.mouseDrag(600, 300);
+      await a.mouseUp(600, 300);
+      await a.wait(1000);
+      expect(a.focused()).toBe("G 20");
+      await a.key("ArrowUp");
+      await settle(a);
+      expect(a.focused()).toBe("G 16");
+      expect(a.host().bounds!(mask(a)).y).toBeCloseTo(held, 0);
+      expectRinged(a, mask(a), art(), a.radius(art()));
       cleanup();
     });
 

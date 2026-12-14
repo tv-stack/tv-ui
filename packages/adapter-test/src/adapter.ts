@@ -111,7 +111,7 @@ export function createTestHost(): TestHost {
     };
     const held = lists(node);
     for (const [list] of lists(previous)) if (!held.some(([l]) => l === list)) list.props.onFocusPlace?.(null);
-    for (const [list, index] of held) list.holdFocus(index, instantFocus);
+    for (const [list, index] of held) list.holdFocus(index, instantFocus, node!);
     flush();
   };
   // Set while `focus(node, { instant: true })` gives the focus.

@@ -62,15 +62,49 @@ const [place, setPlace] = createSignal<FocusPlace | null>(null);
 - Draw the items with no focus ring of their own (keep their hover look). Put the mask after the List, in a box without a `direction`.
 - It needs the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-tvstack/fixed-focus`). See [Fixed focus](/base/list#fixed-focus) for how the row moves.
 
-A block that draws its own List takes the mask as a feature: `<ContentRail fixedFocus={1} focusMask={focusMask()} />` (see [ContentRail](/blocks/rail#fixed-focus)). `focusMask(options)` takes the `FocusMask` props below except `place`, `x`, `y`, `width` and `height`.
+A block that draws its own List takes the mask as a feature: `<ContentRail fixedFocus={1} focusMask={focusMask()} />` (see [ContentRail](/blocks/rail#fixed-focus)) or `<CardGrid fixedFocus focusMask={focusMask()} />` (see [CardGrid](/blocks/grid#fixed-focus)). `focusMask(options)` takes the `FocusMask` props below except `place`, `x`, `y`, `width` and `height`.
 
 | `FocusMask` prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `place` | `FocusPlace \| null` | required | What the List's `onFocusPlace` reported. `null` hides the mask. |
 | `x`, `y` | `number` | `0` | Where the List rests in the box the mask shares with it. |
-| `width`, `height` | `number` | the item's | Draws the ring this size instead of the focused item's. |
+| `width`, `height` | `number` | the focused node's | Draws the ring this size instead of the focused node's (a card's artwork, without its title). |
 | `radius` | `number` | the block's items', else `radius.md` | The items' corner radius: the ring's outer corners are this plus the ring's width. |
 | `motion` | `Motion` | the theme's `motion` | How the ring slides. |
+
+
+### Vertical lists and grids
+
+A vertical list keeps the focus at its place the same way: Up and Down move the rows under the ring. The mask rings the focused node itself, not the whole row, so in a row with a thumbnail and its text beside it, only the thumbnail takes the ring. In the live example, three rows show; past the first, the ring holds still and the rows move; near the last rows, the ring slides down.
+
+<tv-preview name="component/list/fixedFocusVertical"></tv-preview>
+
+```tsx
+const [place, setPlace] = createSignal<FocusPlace | null>(null);
+
+<Box width={1216} height={550} clip>
+  <List
+    orientation="vertical"
+    x={8}
+    y={8}
+    gap={24}
+    fixedFocus
+    onFocusPlace={setPlace}
+  >
+    {movies.map((movie) => (
+      <Box direction="row" gap={32}>
+        <Thumbnail movie={movie} />
+        <Text>{movie.title}</Text>
+      </Box>
+    ))}
+  </List>
+  <FocusMask place={place()} x={8} y={8} />
+</Box>;
+```
+
+A grid is a vertical list of rows: give the vertical list `fixedFocus`. Left and Right slide the ring between the columns; Up and Down scroll the rows under it while it holds its row, and it slides only near the first and last rows, or as the focus enters the grid. A [CardGrid](/blocks/grid#fixed-focus) takes the mask as a feature: `<CardGrid height={840} fixedFocus focusMask={focusMask()} />`.
+
+When the List clips its items in a box of its own (as above), put the mask in that box too, with the List at the mask's `x` and `y`: the box is the List's parent, where its scroll stops, and it leaves room around the items for the ring. Give the List no length along its axis (no `height` here): it scrolls against that box.
 
 ## Props
 

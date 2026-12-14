@@ -205,7 +205,12 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   hugs the item (`maskRing`: the theme's ring at offset 0) with the item's corners plus the ring's
   width; a block passes its items' radius as the slot's `radius`. A page appended after the focus at
   the row's end moves nothing; the next key moves on. The items draw no
-  ring of their own (`Card`'s `ring={false}`); blocks take `focusMask()` as a `FocusMaskFeature`.
+  ring of their own (`Card`'s `ring={false}`); blocks take `focusMask()` as a `FocusMaskFeature`
+  (`ContentRail`, `CardGrid` with a `height`). The place is the focused node's own box, so a vertical
+  list of rows with a thumbnail and text rings only the thumbnail, and a grid (a vertical list of rows
+  with `fixedFocus`) slides the ring along the row and scrolls the rows under it. Give a fixed-focus
+  List no length along its axis: it scrolls against its clipping parent (under @solidtv/solid a List
+  moves its own box, which stops drawing once it leaves that parent).
   Needs the adapter's `fixedFocus` extension (`@tv-ui/adapter-<name>/fixed-focus`, which applies
   `reveal`); specs in `test/features.tsx` (`fixedFocus:`).
 - The hover look: under a theme, base `Focusable` adds to a style sheet without its own `$hover`

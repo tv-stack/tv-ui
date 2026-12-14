@@ -3,6 +3,7 @@ import { createSignal, flush } from "solid-js";
 import { mount } from "@tv-ui/adapter-test";
 import { Box, Button, List, Text, type ScrollBarFeature, type ScrollBarSlot } from "@tv-ui/component";
 import { CardGrid } from ".";
+import { focusMask } from "@tv-ui/component/list/focus-mask";
 
 const items = Array.from({ length: 7 }, (_, i) => ({ id: i, title: `T${i}` }));
 
@@ -179,4 +180,43 @@ test("renderItem: appending keeps the drawn card; a new item in the focused plac
   expect(host.focused()?.label).toBe("X");
   host.key("right");
   expect(host.focused()?.label).toBe("T4");
+});
+
+test("a focus mask: the rows hold the focus at their place, the mask rings the focused card's artwork, and the cards draw no ring", async () => {
+  const many = Array.from({ length: 60 }, (_, i) => ({ id: i, title: `C${i}` }));
+  const { root, host } = await mount(() => <CardGrid items={many} columns={4} cardWidth={200} variant="landscape" height={500} fixedFocus focusMask={focusMask({ radius: 6 })} autofocus />);
+  await Promise.resolve();
+  const list = root.find((n) => n.kind === "list" && n.props.orientation === "vertical")!;
+  expect(list.props.fixedFocus).toBe(true);
+  // The mask shares the clip box with the rows' list.
+  const frame = list.parent!;
+  expect(frame.get("clip")).toBe(true);
+  const mask = frame.children[1]!;
+  const room = list.get("x") as number;
+  expect([mask.get("x"), mask.get("y"), mask.get("width"), mask.get("height"), mask.get("radius")]).toEqual([room, room, 200, 113, 6]);
+  // Right: the mask goes to the next column; Down: the rows scroll under it and it stays.
+  host.key("right");
+  expect(host.focused()!.label).toBe("C1");
+  const column = mask.get("x") as number;
+  expect(column).toBeGreaterThan(room + 200);
+  host.key("down");
+  host.key("down");
+  expect(host.focused()!.label).toBe("C9");
+  expect(list.scrollOffset).toBeGreaterThan(0);
+  expect([mask.get("x"), mask.get("y")]).toEqual([column, room]);
+  const art = host.focused()!.find((n) => n !== host.focused() && n.props.style?.$focus?.border !== undefined)!;
+  expect(art.props.style.$focus.border.width).toBe(0);
+});
+
+test("a focus mask is not drawn for a flat grid: its cards keep their own ring", async () => {
+  const many = Array.from({ length: 8 }, (_, i) => ({ id: i, title: `F${i}` }));
+  const { root, host } = await mount(() => (
+    <List orientation="vertical">
+      <CardGrid flat items={many} columns={4} focusMask={focusMask()} autofocus />
+    </List>
+  ));
+  await Promise.resolve();
+  expect(root.find((n) => n.props.place !== undefined)).toBeUndefined();
+  const art = host.focused()!.find((n) => n !== host.focused() && n.props.style?.$focus?.border !== undefined)!;
+  expect(art.props.style.$focus.border.width).toBeGreaterThan(0);
 });
