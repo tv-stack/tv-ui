@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { createSignal, flush } from "solid-js";
 import { mount } from "@tv-ui/adapter-test";
-import { Box, Button, List, Text, type ScrollBarFeature, type ScrollBarSlot } from "@tv-ui/component";
+import { Box, Button, darkTheme, List, Text, type ScrollBarFeature, type ScrollBarSlot } from "@tv-ui/component";
 import { CardGrid } from ".";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
 
@@ -188,11 +188,18 @@ test("a focus mask: the rows hold the focus at their place, the mask rings the f
   await Promise.resolve();
   const list = root.find((n) => n.kind === "list" && n.props.orientation === "vertical")!;
   expect(list.props.fixedFocus).toBe(true);
-  // The mask shares the clip box with the rows' list.
+  // The clip box cuts the rows' list only; the mask is drawn above it, in a box the ring's width larger
+  // on every side (so it is offset by the ring's width), the ring of an edge card never cut.
   const frame = list.parent!;
   expect(frame.get("clip")).toBe(true);
-  const mask = frame.children[1]!;
-  const room = list.get("x") as number;
+  expect(frame.children.length).toBe(1);
+  const above = frame.parent!.children[1]!;
+  const ring = darkTheme.focus.ringWidth;
+  expect([above.get("x"), above.get("y"), above.get("height")]).toEqual([-ring, -ring, (frame.get("height") as number) + 2 * ring]);
+  // This grid has no width (nor its clip box): the box above clips only when both sizes are known.
+  expect([frame.get("width"), above.get("width"), above.get("clip")]).toEqual([undefined, undefined, false]);
+  const mask = above.children[0]!;
+  const room = (list.get("x") as number) + ring;
   expect([mask.get("x"), mask.get("y"), mask.get("width"), mask.get("height"), mask.get("radius")]).toEqual([room, room, 200, 113, 6]);
   // Right: the mask goes to the next column; Down: the rows scroll under it and it stays.
   host.key("right");

@@ -218,6 +218,13 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   alone costs nothing more. It lengthens the list itself (adapter-solidtv: the list's end padding,
   which @solidtv/solid's flex fits it to; adapter-tvstack: it wraps `k.geometry`), so the keys, the
   wheel, a drag, a bar, `listState` and focus memory all stop where the last child sits at the place.
+  When the slot's `frame` clips,
+  `focusMask()` puts the List alone in the clip box and draws the mask above it, in a box
+  `focus.ringWidth` larger on every side: the ring of an item at the clip's edge shows whole, the
+  list's scroll and end are unchanged, and the ring never reaches more than its width past the clip
+  box (spec "the focus mask's ring is drawn above the list's clip box" in `test/features.tsx`, read
+  through the probes' `clips(node)`). Build a clipped list with a mask through `focusMask()` and a
+  `frame`, never a `FocusMask` inside the clip box.
   Needs the adapter's `fixedFocus` extension (`@tv-ui/adapter-<name>/fixed-focus`, which applies
   `reveal`); specs in `test/features.tsx` (`fixedFocus:`, `scrollPastEnd:`).
 - The hover look: under a theme, base `Focusable` adds to a style sheet without its own `$hover`

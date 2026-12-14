@@ -81,31 +81,26 @@ Một danh sách dọc giữ focus ở chỗ của nó theo cùng cách: Lên v�
 <tv-preview name="component/list/fixedFocusVertical"></tv-preview>
 
 ```tsx
-const [place, setPlace] = createSignal<FocusPlace | null>(null);
-
-<Box width={1216} height={550} clip>
-  <List
-    orientation="vertical"
-    x={8}
-    y={8}
-    gap={24}
-    fixedFocus
-    onFocusPlace={setPlace}
-  >
-    {movies.map((movie) => (
-      <Box direction="row" gap={32}>
-        <Thumbnail movie={movie} />
-        <Text>{movie.title}</Text>
-      </Box>
-    ))}
-  </List>
-  <FocusMask place={place()} x={8} y={8} />
-</Box>;
+focusMask()({
+  list: (fixed) => (
+    <List orientation="vertical" x={8} y={8} gap={24} {...fixed}>
+      {movies.map((movie) => (
+        <Box direction="row" gap={32}>
+          <Thumbnail movie={movie} />
+          <Text>{movie.title}</Text>
+        </Box>
+      ))}
+    </List>
+  ),
+  x: 8,
+  y: 8,
+  frame: { width: 1216, height: 550, clip: true },
+});
 ```
 
 Một lưới là một danh sách dọc gồm các hàng: đặt `fixedFocus` cho danh sách dọc. Trái và Phải trượt vòng focus giữa các cột; Lên và Xuống cuộn các hàng bên dưới nó trong khi nó giữ nguyên hàng, và nó chỉ trượt gần hàng đầu và hàng cuối, hoặc khi focus đi vào lưới. Một [CardGrid](/blocks/grid#fixed-focus) nhận mask như một tính năng: `<CardGrid height={840} fixedFocus focusMask={focusMask()} />`.
 
-Khi List cắt các mục của nó trong một box riêng (như trên), hãy đặt mask vào chính box đó, với List ở `x` và `y` của mask: box đó là cha của List, nơi việc cuộn của nó dừng lại, và nó chừa chỗ quanh các mục cho vòng focus. Đừng đặt chiều dài cho List theo trục của nó (ở đây là không có `height`): nó cuộn theo box đó.
+Khi List cắt các mục của nó trong một box riêng, hãy để `focusMask()` vẽ cả hai, như trên: `frame` của slot là box đó, còn `x` và `y` là chỗ List nằm trong nó. Box cắt là cha của List, nơi việc cuộn của nó dừng lại, và nó chỉ cắt List: mask được vẽ phía trên, trong một box rộng hơn `focus.ringWidth` ở mỗi phía. Nhờ vậy vòng focus của một mục nằm sát mép box cắt (hàng cuối, khi đã cuộn tới cuối) hiện đầy đủ, và vòng focus không bao giờ vươn ra xa hơn độ dày của nó, đè lên tiêu đề phía trên box hay hàng bên dưới. Đừng đặt chiều dài cho List theo trục của nó (ở đây là không có `height`): nó cuộn theo box đó.
 
 ## Props
 

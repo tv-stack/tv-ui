@@ -81,31 +81,26 @@ A vertical list keeps the focus at its place the same way: Up and Down move the 
 <tv-preview name="component/list/fixedFocusVertical"></tv-preview>
 
 ```tsx
-const [place, setPlace] = createSignal<FocusPlace | null>(null);
-
-<Box width={1216} height={550} clip>
-  <List
-    orientation="vertical"
-    x={8}
-    y={8}
-    gap={24}
-    fixedFocus
-    onFocusPlace={setPlace}
-  >
-    {movies.map((movie) => (
-      <Box direction="row" gap={32}>
-        <Thumbnail movie={movie} />
-        <Text>{movie.title}</Text>
-      </Box>
-    ))}
-  </List>
-  <FocusMask place={place()} x={8} y={8} />
-</Box>;
+focusMask()({
+  list: (fixed) => (
+    <List orientation="vertical" x={8} y={8} gap={24} {...fixed}>
+      {movies.map((movie) => (
+        <Box direction="row" gap={32}>
+          <Thumbnail movie={movie} />
+          <Text>{movie.title}</Text>
+        </Box>
+      ))}
+    </List>
+  ),
+  x: 8,
+  y: 8,
+  frame: { width: 1216, height: 550, clip: true },
+});
 ```
 
 A grid is a vertical list of rows: give the vertical list `fixedFocus`. Left and Right slide the ring between the columns; Up and Down scroll the rows under it while it holds its row, and it slides only near the first and last rows, or as the focus enters the grid. A [CardGrid](/blocks/grid#fixed-focus) takes the mask as a feature: `<CardGrid height={840} fixedFocus focusMask={focusMask()} />`.
 
-When the List clips its items in a box of its own (as above), put the mask in that box too, with the List at the mask's `x` and `y`: the box is the List's parent, where its scroll stops, and it leaves room around the items for the ring. Give the List no length along its axis (no `height` here): it scrolls against that box.
+When the List clips its items in a box of its own, let `focusMask()` draw both, as above: the slot's `frame` is that box, and `x` and `y` are where the List sits in it. The clip box is the List's parent, where its scroll stops, and it cuts the List only: the mask is drawn above it, in a box `focus.ringWidth` larger on every side. So the ring of an item at the clip's edge (the last row, scrolled to the end) shows whole, and the ring never reaches further out than its width, over a heading above the box or a row below it. Give the List no length along its axis (no `height` here): it scrolls against that box.
 
 ## Props
 
