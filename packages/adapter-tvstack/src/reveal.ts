@@ -4,14 +4,17 @@
 // of view moves to where its keys would rest it. This extension adds, as adapter-solidtv's `reveal`:
 // - `view` and `onScroll`, with which a long Card Grid makes only the rows near the view;
 // - focus revealed again when a list around a just-given focus lays out (a row a grid makes as focus
-//   comes to it, rows that come after the focus), until it settles.
+//   comes to it, rows that come after the focus), until it settles;
+// - an item a click (or a tap) focuses that a list cuts at either edge: that list scrolls, eased, as
+//   little as it takes for the item to show in full, the list's start padding and its inset from the
+//   stage's start (or its clipping parent's edge) left around it; an item that shows in full stays.
 // Event-driven: it runs once per focus change and per list move, never per frame on its own.
 // Opt-in: `render(app, renderer, { extensions: [reveal] })`, from `@tv-ui/adapter-tvstack/reveal`.
 // The `scroll` extension applies it too.
 import type { Node } from "@tv-stack/renderer";
 import type { HostAdapterExtension, HostListState, HostView } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
-import { contains, internalOf, metas, type TvStackInternal } from "./kit";
+import { contains, internalOf, metas, startOf, type TvStackInternal } from "./kit";
 
 const applied = new WeakSet<TvStackInternal>();
 
@@ -40,6 +43,38 @@ export function revealNode(k: TvStackInternal, node: Node, instant = false): voi
     if (!metas.get(list)?.content) continue;
     const next = k.restingOffset(list, child);
     if (next !== null) k.setOffset(list, next, !instant);
+  }
+}
+
+/**
+ * Where `list` would rest for a clicked `child` it cuts to show in full, as little as it takes, or
+ * `null` when the child shows in full (on the stage and in every clipping parent) or the list does not
+ * scroll (`scroll="none"`, or its children fit). Around the child it leaves the list's start padding
+ * (where its first child starts) and, at its end, the list's inset from the stage's start too, which
+ * is the space the list keeps after its last child.
+ */
+export function clickOffset(k: TvStackInternal, list: Node, child: Node): number | null {
+  const m = metas.get(list)!;
+  if ((m.props.scroll ?? "auto") === "none") return null;
+  const v = m.vertical;
+  const length = v ? child._h : child._w;
+  const shown = viewOf(k, child, v ? "vertical" : "horizontal");
+  if (shown.start <= 0.5 && shown.end >= length - 0.5) return null;
+  const g = k.geometry(list);
+  if (g.max <= 0) return null;
+  const at = startOf(child, v);
+  // Before the view: to its start; after it: its end before the list's own end (the view leaves the inset after it).
+  const next = Math.min(g.max, Math.max(0, shown.start > 0.5 ? at - g.start : at + length + g.start - g.view));
+  return Math.abs(next - m.offset) < 0.5 ? null : next;
+}
+
+/** Scrolls each list around a clicked `node` that cuts it, eased, just enough to show it in full (see {@link clickOffset}). */
+export function revealClicked(k: TvStackInternal, node: Node): void {
+  let child = node;
+  for (let list = k.kitParent(node); list; child = list, list = k.kitParent(list)) {
+    if (!metas.get(list)?.content) continue;
+    const next = clickOffset(k, list, child);
+    if (next !== null) k.setOffset(list, next, true);
   }
 }
 
@@ -144,6 +179,7 @@ export const reveal: HostAdapterExtension = (adapter) => {
     prevFocused?.(node, byPointer, isInstant);
     clearTimeout(settle);
     fresh = byPointer || !node ? undefined : node;
+    if (byPointer && node) revealClicked(k, node);
     instant = isInstant && fresh ? fresh : undefined;
     if (fresh) settle = setTimeout(() => (fresh = instant = undefined), 2000);
   };

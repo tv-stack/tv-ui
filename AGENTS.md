@@ -319,7 +319,12 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   to where its arrows would rest it (`auto`/`always` to its start, `center` centered, `edge` as little
   as it takes) and selects it, so the next arrow goes on from there (`revealNode` in
   `packages/adapter-solidtv/src/reveal.ts`, run once per focus change and again when a list around a
-  just-given focus lays out, never per frame; a click's focus is left where it is). It is the opt-in
+  just-given focus lays out, never per frame). A click's (or a tap's) focus is revealed its own way:
+  an item in full view stays where it is, and only a list that cuts it (on the stage or in a clipping
+  parent, read through `view`) scrolls, eased, as little as it takes for it to show in full, with the
+  list's start padding (its first child's start) and, at its end, the list's inset from the stage's
+  start (the space it keeps after its last child) around it (`clickOffset` and `revealClicked` in
+  each adapter's `reveal.ts`; specs `reveal: a click on a chip …` in `test/features.tsx`). It is the opt-in
   `reveal` extension (`@tv-ui/adapter-solidtv/reveal`), which `scroll` applies too; a TV-only app
   that gives focus back to far items or shows a long grid adds it. The OTT app lists it first. With the
   opt-in `nearestVisible` (`@tv-ui/adapter-solidtv/focus-entry`, after `scroll`), a key into a
@@ -396,8 +401,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 - Fixed focus is opt-in: a List's `fixedFocus` (`true`, or the index of the item whose place the
   focus keeps) holds the focus at one place while the list scrolls under it: past that place each
   arrow moves the row by one item; near its start and end, where it cannot scroll further, the focus
-  moves along it; focus that enters it (a key, `useFocus`, focus memory on Back) is brought to the
-  place, a click is left where it is, and the wheel, a drag and a bar still scroll it by pixels (the
+  moves along it; focus that enters it (a key, `useFocus`, focus memory on Back) and the item a click
+  or a tap focuses are brought to the place, as a key would bring them, and the wheel, a drag and a bar still scroll it by pixels (the
   next arrow brings the focus back). With it the list reports where its focused node will show
   (`onFocusPlace`: `x`, `y`, `width`, `height` in the list's own box as it rests, `instant` for a focus
   given at once, `null` when the focus leaves): the focused node's own box, wherever it sits in the
@@ -455,10 +460,15 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   a Card Grid: bounds and corners, still and sliding, held keys in every direction, Back, the wheel and
   a drag); size apps `fixed-focus`, `tvstack-fixed-focus`,
   `focus-mask` and `block-rail-focus-mask` (`FIXED_FOCUS` in `scripts/size-check.mjs`).
-- Press and drag scrolling is opt-in: a bar with `drag` (`scrollBar({ drag: true })`) and the
-  adapter's `dragScroll` extension after `scroll` (`@tv-ui/adapter-solidtv/drag-scroll`). A press
-  that moves more than 6 pixels is a drag that presses nothing and moves no focus; its moves and the
-  glide after it go through the bar's wheel handler, so drag, wheel and keys share one offset. The
+- Press and drag scrolling is opt-in: the adapter's `dragScroll` extension after `scroll`
+  (`@tv-ui/adapter-solidtv/drag-scroll`), which `@tv-ui/app` turns on. It drags every list whose
+  items reach past where it shows, with a bar or without one (a row of chips or tabs, a rail, a
+  column): the innermost list under the press along the drag's axis, a list whose bar has `drag`
+  (`scrollBar({ drag: true })`) first. A press that moves more than 6 pixels is a drag that presses
+  nothing and moves no focus; its moves and the glide after it go through the bar's wheel handler
+  (a list with no bar: through `scroll.scrollTo`, counting the offset it asked for, `ownArea` in each
+  adapter's `drag-scroll.ts`), so drag, wheel and keys share one offset. A virtual list drags only
+  with a bar. The
   glide (`inertia`, `packages/core/src/scroll-bar/drag.ts`) slows down exponentially, then its speed
   falls evenly to 0 and it rests on a whole pixel: each frame moves a little less than the one before,
   with no frame that stands still or jumps (the spec in `test/features.tsx` checks every frame on both

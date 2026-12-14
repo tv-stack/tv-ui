@@ -74,7 +74,10 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   `useFocus` to a far item) never stays hidden: the solidtv adapter scrolls every list around the
   focused node that leaves it hidden to where its arrows would rest it, and selects it there, so the
   next arrow goes on from it (`revealNode` in `packages/adapter-solidtv/src/reveal.ts`; once per focus
-  change, not for a click's focus). It is the opt-in `reveal` extension
+  change). A click's focus is revealed its own way: only a list that cuts the clicked item (on the
+  stage or in a clipping parent, read through `view`) scrolls, eased, as little as it takes, leaving
+  the list's start padding and, at its end, its inset from the stage's start around it (`clickOffset`
+  and `revealClicked` in each adapter's `reveal.ts`); an item in full view stays. It is the opt-in `reveal` extension
   (`@tv-ui/adapter-solidtv/reveal`), which `scroll` applies too; the host's lists call it only
   through `listHooks` (`src/list-hooks.ts`), so a plain app ships none of it. Do not scroll a list by
   hand to show focus.
@@ -197,7 +200,7 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   (`packages/adapter-solidtv/test/focus-visible.test.tsx`).
 - Fixed focus (opt-in): `<List fixedFocus={1} onFocusPlace={setPlace}>` keeps the focus at the
   place of item 1 while the list scrolls under it (near the ends the focus moves along; entry and
-  Back are brought to the place; a click is left; the wheel and a drag scroll by pixels and the next
+  Back are brought to the place, and so is a click's item; the wheel and a drag scroll by pixels and the next
   arrow brings it back), and reports where the focus shows. `FocusMask` from
   `@tv-ui/base/list/focus-mask` (styled: `@tv-ui/component/list/focus-mask`) draws the ring once at
   that place, after the List in a box without a `direction`: still while the place is, sliding when it
@@ -279,16 +282,19 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   clipping box that needs space after its last row gets end `padding` (as `TitleDetail` and the OTT
   app's page list do). A screen's page list ends with the screen's side inset (`spacing.xl`, 64),
   so the space below its last row at the end is the space on its sides, by every input. Test both ends (`packages/adapter-solidtv/test/scroll.test.tsx`).
-- Press and drag scrolling is opt-in: the adapter's `dragScroll` extension (after `scroll`) and a
-  bar with `drag` (`scrollBar({ drag: true })`, `{ snap: true }` to settle on an item). A press that
+- Press and drag scrolling is opt-in: the adapter's `dragScroll` extension (after `scroll`). It drags
+  every list whose items reach past where it shows, with a bar or without one (a row of chips, a
+  tab row): a list with no bar moves through `scroll.scrollTo` (`ownArea` in each adapter's
+  `drag-scroll.ts`), and a bar with `drag` (`scrollBar({ drag: true })`, `{ snap: true }` to settle on
+  an item) routes its list's drag through the bar instead. A press that
   moves more than 6 stage pixels (`DRAG_THRESHOLD`) is a drag: it stops the mouse moves and the
   click from reaching hover and press, so it presses nothing and moves no focus; a smaller move still
   clicks. Every drag move, the glide after it (`inertia` in `packages/core/src/scroll-bar/drag.ts`:
   exponential down to `INERTIA_SETTLE`, then its speed falls evenly to 0 and it rests on a whole
   pixel, so no frame stands still or jumps while it moves; `test/features.tsx` checks each frame's
   step) and the snap go through the bar's
-  wheel handler, so drag, wheel and keys share one offset and one end; never move the list from the
-  drag code itself. Its listeners are in the bubble phase, so a field's or a bar's press (taken in
+  wheel handler (or `scrollTo` for a list with no bar), so drag, wheel and keys share one offset and
+  one end; never move the list from the drag code itself. Its listeners are in the bubble phase, so a field's or a bar's press (taken in
   the capture phase) never becomes a drag. It works for mouse, touch and pen; a wheel or a key
   stops a glide (`packages/adapter-solidtv/src/drag-scroll.ts`). A finger's slop is 10 CSS pixels
   (`TOUCH_SLOP`, counted on the screen, not the stage) and its glide uses `TOUCH_INERTIA_TIME`; a

@@ -78,7 +78,7 @@ Every [Box](/base/host#box) prop except `children` and `direction`, plus:
 | `thumbActive` | `BoxStyle` | | Look of the thumb while the pointer is over the bar or drags it, over `thumb`. |
 | `motion` | `Motion` | 150 ms, `ease-out` | How the bar fades and grows. None while motion is reduced. |
 | `wheel` | `boolean` | `true` | The wheel and the trackpad scroll the list while the pointer is over it. Read once. |
-| `drag` | `boolean \| { snap?: boolean }` | `false` | Press and drag on the list scrolls it, with the mouse, a finger or a pen; `snap` settles on the nearest item's start. Needs the adapter's `scroll.drag`. Read once. |
+| `drag` | `boolean \| { snap?: boolean }` | `false` | Press and drag on the list scrolls it through this bar, with the mouse, a finger or a pen; `snap` settles on the nearest item's start. Needs the adapter's `scroll.drag`, whose `dragScroll` drags every list that scrolls, with a bar or without one. Read once. |
 | `onScroll` | `(offset: number) => void` | | Called with the offset the bar scrolled the list to: a drag, a press on the track, the wheel. |
 
 ## States

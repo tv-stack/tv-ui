@@ -122,7 +122,8 @@ Cùng các props như [List của base](/base/list) (`orientation`, `selected`, 
 Giống như [List của base](/base/list#chuột-và-con-trỏ), khi [`usePointer`](/base/pointer) đang chạy:
 
 - **Rê chuột** đánh dấu mục dưới con trỏ; focus và mục được chọn giữ nguyên. Click chuyển focus tới mục và chọn nó, và các phím mũi tên đi tiếp từ đó.
-- **Click** bấm mục đó.
+- **Click** bấm mục đó. Mục bị danh sách che ở mép sẽ cuộn vào, mượt, vừa đủ để hiện đầy đủ; mục đang hiện đầy đủ thì đứng yên. Với `fixedFocus` nó về chỗ cố định của danh sách, như một phím đưa nó về.
+- **Nhấn và kéo** cuộn một danh sách có các mục dài quá chỗ nó hiện (một hàng chip hay tab, một rail), có hay không có [Scroll Bar](/components/scroll-bar); cú kéo không bấm gì. Xem [Kéo để cuộn](/components/scroll-bar#kéo-để-cuộn).
 - **Con lăn** di chuyển danh sách đang có focus từng bước như các phím mũi tên: lăn xuống và lăn lên là Down và Up; lăn ngang hoặc vuốt trên trackpad là Right và Left. Một danh sách có [Scroll Bar](/components/scroll-bar) thì cuộn theo từng điểm ảnh dưới con lăn.
 - Các mục **bị vô hiệu hóa** bỏ qua hover và click, và con lăn đi qua chúng.
 - **Tắt con trỏ:** con trỏ tắt cho tới khi ứng dụng gọi [`usePointer`](/base/pointer); `usePointer({ enabled: false })` hoặc một accessor `enabled` sẽ tắt nó trên toàn ứng dụng. Không có công tắc riêng cho từng component: chỉ component bị vô hiệu hóa mới nằm ngoài tầm với của con trỏ.
