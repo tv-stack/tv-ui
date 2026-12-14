@@ -25,12 +25,16 @@ function fixedOffset(k: TvStackInternal, list: Node, m: Meta, slot: number, chil
   return Math.min(Math.max(0, startOf(child, m.vertical) - startOf(kids[Math.min(slot, kids.length - 1)]!, m.vertical)), g.max);
 }
 
+// Where each list last showed its focused child along its line, from its own start as it rests.
+const shownAt = new WeakMap<Node, number>();
+
 /** Tells a list's focus mask where its focused child shows once its scroll gets where it is going, in its own box as it rests. */
 function report(list: Node, m: Meta, child: Node, instant: boolean): void {
-  const call = m.props.onFocusPlace as ((place: FocusPlace | null) => void) | undefined;
-  if (!call) return;
   const v = m.vertical;
   const along = startOf(child, v) - m.offset;
+  shownAt.set(list, along);
+  const call = m.props.onFocusPlace as ((place: FocusPlace | null) => void) | undefined;
+  if (!call) return;
   const across = startOf(child, !v);
   kitCall(() => call({ x: v ? across : along, y: v ? along : across, width: child._w, height: child._h, instant }));
 }
@@ -102,8 +106,15 @@ export const fixedFocus: HostAdapterExtension = (adapter) => {
   };
   k.hooks.laidOut = (list) => {
     prevLaidOut?.(list);
-    // Its children took their sizes (cards made, a page appended): the focus goes back to its slot at once.
-    if (last && contains(list, last) && fixedSlot(metas.get(list)) !== null) hold(last, false, true);
+    const m = metas.get(list);
+    if (!last || !contains(list, last) || fixedSlot(m) === null) return;
+    // Its children took their sizes. A page appended after the focus leaves the focused child where
+    // it shows: the row stays (a jump would show cards not made yet), and the next key moves on from
+    // there. Children before it that moved it (cards made, the first layout) put it back at once.
+    const child = m!.content!.children.find((c) => contains(c, last!));
+    const at = shownAt.get(list);
+    if (child && at !== undefined && Math.abs(startOf(child, m!.vertical) - m!.offset - at) < 0.5) return;
+    hold(last, false, true);
   };
   return adapter;
 };

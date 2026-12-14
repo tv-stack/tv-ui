@@ -57,7 +57,8 @@ const [place, setPlace] = createSignal<FocusPlace | null>(null);
 
 - **The ring holds still** while the place of the focus does not change, so it does not slide or flicker as the row moves. It slides to a new place over the theme's `motion` only when the place changes: near the start or the end of the row, or as the focus enters it.
 - **Back** puts it in place at once, with the row, with no slide.
-- It hides while the focus is outside the row and while the pointer is in use, and nothing scales: it is the theme's outer focus ring (`focus.ringWidth` in `colors.ring`, `focus.ringOffset` outside the item), following `radius` (default `radius.md`).
+- **It hugs the item**: the theme's focus ring (`focus.ringWidth` in `colors.ring`) is drawn right outside the item's edge, with no gap, and its corners are the item's `radius` (default `radius.md`) plus the ring's width, so the curves stay concentric. A block passes its items' radius itself (a `ContentRail`'s cards); give `radius` when your items have other corners. Under a theme whose `focus.ring` is `"inner"`, the ring is drawn inside the item.
+- It hides while the focus is outside the row and while the pointer is in use, and nothing scales.
 - Draw the items with no focus ring of their own (keep their hover look). Put the mask after the List, in a box without a `direction`.
 - It needs the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-tvstack/fixed-focus`). See [Fixed focus](/base/list#fixed-focus) for how the row moves.
 
@@ -68,7 +69,7 @@ A block that draws its own List takes the mask as a feature: `<ContentRail fixed
 | `place` | `FocusPlace \| null` | required | What the List's `onFocusPlace` reported. `null` hides the mask. |
 | `x`, `y` | `number` | `0` | Where the List rests in the box the mask shares with it. |
 | `width`, `height` | `number` | the item's | Draws the ring this size instead of the focused item's. |
-| `radius` | `number` | `radius.md` | The items' corner radius. |
+| `radius` | `number` | the block's items', else `radius.md` | The items' corner radius: the ring's outer corners are this plus the ring's width. |
 | `motion` | `Motion` | the theme's `motion` | How the ring slides. |
 
 ## Props
@@ -106,4 +107,4 @@ Works on every adapter; navigation and scrolling are the adapter's, as for the [
 
 ## Theme tokens
 
-`spacing.md`; the focus mask: `focus.ringWidth`, `focus.ringOffset`, `focus.ring`, `colors.ring`, `radius.md`, `motion.duration`, `motion.easing`.
+`spacing.md`; the focus mask: `focus.ringWidth`, `focus.ring`, `colors.ring`, `radius.md`, `motion.duration`, `motion.easing` (it draws no `focus.ringOffset`: it hugs the item).

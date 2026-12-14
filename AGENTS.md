@@ -367,7 +367,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   a key's scroll, a reveal, a pointer frame or a layout), which the `reveal` extension adds, drive it;
   without them every row is made. While
   the focus moves (a remote key, whose scroll follows it), the rows out of view are made and dropped
-  350 ms after it settles, so the scroll's frames stay free; any other scroll (the wheel, a bar, a drag,
+  350 ms after it settles, so the scroll's frames stay free; until then every row that showed at a
+  place the scroll was sent to stays made (a held key sends the scroll on before it gets there, so the
+  row draws anywhere between where it started and where it is going, and never shows an empty place
+  at either edge). Any other scroll (the wheel, a bar, a drag,
   a swipe and its glide) makes the buffer at once, so a glide never shows an empty row. A new
   block whose rows can outgrow the screen uses `useRowWindow` the same way. A `ContentRail` uses it
   along its row (`orientation: "horizontal"`): each default card sits in a box of the card's width,
@@ -398,7 +401,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   next arrow brings the focus back). With it the list reports where its focused child will show
   (`onFocusPlace`: `x`, `y`, `width`, `height` in the list's own box as it rests, `instant` for a focus
   given at once, `null` when the focus leaves), and a `FocusMask` (`@tv-ui/base/list/focus-mask`;
-  styled with the theme's outer ring in `@tv-ui/component/list/focus-mask`) draws the focus once for
+  styled in `@tv-ui/component/list/focus-mask` with the theme's ring right on the item's edge, no
+  gap: `maskRing(theme)`, offset 0; its corners are the item's `radius`, which a block passes as the
+  slot's `radius` (`ContentRail`: `cardRadius(theme)`, the artwork's), plus the ring's width, so the
+  curves stay concentric) draws the focus once for
   the whole list: it holds still while the place does not change (no slide, no flicker), slides over
   `motion` when it does, lands at once when `instant`, hides when the focus leaves and under
   `useFocusVisible()`, and never scales. A block takes it as a feature (`focusMask()`, a
@@ -407,7 +413,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   It is the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, which keeps
   @solidtv/solid's own scrolling off for the list and moves it through `listHooks`;
   `@tv-ui/adapter-tvstack/fixed-focus`, through `hooks.focused`/`scrolled`/`laidOut`), each applying
-  `reveal`; without it `fixedFocus` is ignored. The headless test adapter has it built in. Specs:
+  `reveal`; without it `fixedFocus` is ignored. When a list lays out (cards made, a page appended),
+  each extension moves it only if the focused child no longer shows where it last reported: a page
+  appended after the focus leaves the row and the focus in place (a jump would show cards the row
+  window has not made yet), and the next key moves on. The headless test adapter has it built in. Specs:
   the `fixedFocus:` specs in `test/features.tsx`; size apps `fixed-focus`, `tvstack-fixed-focus`,
   `focus-mask` and `block-rail-focus-mask` (`FIXED_FOCUS` in `scripts/size-check.mjs`).
 - Press and drag scrolling is opt-in: a bar with `drag` (`scrollBar({ drag: true })`) and the
