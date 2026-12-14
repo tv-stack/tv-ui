@@ -1453,6 +1453,46 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    spec("fixedFocus: a Card Grid without a height keeps its whole height in its page, and its mask slides from row to row", async () => {
+      const items = Array.from({ length: 12 }, (_, i) => ({ id: `q${i}`, title: `Q ${i}` }));
+      let page: HostNode | undefined;
+      let grid: HostNode | undefined;
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n: HostNode) => (page = n)} orientation="vertical" width={1920} height={1080} gap={24} scroll="none">
+            <Button autofocus label="Top" width={200} height={100} />
+            <CardGrid x={64} width={1600} columns={6} variant="landscape" items={items} fixedFocus focusMask={focusMask()} ref={(n: HostNode) => (grid = n)} />
+          </List>
+        </Box>
+      );
+      const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      await settle(a);
+      // The page measures the grid by all its rows (the mask's box is as large as they are), so a page
+      // that scrolls brings the grid into view as it would without a mask.
+      const block = a.host().childNodes!(page!)[1]!;
+      expect(a.host().bounds!(block).height).toBeGreaterThanOrEqual(a.host().bounds!(grid!).height - 1);
+      expect(a.host().bounds!(grid!).height).toBeGreaterThan(400);
+      const mask = () => a.host().childNodes!(a.host().parentNode!(grid!)!)[1]!;
+      const art = () => a.host().childNodes!(a.host().activeNode!()!)[0]!;
+      await a.key("ArrowDown");
+      await settle(a);
+      expect(a.focused()).toBe("Q 0");
+      expectRinged(a, mask(), art(), a.radius(art()));
+      const first = a.host().bounds!(mask()).y;
+      // The grid does not scroll by itself: Down moves the focus to the next row, and the mask slides there.
+      await a.key("ArrowDown");
+      await settle(a);
+      expect(a.focused()).toBe("Q 6");
+      expect(a.host().listState!(grid!)!.offset).toBeCloseTo(0, 0);
+      expectRinged(a, mask(), art(), a.radius(art()));
+      expect(a.host().bounds!(mask()).y).toBeGreaterThan(first + 100);
+      await a.key("ArrowRight");
+      await settle(a);
+      expect(a.focused()).toBe("Q 7");
+      expectRinged(a, mask(), art(), a.radius(art()));
+      cleanup();
+    });
+
     spec("back restores every windowed rail and the page scroll on the first frame", async () => {
       const makeItems = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => ({ id: `${prefix}${i}`, title: `${prefix} ${i}` }));
       const [entry, setEntry] = createSignal("home");

@@ -236,19 +236,20 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
   // The mask rings the focused card (its width, the theme's `radius.md` corners: the artwork's) over its
   // artwork's height, without the title under it; a `renderItem` grid's mask takes the focused node's size.
   // In a clip box, the List's parent is a clipping frame as large as it: a List stops its scroll at its
-  // clipping parent's edge.
+  // clipping parent's edge. Without one, the frame is as large as every row, so the page around the grid
+  // measures it whole.
   const maskSlot = (at?: { x: number; y: number; end: number }): FocusMaskSlot => ({
     list: (fixed) => rowsOf(at, fixed),
     x: at?.x,
     y: at?.y,
-    frame: at && {
+    frame: {
       get width() {
-        return clipWidth();
+        return at ? clipWidth() : props.width;
       },
       get height() {
-        return clipHeight();
+        return at ? clipHeight() : rowCount() * (rowHeight() + rowGap()) - rowGap();
       },
-      clip: true,
+      clip: !!at,
     },
     get height() {
       return props.renderItem ? undefined : cardSize(props.variant, cardWidth() ?? least()).height;

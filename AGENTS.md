@@ -421,8 +421,9 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   focusMask={focusMask()} />` draws its row through the slot's `list` and its cards with `ring={false}`;
   `<CardGrid height={840} fixedFocus focusMask={focusMask()} />` (not `flat`) draws its rows' list the
   same way, the slot's `x`/`y` the list's place in the clip box and its `frame` a clipping box as large
-  as that box (the List's parent, where its scroll stops), the mask as tall as the artwork (the slot's
-  `height`, without the title).
+  as that box (the List's parent, where its scroll stops); without a `height`, a box as large as every
+  row, so the page around the grid measures it whole and scrolls to it. The mask is as tall as the
+  artwork (the slot's `height`, without the title).
   It is the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, which keeps
   @solidtv/solid's own scrolling off for the list and moves it through `listHooks`;
   `@tv-ui/adapter-tvstack/fixed-focus`, through `hooks.focused`/`scrolled`/`laidOut`), each applying
