@@ -106,6 +106,26 @@ test("a focus mask: the rail holds the focus at its place, the mask rings the ar
   expect(art.props.style.$focus.border.width).toBe(0);
 });
 
+test("scrollPastEnd: the rail scrolls past its last card, so the mask holds still at the start to the end", async () => {
+  const many = Array.from({ length: 6 }, (_, i) => ({ id: i, title: `Card ${i}` }));
+  const { root, host } = await mount(() => <ContentRail items={many} cardWidth={200} fixedFocus scrollPastEnd focusMask={focusMask()} autofocus />);
+  await Promise.resolve();
+  const list = root.find((n) => n.kind === "list")!;
+  expect(list.props.scrollPastEnd).toBe(true);
+  const mask = list.parent!.children[1]!;
+  expect(mask.get("x")).toBe(0);
+  // Six cards fit on the stage, and still each one comes to the start.
+  const steps: number[] = [];
+  for (let i = 1; i < 6; i++) {
+    host.key("right");
+    expect(host.focused()!.label).toBe(`Card ${i}`);
+    expect(mask.get("x")).toBe(0);
+    steps.push(list.scrollOffset);
+  }
+  expect(steps[4]).toBe(5 * steps[0]!);
+  expect(list.scrollMax).toBe(steps[4]);
+});
+
 test("a focus mask follows the cards' corners: their artwork's radius, with the ring right on their edge", async () => {
   const many = Array.from({ length: 12 }, (_, i) => ({ id: i, title: `Card ${i}` }));
   const { root, host } = await mount(() => <ContentRail items={many} cardWidth={200} fixedFocus focusMask={focusMask()} autofocus />);

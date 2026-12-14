@@ -424,6 +424,13 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   as that box (the List's parent, where its scroll stops); without a `height`, a box as large as every
   row, so the page around the grid measures it whole and scrolls to it. The mask is as tall as the
   artwork (the slot's `height`, without the title).
+  With `scrollPastEnd` (a List prop, with `fixedFocus`; `ContentRail` and `CardGrid` pass it on) the
+  list scrolls past its last child, so the focus keeps its place to the very end (`fixedFocus
+  scrollPastEnd`: every item comes to the start) and a mask never slides there; the extension
+  lengthens the list's extent (`listHooks.reach` read by `extentOf` in
+  `packages/adapter-solidtv/src/view.ts`; a wrapped `k.geometry` in `@tv-ui/adapter-tvstack`), so the
+  keys, the wheel, a drag, a bar, `listState` and focus memory stop where the last child sits at the
+  place; specs `scrollPastEnd:` in `test/features.tsx`.
   It is the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, which keeps
   @solidtv/solid's own scrolling off for the list and moves it through `listHooks`;
   `@tv-ui/adapter-tvstack/fixed-focus`, through `hooks.focused`/`scrolled`/`laidOut`), each applying

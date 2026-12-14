@@ -125,7 +125,10 @@ export class TestNode {
     }
     const own = this.get(sizeKey);
     const viewport = typeof own === "number" ? own : o === "vertical" ? 1080 : 1920;
-    return Math.max(0, content - viewport);
+    // With `scrollPastEnd`, as far as it takes to bring the last child to the fixed slot.
+    const slot = this.fixedSlot();
+    const past = slot !== null && this.props.scrollPastEnd && kids.length ? this.#startOf(kids.length - 1) - this.#startOf(Math.min(slot, kids.length - 1)) : 0;
+    return Math.max(0, content - viewport, past);
   }
 
   /** Enter: calls `onPress` unless disabled, as every adapter's Focusable does. */

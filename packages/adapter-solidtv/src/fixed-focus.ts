@@ -18,6 +18,7 @@ import { axisOf, goingTo, isList, onScroll, orientationOf, restingMetrics, type 
 /** A kit List under this adapter: the props `fixedFocus` and `onFocusPlace` land on the node. */
 interface FixedNode extends ListNode {
   fixedFocus?: boolean | number;
+  scrollPastEnd?: boolean;
   onFocusPlace?: (place: FocusPlace | null) => void;
 }
 
@@ -209,6 +210,15 @@ export const fixedFocus: HostAdapterExtension = (adapter) => {
     if (child && at !== undefined && Math.abs(alongOf(list, child) - at) < 0.5) return report(list as FixedNode, child, true);
     if (child) hold(list as FixedNode, slot, child, false);
     else if (list.scroll !== "none") list.scroll = "none";
+  };
+  // With `scrollPastEnd`, the list runs on until its last child sits at its slot: the keys, the
+  // wheel, a drag and a bar all read that end (`extentOf` in ./view).
+  listHooks.reach = (list, o) => {
+    const slot = fixedSlot(list);
+    const kids = list.children as ElementNode[];
+    if (slot === null || !(list as FixedNode).scrollPastEnd || !kids.length) return 0;
+    const axis = axisOf(o);
+    return ((kids[kids.length - 1]![axis] as number) || 0) - ((kids[Math.min(slot, kids.length - 1)]![axis] as number) || 0);
   };
   listHooks.pointerFocus = (node) => {
     pointerFocus?.(node);

@@ -57,12 +57,13 @@ Một danh sách ảo trên một kho nội dung lớn:
 | `scroll` | `"auto" \| "edge" \| "always" \| "none"` | `"auto"` | Khi nào danh sách dịch các mục để giữ mục đang chọn trên màn hình. |
 | `wrap` | `boolean` | | Đi quá mục cuối sẽ quay về mục đầu. |
 | `fixedFocus` | `boolean \| number` | | Giữ focus ở một chỗ cố định trong khi danh sách cuộn bên dưới: `true` ở chỗ đầu tiên, một số là chỗ của mục có chỉ số đó khi danh sách nằm ở đầu. Xem [Focus cố định](#focus-cố-định). Được ưu tiên hơn `scroll`. Chỉ đọc một lần. |
+| `scrollPastEnd` | `boolean` | | Với `fixedFocus`: danh sách cuộn qua khỏi mục cuối, để focus giữ nguyên chỗ đến tận cuối và các mục cuối cũng về đúng chỗ đó. Con lăn chuột, kéo và thanh cuộn đi xa đến đó. Xem [Đến tận cuối](#đến-tận-cuối). Chỉ đọc một lần. |
 | `onFocusPlace` | `(place: FocusPlace \| null) => void` | | Với `fixedFocus`: node đang có focus sẽ hiện ở đâu khi cuộn xong, trong khung của chính danh sách (`x`, `y`, `width`, `height`, và `instant` khi nó đến ngay lập tức), và `null` khi focus rời danh sách. Đó là khung của chính node có focus, dù nó nằm ở đâu trong mục của danh sách: một thẻ trong một hàng của lưới, ảnh thu nhỏ của một hàng có chữ bên cạnh. Hàm chạy bên ngoài mọi reactive owner, nên có thể set signal. Một [focus mask](#focus-cố-định) đi theo nó. |
 | `autofocus` | `boolean` | | Nhận focus (cho phần tử con đang được chọn) khi được mount. |
 | `onSelectedChange` | `(index: number) => void` | | Được gọi với chỉ số của phần tử con nhận focus. Hàm chạy bên ngoài mọi reactive owner, nên có thể set signal. |
 | `gap` | `number` | theo adapter | Khoảng cách giữa các mục. Mặc định của @solidtv/solid là 30. |
 
-`VirtualList` nhận cùng các props đó trừ `fixedFocus` và `onFocusPlace` (`scrollIndex` của nó giữ mục được chọn ở một chỗ), cùng với:
+`VirtualList` nhận cùng các props đó trừ `fixedFocus`, `scrollPastEnd` và `onFocusPlace` (`scrollIndex` của nó giữ mục được chọn ở một chỗ), cùng với:
 
 | Prop | Kiểu | Mặc định | Mô tả |
 | --- | --- | --- | --- |
@@ -132,6 +133,21 @@ const [place, setPlace] = createSignal<FocusPlace | null>(null);
 Mask đứng yên khi chỗ của focus không đổi, nên chỉ có các mục chạy bên dưới nó, và trượt tới chỗ mới (gần hai đầu, hoặc khi focus đi vào danh sách) theo `motion` (mặc định 200 ms, không có khi giảm chuyển động). Focus được trao ngay lập tức (Back) đặt nó vào chỗ mà không trượt. Nó ẩn khi focus ở ngoài danh sách và khi con trỏ đang được dùng (`useFocusVisible`). Đặt nó sau List trong một box không có `direction`, với List ở `x` và `y` của mask (mặc định 0); khi đó các mục không tự vẽ dáng focus. `width` và `height` vẽ nó với kích thước khác mục đang focus. Một `border` bên ngoài với `offset: 0` ôm sát mục, và góc của nó là `radius` của mask cộng độ dày border; hãy truyền bán kính của các mục để các đường cong đồng tâm. Mask có kiểu dáng, với vòng focus của theme, ở [trang List của component](/components/list#focus-cố-định-và-focus-mask).
 
 Dưới `@tv-ui/adapter-solidtv` và `@tv-ui/adapter-tvstack` đây là tiện ích tự chọn `fixedFocus`, từ `@tv-ui/adapter-solidtv/fixed-focus` và `@tv-ui/adapter-tvstack/fixed-focus` (nó áp dụng cả `reveal`). Không có nó, `fixedFocus` bị bỏ qua: danh sách cuộn theo `scroll` và không báo chỗ nào.
+
+#### Đến tận cuối
+
+Mặc định một danh sách có `fixedFocus` dừng ở cuối của nó, nên gần cuối focus đi tiếp dọc theo hàng. Thêm `scrollPastEnd` thì danh sách cuộn qua khỏi mục cuối: mỗi phím mũi tên dời hàng đi một mục cho đến mục cuối cùng, mục đó cũng về đúng chỗ, với khoảng trống phía sau. Khi đó focus, và mask phủ lên nó, chỉ di chuyển ở đầu hàng, trước khi đến chỗ của nó; với `fixedFocus={true}` mục có focus luôn nằm ở đầu danh sách.
+
+```tsx
+<List fixedFocus scrollPastEnd onFocusPlace={setPlace}>
+  {tiles}
+</List>;
+```
+
+- **Focus đi vào danh sách** và **focus được trả lại khi Back** cũng về đúng chỗ như vậy, kể cả mục cuối.
+- **Con lăn chuột, kéo và Scroll Bar** đi xa bằng các phím, không hơn: cho đến khi mục cuối nằm ở đúng chỗ. Con trượt của thanh cuộn đo theo độ dài đó, nên nó chạm cuối rãnh ở đấy.
+- **Một danh sách vừa màn hình** cũng cuộn, để mục có focus luôn ở đúng chỗ.
+- **Danh sách dọc và lưới** dùng nó như vậy: các hàng cuộn tiếp cho đến khi hàng cuối nằm ở đúng chỗ.
 
 ## Chuột và con trỏ
 

@@ -17,3 +17,10 @@ export const focusMaskRail = () => (
     <ContentRail title="With a focus mask: the ring holds still" items={posters} width={1600} fixedFocus={1} focusMask={focusMask()} />
   </List>
 );
+
+export const scrollPastEndRail = () => (
+  <List orientation="vertical" autofocus gap={40} width={1600}>
+    <ContentRail title="Fixed focus: the ring slides at the end" items={posters} width={1600} fixedFocus focusMask={focusMask()} />
+    <ContentRail title="Scroll past the end: every card comes to the start" items={posters} width={1600} fixedFocus scrollPastEnd focusMask={focusMask()} />
+  </List>
+);

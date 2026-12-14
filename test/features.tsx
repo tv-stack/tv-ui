@@ -854,7 +854,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
      * A row of ten 200-wide items, 20 apart (2180 long), with `fixedFocus` at its second place, in a
      * 1000-wide clipping box (1180 to scroll), above a button; with a bar that drags, for the pointer.
      */
-    const fixedRow = () => {
+    const fixedRow = (pastEnd?: boolean) => {
       const refs = { list: undefined as HostNode | undefined, items: [] as HostNode[], below: undefined as HostNode | undefined };
       const places: (FocusPlace | null)[] = [];
       // A plain signal, as an app keeps the place for its mask: the adapter calls outside any owner.
@@ -863,7 +863,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         <Box width={1920} height={1080}>
           <List orientation="vertical" gap={100} width={1920} height={1080} scroll="none">
             <Box width={1000} height={200} clip>
-              <List ref={(n) => (refs.list = n)} gap={20} height={200} fixedFocus={1} onFocusPlace={(p) => (places.push(p), setShown(p))}>
+              <List ref={(n) => (refs.list = n)} gap={20} height={200} fixedFocus={1} scrollPastEnd={pastEnd} onFocusPlace={(p) => (places.push(p), setShown(p))}>
                 {Array.from({ length: 10 }, (_, i) => (
                   <Button ref={(n) => (refs.items[i] = n)} label={`Item ${i}`} width={200} height={200} />
                 ))}
@@ -976,6 +976,199 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.focused()).toBe("Item 3");
       expect(m.get().offset).toBeCloseTo(440, 0);
       expect(last()).toMatchObject({ x: 220 });
+      cleanup();
+    });
+
+    spec("scrollPastEnd: the focus keeps its place to the row's last item, and the row scrolls past its end", async () => {
+      const { refs, places, ui, last } = fixedRow(true);
+      const a = await mount(ui, ["fixedFocus", "scroll"]);
+      await a.layout();
+      await a.focus(refs.items[0]!);
+      const m = metricsOf(a, refs.list!, "horizontal");
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Item 1");
+      expect(m.get().offset).toBeCloseTo(0, 0);
+      // Every key on to the last item moves the row by one item; the place never moves.
+      const before = places.length;
+      for (let i = 2; i <= 9; i++) {
+        await a.key("ArrowRight");
+        expect(a.focused()).toBe(`Item ${i}`);
+        expect(m.get().offset).toBeCloseTo((i - 1) * 220, 0);
+      }
+      for (const place of places.slice(before)) expect(place).toMatchObject({ x: 220, width: 200 });
+      // Past its natural end (1180): the last item sits at the place, with empty space after it.
+      expect(m.get().offset).toBeCloseTo(1760, 0);
+      expect(a.host().listState!(refs.list!)!.max).toBeCloseTo(1760, 0);
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Item 9");
+      // Back: the row scrolls back under the place; only at the start does the focus move.
+      for (let i = 8; i >= 1; i--) {
+        await a.key("ArrowLeft");
+        expect(m.get().offset).toBeCloseTo((i - 1) * 220, 0);
+        expect(last()).toMatchObject({ x: 220 });
+      }
+      await a.key("ArrowLeft");
+      expect(a.focused()).toBe("Item 0");
+      expect(last()).toMatchObject({ x: 0 });
+      cleanup();
+    });
+
+    spec("scrollPastEnd: focus entering the row, or given at once, lands at its place at the row's end too", async () => {
+      const { refs, ui, last } = fixedRow(true);
+      const a = await mount(ui, ["fixedFocus", "scroll", "focusScope"]);
+      await a.layout();
+      await a.focus(refs.items[9]!);
+      const m = metricsOf(a, refs.list!, "horizontal");
+      expect(a.focused()).toBe("Item 9");
+      expect(m.get().offset).toBeCloseTo(8 * 220, 0);
+      expect(last()).toMatchObject({ x: 220 });
+      await a.key("ArrowDown");
+      expect(last()).toBeNull();
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("Item 9");
+      expect(last()).toMatchObject({ x: 220 });
+      await a.key("ArrowDown");
+      a.host().focus(refs.items[8]!, { instant: true });
+      await a.wait(20);
+      expect(a.focused()).toBe("Item 8");
+      expect(m.get().offset).toBeCloseTo(7 * 220, 0);
+      expect(last()).toMatchObject({ x: 220, instant: true });
+      cleanup();
+    });
+
+    spec("scrollPastEnd: the wheel and a drag scroll as far as the keys go, and no further", async () => {
+      const { refs, ui, last } = fixedRow(true);
+      const a = await mount(ui, ["fixedFocus", "scroll", "dragScroll"]);
+      await a.layout();
+      await a.focus(refs.items[7]!);
+      const m = metricsOf(a, refs.list!, "horizontal");
+      expect(m.get().offset).toBeCloseTo(6 * 220, 0);
+      // The wheel runs past the natural end (1180), up to where the last item sits at the place.
+      await a.mouseMove(500, 100);
+      await a.wheel(500, 100, 300, 0);
+      expect(m.get().offset).toBeCloseTo(6 * 220 + 300, 0);
+      await a.wheel(500, 100, 2000, 0);
+      expect(m.get().offset).toBeCloseTo(1760, 0);
+      expect(m.get().content - m.get().viewport).toBeCloseTo(1760, 0);
+      expect(a.focused()).toBe("Item 7");
+      await a.wait(20);
+      expect(last()).toMatchObject({ x: 7 * 220 - 1760, instant: true });
+      // The next key goes on from the focused item, back at the place.
+      await a.key("ArrowLeft");
+      expect(a.focused()).toBe("Item 6");
+      expect(m.get().offset).toBeCloseTo(5 * 220, 0);
+      expect(last()).toMatchObject({ x: 220 });
+      // A drag toward the end stops there too, and presses nothing.
+      await a.mouseDown(900, 100);
+      await a.mouseDrag(700, 100);
+      await a.mouseDrag(-900, 100);
+      await a.mouseUp(-900, 100);
+      await a.wait(1500);
+      expect(a.focused()).toBe("Item 6");
+      expect(m.get().offset).toBeLessThanOrEqual(1760.5);
+      expect(m.get().offset).toBeGreaterThan(1180);
+      cleanup();
+    });
+
+    spec("scrollPastEnd: a Content Rail's focus mask holds still to its last card, and Back puts it there at once", async () => {
+      const items = Array.from({ length: 20 }, (_, i) => ({ id: `e${i}`, title: `E ${i}` }));
+      const [entry, setEntry] = createSignal("home");
+      forgetFocus("home");
+      forgetFocus("detail");
+      let frame: HostNode | undefined;
+      let rail: HostNode | undefined;
+      const ui = () => {
+        useFocusMemory(() => frame, entry);
+        return (
+          <Box width={1920} height={1080} ref={(n: HostNode) => (frame = n)}>
+            <Show when={entry()} keyed>
+              {(screen) =>
+                screen === "home" ? (
+                  <ContentRail x={64} autofocus items={items} cardWidth={200} fixedFocus scrollPastEnd focusMask={focusMask()} ref={(n: HostNode) => (rail = n)} />
+                ) : (
+                  <Button autofocus label="Detail" width={200} height={80} />
+                )
+              }
+            </Show>
+          </Box>
+        );
+      };
+      const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      await settle(a);
+      expect(a.focused()).toBe("E 0");
+      const maskOf = () => a.host().childNodes!(a.host().parentNode!(rail!)!)[1]!;
+      const held = a.host().bounds!(maskOf()).x;
+      expect(a.host().bounds!(a.host().activeNode!()!).x).toBeCloseTo(held, 0);
+      // Every key to the last card: the mask never moves, the cards move under it.
+      for (let i = 1; i < 20; i++) {
+        await a.key("ArrowRight");
+        expect(a.focused()).toBe(`E ${i}`);
+        await a.layout();
+        expect(a.host().bounds!(maskOf()).x).toBeCloseTo(held, 0);
+      }
+      await settle(a);
+      expect(a.host().bounds!(a.host().activeNode!()!).x).toBeCloseTo(held, 0);
+      expect(a.host().bounds!(maskOf()).x).toBeCloseTo(held, 0);
+      const saved = a.host().listState!(rail!)!.offset;
+      expect(saved).toBeCloseTo(a.host().listState!(rail!)!.max, 0);
+      setEntry("detail");
+      await a.layout();
+      expect(a.focused()).toBe("Detail");
+      setEntry("home");
+      await a.layout();
+      await a.wait(0);
+      await a.layout();
+      // Back: the last card at the start, the rail past its end, the mask on it, on the first frame.
+      expect(a.focused()).toBe("E 19");
+      expect(a.host().listState!(rail!)!.offset).toBeCloseTo(saved, 0);
+      expect(a.host().bounds!(maskOf()).x).toBeCloseTo(held, 0);
+      expect(a.host().bounds!(a.host().activeNode!()!).x).toBeCloseTo(held, 0);
+      forgetFocus("home");
+      forgetFocus("detail");
+      cleanup();
+    });
+
+    spec("scrollPastEnd: holding Left or Right through a Content Rail to its end leaves no empty place, and its mask holds still", async () => {
+      const items = Array.from({ length: 40 }, (_, i) => ({ id: `s${i}`, title: `S ${i}` }));
+      let rail: HostNode | undefined;
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <ContentRail x={64} autofocus items={items} cardWidth={200} fixedFocus scrollPastEnd focusMask={focusMask()} ref={(n: HostNode) => (rail = n)} />
+        </Box>
+      );
+      const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      await settle(a);
+      const mask = () => a.host().childNodes!(a.host().parentNode!(rail!)!)[1]!;
+      const held = a.host().bounds!(mask()).x;
+      const boxes = a.host().childNodes!(rail!);
+      const start = a.host().bounds!(boxes[0]!).x;
+      const step = a.host().bounds!(boxes[1]!).x - start;
+      const width = a.host().bounds!(boxes[0]!).width;
+      const hold = async (key: string, times: number) => {
+        let lo = a.host().listState!(rail!)!.offset;
+        let hi = lo;
+        for (let i = 0; i < times; i++) {
+          await a.repeat(key);
+          const offset = a.host().listState!(rail!)!.offset;
+          lo = Math.min(lo, offset);
+          hi = Math.max(hi, offset);
+          const made = new Set(a.labels());
+          const missing = items.filter((_, c) => start + c * step - hi < 1920 && start + c * step + width - lo > 0 && !made.has(`S ${c}`));
+          expect(missing.map((item) => item.title)).toEqual([]);
+          expect(a.host().bounds!(mask()).x).toBeCloseTo(held, 0);
+        }
+        await settle(a);
+      };
+      await hold("ArrowRight", 39);
+      expect(a.focused()).toBe("S 39");
+      expect(a.host().bounds!(a.host().activeNode!()!).x).toBeCloseTo(held, 0);
+      await hold("ArrowLeft", 20);
+      expect(a.focused()).toBe("S 19");
+      await hold("ArrowRight", 20);
+      expect(a.focused()).toBe("S 39");
+      await hold("ArrowLeft", 39);
+      expect(a.focused()).toBe("S 0");
+      expect(a.host().bounds!(mask()).x).toBeCloseTo(held, 0);
       cleanup();
     });
 
@@ -1450,6 +1643,30 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.focused()).toBe("G 16");
       expect(a.host().bounds!(mask(a)).y).toBeCloseTo(held, 0);
       expectRinged(a, mask(a), art(), a.radius(art()));
+      cleanup();
+    });
+
+    spec("scrollPastEnd: a Card Grid's rows scroll past the last row, so the mask holds its row to the end", async () => {
+      const { refs, grid, mask } = maskGrid(40, { scrollPastEnd: true });
+      const a = await mount(() => <Box width={1920} height={1080}>{grid()}</Box>, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      await settle(a);
+      const held = a.host().bounds!(mask(a));
+      for (let r = 1; r < 10; r++) {
+        await a.key("ArrowDown");
+        expect(a.focused()).toBe(`G ${r * 4}`);
+        await a.layout();
+        expect(a.host().bounds!(mask(a)).y).toBeCloseTo(held.y, 0);
+      }
+      await settle(a);
+      expect(a.host().bounds!(mask(a)).y).toBeCloseTo(held.y, 0);
+      const art = a.host().childNodes!(a.host().activeNode!()!)[0]!;
+      expectRinged(a, mask(a), art, a.radius(art));
+      expect(a.host().listState!(refs.grid!)!.offset).toBeCloseTo(a.host().listState!(refs.grid!)!.max, 0);
+      for (let r = 0; r < 9; r++) await a.key("ArrowUp");
+      await settle(a);
+      expect(a.focused()).toBe("G 0");
+      expect(a.host().listState!(refs.grid!)!.offset).toBeCloseTo(0, 0);
+      expect(a.host().bounds!(mask(a)).y).toBeCloseTo(held.y, 0);
       cleanup();
     });
 

@@ -58,6 +58,7 @@ Use `onFocusItem` to follow the focus, for example to show the focused title in 
 | `height` | `number` | the card's height | Height of the row of cards. |
 | `width` | `number` | | Width of the block. The row itself has no width: it scrolls against the screen's edge, or a clipping parent's. |
 | `focusMask` | `FocusMaskFeature` | | Draws the focus once for the whole row at a fixed place: `focusMask()` from [`@tv-ui/component/list/focus-mask`](/components/list). The row keeps the focus at its `fixedFocus` place (the first unless `fixedFocus` says another) and the cards draw no ring of their own. See [Fixed focus](#fixed-focus). Read once. |
+| `scrollPastEnd` | `boolean` | | With `fixedFocus`: the row scrolls past its last card, so every card, the last ones too, comes to the focus's place, and the ring never moves along the row. See [Every card at the start](#every-card-at-the-start). Read once. |
 | `scrollBar` | `ScrollBarFeature` | the app's default bar | Pixel scrolling for the pointer, from [`@tv-ui/component/scroll-bar`](/components/scroll-bar): `scrollBar()` takes the wheel and draws no bar; `scrollBar({ horizontal: true })` also draws one under the cards, as wide as `width`. Without it, the default bar of the nearest [`ScrollBarProvider`](/components/scroll-bar); without that, none. |
 
 ## Variants
@@ -98,6 +99,28 @@ import { focusMask } from "@tv-ui/component/list/focus-mask";
 - **A next page appended** while the focus sits at the row's end leaves the row, the card and the ring where they are; the next key brings the next card to the place.
 
 `fixedFocus` alone keeps the focus at its place with each card's own ring. Both need the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-tvstack/fixed-focus`); without it the rail scrolls as before.
+
+### Every card at the start
+
+Near its end a row with `fixedFocus` cannot scroll further, so the focus and its ring slide on to the last cards. Add `scrollPastEnd` and the row scrolls past its last card instead: the focused card is always at the place, the last ones too, with empty space after the last card. In the live example, go to the end of each row: the top row stops at its end and the ring slides; the bottom row keeps its ring at the start.
+
+<tv-preview name="block/rail/scrollPastEndRail"></tv-preview>
+
+```tsx
+<ContentRail
+  title="Trending now"
+  items={trending}
+  fixedFocus
+  scrollPastEnd
+  focusMask={focusMask()}
+/>;
+```
+
+- **Every arrow** moves the cards by one, to the last card; the ring holds still from the first card to the last.
+- **Entering the rail** and **Back** land the focused card at the start, the last card included.
+- **The wheel, a drag and the scroll bar** reach as far as the keys and no further: until the last card sits at the start. The bar's thumb measures that length.
+- **Holding Left or Right** to the end and back never shows an empty place where a card should be.
+- Without a focus mask, each card's own ring stays at the start the same way.
 
 ## Long rails
 

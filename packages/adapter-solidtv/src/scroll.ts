@@ -10,7 +10,7 @@ import type { Orientation } from "@tv-ui/core";
 import { clearCursor, holdCursor } from "./cursor";
 import { animationFrames, prefersReducedMotion } from "./motion";
 import { reveal, restingOffset, settleFocus } from "./reveal";
-import { absOf, axisOf, contentOf, listView, orientationOf, restOf, scrolled, type ListNode } from "./view";
+import { absOf, axisOf, extentOf, listView, orientationOf, restOf, scrolled, type ListNode } from "./view";
 
 /** Wheel events this close together (in milliseconds) are one gesture. */
 const GESTURE = 150;
@@ -28,11 +28,7 @@ export { listView };
 export function scrollMetrics(node: ElementNode, o: Orientation): HostScrollMetrics {
   const list = node as ListNode;
   const position = ((list.lng[axisOf(o)] as number | undefined) ?? (list[axisOf(o)] as number)) || 0;
-  const view = listView(list, o);
-  const viewport = Math.max(0, view.end - view.at);
-  let content = contentOf(list, o);
-  if (content > viewport) content += view.trail;
-  return { content, viewport, offset: restOf(list, o) - position };
+  return { ...extentOf(list, o), offset: restOf(list, o) - position };
 }
 
 // Settings that place a value at once: one object, so the renderer reuses its controller for it.

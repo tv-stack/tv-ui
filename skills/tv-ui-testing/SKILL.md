@@ -215,7 +215,10 @@ row, `fixedFocus` (the focus held at its place while a row scrolls, the mask sti
 ends; entry, leaving and an instant focus; the wheel and a drag; a Content Rail's mask on Back, hugging
 the card with its corners, held keys that leave no empty place, a page appended at the row's end; a
 vertical list that rings only each row's thumbnail; a Card Grid's mask on its artwork, sliding between
-columns and holding its row, held keys in all four directions, Back, the wheel and a drag), instant focus, `activeNode` after the focused node unmounts). Both browser adapters run it:
+columns and holding its row, held keys in all four directions, Back, the wheel and a drag), `scrollPastEnd` (the place kept to the
+row's last item, entry and an instant focus at the end, the wheel and a drag stopping where the keys
+stop, a Content Rail's still mask with Back at its last card and held keys both ways, a Card Grid
+holding its row to the last), instant focus, `activeNode` after the focused node unmounts). Both browser adapters run it:
 `packages/adapter-solidtv/test/features.test.ts` and `packages/adapter-tvstack/test/features.test.ts`.
 The probe mounts a UI with the extensions a spec names, and drives `mouseMove`/`mouseDown`/`mouseUp`,
 `wheel`, `touchStart`/`touchMove`/`touchEnd`, `key` and `repeat` (a held key's repeat: the keydown
