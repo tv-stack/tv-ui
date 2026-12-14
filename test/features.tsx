@@ -83,6 +83,8 @@ export interface FeatureApp {
    * its outer edge and its outer corners' radius; `null` when it draws none.
    */
   ring(node: HostNode): { x: number; y: number; width: number; height: number; radius: number } | null;
+  /** Whether the renderer clips `node`'s children to its box. */
+  clips(node: HostNode): boolean;
   /** Gives `node` focus through the adapter (`useFocus`, focus memory). */
   focus(node: HostNode): Promise<void>;
   /** The mouse moves to (x, y) without a button held; the hover throttle runs out. */
@@ -1351,6 +1353,18 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
     });
 
     /**
+     * The mask a `focusMask()` feature draws for `list`: the List's sibling, or, when its frame clips,
+     * the node in the box beside the clip box (the clip cuts the List only).
+     */
+    const maskOf = (a: FeatureApp, list: HostNode) => {
+      const host = a.host();
+      const parent = host.parentNode!(list)!;
+      const kids = host.childNodes!(parent);
+      if (kids.length > 1) return kids[1]!;
+      return host.childNodes!(host.childNodes!(host.parentNode!(parent)!)[1]!)[0]!;
+    };
+
+    /**
      * A vertical list of ten rows, each a 240x135 thumbnail (a focusable) with a 600-wide text box
      * beside it, 20 apart, three rows shown in a clipping box: the rows a "Coming soon" list draws. Its
      * focus mask comes from `focusMask()`, the list at 8, 8 in the clip box the mask shares with it.
@@ -1392,7 +1406,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           </List>
         </Box>
       );
-      const mask = (a: FeatureApp) => a.host().childNodes!(a.host().parentNode!(refs.list!)!)[1]!;
+      const mask = (a: FeatureApp) => maskOf(a, refs.list!);
       return { refs, places, ui, mask, last: () => places[places.length - 1] };
     };
 
@@ -1458,14 +1472,66 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    /**
+     * The ring `mask` draws shows whole: every clipping box around the mask holds it, so no edge or
+     * corner is cut.
+     */
+    const expectUncut = (a: FeatureApp, mask: HostNode) => {
+      const drawn = a.ring(mask)!;
+      expect(drawn).not.toBeNull();
+      for (let n = a.host().parentNode!(mask); n; n = a.host().parentNode!(n)) {
+        if (!a.clips(n)) continue;
+        const box = a.host().bounds!(n);
+        expect(drawn.x).toBeGreaterThanOrEqual(box.x - 0.5);
+        expect(drawn.y).toBeGreaterThanOrEqual(box.y - 0.5);
+        expect(drawn.x + drawn.width).toBeLessThanOrEqual(box.x + box.width + 0.5);
+        expect(drawn.y + drawn.height).toBeLessThanOrEqual(box.y + box.height + 0.5);
+      }
+    };
+
+    spec("fixedFocus: the focus mask's ring is drawn above the list's clip box, whole at either end of a vertical list, and the list scrolls as it does without a mask", async () => {
+      const { refs, ui, mask } = thumbList();
+      const a = await mount(ui, ["fixedFocus", "scroll", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(refs.thumbs[0]!);
+      await settle(a);
+      const clip = () => a.host().bounds!(a.host().parentNode!(refs.list!)!);
+      expect(a.clips(a.host().parentNode!(refs.list!)!)).toBe(true);
+      expectUncut(a, mask(a));
+      // Down to the last row, a key at a time: the ring shows whole on every row.
+      for (let i = 1; i <= 9; i++) {
+        await a.key("ArrowDown");
+        await settle(a);
+        expectRinged(a, mask(a), refs.thumbs[i]!, 12);
+        expectUncut(a, mask(a));
+      }
+      expect(a.focused()).toBe("Row 9");
+      // The list's own end does not change: scrolled to its end, its last row ends at the clip box's
+      // end (its parent), so the ring there is wider than the clip box and is drawn above it.
+      const thumb = a.host().bounds!(refs.thumbs[9]!);
+      expect(clip().y + clip().height - (thumb.y + thumb.height)).toBeCloseTo(0, 0);
+      expect(a.ring(mask(a))!.y + a.ring(mask(a))!.height).toBeGreaterThan(clip().y + clip().height);
+      // Held both ways: whole at the top and back at the bottom.
+      for (let i = 0; i < 9; i++) await a.repeat("ArrowUp");
+      await settle(a);
+      expect(a.focused()).toBe("Row 0");
+      expectUncut(a, mask(a));
+      for (let i = 0; i < 9; i++) await a.repeat("ArrowDown");
+      await settle(a);
+      expect(a.focused()).toBe("Row 9");
+      expectRinged(a, mask(a), refs.thumbs[9]!, 12);
+      expectUncut(a, mask(a));
+      cleanup();
+    });
+
     /** A 4-column grid of landscape cards with a height (it scrolls its rows itself), a focus mask and fixed focus. */
     const maskGrid = (count: number, more: Record<string, unknown> = {}) => {
       const items = Array.from({ length: count }, (_, i) => ({ id: `g${i}`, title: `G ${i}` }));
       const refs = { grid: undefined as HostNode | undefined };
       const grid = () => (
-        <CardGrid x={64} y={40} width={1200} height={760} columns={4} variant="landscape" autofocus items={items} fixedFocus focusMask={focusMask()} ref={(n: HostNode) => (refs.grid = n)} {...more} />
+        <CardGrid x={64} y={40} width={1792} height={760} columns={4} variant="landscape" autofocus items={items} fixedFocus focusMask={focusMask()} ref={(n: HostNode) => (refs.grid = n)} {...more} />
       );
-      const mask = (a: FeatureApp) => a.host().childNodes!(a.host().parentNode!(refs.grid!)!)[1]!;
+      const mask = (a: FeatureApp) => maskOf(a, refs.grid!);
       return { items, refs, grid, mask };
     };
 
@@ -1508,6 +1574,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.focused()).toBe("G 39");
       expect(a.host().bounds!(mask(a)).y).toBeGreaterThan(held.y + 100);
       expectRinged(a, mask(a), art(), radius);
+      expectUncut(a, mask(a));
       await a.key("ArrowLeft");
       await settle(a);
       expect(a.focused()).toBe("G 38");
@@ -1518,6 +1585,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.focused()).toBe("G 2");
       expect(a.host().listState!(refs.grid!)!.offset).toBeCloseTo(0, 0);
       expectRinged(a, mask(a), art(), radius);
+      expectUncut(a, mask(a));
       cleanup();
     });
 

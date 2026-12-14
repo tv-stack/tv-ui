@@ -1,7 +1,7 @@
 // Live versions of the examples on docs/component/list.
 import { createSignal, type Element } from "solid-js";
 import { Box, Button, Focusable, List, Switch, Text, focusRing, noRing, useTheme, type FocusPlace } from "@tv-ui/component";
-import { FocusMask } from "@tv-ui/component/list/focus-mask";
+import { FocusMask, focusMask } from "@tv-ui/component/list/focus-mask";
 
 export const usage = () => (
   <List autofocus>
@@ -89,17 +89,19 @@ function ThumbRow(props: { index: number }) {
 
 export const fixedFocusVertical = () => {
   const theme = useTheme();
-  const [place, setPlace] = createSignal<FocusPlace | null>(null);
-  // Three rows show, in a box that clips them with room for the ring; the list sits 8 in from its edges.
-  // The list has no height: it scrolls against the clip box, its parent.
-  return (
-    <Box x={64} y={64} width={1216} height={3 * 162 + 2 * 24 + 16} clip>
-      <List orientation="vertical" x={8} y={8} gap={24} fixedFocus onFocusPlace={setPlace} autofocus>
+  // Three rows show, in a frame that clips them; the list sits 8 in from its edges and has no height:
+  // it scrolls against the clip box, its parent. The mask is drawn above the clip, so the ring of the
+  // last row, at the clip's edge, shows whole.
+  return focusMask({ radius: theme.radius.md })({
+    list: (fixed) => (
+      <List orientation="vertical" x={8} y={8} gap={24} {...fixed} autofocus>
         {tiles.map((i) => (
           <ThumbRow index={i} />
         ))}
       </List>
-      <FocusMask place={place()} x={8} y={8} radius={theme.radius.md} />
-    </Box>
-  );
+    ),
+    x: 8,
+    y: 8,
+    frame: { x: 64, y: 64, width: 1216, height: 3 * 162 + 2 * 24 + 16, clip: true },
+  });
 };

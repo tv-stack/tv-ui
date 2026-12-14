@@ -54,14 +54,40 @@ export type FocusMaskOptions = OmitProps<FocusMaskProps, "place" | "x" | "y" | "
  * and the block's items draw no focus ring of their own: the mask draws it once, at the focus's place,
  * hugging the item with its corners (the options' `radius`, else the block's items', else `radius.md`), and it
  * holds still while the row scrolls. The List and the mask share a box without a `direction`.
+ *
+ * When the block's frame clips (a grid or a vertical list that scrolls inside a box), the clip cuts the
+ * List only: the mask is drawn above it, in a box `focus.ringWidth` larger than the clip box on every
+ * side, so the ring of an item at the clip's edge (the last row, scrolled to the end) shows whole, and
+ * it never reaches further out than the ring's width, over a title above the box or a row below it.
  */
 export function focusMask(options: FocusMaskOptions = {}): FocusMaskFeature {
   return (slot) => {
+    const theme = useTheme();
     const [place, setPlace] = createSignal<FocusPlace | null>(null, { ownedWrite: true });
+    const list = () => slot.list({ fixedFocus: true, onFocusPlace: setPlace });
+    const mask = (at = 0) => (
+      <FocusMask
+        {...options}
+        radius={options.radius ?? slot.radius}
+        place={place()}
+        x={(slot.x ?? 0) + at}
+        y={(slot.y ?? 0) + at}
+        width={slot.width}
+        height={slot.height}
+      />
+    );
+    const frame = slot.frame;
+    if (!frame?.clip) return <Box {...frame}>{list()}{mask()}</Box>;
+    const ring = theme.focus.ringWidth;
+    const grown = (size: number | undefined) => (size === undefined ? undefined : size + 2 * ring);
     return (
-      <Box {...slot.frame}>
-        {slot.list({ fixedFocus: true, onFocusPlace: setPlace })}
-        <FocusMask {...options} radius={options.radius ?? slot.radius} place={place()} x={slot.x} y={slot.y} width={slot.width} height={slot.height} />
+      <Box x={frame.x} y={frame.y} width={frame.width} height={frame.height}>
+        <Box width={frame.width} height={frame.height} clip>
+          {list()}
+        </Box>
+        <Box x={-ring} y={-ring} width={grown(frame.width)} height={grown(frame.height)} clip={frame.width !== undefined && frame.height !== undefined}>
+          {mask(ring)}
+        </Box>
       </Box>
     );
   };

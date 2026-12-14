@@ -126,6 +126,7 @@ runFeatures("solidtv", {
         const radius = Number((node as ElementNode).borderRadius ?? 0);
         return { x: b.x - out, y: b.y - out, width: b.width + 2 * out, height: b.height + 2 * out, radius: radius ? radius + out : 0 };
       },
+      clips: (node) => !!(node as ElementNode).clipping,
       async focus(node) {
         await pointer.focus(node as ElementNode);
         flush();

@@ -223,7 +223,7 @@ holding its row to the last), instant focus, `activeNode` after the focused node
 The probe mounts a UI with the extensions a spec names, and drives `mouseMove`/`mouseDown`/`mouseUp`,
 `wheel`, `touchStart`/`touchMove`/`touchEnd`, `key` and `repeat` (a held key's repeat: the keydown
 and 50 ms, the scroll still running) at stage coordinates, and reads what the renderer draws with
-`radius(node)` and `ring(node)` (an outer ring's edge and outer radius, in stage pixels); offsets are compared
+`radius(node)`, `ring(node)` (an outer ring's edge and outer radius, in stage pixels) and `clips(node)` (whether the renderer clips its children: a ring is whole when every clipping ancestor holds it); offsets are compared
 with `toBeCloseTo(…, 0)`, since a wheel notch eases. Every spec's `stop` runs even when it fails, so
 one failure does not leak a scroll watch into the next spec. The tvstack probe's canvas and wheel
 events carry their fields as prototype getters, as a browser's do (a spread of a DOM event copies

@@ -436,6 +436,14 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   with no change to the shared code. Specs `scrollPastEnd:` in `test/features.tsx`; size apps
   `scroll-past-end` and `tvstack-scroll-past-end`, measured against the fixed-focus apps (a size app's
   `// vs:` names any app), and only they may hold it (`SCROLL_PAST_END` in `scripts/size-check.mjs`).
+  When the frame clips, the clip cuts the List
+  only: `focusMask()` draws the mask above it, in a box `focus.ringWidth` larger than the clip box on
+  every side, so the ring of an item at the clip's edge (the last row scrolled to the end) shows
+  whole, the list's scroll and end stay as they are without a mask, and the ring never reaches more
+  than its width past the clip box (over a title above it or a row below). A hand-built clipped list
+  with a mask uses `focusMask()` with a `frame` too (the vertical list preview, LinkFim's "Coming
+  soon"). Spec: "the focus mask's ring is drawn above the list's clip box" in `test/features.tsx`,
+  through the probes' `clips(node)`.
   It is the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, which keeps
   @solidtv/solid's own scrolling off for the list and moves it through `listHooks`;
   `@tv-ui/adapter-tvstack/fixed-focus`, through `hooks.focused`/`scrolled`/`laidOut`), each applying

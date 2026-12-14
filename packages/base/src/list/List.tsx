@@ -62,7 +62,9 @@ export interface FocusMaskSlot {
   /**
    * The box that holds the List and the mask, when the block needs one of its own: a clipping box a
    * grid scrolls its rows in (a List stops its scroll at its clipping parent's edge, so that box must be
-   * its parent). Default a plain box at 0, 0.
+   * its parent). Default a plain box at 0, 0. With `clip`, the clip cuts the List only: the mask is drawn
+   * above it, in a box the ring's width larger on every side, so the ring of an item at the clip's
+   * edge shows whole and never reaches further out.
    */
   frame?: { x?: number; y?: number; width?: number; height?: number; clip?: boolean };
   /** The items' corner radius, which the mask follows. */

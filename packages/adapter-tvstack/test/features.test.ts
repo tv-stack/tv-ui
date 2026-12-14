@@ -152,6 +152,7 @@ runFeatures("tvstack", {
         const b = host.bounds!(node);
         return { x: b.x + ring.x, y: b.y + ring.y, width: ring._w, height: ring._h, radius: ring.radius };
       },
+      clips: (node) => !!(node as KitNode)._clip,
       async focus(node) {
         host.focus(node);
         await wait(0);
