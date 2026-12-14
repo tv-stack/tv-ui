@@ -312,7 +312,8 @@ export class TestNode {
     const next = nextListIndex({ count: kids.length, from, step, wrap: !!this.props.wrap, enabled: (i) => kids[i]!.#canTakeFocus() });
     if (next === null) return false;
     this.#setSelected(next);
-    if (this.props.scroll !== "none") {
+    // A list with `fixedFocus` scrolls as the focus lands (`holdFocus`, from the host's focus change).
+    if (this.props.scroll !== "none" && !this.fixedSlot()) {
       const sizeKey = orientation === "vertical" ? "height" : "width";
       const gap = typeof this.props.gap === "number" ? this.props.gap : 0;
       let start = 0;
@@ -328,6 +329,46 @@ export class TestNode {
     }
     this.props.onSelectedChange?.(next);
     return kids[next]!.focus();
+  }
+
+  /** The slot a list with `fixedFocus` keeps the focus at, or null without it. */
+  fixedSlot(): number | null {
+    const fixed = this.props.fixedFocus as boolean | number | undefined;
+    return fixed === undefined || fixed === false ? null : fixed === true ? 0 : Math.max(0, fixed);
+  }
+
+  /** Where child `index` of a list starts along its axis: the sizes and gaps before it. */
+  #startOf(index: number): number {
+    const sizeKey = this.orientation === "vertical" ? "height" : "width";
+    const gap = typeof this.props.gap === "number" ? this.props.gap : 0;
+    let start = 0;
+    for (let i = 0; i < index; i++) {
+      const s = this.children[i]!.get(sizeKey);
+      start += (typeof s === "number" ? s : 0) + gap;
+    }
+    return start;
+  }
+
+  /**
+   * A list with `fixedFocus` that holds the focus (in its child `index`): scrolls so that child sits at
+   * its slot, as far as its ends allow, and reports where it shows (`onFocusPlace`).
+   */
+  holdFocus(index: number, instant: boolean): void {
+    const slot = this.fixedSlot();
+    const kids = this.children;
+    if (slot === null || !kids[index]) return;
+    const start = this.#startOf(index);
+    const offset = Math.min(this.scrollMax, Math.max(0, start - this.#startOf(Math.min(slot, kids.length - 1))));
+    if (offset !== this.scrollOffset) {
+      this.scrollOffset = offset;
+      this.host.notifyScroll(this);
+    }
+    const vertical = this.orientation === "vertical";
+    const child = kids[index]!;
+    const size = (key: "width" | "height") => (typeof child.get(key) === "number" ? (child.get(key) as number) : 0);
+    const across = (typeof child.get(vertical ? "x" : "y") === "number" ? (child.get(vertical ? "x" : "y") as number) : 0);
+    const along = start - offset;
+    this.props.onFocusPlace?.({ x: vertical ? across : along, y: vertical ? along : across, width: size("width"), height: size("height"), instant });
   }
 
   contains(node: TestNode): boolean {

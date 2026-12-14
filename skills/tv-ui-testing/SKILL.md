@@ -202,7 +202,8 @@ a Dialog, Sheet or Popover opened with `defaultOpen` gives focus to its trigger 
 adapter, driven by pointer, wheel and key events as a browser sends them (hover and the cursor,
 the wheel with and without a bar, a bar's thumb, OK and an arrow after the wheel, `view`/`onScroll`
 and CardGrid windowing, drag scrolling, touch, `focusVisible`, `nearestVisible` for a rail and a
-row, instant focus, `activeNode` after the focused node unmounts). Both browser adapters run it:
+row, `fixedFocus` (the focus held at its place while a row scrolls, the mask still, sliding only at the
+ends; entry, leaving and an instant focus; the wheel and a drag; a Content Rail's mask on Back), instant focus, `activeNode` after the focused node unmounts). Both browser adapters run it:
 `packages/adapter-solidtv/test/features.test.ts` and `packages/adapter-tvstack/test/features.test.ts`.
 The probe mounts a UI with the extensions a spec names, and drives `mouseMove`/`mouseDown`/`mouseUp`,
 `wheel`, `touchStart`/`touchMove`/`touchEnd` and `key` at stage coordinates; offsets are compared

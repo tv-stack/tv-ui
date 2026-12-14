@@ -122,6 +122,7 @@ Hai adapter vượt qua cùng các bộ kiểm thử dùng chung: [bộ kiểm t
 | Cảm ứng | `@tv-ui/adapter-solidtv/touch` | `@tv-ui/adapter-tvstack/touch` |
 | `nearestVisible` | `@tv-ui/adapter-solidtv/focus-entry` | `@tv-ui/adapter-tvstack/focus-entry` |
 | `focusVisible` | `@tv-ui/adapter-solidtv/focus-visible` | `@tv-ui/adapter-tvstack/focus-visible` |
+| `fixedFocus`, `onFocusPlace` (một focus mask) | `@tv-ui/adapter-solidtv/fixed-focus` | `@tv-ui/adapter-tvstack/fixed-focus` |
 | `ref` | một `ElementNode` | một `Node` của @tv-stack/renderer |
 | Props riêng của thư viện trên box của kit | của @solidtv/solid, qua declaration merging | không có, trừ ba props các block dùng (ở dưới) |
 

@@ -55,6 +55,7 @@ Use `onFocusItem` to follow the focus, for example to show the focused title in 
 | `renderItem` | `(item: T, index: Accessor<number>) => Element` | | Draws each item instead of a `Card`; set `height` with it. Called once per `id`: an item that comes back with the same `id` keeps what it drew. With it, every item is made (see [Long rails](#long-rails)). Read once. |
 | `height` | `number` | the card's height | Height of the row of cards. |
 | `width` | `number` | | Width of the block. The row itself has no width: it scrolls against the screen's edge, or a clipping parent's. |
+| `focusMask` | `FocusMaskFeature` | | Draws the focus once for the whole row at a fixed place: `focusMask()` from [`@tv-ui/component/list/focus-mask`](/components/list). The row keeps the focus at its `fixedFocus` place (the first unless `fixedFocus` says another) and the cards draw no ring of their own. See [Fixed focus](#fixed-focus). Read once. |
 | `scrollBar` | `ScrollBarFeature` | the app's default bar | Pixel scrolling for the pointer, from [`@tv-ui/component/scroll-bar`](/components/scroll-bar): `scrollBar()` takes the wheel and draws no bar; `scrollBar({ horizontal: true })` also draws one under the cards, as wide as `width`. Without it, the default bar of the nearest [`ScrollBarProvider`](/components/scroll-bar); without that, none. |
 
 ## Variants
@@ -68,6 +69,31 @@ Use `onFocusItem` to follow the focus, for example to show the focused title in 
 - **Enter** calls `onSelect` with the focused card.
 - **New items keep the focus.** The rail keeps one card per item `id`: when `items` changes (a next page appended, the list fetched again as new objects, items put in front), the cards whose `id` is still there stay, so the focused card keeps the focus.
 - The row scrolls (`scroll="auto"`) to keep the focused card in view. At its end, the last card keeps as much space before the screen's right edge as the rail keeps at its left: a rail at `x={64}` ends 64 pixels before the edge, by keys, the wheel, a drag or the bar alike (see [List](/base/list)).
+
+## Fixed focus
+
+By default the ring moves along the row with the focus, and the row scrolls to keep the focused card at its start. With `fixedFocus` and a focus mask, the ring stays at one place and the cards move under it:
+
+<tv-preview name="block/rail/focusMaskRail"></tv-preview>
+
+```tsx
+import { focusMask } from "@tv-ui/component/list/focus-mask";
+
+<ContentRail
+  title="Trending now"
+  items={trending}
+  fixedFocus={1}
+  focusMask={focusMask()}
+/>;
+```
+
+- **Past its place** (the second card here), Right and Left move the cards by one, and the ring holds still: no slide, no flicker.
+- **Near the ends**, where the row cannot scroll further, and **as the focus enters the rail**, the ring slides to the card over the theme's `motion`.
+- **Back** shows the rail with the card at its place and the ring on it at once.
+- The wheel and a drag scroll the cards under the focus; the next key brings the focused card back to its place.
+- The ring is drawn around the artwork, with the card's corners; it hides while the pointer is in use. Nothing scales.
+
+`fixedFocus` alone keeps the focus at its place with each card's own ring. Both need the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-tvstack/fixed-focus`); without it the rail scrolls as before.
 
 ## Long rails
 

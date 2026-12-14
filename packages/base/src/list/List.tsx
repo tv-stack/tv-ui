@@ -1,8 +1,8 @@
 import type { Element } from "solid-js";
 import type { Orientation } from "@tv-ui/core";
-import { HostList, HostVirtualList, type HostNode, type ListProps, type VirtualListProps } from "../host";
+import { HostList, HostVirtualList, type FocusPlace, type HostNode, type ListProps, type VirtualListProps } from "../host";
 
-export type { ListProps, VirtualListProps, ListScroll } from "../host";
+export type { ListProps, VirtualListProps, ListScroll, FocusPlace } from "../host";
 
 /**
  * A focus-managed list: its children sit in one line along `orientation`, and the arrow keys
@@ -42,3 +42,28 @@ export interface ScrollBarSlot {
  * container knows only this type, so an app that passes none carries no scroll bar code.
  */
 export type ScrollBarFeature = (slot: ScrollBarSlot) => Element;
+
+/**
+ * What a block that draws a List (a rail) hands a focus mask: its List, to draw with the props the mask
+ * gives it, and the look of its items. See {@link FocusMaskFeature}.
+ */
+export interface FocusMaskSlot {
+  /**
+   * Draws the block's List with `fixedFocus` (`true` unless the block was given its own) and the
+   * `onFocusPlace` the mask follows. Call it once.
+   */
+  list: (props: { fixedFocus: boolean | number; onFocusPlace: (place: FocusPlace | null) => void }) => Element;
+  /** The items' corner radius, which the mask follows. */
+  radius?: number;
+  /** The size of the item's focus look, when it is not the whole item (a card's artwork, with its title under it). */
+  width?: number;
+  height?: number;
+}
+
+/**
+ * A focus mask a block draws over its List, which then keeps the focus at a fixed place: `focusMask()`
+ * from `@tv-ui/component/list/focus-mask`, passed as a block's `focusMask` prop. It draws the List
+ * (through the slot) and the mask over it. The block knows only this type, so an app that passes none
+ * carries no focus mask code.
+ */
+export type FocusMaskFeature = (slot: FocusMaskSlot) => Element;

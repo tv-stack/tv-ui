@@ -56,11 +56,13 @@ Một danh sách ảo trên một kho nội dung lớn:
 | `selected` | `number` | `0` | Chỉ số của phần tử con được chọn đầu tiên. |
 | `scroll` | `"auto" \| "edge" \| "always" \| "none"` | `"auto"` | Khi nào danh sách dịch các mục để giữ mục đang chọn trên màn hình. |
 | `wrap` | `boolean` | | Đi quá mục cuối sẽ quay về mục đầu. |
+| `fixedFocus` | `boolean \| number` | | Giữ focus ở một chỗ cố định trong khi danh sách cuộn bên dưới: `true` ở chỗ đầu tiên, một số là chỗ của mục có chỉ số đó khi danh sách nằm ở đầu. Xem [Focus cố định](#focus-cố-định). Được ưu tiên hơn `scroll`. Chỉ đọc một lần. |
+| `onFocusPlace` | `(place: FocusPlace \| null) => void` | | Với `fixedFocus`: mục đang có focus sẽ hiện ở đâu khi cuộn xong, trong khung của chính danh sách (`x`, `y`, `width`, `height`, và `instant` khi nó đến ngay lập tức), và `null` khi focus rời danh sách. Hàm chạy bên ngoài mọi reactive owner, nên có thể set signal. Một [focus mask](#focus-cố-định) đi theo nó. |
 | `autofocus` | `boolean` | | Nhận focus (cho phần tử con đang được chọn) khi được mount. |
 | `onSelectedChange` | `(index: number) => void` | | Được gọi với chỉ số của phần tử con nhận focus. Hàm chạy bên ngoài mọi reactive owner, nên có thể set signal. |
 | `gap` | `number` | theo adapter | Khoảng cách giữa các mục. Mặc định của @solidtv/solid là 30. |
 
-`VirtualList` nhận cùng các props đó, cùng với:
+`VirtualList` nhận cùng các props đó trừ `fixedFocus` và `onFocusPlace` (`scrollIndex` của nó giữ mục được chọn ở một chỗ), cùng với:
 
 | Prop | Kiểu | Mặc định | Mô tả |
 | --- | --- | --- | --- |
@@ -96,6 +98,38 @@ Remote, con lăn, kéo và [Scroll Bar](/base/scroll-bar) đều dừng ở cùn
 Các phím mũi tên cuộn danh sách khi chúng dời focus trong đó. Focus cũng có thể đến mà không qua chúng: một phím đi vào danh sách mà chuột đã cuộn ngang sẽ rơi vào mục danh sách đó còn nhớ, một phím mũi tên từ mục có focus mà chuột đã cuộn khỏi tầm nhìn sẽ đi tới mục kế bên, focus được trả lại cho một hàng ở xa trong trang (khi quay lại một màn hình, một lệnh `useFocus`), một hàng mà lưới dài tạo ra khi focus tới. Mục có focus không bao giờ bị khuất: sau mỗi lần focus đổi, mọi danh sách bao quanh nó mà để nó khuất toàn bộ hay một phần sẽ cuộn tới đúng chỗ các phím mũi tên lẽ ra để nó, và chọn nó, nên phím mũi tên kế tiếp đi tiếp từ đó. Danh sách có `scroll` giữ mục có focus ở đầu (`auto`, `always`) đưa nó về đầu, `center` đặt nó vào giữa, còn `edge` cuộn ít nhất có thể. Một cú click để nguyên thứ nó focus ở chỗ cũ.
 
 Với `@tv-ui/adapter-solidtv`, đây là extension `reveal`, chạy một lần mỗi khi focus đổi, không bao giờ chạy mỗi khung hình: `createRendererWith([reveal])`, từ `@tv-ui/adapter-solidtv/reveal`. Extension `scroll` cũng áp dụng nó, nên ứng dụng có chuột đã có sẵn; ứng dụng chỉ cho TV thêm nó khi trả focus về các mục ở xa hoặc hiển thị một [Card Grid](/blocks/grid) dài. Không có nó, focus đến mà không qua phím mũi tên có thể nằm ngoài vùng nhìn thấy. Sau khi con trỏ đã cuộn một danh sách, ứng dụng có thể chọn để một phím đi vào nó rơi vào thứ đang hiện: xem [Remote đi tiếp từ đâu sau con trỏ](/components/scroll-bar#remote-đi-tiếp-từ-đâu-sau-con-trỏ).
+
+### Focus cố định
+
+Với `fixedFocus`, focus đứng yên ở một chỗ trên màn hình và danh sách cuộn bên dưới nó. Dùng cho các hàng nội dung mà mắt người xem không phải chạy theo focus:
+
+- **Qua khỏi chỗ của nó**, mỗi phím mũi tên dịch hàng đi một mục, còn focus đứng yên.
+- **Gần đầu và cuối**, nơi danh sách không cuộn thêm được nữa, focus di chuyển dọc hàng: từ mục đầu tiên tới chỗ của nó, rồi tới mục cuối cùng.
+- **Focus đi vào danh sách** (một phím từ hàng phía trên, một `useFocus`) và **focus được trả lại khi Back** cũng được đưa về chỗ đó; một cú nhấp chuột để nguyên thứ nó đã focus ở chỗ của nó.
+- **Con lăn, kéo và Scroll Bar** vẫn cuộn danh sách theo pixel bên dưới focus; phím mũi tên kế tiếp đi tiếp từ mục đang có focus và đưa nó về lại chỗ của nó.
+
+`fixedFocus={true}` giữ focus ở chỗ đầu tiên của danh sách (chỗ của mục đầu tiên); `fixedFocus={1}` ở chỗ thứ hai, để mục đứng trước focus vẫn còn thấy được. Danh sách báo focus hiện ở đâu qua `onFocusPlace`; một `FocusMask` đi theo nó và vẽ focus một lần cho cả danh sách:
+
+```tsx
+import { FocusMask } from "@tv-ui/base/list/focus-mask";
+
+const [place, setPlace] = createSignal<FocusPlace | null>(null);
+
+<Box height={180}>
+  <List fixedFocus={1} onFocusPlace={setPlace}>
+    {tiles}
+  </List>
+  <FocusMask
+    place={place()}
+    border={{ width: 4, color: "#ffffffff", offset: 3 }}
+    radius={12}
+  />
+</Box>;
+```
+
+Mask đứng yên khi chỗ của focus không đổi, nên chỉ có các mục chạy bên dưới nó, và trượt tới chỗ mới (gần hai đầu, hoặc khi focus đi vào danh sách) theo `motion` (mặc định 200 ms, không có khi giảm chuyển động). Focus được trao ngay lập tức (Back) đặt nó vào chỗ mà không trượt. Nó ẩn khi focus ở ngoài danh sách và khi con trỏ đang được dùng (`useFocusVisible`). Đặt nó sau List trong một box không có `direction`, với List ở `x` và `y` của mask (mặc định 0); khi đó các mục không tự vẽ dáng focus. `width` và `height` vẽ nó với kích thước khác mục đang focus. Mask có kiểu dáng, với vòng focus của theme, ở [trang List của component](/components/list#focus-cố-định-và-focus-mask).
+
+Dưới `@tv-ui/adapter-solidtv` và `@tv-ui/adapter-tvstack` đây là tiện ích tự chọn `fixedFocus`, từ `@tv-ui/adapter-solidtv/fixed-focus` và `@tv-ui/adapter-tvstack/fixed-focus` (nó áp dụng cả `reveal`). Không có nó, `fixedFocus` bị bỏ qua: danh sách cuộn theo `scroll` và không báo chỗ nào.
 
 ## Chuột và con trỏ
 

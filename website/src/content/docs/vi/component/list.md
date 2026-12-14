@@ -36,9 +36,44 @@ Một cột cài đặt với khoảng cách tùy chỉnh:
 </List>;
 ```
 
+## Focus cố định và focus mask
+
+Với `fixedFocus`, focus đứng yên ở một chỗ và hàng cuộn bên dưới nó, và một `FocusMask` vẽ vòng focus một lần cho cả hàng thay vì trên từng mục. Trong ví dụ trực tiếp, hàng trên là một List thường: vòng focus chạy theo các ô. Hàng dưới có `fixedFocus={1}` và một `FocusMask`: qua khỏi chỗ thứ hai, vòng focus đứng yên và chỉ các ô di chuyển; gần hai đầu hàng, nơi không cuộn thêm được nữa, vòng focus trượt.
+
+<tv-preview name="component/list/fixedFocus"></tv-preview>
+
+```tsx
+import { FocusMask } from "@tv-ui/component/list/focus-mask";
+
+const [place, setPlace] = createSignal<FocusPlace | null>(null);
+
+<Box height={180}>
+  <List fixedFocus={1} onFocusPlace={setPlace}>
+    {tiles}
+  </List>
+  <FocusMask place={place()} />
+</Box>;
+```
+
+- **Vòng focus đứng yên** khi chỗ của focus không đổi, nên nó không trượt hay chớp khi hàng di chuyển. Nó chỉ trượt tới chỗ mới theo `motion` của theme khi chỗ đó đổi: gần đầu hoặc cuối hàng, hoặc khi focus đi vào hàng.
+- **Back** đặt nó vào chỗ ngay lập tức, cùng với hàng, không trượt.
+- Nó ẩn khi focus ở ngoài hàng và khi con trỏ đang được dùng, và không có gì phóng to: đó là vòng focus bên ngoài của theme (`focus.ringWidth` màu `colors.ring`, cách mục `focus.ringOffset`), theo `radius` (mặc định `radius.md`).
+- Vẽ các mục không có vòng focus riêng (giữ dáng hover của chúng). Đặt mask sau List, trong một box không có `direction`.
+- Nó cần tiện ích `fixedFocus` của adapter (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-tvstack/fixed-focus`). Xem [Focus cố định](/base/list#focus-cố-định) để biết hàng di chuyển thế nào.
+
+Một block tự vẽ List của nó nhận mask như một tính năng: `<ContentRail fixedFocus={1} focusMask={focusMask()} />` (xem [ContentRail](/blocks/rail#fixed-focus)). `focusMask(options)` nhận các props của `FocusMask` bên dưới trừ `place`, `x`, `y`, `width` và `height`.
+
+| Prop của `FocusMask` | Kiểu | Mặc định | Mô tả |
+| --- | --- | --- | --- |
+| `place` | `FocusPlace \| null` | bắt buộc | Thứ mà `onFocusPlace` của List đã báo. `null` ẩn mask. |
+| `x`, `y` | `number` | `0` | Chỗ List nằm trong box mà mask dùng chung với nó. |
+| `width`, `height` | `number` | của mục | Vẽ vòng focus với kích thước này thay vì của mục đang focus. |
+| `radius` | `number` | `radius.md` | Bán kính góc của các mục. |
+| `motion` | `Motion` | `motion` của theme | Cách vòng focus trượt. |
+
 ## Props
 
-Cùng các props như [List của base](/base/list) (`orientation`, `selected`, `scroll`, `wrap`, `onSelectedChange` và mọi prop của Box); `VirtualList` nhận các props của VirtualList base (`each`, `displaySize`, v.v.). Điểm khác duy nhất:
+Cùng các props như [List của base](/base/list) (`orientation`, `selected`, `scroll`, `fixedFocus`, `onFocusPlace`, `wrap`, `onSelectedChange` và mọi prop của Box); `VirtualList` nhận các props của VirtualList base (`each`, `displaySize`, v.v.). Điểm khác duy nhất:
 
 | Prop | Kiểu | Mặc định | Mô tả |
 | --- | --- | --- | --- |
@@ -71,4 +106,4 @@ Chạy được trên mọi adapter; điều hướng và cuộn là của adapt
 
 ## Theme token
 
-`spacing.md`.
+`spacing.md`; focus mask: `focus.ringWidth`, `focus.ringOffset`, `focus.ring`, `colors.ring`, `radius.md`, `motion.duration`, `motion.easing`.

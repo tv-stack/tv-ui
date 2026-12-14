@@ -22,9 +22,10 @@ import { dragScroll } from "../src/drag-scroll";
 import { touch } from "../src/touch";
 import { nearestVisible } from "../src/focus-entry";
 import { focusVisible } from "../src/focus-visible";
+import { fixedFocus } from "../src/fixed-focus";
 import { headlessStage } from "./harness";
 
-const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible };
+const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus };
 
 /** A wheel event as a browser makes it: its fields are getters on the prototype, not own fields. */
 class FakeWheel extends Event {

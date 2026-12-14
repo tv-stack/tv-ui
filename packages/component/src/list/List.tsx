@@ -2,7 +2,7 @@ import { merge } from "solid-js";
 import { List as BaseList, VirtualList as BaseVirtualList, type ListProps, type VirtualListProps } from "@tv-ui/base";
 import { useTheme } from "../theme";
 
-export type { ListProps, VirtualListProps, ListScroll, ScrollBarFeature, ScrollBarSlot } from "@tv-ui/base";
+export type { ListProps, VirtualListProps, ListScroll, ScrollBarFeature, ScrollBarSlot, FocusMaskFeature, FocusMaskSlot, FocusPlace } from "@tv-ui/base";
 export { useScrollBar } from "@tv-ui/base";
 
 /** The base List with the theme's medium spacing between items; an explicit `gap` wins. */

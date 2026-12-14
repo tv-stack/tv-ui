@@ -103,8 +103,19 @@ export function createTestHost(): TestHost {
     const after = scopes(node);
     for (const s of before) if (!after.includes(s)) s.props.onFocusWithin?.(false);
     for (const s of after) if (!before.includes(s)) s.props.onFocusWithin?.(true);
+    // Lists with `fixedFocus`: the ones the focus left report no place; the ones it is in hold it at their slot.
+    const lists = (n: TestNode | null) => {
+      const out: [TestNode, number][] = [];
+      for (let child = n, p = n?.parent ?? null; child && p; child = p, p = p.parent) if (p.fixedSlot() !== null) out.push([p, p.children.indexOf(child)]);
+      return out;
+    };
+    const held = lists(node);
+    for (const [list] of lists(previous)) if (!held.some(([l]) => l === list)) list.props.onFocusPlace?.(null);
+    for (const [list, index] of held) list.holdFocus(index, instantFocus);
     flush();
   };
+  // Set while `focus(node, { instant: true })` gives the focus.
+  let instantFocus = false;
 
   const [reducedMotion, setReducedMotion] = createSignal(false);
   const frameCallbacks = new Set<(time: number) => void>();
@@ -239,9 +250,14 @@ export function createTestHost(): TestHost {
     announce(message) {
       host.spoken.push(message);
     },
-    // No animations here: an instant focus is the same move.
-    focus(target, _options) {
-      (target as TestNode).focus();
+    // No animations here: an instant focus is the same move, reported as instant to a focus mask.
+    focus(target, options) {
+      instantFocus = !!options?.instant;
+      try {
+        (target as TestNode).focus();
+      } finally {
+        instantFocus = false;
+      }
     },
     measureText: testMeasureText,
     openTextInput(session) {

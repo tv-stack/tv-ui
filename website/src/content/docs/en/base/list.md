@@ -56,11 +56,13 @@ A virtual list over a large catalogue:
 | `selected` | `number` | `0` | Index of the child that is selected first. |
 | `scroll` | `"auto" \| "edge" \| "always" \| "none"` | `"auto"` | When the list shifts its items to keep the selection on screen. |
 | `wrap` | `boolean` | | Moving past the last item returns to the first. |
+| `fixedFocus` | `boolean \| number` | | Keeps the focus at one place while the list scrolls under it: `true` at the first place, a number at the place of that item when the list rests at its start. See [Fixed focus](#fixed-focus). Over `scroll`. Read once. |
+| `onFocusPlace` | `(place: FocusPlace \| null) => void` | | With `fixedFocus`: where the focused item shows once the scroll ends, in the list's own box (`x`, `y`, `width`, `height`, and `instant` when it lands at once), and `null` when the focus leaves the list. It runs outside any reactive owner, so it can set signals. A [focus mask](#fixed-focus) follows it. |
 | `autofocus` | `boolean` | | Takes focus (for its selected child) when it mounts. |
 | `onSelectedChange` | `(index: number) => void` | | Called with the index of the child that gets focus. It runs outside any reactive owner, so it can set signals. |
 | `gap` | `number` | the adapter's | Space between items. @solidtv/solid's default is 30. |
 
-`VirtualList` takes the same props, plus:
+`VirtualList` takes the same props except `fixedFocus` and `onFocusPlace` (its `scrollIndex` keeps the selection at a slot), plus:
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -96,6 +98,38 @@ The remote, the wheel, a drag and a [Scroll Bar](/base/scroll-bar) all stop at t
 The arrows scroll a list as they move its focus. Focus can also arrive without them: a key that enters a list the mouse scrolled sideways lands on the item that list remembered, an arrow from a focused item the mouse scrolled out of view goes on to its neighbour, focus given back to a far row of a page (going back to a screen, a `useFocus`), a row a long grid makes as focus comes to it. The focused item never stays hidden: after each focus change, every list around it that leaves it fully or partly out of view scrolls to where the arrows would have left it, and selects it, so the next arrow goes on from there. A list whose `scroll` keeps the focused item at its start (`auto`, `always`) brings it to its start, `center` centers it, and `edge` scrolls as little as it takes. A click leaves what it focused where it is.
 
 Under `@tv-ui/adapter-solidtv` this is the `reveal` extension, which runs once per focus change, never per frame: `createRendererWith([reveal])`, from `@tv-ui/adapter-solidtv/reveal`. The `scroll` extension applies it too, so an app with a mouse has it already; an app for a TV alone adds it when it gives focus back to far items or shows a long [Card Grid](/blocks/grid). Without it, focus that arrives without the arrows can stay out of view. After the pointer scrolled a list, an app can choose instead to have a key that enters it land on what shows: see [Where the remote goes on after the pointer](/components/scroll-bar#where-the-remote-goes-on-after-the-pointer).
+
+### Fixed focus
+
+With `fixedFocus`, the focus stays at one place on the screen and the list scrolls under it. Use it for rows of content where the eye should not follow the focus around:
+
+- **Past its place**, each arrow moves the row by one item, and the focus stays where it is.
+- **Near the start and the end**, where the list cannot scroll further, the focus moves along the row instead: from the first item to its place, and on to the last item.
+- **Focus that enters the list** (a key from the row above, a `useFocus`) and **focus given back on Back** are brought to the place the same way; a click leaves what it focused where it is.
+- **The wheel, a drag and a Scroll Bar** still scroll the list by pixels under the focus; the next arrow goes on from the focused item and brings it back to its place.
+
+`fixedFocus={true}` keeps the focus at the list's first place (the place of its first item); `fixedFocus={1}` at its second, so the item before the focus stays in view. The list reports where the focus shows through `onFocusPlace`; a `FocusMask` follows it and draws the focus once for the whole list:
+
+```tsx
+import { FocusMask } from "@tv-ui/base/list/focus-mask";
+
+const [place, setPlace] = createSignal<FocusPlace | null>(null);
+
+<Box height={180}>
+  <List fixedFocus={1} onFocusPlace={setPlace}>
+    {tiles}
+  </List>
+  <FocusMask
+    place={place()}
+    border={{ width: 4, color: "#ffffffff", offset: 3 }}
+    radius={12}
+  />
+</Box>;
+```
+
+The mask holds still while the place does not change, so only the items move under it, and slides to a new place (near the ends, or as the focus enters the list) over `motion` (200 ms by default, none under reduced motion). Focus given at once (Back) puts it there with no slide. It hides while the focus is out of the list and while the pointer is in use (`useFocusVisible`). Put it after the List in a box without a `direction`, with the List at the mask's `x` and `y` (0 by default); the items then draw no focus look of their own. `width` and `height` draw it another size than the focused item. The styled mask, with the theme's ring, is on the [component List page](/components/list#fixed-focus-and-the-focus-mask).
+
+Under `@tv-ui/adapter-solidtv` and `@tv-ui/adapter-tvstack` it is the opt-in `fixedFocus` extension, from `@tv-ui/adapter-solidtv/fixed-focus` and `@tv-ui/adapter-tvstack/fixed-focus` (it applies `reveal` too). Without it, `fixedFocus` is ignored: the list scrolls as its `scroll` says and reports no place.
 
 ## Mouse and pointer
 

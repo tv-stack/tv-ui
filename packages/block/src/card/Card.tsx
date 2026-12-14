@@ -1,4 +1,4 @@
-import { Show, omit } from "solid-js";
+import { Show, omit, untrack } from "solid-js";
 import { Box, Focusable, Text, useTheme, type FocusableProps, type OmitProps, focusRing, noRing } from "@tv-ui/component";
 import { motionOf, textOf } from "../shared/style";
 import { CardArtwork } from "./Artwork";
@@ -25,6 +25,11 @@ export interface CardProps extends OmitProps<FocusableProps, "children" | "width
   width?: number;
   /** Shows the title and subtitle under the artwork. Default `true` for landscape, `false` for poster. */
   showText?: boolean;
+  /**
+   * Draws the focus ring around the artwork while focused. `false` leaves it to a focus mask that
+   * draws it for the whole row (a rail with `focusMask`). Read once. Default `true`.
+   */
+  ring?: boolean;
 }
 
 /** Default artwork width of each variant, in stage pixels. */
@@ -57,7 +62,7 @@ export function cardHeight(theme: ReturnType<typeof useTheme>, variant: CardVari
  */
 export function Card(props: CardProps) {
   const theme = useTheme();
-  const rest = omit(props, "item", "variant", "width", "showText", "label");
+  const rest = omit(props, "item", "variant", "width", "showText", "label", "ring");
   const variant = () => props.variant ?? "poster";
   const size = () => cardSize(variant(), props.width);
   const showText = () => props.showText ?? variant() === "landscape";
@@ -74,7 +79,7 @@ export function Card(props: CardProps) {
   };
   const frame = {
     border: noRing(theme),
-    $focus: { border: focusRing(theme) },
+    $focus: { border: untrack(() => props.ring) === false ? noRing(theme) : focusRing(theme) },
     $hover: { border: focusRing(theme, theme.colors.mutedForeground, Math.max(2, Math.round(theme.focus.ringWidth / 2))) },
   };
   return (
