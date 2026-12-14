@@ -250,11 +250,24 @@ export interface ListProps extends OmitProps<BoxProps, "direction"> {
    * Keeps the focus at one place on screen while the list scrolls under it: `true` at the list's
    * first place, a number at the place of the child with that index when the list rests at its start
    * (`1`: the second place). The arrows then move the row, not the focus, except near the start and
-   * the end, where the list cannot scroll further and the focus moves on along it. Focus that enters
+   * the end, where the list cannot scroll further and the focus moves on along it (with
+   * `scrollPastEnd`, only near the start). Focus that enters
    * the list, or comes back on Back, is brought to that place the same way. Over `scroll`. Read once.
    * Default off: the list scrolls as `scroll` says.
    */
   fixedFocus?: boolean | number;
+  /**
+   * With `fixedFocus`: the list scrolls past its end, so the focus keeps its place up to the last
+   * child. Each arrow moves the row by one child to the very end (the last children come to the
+   * fixed place too, with empty space after them), and the focus or its mask never moves along the
+   * row; focus that enters the list or comes back on Back lands at the place the same way. The
+   * wheel, a drag and a scroll bar reach as far as the keys: until the last child sits at the fixed
+   * place, and the bar measures that length. A list that fits on screen scrolls too. Needs the
+   * adapter's `scrollPastEnd` extension (`@tv-ui/adapter-<name>/scroll-past-end`, which applies
+   * `fixedFocus`); without it the prop is ignored. Read once. Default off: the list stops at its end
+   * and the focus moves on along it there.
+   */
+  scrollPastEnd?: boolean;
   /**
    * With `fixedFocus`: called with where the focused node will show once the list's scroll gets
    * where it is going, in the list's own box as it rests (before any scroll), each time that changes,
@@ -277,7 +290,7 @@ export interface FocusPlace extends HostLayout {
 }
 
 /** A list that renders only the items near the selection. */
-export interface VirtualListProps<T> extends OmitProps<ListProps, "children" | "fixedFocus" | "onFocusPlace"> {
+export interface VirtualListProps<T> extends OmitProps<ListProps, "children" | "fixedFocus" | "scrollPastEnd" | "onFocusPlace"> {
   each: readonly T[] | undefined | null | false;
   /** How many items are on screen at once. */
   displaySize: number;

@@ -211,8 +211,15 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   with `fixedFocus`) slides the ring along the row and scrolls the rows under it. Give a fixed-focus
   List no length along its axis: it scrolls against its clipping parent (under @solidtv/solid a List
   moves its own box, which stops drawing once it leaves that parent).
+  `scrollPastEnd` (with `fixedFocus`; `ContentRail` and `CardGrid` pass it through) lets the list
+  scroll past its last child, so the focus keeps its place to the end (`fixedFocus scrollPastEnd`:
+  every item comes to the start) and the mask never slides there. It is its own extension,
+  `scrollPastEnd` (`@tv-ui/adapter-<name>/scroll-past-end`, applying `fixedFocus`), so fixed focus
+  alone costs nothing more. It lengthens the list itself (adapter-solidtv: the list's end padding,
+  which @solidtv/solid's flex fits it to; adapter-tvstack: it wraps `k.geometry`), so the keys, the
+  wheel, a drag, a bar, `listState` and focus memory all stop where the last child sits at the place.
   Needs the adapter's `fixedFocus` extension (`@tv-ui/adapter-<name>/fixed-focus`, which applies
-  `reveal`); specs in `test/features.tsx` (`fixedFocus:`).
+  `reveal`); specs in `test/features.tsx` (`fixedFocus:`, `scrollPastEnd:`).
 - The hover look: under a theme, base `Focusable` adds to a style sheet without its own `$hover`
   a ring half `focus.ringWidth` wide (at least 2) in `colors.mutedForeground`, placed as the focus
   ring is (`focusRing(theme, color, width)`), with a base `noRing(theme)`. It stays distinct from the ring; the focused node shows no hover look (its

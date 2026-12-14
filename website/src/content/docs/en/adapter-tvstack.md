@@ -123,6 +123,7 @@ Both adapters pass the same shared suites: the [conformance suite](/docs/adapter
 | `nearestVisible` | `@tv-ui/adapter-solidtv/focus-entry` | `@tv-ui/adapter-tvstack/focus-entry` |
 | `focusVisible` | `@tv-ui/adapter-solidtv/focus-visible` | `@tv-ui/adapter-tvstack/focus-visible` |
 | `fixedFocus`, `onFocusPlace` (a focus mask) | `@tv-ui/adapter-solidtv/fixed-focus` | `@tv-ui/adapter-tvstack/fixed-focus` |
+| `scrollPastEnd` (fixed focus to the last item) | `@tv-ui/adapter-solidtv/scroll-past-end` | `@tv-ui/adapter-tvstack/scroll-past-end` |
 | `ref` | an `ElementNode` | a `Node` of @tv-stack/renderer |
 | Library props on kit boxes | @solidtv/solid's, by declaration merging | none, except the three the blocks use (below) |
 

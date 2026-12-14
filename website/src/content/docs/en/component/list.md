@@ -61,6 +61,7 @@ const [place, setPlace] = createSignal<FocusPlace | null>(null);
 - It hides while the focus is outside the row and while the pointer is in use, and nothing scales.
 - Draw the items with no focus ring of their own (keep their hover look). Put the mask after the List, in a box without a `direction`.
 - It needs the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-tvstack/fixed-focus`). See [Fixed focus](/base/list#fixed-focus) for how the row moves.
+- With `scrollPastEnd`, the row scrolls past its last item, so the mask holds still up to the end: see [To the very end](/base/list#to-the-very-end). It needs the adapter's `scrollPastEnd` extension (`@tv-ui/adapter-solidtv/scroll-past-end`, `@tv-ui/adapter-tvstack/scroll-past-end`).
 
 A block that draws its own List takes the mask as a feature: `<ContentRail fixedFocus={1} focusMask={focusMask()} />` (see [ContentRail](/blocks/rail#fixed-focus)) or `<CardGrid fixedFocus focusMask={focusMask()} />` (see [CardGrid](/blocks/grid#fixed-focus)). `focusMask(options)` takes the `FocusMask` props below except `place`, `x`, `y`, `width` and `height`.
 
@@ -108,7 +109,7 @@ When the List clips its items in a box of its own (as above), put the mask in th
 
 ## Props
 
-The same props as the [base List](/base/list) (`orientation`, `selected`, `scroll`, `fixedFocus`, `onFocusPlace`, `wrap`, `onSelectedChange` and every Box prop); `VirtualList` takes the base VirtualList's (`each`, `displaySize` and so on). The only difference:
+The same props as the [base List](/base/list) (`orientation`, `selected`, `scroll`, `fixedFocus`, `scrollPastEnd`, `onFocusPlace`, `wrap`, `onSelectedChange` and every Box prop); `VirtualList` takes the base VirtualList's (`each`, `displaySize` and so on). The only difference:
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |

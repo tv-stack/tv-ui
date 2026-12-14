@@ -22,9 +22,10 @@ import { touch } from "../src/touch";
 import { nearestVisible } from "../src/focus-entry";
 import { focusVisible } from "../src/focus-visible";
 import { fixedFocus } from "../src/fixed-focus";
+import { scrollPastEnd } from "../src/scroll-past-end";
 import { scrolled } from "../src/view";
 
-const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus };
+const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd };
 
 const CODES: Record<string, number> = { Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
 

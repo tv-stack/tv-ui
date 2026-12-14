@@ -57,12 +57,13 @@ A virtual list over a large catalogue:
 | `scroll` | `"auto" \| "edge" \| "always" \| "none"` | `"auto"` | When the list shifts its items to keep the selection on screen. |
 | `wrap` | `boolean` | | Moving past the last item returns to the first. |
 | `fixedFocus` | `boolean \| number` | | Keeps the focus at one place while the list scrolls under it: `true` at the first place, a number at the place of that item when the list rests at its start. See [Fixed focus](#fixed-focus). Over `scroll`. Read once. |
+| `scrollPastEnd` | `boolean` | | With `fixedFocus`: the list scrolls past its last item, so the focus keeps its place up to the end and the last items come to the place too. The wheel, a drag and the bar go as far. See [To the very end](#to-the-very-end). Read once. |
 | `onFocusPlace` | `(place: FocusPlace \| null) => void` | | With `fixedFocus`: where the focused node shows once the scroll ends, in the list's own box (`x`, `y`, `width`, `height`, and `instant` when it lands at once), and `null` when the focus leaves the list. It is the focused node's own box wherever it sits in the list's item: a card in a grid's row, the thumbnail of a row with its text beside it. It runs outside any reactive owner, so it can set signals. A [focus mask](#fixed-focus) follows it. |
 | `autofocus` | `boolean` | | Takes focus (for its selected child) when it mounts. |
 | `onSelectedChange` | `(index: number) => void` | | Called with the index of the child that gets focus. It runs outside any reactive owner, so it can set signals. |
 | `gap` | `number` | the adapter's | Space between items. @solidtv/solid's default is 30. |
 
-`VirtualList` takes the same props except `fixedFocus` and `onFocusPlace` (its `scrollIndex` keeps the selection at a slot), plus:
+`VirtualList` takes the same props except `fixedFocus`, `scrollPastEnd` and `onFocusPlace` (its `scrollIndex` keeps the selection at a slot), plus:
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -132,6 +133,27 @@ const [place, setPlace] = createSignal<FocusPlace | null>(null);
 The mask holds still while the place does not change, so only the items move under it, and slides to a new place (near the ends, or as the focus enters the list) over `motion` (200 ms by default, none under reduced motion). Focus given at once (Back) puts it there with no slide. It hides while the focus is out of the list and while the pointer is in use (`useFocusVisible`). Put it after the List in a box without a `direction`, with the List at the mask's `x` and `y` (0 by default); the items then draw no focus look of their own. `width` and `height` draw it another size than the focused item. An outer `border` with `offset: 0` hugs the item, and its corners are the mask's `radius` plus the border's width; give the items' radius so the curves stay concentric. The styled mask, with the theme's ring, is on the [component List page](/components/list#fixed-focus-and-the-focus-mask).
 
 Under `@tv-ui/adapter-solidtv` and `@tv-ui/adapter-tvstack` it is the opt-in `fixedFocus` extension, from `@tv-ui/adapter-solidtv/fixed-focus` and `@tv-ui/adapter-tvstack/fixed-focus` (it applies `reveal` too). Without it, `fixedFocus` is ignored: the list scrolls as its `scroll` says and reports no place.
+
+#### To the very end
+
+By default a list with `fixedFocus` stops at its end, so near the end the focus moves on along the row. Add `scrollPastEnd` and the list scrolls past its last item instead: each arrow moves the row by one item up to the last one, which comes to the place too, with empty space after it. The focus, and a mask over it, then moves only at the row's start, before it reaches its place; with `fixedFocus={true}` the focused item is always at the list's start.
+
+```tsx
+import { scrollPastEnd } from "@tv-ui/adapter-solidtv/scroll-past-end";
+
+const { render } = createRendererWith([scrollPastEnd]);
+
+<List fixedFocus scrollPastEnd onFocusPlace={setPlace}>
+  {tiles}
+</List>;
+```
+
+- **Focus that enters the list** and **focus given back on Back** land at the place the same way, the last item included.
+- **The wheel, a drag and a Scroll Bar** reach as far as the keys and no further: until the last item sits at the place. The bar's thumb measures that length, so it reaches the end of its track there.
+- **A list that fits on the screen** scrolls too, so its focused item is always at the place.
+- **Vertical lists and grids** take it the same way: the rows scroll on until the last row sits at the place.
+
+It is its own opt-in extension, `scrollPastEnd`, from `@tv-ui/adapter-solidtv/scroll-past-end` and `@tv-ui/adapter-tvstack/scroll-past-end`: it applies `fixedFocus` (and `reveal`), so list it instead of `fixedFocus`. An app with fixed focus alone carries none of it. Without it, `scrollPastEnd` is ignored and the list stops at its end.
 
 ## Mouse and pointer
 
