@@ -59,6 +59,9 @@ const probeNode = (el: ElementNode): ProbeNode & { el: ElementNode } => ({
     const mode = (el.textureOptions as { resizeMode?: { type: "contain" | "cover" } } | undefined)?.resizeMode?.type;
     return { src: (el.src as string | null) ?? undefined, fit: mode ?? "fill", tint: color(el.color) as string, svg: el.imageType === "svg" };
   },
+  // The renderer draws a node with a texture only once it is uploaded, multiplied by its color (a
+  // tint), and paints its \`placeholderColor\` until then when it has one; a plain node is its color.
+  fill: () => (String(color((el.src ? el.placeholderColor : el.color) ?? 0)) as string).toLowerCase(),
 });
 
 // The renderer's texture events, as a node with `onEvent` hears them once its image settles.

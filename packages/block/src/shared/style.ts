@@ -68,22 +68,24 @@ export const lineOf = (theme: ThemeTokens, size: TextSize): number => textOf(the
 
 /**
  * Box props that show an image where the adapter draws one: `src` passes through to the renderer
- * (@tv-ui/adapter-solidtv draws it; an adapter without images ignores it). The host contract has
+ * (both browser adapters draw it; an adapter without images ignores it). The box's `color` is then the
+ * image's tint (white keeps its colors): the box draws nothing until the image is in, so what is under
+ * it (a skeleton) shows while it loads, never white. The host contract has
  * no image yet, so this stays the one place that relies on it. The image covers the box: a backdrop
  * on a wider or taller stage is cropped, never stretched. `onLoaded` hears which `src` shows (through
  * the renderer's `loaded`, `failed` and `freed` events), so a placeholder under it can stop drawing.
  */
-export function imageProps(src: () => string | undefined, onLoaded?: (src: string | undefined) => void): BoxProps {
+export function imageProps(src: () => string | undefined, onLoaded?: (src: string | undefined, failed?: boolean) => void): BoxProps {
   return {
     get src() {
       return src();
     },
     textureOptions: { resizeMode: { type: "cover" } },
-    // Which image shows: the `src` that loaded, `undefined` once it failed or the renderer freed it.
+    // Which image shows: the `src` that loaded, `undefined` once it failed (`failed` true) or the renderer freed it.
     ...(onLoaded && {
       onEvent: {
         loaded: () => onLoaded(src()),
-        failed: () => onLoaded(undefined),
+        failed: () => onLoaded(undefined, true),
         freed: () => onLoaded(undefined),
       },
     }),

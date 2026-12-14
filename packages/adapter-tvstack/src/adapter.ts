@@ -36,7 +36,6 @@ import {
   ListContent,
   call,
   contains,
-  probeImage,
   startOf,
   isDisabled,
   kitChildren,
@@ -838,6 +837,9 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         return;
       case "color":
         if (m.kind === "image") return;
+        m.fill = value as string | undefined;
+        // A box with an image is drawn by its image alone: nothing (no white) while it loads.
+        if (m.picture) return;
         tween(node, "color", toRgba((value as string | undefined) ?? 0), motion?.duration ?? 0, easing);
         return;
       case "border":
@@ -868,8 +870,9 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       untrack(() => {
         const node = new KitNode();
         const m = made(kind, props, node);
+        // Before its style: the first color it gets is already the image's tint.
+        if ("src" in props) boxImage(node, m, props);
         styleBox(node, m, props);
-        if ("src" in props) boxImage(node, props);
         // A focusable's states reach the boxes inside it only with @solidtv/solid's `forwardStates`.
         const forward = kind === "focusable" ? (props.forwardStates ? { focused: () => m.focused() && focusLook(), hovered: m.hovered } : null) : useContext(Forward);
         insert(node, () =>
@@ -886,23 +889,28 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
 
   /**
    * @solidtv/solid's image props on a plain box, which the blocks use (a card's artwork): `src`
-   * drawn over the fill, stretched to the box, and `onEvent.loaded` / `failed` once the browser knows.
+   * stretched to the box, and `onEvent.loaded` / `failed` from the renderer's own `onLoad` / `onError`,
+   * once the image is drawn (not when the browser has the file: a placeholder let go then would leave
+   * a gap until the upload). As under @solidtv/solid, the box's `color` is then the image's tint, not a
+   * fill: nothing is drawn until the image arrives, so whatever is under the box (a skeleton) shows
+   * while it loads, never white.
    */
-  function boxImage(node: Node, props: Record<string, any>): void {
-    // The src shown now: a load that ends after the src changed is not reported.
+  function boxImage(node: Node, m: Meta, props: Record<string, any>): void {
+    // The src shown now: an event for an older src is not reported.
     let current: string | undefined;
+    const events = () => props.onEvent as Record<string, ((...args: unknown[]) => void) | undefined> | undefined;
+    node.onLoad = (_, size) => current && call(() => events()?.loaded?.(node, { type: "texture", dimensions: size }));
+    node.onError = (_, error) => current && call(() => events()?.failed?.(node, error));
     createRenderEffect(
-      () => [props.src as string | undefined, props.onEvent as Record<string, ((...args: unknown[]) => void) | undefined> | undefined] as const,
-      ([src, events]) => {
+      () => props.src as string | undefined,
+      (src) => {
         if (src === current) return;
         current = src;
         node.src = src || null;
-        if (!src) return;
-        probeImage(
-          src,
-          (img) => current === src && call(() => events?.loaded?.(node, { type: "texture", dimensions: { width: img.naturalWidth, height: img.naturalHeight } })),
-          () => current === src && call(() => events?.failed?.(node, new Error(`image failed to load: ${src}`))),
-        );
+        if (m.picture !== !!src) {
+          m.picture = !!src;
+          node.color = src ? 0 : toRgba(m.fill ?? 0);
+        }
       },
     );
   }

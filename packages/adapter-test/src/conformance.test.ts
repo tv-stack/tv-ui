@@ -12,6 +12,8 @@ const probeNode = (node: TestNode) => ({
     node.kind === "image"
       ? { src: node.props.src as string | undefined, fit: node.props.fit ?? "fill", tint: (node.props.color ?? "#ffffffff").toLowerCase(), svg: !!node.props.svg }
       : null,
+  // A box with a \`src\` is drawn by its image alone: its color is the tint.
+  fill: () => (node.props.src ? "#00000000" : String(node.get("color" as never) ?? "#00000000").toLowerCase()),
   node,
 });
 

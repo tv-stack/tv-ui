@@ -190,7 +190,16 @@ node's `textLayout`, `baseline` and `capHeight` from @tv-stack/renderer's `layou
 harness's stage runs on every text node; adapter-solidtv: @solidtv/renderer's baseline for the
 `textBaselineMode` of `solidTVRendererOptions` from `@tv-ui/app/solidtv`, with the metrics of the
 font in `packages/app/fonts`, after the row is laid out); the spec "a label's capitals are centered
-top to bottom in its Button and Tag, at every size" holds them within a pixel of the box's middle. When you add or change the host contract (a
+top to bottom in its Button and Tag, at every size" holds them within a pixel of the box's middle.
+Every probe's `fill(node)` gives the plain fill the renderer paints for a node now: a box's
+`color`, and none (`#00000000`) for a box with a `src`, whose color is its image's tint (adapter-tvstack:
+the node's `_color`, which the adapter keeps 0 on such a box; adapter-solidtv: the node's
+`placeholderColor`, unset, since @solidtv/renderer draws a textured node only once its texture is in;
+the test adapter: none for a box with a `src`). The spec "an image box paints nothing until its image is
+in" checks with it that a card's artwork shows the skeleton color while its image loads, never white,
+and keeps it when the image fails. `loadImage` and `failImage` drive a plain box with a `src` through
+its `onEvent` (`loaded`, `failed`), as a renderer sends them; the test adapter's `node.load()` and
+`node.fail()` do the same. When you add or change the host contract (a
 host prop, an optional host component, a key or pointer rule), add a spec there, and extend the
 probes if they cannot read the new thing yet. Do not test one adapter's internals in it. Focus
 rules of overlays belong there too: a Menu closed by a press outside takes focus off its items, and

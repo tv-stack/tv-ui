@@ -7,6 +7,8 @@ order: 28
 
 `Skeleton` is a styled loading placeholder in the theme's secondary color: a block, a circle or a line of text that pulses (or shimmers) until the content arrives. `SkeletonText` is a paragraph of lines. Both are built on the base [Skeleton](/base/skeleton).
 
+The color is `skeletonColor(theme)` (from `@tv-ui/component`): every loading placeholder in the kit uses it, so an [Image](/components/image) and a [Card](/blocks/card#loading) show the same color while their pictures load, and the [loading state](/blocks/states) draws its rows in it. Use it for a placeholder of your own.
+
 ## Import
 
 ```tsx

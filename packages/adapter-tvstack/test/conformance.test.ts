@@ -55,6 +55,8 @@ const probeNode = (node: Node): ProbeNode & { node: Node } => {
       if (m.kind !== "image") return null;
       return { src: m.props.src, fit: m.props.fit ?? "fill", tint: (m.props.color ?? "#ffffffff").toLowerCase(), svg: !!m.props.svg };
     },
+    // What the renderer fills the node with: its own color, which the adapter keeps 0 on a box with an image.
+    fill: () => color(node._color).toLowerCase(),
   };
 };
 
@@ -110,8 +112,20 @@ runConformance(
             adapter.pointer.down(-100, -100);
             adapter.pointer.up(-100, -100);
           }),
-        loadImage: (node, width, height) => step(() => metaOf(nodeOf(node))?.props.onLoad?.({ width, height })),
-        failImage: (node) => step(() => metaOf(nodeOf(node))?.props.onError?.(new Error("failed"))),
+        // An Image hears its probe's `onLoad`; a plain box with a `src` (a card's artwork), the
+        // renderer's own `onLoad` / `onError` on its node, as the renderer calls them once the image is drawn.
+        loadImage: (node, width, height) =>
+          step(() => {
+            const n = nodeOf(node);
+            if (metaOf(n)!.kind === "image") metaOf(n)!.props.onLoad?.({ width, height });
+            else n.onLoad?.(n, { width, height });
+          }),
+        failImage: (node) =>
+          step(() => {
+            const n = nodeOf(node);
+            if (metaOf(n)!.kind === "image") metaOf(n)!.props.onError?.(new Error("failed"));
+            else n.onError?.(n, new Error("failed"));
+          }),
         overlays: () => adapter.overlays().map(probeNode),
         bounds: (node) => adapter.bounds!(nodeOf(node)),
         // The renderer's own layout of the line: the baseline it rasters the line at, and the font's caps.

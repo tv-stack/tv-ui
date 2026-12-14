@@ -18,6 +18,10 @@
       "types": "./dist/card/index.d.ts",
       "import": "./dist/card/index.js"
     },
+    "./card/shimmer": {
+      "types": "./dist/card/shimmer/index.d.ts",
+      "import": "./dist/card/shimmer/index.js"
+    },
     "./rail": {
       "types": "./dist/rail/index.d.ts",
       "import": "./dist/rail/index.js"

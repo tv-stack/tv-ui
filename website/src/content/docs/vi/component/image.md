@@ -5,7 +5,7 @@ group: Component
 order: 60
 ---
 
-`Image` vẽ một bức ảnh (poster, thumbnail, banner, logo) trong một box có kích thước bạn đặt. Khi ảnh đang tải, box hiện màu `colors.muted`; khi ảnh tới, nó hiện dần theo motion của theme; khi không tải được, một icon ảnh và chữ `alt` thế chỗ, nên bố cục không bao giờ bị xô lệch. Nó được xây dựng trên [Image](/base/image) của base.
+`Image` vẽ một bức ảnh (poster, thumbnail, banner, logo) trong một box có kích thước bạn đặt. Khi ảnh đang tải, box hiện màu skeleton (`skeletonColor(theme)`, chính màu `colors.secondary` mà [Skeleton](/components/skeleton) vẽ), không bao giờ là màu trắng; khi ảnh tới, nó hiện dần theo motion của theme; khi không tải được, một icon ảnh và chữ `alt` thế chỗ, nên bố cục không bao giờ bị xô lệch. Nó được xây dựng trên [Image](/base/image) của base.
 
 Một ảnh không phải điểm dừng focus. Để bấm được một ảnh, hãy đặt nó trong một focusable (xem [Poster có focus](#poster-có-focus)).
 
@@ -68,7 +68,7 @@ Với `width` mà không có `height` lẫn `aspectRatio`, chiều cao theo tỉ
 
 ### Fallback
 
-Một ảnh không tải được (sai địa chỉ, lỗi mạng) hiện một icon ảnh và, trong box rộng từ 200 pixel trở lên, chữ `alt` của nó. Truyền `fallback` để tự vẽ, chẳng hạn tên phim; `showFallback={false}` để lại box màu muted:
+Một ảnh không tải được (sai địa chỉ, lỗi mạng) hiện một icon ảnh và, trong box rộng từ 200 pixel trở lên, chữ `alt` của nó. Truyền `fallback` để tự vẽ, chẳng hạn tên phim; `showFallback={false}` để lại box màu skeleton:
 
 <tv-preview name="component/image/fallback"></tv-preview>
 
@@ -105,7 +105,7 @@ Một ảnh không tải được (sai địa chỉ, lỗi mạng) hiện một 
 
 ### Góc, nền và tint
 
-`radius` bo góc của chính bức ảnh (mặc định `radius.md`; `0` để vuông). `color` là box phía sau ảnh, hiện khi ảnh đang tải và quanh một ảnh `contain`: truyền `"#00000000"` để bỏ. `tint` nhân với màu của ảnh: trắng (mặc định) giữ nguyên, xám làm logo dịu đi:
+`radius` bo góc của chính bức ảnh (mặc định `radius.md`; `0` để vuông). `color` là box phía sau ảnh, hiện khi ảnh đang tải và quanh một ảnh `contain` (mặc định là màu skeleton): truyền màu khác cho riêng một ảnh, hoặc `"#00000000"` để bỏ. `tint` nhân với màu của ảnh: trắng (mặc định) giữ nguyên, xám làm logo dịu đi:
 
 <tv-preview name="component/image/look"></tv-preview>
 
@@ -260,7 +260,7 @@ Mọi prop của [Image base](/base/image), cùng với:
 | `fit` | `"cover" \| "contain" \| "fill"` | `"cover"` | Cách ảnh lấp box. |
 | `aspectRatio` | `number` | | Rộng chia cao: chiều cao tính từ `width` trước khi ảnh tới. |
 | `radius` | `number` | `radius.md` | Bo góc ảnh. |
-| `color` | `Color` | `colors.muted` | Box phía sau ảnh. |
+| `color` | `Color` | `skeletonColor(theme)` | Box phía sau ảnh, hiện khi ảnh đang tải. |
 | `tint` | `Color` | trắng | Nhân với màu của ảnh. |
 | `svg` | `boolean` | `false` | Nguồn là SVG mà địa chỉ không kết thúc bằng `.svg` (một `data:` URL). |
 | `placeholder` | `Element` | | Vẽ lên box trong khi ảnh đang tải. |
@@ -275,7 +275,7 @@ Mọi prop của [Image base](/base/image), cùng với:
 
 | Trạng thái | Giao diện |
 | --- | --- |
-| đang tải | Box màu `colors.muted`, kèm `placeholder` nếu có. |
+| đang tải | Box màu skeleton, kèm `placeholder` nếu có. Ảnh không vẽ gì cho tới khi tải xong, trên mọi adapter: không có box trắng. |
 | đã tải | Ảnh hiện dần lên trên box. |
 | lỗi, hoặc không có `src` | Icon ảnh màu `colors.mutedForeground` và `alt` bên dưới, hoặc `fallback`. |
 
@@ -293,8 +293,8 @@ Mọi prop của [Image base](/base/image), cùng với:
 
 ## Adapter
 
-`Image` vẽ bằng host component `Image` tuỳ chọn của adapter. Với `@tv-ui/adapter-solidtv` đó là module tuỳ chọn `image` (`@tv-ui/adapter-solidtv/image`): một `<view src>` có `fit` thành `resizeMode` của renderer, `tint` là màu của node, và việc tải xong hay lỗi đến từ sự kiện `loaded` và `failed` của renderer. Renderer tải ảnh khi nó lần đầu xuất hiện trên màn hình. Không có module này, mọi Image hiện fallback, nên một app không hiện ảnh nào không phải mang theo module.
+`Image` vẽ bằng host component `Image` tuỳ chọn của adapter. Với `@tv-ui/adapter-solidtv` đó là module tuỳ chọn `image` (`@tv-ui/adapter-solidtv/image`): một `<view src>` có `fit` thành `resizeMode` của renderer, `tint` là màu của node, và việc tải xong hay lỗi đến từ sự kiện `loaded` và `failed` của renderer. Renderer tải ảnh khi nó lần đầu xuất hiện trên màn hình. Với `@tv-ui/adapter-tvstack`, extension `image` cùng tên vẽ ảnh; trên cả hai, ảnh không vẽ gì cho tới khi tải xong, nên màu của box hiện trong lúc tải. Không có module này, mọi Image hiện fallback, nên một app không hiện ảnh nào không phải mang theo module.
 
 ## Theme token
 
-`colors.muted` (box), `mutedForeground` (icon và chữ fallback); `radius.md`; `motion.duration`, `motion.easing` (hiện dần); `typography.fontFamily`, `sm` (chữ fallback); `spacing.xs`, `sm`.
+`colors.secondary` (box, qua `skeletonColor`), `mutedForeground` (icon và chữ fallback); `radius.md`; `motion.duration`, `motion.easing` (hiện dần); `typography.fontFamily`, `sm` (chữ fallback); `spacing.xs`, `sm`.

@@ -1,7 +1,7 @@
 import { Show, omit } from "solid-js";
-import { Box, Focusable, Text, useTheme, type FocusableProps, type OmitProps, focusRing, noRing } from "@tv-ui/component";
+import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, focusRing, noRing } from "@tv-ui/component";
 import { motionOf, textOf } from "../shared/style";
-import { CardArtwork } from "./Artwork";
+import { CardArtwork, type ArtworkLoading } from "./Artwork";
 
 /** What a card shows. Blocks that list cards take items of this shape (or a type extending it). */
 export interface CardItem {
@@ -25,6 +25,13 @@ export interface CardProps extends OmitProps<FocusableProps, "children" | "width
   width?: number;
   /** Shows the title and subtitle under the artwork. Default `true` for landscape, `false` for poster. */
   showText?: boolean;
+  /**
+   * The artwork's fill while its image loads, when it fails and when there is none. Default the
+   * skeleton color (`skeletonColor`), never white.
+   */
+  artworkColor?: Color;
+  /** Drawn over the artwork while its image loads: `artworkShimmer()` from `@tv-ui/block/card/shimmer`. Default none (a still fill). */
+  artworkLoading?: ArtworkLoading;
 }
 
 /** Default artwork width of each variant, in stage pixels. */
@@ -57,7 +64,7 @@ export function cardHeight(theme: ReturnType<typeof useTheme>, variant: CardVari
  */
 export function Card(props: CardProps) {
   const theme = useTheme();
-  const rest = omit(props, "item", "variant", "width", "showText", "label");
+  const rest = omit(props, "item", "variant", "width", "showText", "label", "artworkColor", "artworkLoading");
   const variant = () => props.variant ?? "poster";
   const size = () => cardSize(variant(), props.width);
   const showText = () => props.showText ?? variant() === "landscape";
@@ -93,6 +100,8 @@ export function Card(props: CardProps) {
           title={showText() ? undefined : props.item.title}
           width={size().width}
           height={size().height}
+          color={props.artworkColor}
+          loading={props.artworkLoading}
           frame={frame}
         />
         <Show when={progress() > 0}>

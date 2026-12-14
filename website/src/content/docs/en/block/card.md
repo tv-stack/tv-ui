@@ -56,10 +56,32 @@ interface CardItem {
 | `width` | `number` | `240` or `400` | Artwork width; the height follows the aspect ratio. |
 | `showText` | `boolean` | landscape only | Shows the title and subtitle under the artwork. |
 | `label` | `string` | from the item | What the announcer reads. |
+| `artworkColor` | `Color` | `skeletonColor(theme)` | The artwork's fill while its image loads, when it fails and when there is none. |
+| `artworkLoading` | `ArtworkLoading` | none | Drawn over the artwork while its image loads: `artworkShimmer()`, see [Loading](#loading). |
 
-`Artwork` props: `src`, `width`, `height` (required), `radius` (default `radius.md`; read once, and `0` draws square corners with no rounding shader, the cheapest a full-screen backdrop can be), `title` (shown on the placeholder when there is no `src`) and `color` (placeholder fill, default `colors.muted`). Once its image shows, `Artwork` turns its fill transparent, so the renderer draws the image alone.
+`Artwork` props: `src`, `width`, `height` (required), `radius` (default `radius.md`; read once, and `0` draws square corners with no rounding shader, the cheapest a full-screen backdrop can be), `title` (shown on the placeholder when there is no `src`), `color` (placeholder fill, default the skeleton color) and `loading` (as `artworkLoading` on `Card`). Once its image shows, `Artwork` turns its fill transparent, so the renderer draws the image alone.
 
 A card draws its ring and its hover border on the artwork itself, the placeholder while the image loads and then the image, and lets the placeholder go once the image shows: a card with its image is one picture for the renderer to draw, which keeps a grid's scroll smooth on a TV.
+
+## Loading
+
+While a card's image loads, its artwork shows the skeleton color: `skeletonColor(theme)`, the theme's `colors.secondary`, the color a [Skeleton](/components/skeleton) and the [loading state](/blocks/states) draw, in the dark and the light theme alike. It never shows white: the image draws nothing until it is in, on every adapter, and then takes the placeholder's place in one frame. An image that fails keeps the skeleton color. Pass `artworkColor` to a card (or to a [ContentRail](/blocks/rail) or [CardGrid](/blocks/grid), which hand it to their cards) for another color.
+
+A shimmer over the loading artwork is opt-in, from its own subpath, so an app without it ships none of its code and runs no animation:
+
+```tsx
+import { artworkShimmer } from "@tv-ui/block/card/shimmer";
+
+<ContentRail
+  title="Trending"
+  items={movies}
+  artworkLoading={artworkShimmer()}
+/>;
+```
+
+The shimmer is a [Skeleton](/base/skeleton) in the placeholder's color and corners. It runs only while the image loads and stops when it shows or fails. `artworkShimmer({ animation: "pulse" })` breathes instead, `period` sets one cycle in milliseconds, and `highlight` sets the band's color. Under reduced motion a shimmer pulses. Each loading card runs a frame loop, so keep it for screens that are not scrolled fast on a slow TV.
+
+## Helpers
 
 Helpers: `cardSize(variant, width)` returns the artwork size, `cardHeight(theme, variant, width, showText)` the full height with text (rails and grids use it), and `cardLabel(item)` the announcement.
 
@@ -86,4 +108,4 @@ The announcer reads the title, the subtitle and how much was watched: "Harbor Li
 
 ## Theme tokens
 
-`colors.muted`, `mutedForeground`, `foreground`, `secondary`, `ring`; `typography.sm`, `fontFamily`; `spacing.xs`, `sm`; `radius.md`; `focus.scale`, `focus.ringWidth`; `motion.duration`, `motion.easing`.
+`colors.secondary` (the placeholder, through `skeletonColor`, and the progress track), `mutedForeground`, `foreground`, `ring`; `typography.sm`, `fontFamily`; `spacing.xs`, `sm`; `radius.md`; `focus.scale`, `focus.ringWidth`; `motion.duration`, `motion.easing`.

@@ -53,7 +53,8 @@ import {
   Sheet,
   useOverlay,
 } from "@tv-ui/base";
-import { Switch, darkTheme, Button as StyledButton, Tag as StyledTag } from "@tv-ui/component";
+import { Switch, darkTheme, skeletonColor, Button as StyledButton, Tag as StyledTag } from "@tv-ui/component";
+import { Artwork, Card } from "@tv-ui/block/card";
 
 /** A style property as the probe reports it: colors as lowercase `#rrggbbaa`. */
 export type ProbeStyleKey = "x" | "y" | "width" | "height" | "gap" | "color" | "radius" | "alpha" | "scale" | "border" | "rotation";
@@ -77,6 +78,12 @@ export interface ProbeNode {
   has(state: StateName): boolean;
   /** The node as an image, or `null` when it is not one. */
   image(): ProbeImage | null;
+  /**
+   * The plain fill the renderer paints for the node now, lowercase `#rrggbbaa`, `#00000000` for none:
+   * a box's `color`; for a box with a `src`, whose `color` is its image's tint, none (its image draws
+   * once it is in, and nothing before it).
+   */
+  fill(): string;
 }
 
 export interface ProbeApp {
@@ -218,6 +225,39 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       await settle();
       expect(onError).toHaveBeenCalledOnce();
       expect(second!.children().some((c) => c.text() === "Missing")).toBe(true);
+    });
+
+    spec("an image box paints nothing until its image is in: a card's artwork shows the skeleton color while it loads, never white", async () => {
+      const { root, loadImage, failImage, settle } = await mount(() => (
+        <Box width={1200} height={400} direction="row" gap={20}>
+          <Artwork src="https://example.com/a.png" width={240} height={360} />
+          <Artwork src="https://example.com/missing.png" width={240} height={360} />
+          <Card item={{ id: 1, title: "Night Train", image: "https://example.com/c.png" }} />
+        </Box>
+      ));
+      const skeleton = skeletonColor(darkTheme).toLowerCase();
+      const [art, broken, card] = root.children();
+      // The artwork's box holds the placeholder fill; the image box on it paints nothing, not even its white tint.
+      const picture = art!.children().at(-1)!;
+      expect(art!.fill()).toBe(skeleton);
+      expect(picture.fill()).toBe("#00000000");
+      await loadImage(picture, 480, 720);
+      await settle();
+      // The image shows, and the placeholder under it is let go.
+      expect(art!.fill()).toBe("#00000000");
+      expect(picture.fill()).toBe("#00000000");
+      // A failed image keeps the skeleton color.
+      await failImage(broken!.children().at(-1)!);
+      await settle();
+      expect(broken!.fill()).toBe(skeleton);
+      // A card: the placeholder beside its image, both under the card's focusable.
+      const tile = card!.children()[0]!;
+      const [placeholder, image] = tile.children();
+      expect(placeholder!.fill()).toBe(skeleton);
+      expect(image!.fill()).toBe("#00000000");
+      await loadImage(image!, 480, 720);
+      await settle();
+      expect(tile.children().map((c) => c.fill())).toEqual(["#00000000"]);
     });
 
     spec("an Icon is an SVG image, white and tinted", async () => {

@@ -1,6 +1,6 @@
 import { For, Show, createSignal, omit, untrack, type Accessor, type Element } from "solid-js";
-import { Box, Focusable, List, Text, useTheme, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
-import { Card, cardHeight, cardSize, type CardItem, type CardVariant } from "../card";
+import { Box, Focusable, List, Text, useTheme, type Color, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
+import { Card, cardHeight, cardSize, type ArtworkLoading, type CardItem, type CardVariant } from "../card";
 import { useRowWindow } from "../shared/row-window";
 import { lineOf, textOf } from "../shared/style";
 
@@ -14,6 +14,13 @@ export interface ContentRailProps<T extends CardItem = CardItem> extends OmitPro
   cardWidth?: number;
   /** Shows titles under the cards. Default: the variant's (landscape only). */
   showText?: boolean;
+  /**
+   * The cards' artwork fill while an image loads, when it fails and when there is none. Default the
+   * skeleton color (`skeletonColor`).
+   */
+  artworkColor?: Color;
+  /** Drawn over each card's artwork while its image loads: `artworkShimmer()` from `@tv-ui/block/card/shimmer`. Default none. */
+  artworkLoading?: ArtworkLoading;
   /** Enter on a card. */
   onSelect?: (item: T, index: number) => void;
   /** A card received focus: update a hero or a preview with it. */
@@ -43,7 +50,7 @@ export function ContentRail<T extends CardItem = CardItem>(props: ContentRailPro
   const theme = useTheme();
   // Its own scroll bar, else the app's default (ScrollBarProvider's `bar`), else none.
   const bar = useScrollBar(() => props.scrollBar);
-  const rest = omit(props, "title", "items", "variant", "cardWidth", "showText", "onSelect", "onFocusItem", "renderItem", "height", "width", "x", "y", "scrollBar", "ref");
+  const rest = omit(props, "title", "items", "variant", "cardWidth", "showText", "artworkColor", "artworkLoading", "onSelect", "onFocusItem", "renderItem", "height", "width", "x", "y", "scrollBar", "ref");
   const rowHeight = () => props.height ?? cardHeight(theme, props.variant, props.cardWidth, props.showText);
   const titleHeight = () => (props.title ? lineOf(theme, "md") + theme.spacing.xs : 0);
   const cardWidth = () => cardSize(props.variant, props.cardWidth).width;
@@ -82,6 +89,8 @@ export function ContentRail<T extends CardItem = CardItem>(props: ContentRailPro
                 variant={props.variant}
                 width={props.cardWidth}
                 showText={props.showText}
+                artworkColor={props.artworkColor}
+                artworkLoading={props.artworkLoading}
                 autofocus={autofocus}
                 onPress={() => props.onSelect?.(item(), index())}
                 onFocusChange={(focused) => {
