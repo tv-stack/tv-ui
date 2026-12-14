@@ -8,6 +8,11 @@
 //   when the focus is above the view, the last at the bottom when it is below), and in it the item a
 //   key entering that row lands on when it shows in full (a grid's column, a tab bar's active tab),
 //   else the item that shows in full nearest the focus's column. Nothing scrolls back.
+// - When the pointer scrolled the list that holds the focus along its line (a rail run sideways) so
+//   the focused item no longer shows in full, an arrow along that line lands on the item that shows
+//   in full nearest it, and goes no further. Up and Down out of a rail still leave it.
+// - A list with `fixedFocus` takes, in each case, the item (or row) that shows in full nearest the
+//   place it keeps its focus at, so it moves only the few pixels that put it there.
 // Where nothing shows in full, the default stays. Opt-in, after `scroll`:
 // `render(app, renderer, { extensions: [scroll, nearestVisible] })`, from
 // `@tv-ui/adapter-tvstack/focus-entry`. Runs on the first key after a pointer scroll only.
@@ -15,7 +20,7 @@ import type { Node } from "@tv-stack/renderer";
 import type { HostAdapterExtension } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 import { contains, internalOf, isDisabled, kitChildren, metas, type DomKey, type TvStackInternal } from "./kit";
-import { viewOf } from "./reveal";
+import { fixedSlot, viewOf } from "./reveal";
 
 const sizeOf = (n: Node, o: Orientation) => (o === "vertical" ? n._h : n._w);
 
@@ -37,6 +42,19 @@ function entryFor(k: TvStackInternal) {
   const inFull = (node: Node, o: Orientation) => {
     const v = viewOf(k, node, o);
     return v.start <= 0.5 && v.end >= sizeOf(node, o) - 0.5;
+  };
+
+  /**
+   * The center, on the stage along the list's line, of the place a list with `fixedFocus` keeps its
+   * focus at (where its slot's child shows with the list at its start), as the list now sits; `null`
+   * without fixed focus.
+   */
+  const slotCenter = (list: Node, o: Orientation): number | null => {
+    const m = metas.get(list);
+    const slot = fixedSlot(m);
+    const kids = m?.content?.children ?? [];
+    const kid = slot === null ? undefined : kids[Math.min(slot, kids.length - 1)];
+    return kid ? centerOf(kid, o) + m!.offset : null;
   };
 
   /** The child of `list` that shows in full nearest `center` (a stage position along the list), or -1. */
@@ -61,7 +79,8 @@ function entryFor(k: TvStackInternal) {
       const m = metas.get(list);
       if (!m?.content || m.content.children.some((c) => contains(c, focused))) continue;
       const o: Orientation = m.vertical ? "vertical" : "horizontal";
-      const index = nearestShown(list, o, centerOf(focused, o));
+      // With fixed focus, the item at the focus's place: the list then barely moves to hold it there.
+      const index = nearestShown(list, o, slotCenter(list, o) ?? centerOf(focused, o));
       if (index >= 0) m.selected = index;
     }
   }
@@ -110,20 +129,43 @@ function entryFor(k: TvStackInternal) {
     if (top >= view.at - 0.5 && top + height <= view.end + 0.5 && inFull(focused, "vertical")) return undefined;
     const shown = shownFocusables(page, view.at, view.end, []);
     if (!shown.length) return undefined;
-    // The focus above the middle of the view: the first row; below it, the last.
-    const above = top + height / 2 < (view.at + view.end) / 2;
-    const edge = shown.reduce((a, b) => (above ? (b.top < a.top ? b : a) : b.bottom > a.bottom ? b : a));
-    const row = shown.filter((p) => (above ? p.top < edge.bottom : p.bottom > edge.top));
+    // The row nearest the focus's place with fixed focus (the page then barely moves to hold it
+    // there), else the first row when the focus is above the middle of the view and the last below it.
+    const aim = slotCenter(page, "vertical") ?? (top + height / 2 < (view.at + view.end) / 2 ? view.at : view.end);
+    const off = (p: Place) => Math.abs((p.top + p.bottom) / 2 - aim);
+    const edge = shown.reduce((a, b) => (off(b) < off(a) ? b : a));
+    const row = shown.filter((p) => p.top < edge.bottom && p.bottom > edge.top);
     const column = centerOf(focused, "horizontal");
     const nearest = row.reduce((a, b) => (Math.abs(b.center - column) < Math.abs(a.center - column) ? b : a)).node;
     return remembered(nearest, page, row) ?? nearest;
+  }
+
+  /**
+   * The child an arrow along a list lands on when the pointer scrolled that list so its focused child
+   * no longer shows in full: the child that shows in full nearest the focus's place (the slot with
+   * `fixedFocus`, else where the focused child sits). Only the innermost list along the key's line
+   * counts: a key that leaves the list goes on as always. Undefined otherwise.
+   */
+  function nearestAlong(moved: Set<Node>, focused: Node, key: string): Node | undefined {
+    const o: Orientation = key === "ArrowLeft" || key === "ArrowRight" ? "horizontal" : "vertical";
+    for (let list = k.kitParent(focused); list; list = k.kitParent(list)) {
+      const m = metas.get(list);
+      if (!m?.content || m.vertical !== (o === "vertical")) continue;
+      const child = m.content.children.find((c) => contains(c, focused));
+      if (!child || !moved.has(list) || inFull(child, o)) return undefined;
+      const index = nearestShown(list, o, slotCenter(list, o) ?? centerOf(child, o));
+      if (index < 0) return undefined;
+      m.selected = index;
+      return kitChildren(list)[index];
+    }
+    return undefined;
   }
 
   return (moved: Set<Node>, e: DomKey): boolean => {
     const focused = k.focused();
     if (!focused) return false;
     enterNearest(moved, focused);
-    const target = e.key.startsWith("Arrow") ? nearestRow(moved, focused) : undefined;
+    const target = e.key.startsWith("Arrow") ? (nearestRow(moved, focused) ?? nearestAlong(moved, focused, e.key)) : undefined;
     if (!target) return false;
     e.preventDefault?.();
     queueMicrotask(() => k.focusNode(target, "show"));
@@ -134,8 +176,9 @@ function entryFor(k: TvStackInternal) {
 /**
  * Adds the nearest-visible focus to the `scroll` extension (put it after `scroll`): after the pointer
  * scrolled a list, a key that enters it focuses what shows there instead of scrolling back to the
- * item the list remembered, and an arrow from a row the pointer scrolled out of view focuses the
- * nearest row that shows in full, without scrolling back.
+ * item the list remembered, an arrow from a row the pointer scrolled out of view focuses the
+ * nearest row that shows in full, and an arrow along a list the pointer ran the focused item out of
+ * lands on the item that shows in full nearest it, all without scrolling back.
  */
 export const nearestVisible: HostAdapterExtension = (adapter) => {
   const k = internalOf(adapter);

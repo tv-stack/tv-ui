@@ -8,6 +8,13 @@
 //   when the focus is above the view, the last at the bottom when it is below), and in it the item a
 //   key entering that row lands on when it shows in full (a grid's column, a tab bar's active tab),
 //   else the card that shows in full nearest the focus's column. Nothing scrolls back.
+// - When the pointer scrolled the list that holds the focus along its line (a rail run sideways) so
+//   the focused item no longer shows in full, an arrow along that line lands on the item that shows in
+//   full nearest it (off the view's start: the first that shows; off its end: the last), and goes no
+//   further: the next arrow moves on from there. Up and Down out of a rail still leave it.
+// - A list with `fixedFocus` takes, in each case, the item (or row) that shows in full nearest the
+//   place it keeps its focus at: the list then moves only the few pixels that put it there, and its
+//   focus mask slides to it.
 // Where nothing shows in full, the default stays: the key goes on from the focus and scrolls to it.
 // Once focus is in, keys move and scroll as they always do.
 // Opt-in, after `scroll`:
@@ -17,7 +24,7 @@ import { ElementNode, activeElement } from "@solidtv/solid";
 import type { HostAdapterExtension } from "@tv-ui/base";
 import { boxForwardFocus, firstFocusable } from "./host";
 import { setKeyEntry } from "./scroll";
-import { isList, listView, orientationOf, placeOf, sizeOf, view } from "./view";
+import { fixedSlot, isList, listView, orientationOf, placeOf, restingMetrics, sizeOf, view } from "./view";
 import type { Orientation } from "@tv-ui/core";
 
 /** Whether giving `child` focus lands on something: a focusable itself, or one inside it. */
@@ -44,6 +51,18 @@ function nearestShown(list: ElementNode, o: Orientation, center: number): number
 const centerOf = (node: ElementNode, o: Orientation) => placeOf(node, o) + ((node[sizeOf(o)] as number) || 0) / 2;
 
 /**
+ * The center, on the stage along the list's line, of the place a list with `fixedFocus` keeps its
+ * focus at (where its slot's child shows with the list at its start), as the list now sits; `null`
+ * without fixed focus.
+ */
+function slotCenter(list: ElementNode, o: Orientation): number | null {
+  const slot = fixedSlot(list);
+  const kid = slot === null ? undefined : (list.children[Math.min(slot, list.children.length - 1)] as ElementNode | undefined);
+  if (!kid) return null;
+  return centerOf(kid, o) + restingMetrics(list, o).offset;
+}
+
+/**
  * Each list the pointer scrolled that does not hold the focus gets, as the child a key entering it
  * lands on, the one that shows in full nearest the focus (the same column or row, else the closest
  * to the view).
@@ -54,7 +73,8 @@ function enterNearest(moved: Set<ElementNode>, focused: ElementNode): void {
   for (const list of moved) {
     if (path.has(list)) continue;
     const o = orientationOf(list);
-    const index = nearestShown(list, o, centerOf(focused, o));
+    // With fixed focus, the item at the focus's place: the list then barely moves to hold it there.
+    const index = nearestShown(list, o, slotCenter(list, o) ?? centerOf(focused, o));
     if (index >= 0) list.selected = index;
   }
 }
@@ -109,10 +129,12 @@ function nearestRow(moved: Set<ElementNode>, focused: ElementNode): ElementNode 
   if (top >= area.at - 0.5 && top + height <= area.end + 0.5 && inFull(focused, "vertical")) return undefined;
   const shown = shownFocusables(page, area.at, area.end, []);
   if (!shown.length) return undefined;
-  // The focus above the middle of the view: the first row; below it, the last.
-  const above = top + height / 2 < (area.at + area.end) / 2;
-  const edge = shown.reduce((a, b) => (above ? (b.top < a.top ? b : a) : b.bottom > a.bottom ? b : a));
-  const row = shown.filter((p) => (above ? p.top < edge.bottom : p.bottom > edge.top));
+  // The row nearest the focus's place with fixed focus (the page then barely moves to hold it
+  // there), else the first row when the focus is above the middle of the view and the last below it.
+  const aim = slotCenter(page, "vertical") ?? (top + height / 2 < (area.at + area.end) / 2 ? area.at : area.end);
+  const off = (p: Place) => Math.abs((p.top + p.bottom) / 2 - aim);
+  const edge = shown.reduce((a, b) => (off(b) < off(a) ? b : a));
+  const row = shown.filter((p) => p.top < edge.bottom && p.bottom > edge.top);
   const column = centerOf(focused, "horizontal");
   const nearest = row.reduce((a, b) => (Math.abs(b.center - column) < Math.abs(a.center - column) ? b : a)).node;
   return remembered(nearest, page, row) ?? nearest;
@@ -133,6 +155,27 @@ function remembered(node: ElementNode, page: ElementNode, row: Place[]): Element
 }
 
 /**
+ * The child an arrow along a list lands on when the pointer scrolled that list so its focused child
+ * no longer shows in full (a rail the wheel or a drag ran on): the child that shows in full nearest
+ * the focus's place, which is the slot with `fixedFocus`, else where the focused child sits (off the
+ * view's start: the first that shows; off its end: the last). Only the innermost list along the
+ * key's line counts: a key that leaves the list (Up and Down out of a rail) goes on as always.
+ * `undefined` while the focused child shows in full, or when no child does.
+ */
+function nearestAlong(moved: Set<ElementNode>, focused: ElementNode, key: string): ElementNode | undefined {
+  const o: Orientation = key === "ArrowLeft" || key === "ArrowRight" ? "horizontal" : "vertical";
+  for (let child = focused, list = focused.parent; list; child = list, list = list.parent) {
+    if (!isList(list) || orientationOf(list) !== o) continue;
+    if (!moved.has(list) || inFull(child, o)) return undefined;
+    const index = nearestShown(list, o, slotCenter(list, o) ?? centerOf(child, o));
+    if (index < 0) return undefined;
+    list.selected = index;
+    return list.children[index] as ElementNode;
+  }
+  return undefined;
+}
+
+/**
  * The first key after the pointer scrolled: each list the pointer scrolled that does not hold the
  * focus enters on what shows, and an arrow whose focused row the pointer scrolled away focuses the
  * nearest row that shows instead and goes no further (returns `true`). The key stops before the focus
@@ -144,7 +187,7 @@ function entry(moved: Set<ElementNode>, e: KeyboardEvent): boolean {
   const focused = activeElement() as ElementNode | undefined;
   if (!(focused instanceof ElementNode)) return false;
   enterNearest(moved, focused);
-  const target = e.key.startsWith("Arrow") ? nearestRow(moved, focused) : undefined;
+  const target = e.key.startsWith("Arrow") ? (nearestRow(moved, focused) ?? nearestAlong(moved, focused, e.key)) : undefined;
   if (!target) return false;
   e.preventDefault();
   e.stopPropagation();
@@ -155,8 +198,9 @@ function entry(moved: Set<ElementNode>, e: KeyboardEvent): boolean {
 /**
  * Adds the nearest-visible focus to the `scroll` extension (put it after `scroll`): after the pointer
  * scrolled a list, a key that enters it focuses what shows there instead of scrolling back to the
- * item the list remembered, and an arrow from a row the pointer scrolled out of view focuses the
- * nearest row that shows in full, without scrolling back. Without it, the remembered item is focused
+ * item the list remembered, an arrow from a row the pointer scrolled out of view focuses the
+ * nearest row that shows in full, and an arrow along a list the pointer ran the focused item out of
+ * lands on the item that shows in full nearest it, all without scrolling back. Without it, the remembered item is focused
  * and scrolled to where keys rest it, and a key goes on from the focused item even when the pointer
  * scrolled it away.
  */

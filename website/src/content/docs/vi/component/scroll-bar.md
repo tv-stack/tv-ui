@@ -204,7 +204,7 @@ export const bars = desktop ? scrollBar() : undefined;
 
 Sau khi chuột, một lần kéo hay một lần vuốt đã cuộn một danh sách, focus của remote có thể đang khuất. Phím mũi tên vẫn đi tiếp từ nó, như thể nó đang hiện: **Down** từ một thẻ mà hàng của nó đã bị cuộn khỏi màn hình sẽ focus hàng bên dưới, và **Right** từ một thẻ đã bị cuộn ra khỏi hàng của nó sẽ focus thẻ kế bên, mỗi mục được cuộn vào tầm nhìn đúng chỗ các phím mũi tên lẽ ra để nó. Không có gì cuộn ngược lại trước, và chỉ cần một phím. Một phím đi vào danh sách khác mà con trỏ đã cuộn (Down vào một hàng đã bị cuộn ngang) sẽ focus mục danh sách đó còn nhớ và cuộn nó về đúng chỗ. **OK** trên một mục có focus đang khuất sẽ đưa nó trở lại tầm nhìn và không nhấn gì, để thứ bạn nhấn là thứ bạn thấy; một phím mũi tên không còn chỗ để đi cũng làm vậy. Focus không bao giờ bị khuất.
 
-Ứng dụng có thể chọn để remote đi tiếp từ thứ đang hiện, bằng phần mở rộng `nearestVisible` của adapter, đặt sau `scroll`. Nó đổi hai điều, và trong cả hai trường hợp không có gì cuộn ngược lại:
+Ứng dụng có thể chọn để remote đi tiếp từ thứ đang hiện, bằng phần mở rộng `nearestVisible` của adapter, đặt sau `scroll` (ứng dụng dựng trên `@tv-ui/app` có sẵn nó theo mặc định). Nó đổi ba điều, và trong cả ba trường hợp không có gì cuộn ngược lại:
 
 - **Một phím đi vào danh sách mà con trỏ đã cuộn** sẽ rơi vào mục hiện trọn vẹn gần focus nó đi ra nhất (cùng cột, nếu không thì mục gần vùng nhìn nhất), và danh sách đó không cuộn.
 - **Một phím mũi tên từ một hàng mà con trỏ đã cuộn khuất.** Khi con lăn, thanh cuộn, một lần kéo hay một lần vuốt đã cuộn một trang, một lưới hay bất kỳ danh sách dọc nào khiến hàng đang có focus không còn hiện trọn vẹn, phím mũi tên kế tiếp sẽ focus một hàng đang hiện trọn vẹn, và trang đứng yên ở chỗ con trỏ để lại:
@@ -217,7 +217,18 @@ Sau khi chuột, một lần kéo hay một lần vuốt đã cuộn một danh 
 
 Một hàng chỉ được tính là đang hiện khi các mục của nó hiện trọn vẹn: một hàng bị mép trên hay mép dưới cắt sẽ bị bỏ qua để lấy hàng kế tiếp vào trong. Một phím chỉ ra xa vùng nhìn (Up khi hàng có focus ở phía trên) cũng rơi vào hàng gần hàng cũ nhất, không vào một hàng đang khuất: vòng focus luôn hiện ở chỗ bạn thấy được, gần chỗ bạn rời nó nhất, và lần nhấn sau đi tiếp từ đó. Trong hàng đó, focus đi tới chỗ một phím đi vào hàng sẽ rơi vào nếu mục đó hiện trọn vẹn (lưới giữ cột của focus, thanh tab giữ tab đang chọn, nên mùa phim đang hiện không đổi), nếu không thì tới mục hiện trọn vẹn gần cột của focus cũ nhất (một hàng mà con trỏ đã cuộn ngang). Một lưới dài đã tạo mọi hàng đang hiện, nên những hàng nó chưa tạo không bao giờ được xét.
 
-Khi không có hàng nào hiện trọn vẹn, cách mặc định được giữ: phím đi một bước từ focus và cuộn tới đó. Bên trong một hàng mà focus vẫn còn ở đó (một thẻ bị cuộn ra khỏi hàng của nó), các phím mũi tên đi tới mục kế bên như trên. Khi focus đã trở lại, các phím mũi tên di chuyển và cuộn như mọi khi. Với `focusVisible` của adapter, vòng focus bị ẩn dưới con trỏ sẽ hiện lại trên hàng mà phím rơi vào, ngay trong lần nhấn đó.
+- **Một phím mũi tên dọc theo danh sách mà con trỏ đã cuộn focus ra ngoài.** Khi con lăn, thanh cuộn, một lần kéo hay một lần vuốt đã cuộn hàng đang giữ focus (hay bất kỳ danh sách nào, theo chiều của chính nó) khiến thẻ có focus không còn hiện trọn vẹn, phím mũi tên kế tiếp dọc theo danh sách đó (**Left** hoặc **Right** trong một hàng) sẽ rơi vào thẻ hiện trọn vẹn gần nó nhất, và hàng đứng yên ở chỗ con trỏ để lại:
+
+| Thẻ có focus đang ở | Phím | Focus đi tới |
+| --- | --- | --- |
+| trước đầu vùng nhìn | **Left** hoặc **Right** | thẻ hiện trọn vẹn đầu tiên |
+| sau cuối vùng nhìn | **Left** hoặc **Right** | thẻ hiện trọn vẹn cuối cùng |
+
+Lần nhấn đầu chỉ đặt focus xuống: nó đặt vòng focus lên một thẻ bạn đang thấy và không đi xa hơn, nên bạn không bao giờ bị nhảy qua thứ đang hiện trên màn hình, và lần nhấn sau đi tiếp từ đó. **Up** và **Down** vẫn rời hàng như mọi khi. Một hàng mà thẻ có focus vẫn hiện trọn vẹn thì các phím vẫn chạy như trước.
+
+Một danh sách có focus cố định (`fixedFocus`) giữ focus ở một chỗ, nên trong cả ba trường hợp nó lấy thẻ (hay hàng) hiện trọn vẹn gần chỗ đó nhất: danh sách khi đó chỉ dịch vài pixel để đặt thẻ đúng vào chỗ, và focus mask trượt tới đó, không nhảy qua nhảy lại. Với `scrollPastEnd`, một hàng mà con lăn đã cuộn tới tận cuối sẽ rơi vào thẻ cuối cùng, đã nằm sẵn ở chỗ đó.
+
+Khi không có hàng nào hiện trọn vẹn, cách mặc định được giữ: phím đi một bước từ focus và cuộn tới đó, như trong một hàng không có thẻ nào hiện trọn vẹn. Khi focus đã trở lại, các phím mũi tên di chuyển và cuộn như mọi khi. Với `focusVisible` của adapter, vòng focus bị ẩn dưới con trỏ sẽ hiện lại trên hàng mà phím rơi vào, ngay trong lần nhấn đó.
 
 ```tsx
 import { createRendererWith } from "@tv-ui/adapter-solidtv";
@@ -338,7 +349,7 @@ Việc mờ dần và lớn lên dùng `motion.duration` và `motion.easing`.
 
 ## Focus và phím remote
 
-Thanh không nhận focus và không nhận phím: remote cuộn danh sách bằng cách di chuyển focus, như trước. Sau khi con trỏ đã cuộn một danh sách, phím **Up**, **Down**, **Left** hoặc **Right** kế tiếp đi tiếp từ focus như thể nó đang hiện, và mục nó rơi vào được cuộn về đúng chỗ; **OK** trên một mục có focus đang khuất đưa nó trở lại tầm nhìn thay vì nhấn nó. Cả hai đều ẩn thanh. Với `nearestVisible` của adapter, một phím đi vào danh sách mà con trỏ đã cuộn sẽ focus thứ đang hiện ở đó, và một phím mũi tên từ một hàng đã bị cuộn khuất sẽ focus hàng gần nhất đang hiện (xem [Remote đi tiếp từ đâu sau con trỏ](#remote-đi-tiếp-từ-đâu-sau-con-trỏ)).
+Thanh không nhận focus và không nhận phím: remote cuộn danh sách bằng cách di chuyển focus, như trước. Sau khi con trỏ đã cuộn một danh sách, phím **Up**, **Down**, **Left** hoặc **Right** kế tiếp đi tiếp từ focus như thể nó đang hiện, và mục nó rơi vào được cuộn về đúng chỗ; **OK** trên một mục có focus đang khuất đưa nó trở lại tầm nhìn thay vì nhấn nó. Cả hai đều ẩn thanh. Với `nearestVisible` của adapter, một phím đi vào danh sách mà con trỏ đã cuộn sẽ focus thứ đang hiện ở đó, một phím mũi tên từ một hàng đã bị cuộn khuất sẽ focus hàng gần nhất đang hiện, và một phím mũi tên dọc theo hàng mà con trỏ đã cuộn focus ra ngoài sẽ rơi vào thẻ gần nhất đang hiện (xem [Remote đi tiếp từ đâu sau con trỏ](#remote-đi-tiếp-từ-đâu-sau-con-trỏ)).
 
 ## Chuột và con trỏ
 

@@ -252,7 +252,14 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   (a grid's column, a tab bar's active tab), else the one nearest the focus's column; no row in full
   view keeps the default. The extension's `setKeyEntry` hook takes the key with `stopPropagation`
   (the document's focus manager never sees it, `focusVisible` on the window still does), focuses the
-  row in a microtask and returns `true`. Inside a row that still shows, an arrow still
+  row in a microtask and returns `true`. When the pointer ran the list that holds the focus along
+  its own line (a rail scrolled sideways) so the focused item no longer shows in full, an arrow
+  along that line lands on the item that shows in full nearest it and goes no further (the first
+  press only lands; the rail stays where the pointer left it; Up and Down still leave the rail;
+  `nearestAlong`). A list with `fixedFocus` takes, in every case, the item or row that shows in full
+  nearest its slot (`slotCenter`), so it moves only the pixels that hold it there and its mask
+  slides; `fixedSlot` lives in `view.ts` (tvstack: `reveal.ts`) so `nearestVisible` carries none of
+  the fixed-focus module. Inside a list whose focused item still shows in full, an arrow still
   moves one step from the focus. Pointer
   scrolling must never move focus; only a key does, in either mode.
   A row's `scrollBar()` draws no bar unless `horizontal: true`, and `ScrollBarProvider enabled={false}`

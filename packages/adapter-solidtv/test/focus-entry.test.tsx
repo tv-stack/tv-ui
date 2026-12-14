@@ -356,13 +356,16 @@ for (const [mode, extensions] of [
     expect(shownInFull(pointer.active()!)).toBe(true);
   });
 
-  test(`${mode}, Right from a card the wheel scrolled out of its rail focuses its neighbour and scrolls it into view`, async () => {
+  test(`${mode}, Right from a card the wheel scrolled out of its rail: its neighbour scrolled into view, or with nearestVisible the card that shows nearest, in place`, async () => {
     const { top } = rails(extendAdapter(solidtv, ...extensions));
     await pointer.focus(top.children[1] as ElementNode);
     await wheelRail(1200, 200);
     await press("ArrowRight", 39);
-    expect(pointer.active()).toBe(top.children[2]);
+    // With nearestVisible: card 1 (at -700) is off the stage's start, so card 3 (300), the first that
+    // shows in full, is the nearest; the key lands there and the rail stays where the wheel left it.
+    expect(pointer.active()).toBe(top.children[extensions.length > 1 ? 3 : 2]);
     expect(shownInFull(pointer.active()!)).toBe(true);
+    if (extensions.length > 1) expect(xOf(top)).toBe(-1200);
   });
 
   test(`${mode}, OK on a card the wheel scrolled away brings it back into view and presses nothing`, async () => {

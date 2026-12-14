@@ -314,7 +314,8 @@ function listen(): () => void {
     // moves to is brought into view by the reveal (./reveal), and in a list the pointer scrolled that
     // it enters, it lands on the remembered item (or, with `nearestVisible`, on what shows). With
     // `nearestVisible`, an arrow from a row the pointer scrolled out of view focuses the nearest row
-    // that shows instead, and goes no further. An arrow that moves nothing (an edge), OK or another
+    // that shows instead, and an arrow along a list that ran the focused item out of view the nearest
+    // item that shows; either goes no further. An arrow that moves nothing (an edge), OK or another
     // key brings the focused item back into view first; OK does nothing more, so what it presses is
     // what shows. A key taken here stops before the focus manager (on the document) but still reaches
     // the window's other listeners, so `focusVisible` shows the ring again in the same press.

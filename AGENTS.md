@@ -337,8 +337,15 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   the item the row's list remembers when that shows in full (a grid's column, a tab bar's active tab),
   else on the one nearest the focus's column (`nearestRow` in `packages/adapter-solidtv/src/focus-entry.ts`,
   run from `scroll`'s key handler through `setKeyEntry`; it stops the key before the focus manager but
-  not before `focusVisible`, and focuses the row after it). With no row in full view, the default holds. Inside a row
-  that still shows, an arrow still goes to the neighbour. `startSolidTV` turns it on by default.
+  not before `focusVisible`, and focuses the row after it). With no row in full view, the default holds. When the
+  pointer ran the list that holds the focus along its own line (a rail scrolled sideways) so the focused item no
+  longer shows in full, an arrow along that line (Left or Right in a rail) lands on the item that shows in full
+  nearest it (off the view's start: the first; off its end: the last) and goes no further, the rail staying where
+  the pointer left it (`nearestAlong`); Up and Down still leave the rail, and an item that still shows in full
+  leaves the keys as they were. A list with `fixedFocus` takes, in all three cases, the item or row that shows in
+  full nearest its slot (`slotCenter`, from `fixedSlot`, which lives in `view.ts` / the tvstack `reveal.ts` so
+  `nearestVisible` carries none of the fixed-focus module): it then moves only the few pixels that hold it at the
+  slot, and its mask slides there. `startSolidTV` and `startTvStack` turn it on by default.
   A row's `scrollBar()` takes the wheel and draws no bar unless `horizontal: true`; `ScrollBarProvider`
   (`enabled`) turns every bar below it off at runtime, and the wheel still scrolls.
 - Every screen scrolls by default: an app gives its bar once as `ScrollBarProvider`'s `bar`

@@ -23,6 +23,14 @@ export const sizeOf = (o: Orientation) => (o === "vertical" ? "height" : "width"
 export const absOf = (node: ElementNode, o: Orientation) => ((o === "vertical" ? node.lng.absY : node.lng.absX) as number) || 0;
 /** A Row or a Column of @solidtv/solid (the kit's List), which moves focus and scrolls along its axis. */
 export const isList = (node: ElementNode) => (node as { scrollToIndex?: unknown }).scrollToIndex !== undefined;
+/**
+ * The slot a list with `fixedFocus` keeps the focus at, or null without it. Here, not in
+ * ./fixed-focus, so an extension that only reads it (`nearestVisible`) carries none of that module.
+ */
+export function fixedSlot(node: ElementNode | undefined): number | null {
+  const fixed = node && isList(node) ? (node as { fixedFocus?: boolean | number }).fixedFocus : undefined;
+  return fixed === undefined || fixed === false ? null : fixed === true ? 0 : Math.max(0, fixed);
+}
 export const orientationOf = (list: ElementNode): Orientation => (list.flexDirection === "column" ? "vertical" : "horizontal");
 /** A node's place in its parent along `o`, where it is going: a list scrolling along `o` is where its scroll sends it. */
 export const goingTo = (n: ElementNode, o: Orientation) => (isList(n) && orientationOf(n) === o ? targetOf(n as ListNode, o) : (n[axisOf(o)] as number) || 0);
