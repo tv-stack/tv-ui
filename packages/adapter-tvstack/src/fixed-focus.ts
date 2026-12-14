@@ -9,13 +9,10 @@
 import type { Node } from "@tv-stack/renderer";
 import type { FocusPlace, HostAdapterExtension } from "@tv-ui/base";
 import { call as kitCall, contains, internalOf, metas, startOf, type Meta, type TvStackInternal } from "./kit";
-import { reveal } from "./reveal";
+import { fixedSlot, reveal } from "./reveal";
 
-/** The slot a list with `fixedFocus` keeps the focus at, or null without it. */
-export const fixedSlot = (m: Meta | undefined): number | null => {
-  const fixed = m?.content && !m.virtual ? (m.props.fixedFocus as boolean | number | undefined) : undefined;
-  return fixed === undefined || fixed === false ? null : fixed === true ? 0 : Math.max(0, fixed);
-};
+export { fixedSlot };
+
 
 /** Where a list with `fixedFocus` rests for `child` to sit at its slot, as far as its ends allow. */
 function fixedOffset(k: TvStackInternal, list: Node, m: Meta, slot: number, child: Node): number {

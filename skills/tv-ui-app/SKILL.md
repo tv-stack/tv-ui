@@ -218,7 +218,9 @@ by default (owner rule 2):
   after `scroll`): after the mouse or a finger scrolled a rail, a key that enters that rail lands on
   the card that shows nearest the focus instead of scrolling back to the remembered one, and an
   arrow from a row the pointer scrolled out of view focuses the nearest row that shows in full
-  (same column in a grid) without the screen jumping back. It also adds `focusVisible`
+  (same column in a grid) without the screen jumping back; Left or Right in a rail the pointer ran
+  the focused card out of lands on the card that shows in full nearest it, and with `fixedFocus` on
+  the one at the focus's place, so the mask slides there instead of the rail jumping back. It also adds `focusVisible`
   (`@tv-ui/adapter-solidtv/focus-visible`): the focus ring hides while the mouse or a finger is in
   use and comes back at the next key; on a TV, with no pointer, it never runs. Leave
   it out to keep the default (the remembered card, scrolled into place).

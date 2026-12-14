@@ -204,7 +204,7 @@ export const bars = desktop ? scrollBar() : undefined;
 
 After the mouse, a drag or a swipe scrolled a list, the remote's focus may be out of view. An arrow key still goes on from it, as if it showed: **Down** from a card whose row scrolled off the screen focuses the row below, and **Right** from a card scrolled out of its rail focuses its neighbour, each scrolled into view where the arrows would have left it. Nothing scrolls back first, and one key is enough. A key that enters another list the pointer scrolled (Down into a rail scrolled sideways) focuses the item that list remembered and scrolls it into place. **OK** on a focused item that is out of view brings it back into view and presses nothing, so what you press is what you see; an arrow with nowhere to go does the same. Focus never stays hidden.
 
-An app can choose instead to have the remote go on from what shows, with the adapter's `nearestVisible` extension, after `scroll`. It changes two things, and nothing scrolls back for either:
+An app can choose instead to have the remote go on from what shows, with the adapter's `nearestVisible` extension, after `scroll` (an app on `@tv-ui/app` has it by default). It changes three things, and nothing scrolls back for any of them:
 
 - **A key into a list the pointer scrolled** lands on its item that shows in full nearest the focus it comes from (the same column, else the one nearest the view), and that list does not scroll.
 - **An arrow from a row the pointer scrolled out of view.** When the wheel, a bar, a drag or a swipe scrolled a page, a grid or any other vertical list so the focused row no longer shows in full, the next arrow focuses a row that does, and the page stays where the pointer left it:
@@ -217,7 +217,18 @@ An app can choose instead to have the remote go on from what shows, with the ada
 
 A row shows only when its items show in full: a row cut by the top or the bottom edge is passed over for the next one in. A key that points away from the view (Up with the focused row above it) lands on the row nearest the old one too, not on a row out of view: the ring always lands where you can see it, closest to where you left it, and the next press goes on from there. In that row, the focus goes where a key into it would land when that item shows in full (a grid keeps the focus's column, a tab bar its active tab, so the shown season does not change), else on the item that shows in full nearest the old focus's column (a rail the pointer scrolled sideways). A long grid has made every row that shows, so the rows it has not made never take part.
 
-Where no row shows in full, the default holds: the key moves one step from the focus and scrolls to it. Inside a row the focus is still in (a card scrolled out of its rail), the arrows go to the neighbour as above. Once the focus is back, the arrows move and scroll as they always do. With the adapter's `focusVisible`, the ring hidden under the pointer shows again on the row the key lands on, in the same press.
+- **An arrow along a list the pointer ran the focus out of.** When the wheel, a bar, a drag or a swipe scrolled the rail that holds the focus (or any list, along its own line) so the focused card no longer shows in full, the next arrow along that list (**Left** or **Right** in a rail) lands on the card that shows in full nearest it, and the rail stays where the pointer left it:
+
+| The focused card is | Key | Focus goes to |
+| --- | --- | --- |
+| off the view's start | **Left** or **Right** | the first card in full view |
+| off the view's end | **Left** or **Right** | the last card in full view |
+
+The first press only lands: it puts the ring on a card you can see and goes no further, so you never skip past what is on screen, and the next press moves on from there. **Up** and **Down** still leave the rail as they always do. A rail whose focused card still shows in full is left to the keys as before.
+
+A list with fixed focus (`fixedFocus`) keeps its focus at one place, so in each of the three cases it takes the card (or the row) that shows in full nearest that place instead: the list then moves only the few pixels that put it exactly there, and a focus mask slides to it, with no jump back and forth. With `scrollPastEnd`, a rail the wheel ran to its very end lands on its last card, already at the place.
+
+Where no row shows in full, the default holds: the key moves one step from the focus and scrolls to it, as it does in a rail where no card shows in full. Once the focus is back, the arrows move and scroll as they always do. With the adapter's `focusVisible`, the ring hidden under the pointer shows again on the row the key lands on, in the same press.
 
 ```tsx
 import { createRendererWith } from "@tv-ui/adapter-solidtv";
@@ -338,7 +349,7 @@ Fading and growing use `motion.duration` and `motion.easing`.
 
 ## Focus and remote keys
 
-It takes no focus and no keys: the remote scrolls the list by moving its focus, as before. After the pointer scrolled a list, the next **Up**, **Down**, **Left** or **Right** moves on from the focus as if it showed, and the item it lands on scrolls into place; **OK** on a focused item out of view brings it back into view instead of pressing it. Either hides the bar. With the adapter's `nearestVisible`, a key that enters a list the pointer scrolled focuses what shows there instead, and an arrow from a row scrolled out of view focuses the nearest row that shows (see [Where the remote goes on after the pointer](#where-the-remote-goes-on-after-the-pointer)).
+It takes no focus and no keys: the remote scrolls the list by moving its focus, as before. After the pointer scrolled a list, the next **Up**, **Down**, **Left** or **Right** moves on from the focus as if it showed, and the item it lands on scrolls into place; **OK** on a focused item out of view brings it back into view instead of pressing it. Either hides the bar. With the adapter's `nearestVisible`, a key that enters a list the pointer scrolled focuses what shows there instead, an arrow from a row scrolled out of view focuses the nearest row that shows, and an arrow along a rail the pointer ran the focus out of lands on the nearest card that shows (see [Where the remote goes on after the pointer](#where-the-remote-goes-on-after-the-pointer)).
 
 ## Mouse and pointer
 

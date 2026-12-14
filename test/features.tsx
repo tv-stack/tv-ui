@@ -950,6 +950,126 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    /** Whether a 400-wide card shows in full along its rail. */
+    const fullyShown = (a: FeatureApp, card: HostNode) => {
+      const v = a.host().view!(card, "horizontal");
+      return v.start <= 0.5 && v.end >= 399.5;
+    };
+
+    spec("nearestVisible: an arrow along a rail the wheel scrolled lands on the card that shows in full nearest the focus, and the rail stays", async () => {
+      const { refs, ui } = rails();
+      const a = await mount(ui, ["scroll", "nearestVisible"]);
+      await a.focus(refs.cards[0]![0]!);
+      const m = metricsOf(a, refs.lists[0]!, "horizontal");
+      await a.mouseMove(960, 200);
+      await a.wheel(960, 200, 1200, 0);
+      expect(m.get().offset).toBeCloseTo(1200, 0);
+      // Card 0 went off to the left; cards 3 to 5 show in full, and card 3 is the nearest. The key
+      // lands there and goes no further, and the rail stays where the wheel left it.
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Card 0.3");
+      expect(m.get().offset).toBeCloseTo(1200, 0);
+      // The next key moves on from there, as keys always do.
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Card 0.4");
+      m.stop();
+      cleanup();
+    });
+
+    spec("nearestVisible: an arrow against the way the wheel scrolled lands on what shows too", async () => {
+      const { refs, ui } = rails();
+      const a = await mount(ui, ["scroll", "nearestVisible"]);
+      await a.focus(refs.cards[0]![7]!);
+      const m = metricsOf(a, refs.lists[0]!, "horizontal");
+      const end = m.get().offset;
+      await a.mouseMove(960, 200);
+      await a.wheel(960, 200, -1500, 0);
+      expect(m.get().offset).toBeCloseTo(end - 1500, 0);
+      // Card 7 went off to the right: the last card in full is the nearest.
+      await a.key("ArrowLeft");
+      const shown = a.focused()!;
+      const i = Number(shown.split(".")[1]);
+      expect(i).toBeLessThan(7);
+      expect(fullyShown(a, refs.cards[0]![i]!)).toBe(true);
+      expect(fullyShown(a, refs.cards[0]![i + 1]!)).toBe(false);
+      expect(m.get().offset).toBeCloseTo(end - 1500, 0);
+      m.stop();
+      cleanup();
+    });
+
+    spec("nearestVisible: an arrow along a rail a drag scrolled lands on what shows, and the rail stays", async () => {
+      const { refs, ui } = rails(true);
+      const a = await mount(ui, ["scroll", "dragScroll", "nearestVisible"]);
+      await a.focus(refs.cards[0]![0]!);
+      const m = metricsOf(a, refs.lists[0]!, "horizontal");
+      await a.mouseDown(1600, 200);
+      await a.mouseDrag(1500, 200);
+      await a.mouseDrag(1000, 200);
+      await a.mouseDrag(600, 200);
+      await a.mouseUp(600, 200);
+      await a.wait(1000);
+      expect(a.focused()).toBe("Card 0.0");
+      const offset = m.get().offset;
+      expect(offset).toBeGreaterThan(700);
+      await a.key("ArrowRight");
+      const i = Number(a.focused()!.split(".")[1]);
+      expect(i).toBeGreaterThan(0);
+      expect(fullyShown(a, refs.cards[0]![i]!)).toBe(true);
+      expect(fullyShown(a, refs.cards[0]![i - 1]!)).toBe(false);
+      expect(m.get().offset).toBeCloseTo(offset, 0);
+      m.stop();
+      cleanup();
+    });
+
+    spec("nearestVisible: with the focused card still in full view after the wheel, keys move as they always do", async () => {
+      const { refs, ui } = rails();
+      const a = await mount(ui, ["scroll", "nearestVisible"]);
+      await a.focus(refs.cards[0]![1]!);
+      await a.mouseMove(960, 200);
+      await a.wheel(960, 200, 300, 0);
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Card 0.2");
+      await a.key("ArrowDown");
+      expect(a.focused()).toMatch(/^Card 1\./);
+      cleanup();
+    });
+
+    spec("nearestVisible: an arrow in a Card Grid the wheel scrolled lands on the row that shows in full, in the focus's column", async () => {
+      const items = Array.from({ length: 80 }, (_, i) => ({ id: `g${i}`, title: `G ${i}` }));
+      let grid: HostNode | undefined;
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <CardGrid x={64} y={40} width={1792} height={760} columns={4} variant="landscape" autofocus items={items} scrollBar={scrollBar()} ref={(n: HostNode) => (grid = n)} />
+        </Box>
+      );
+      const a = await mount(ui, ["scroll", "nearestVisible", "focusScope", "overlay"]);
+      await a.layout();
+      await a.wait(400);
+      await a.key("ArrowRight");
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("G 2");
+      const offset = () => a.host().listState!(grid!)!.offset;
+      await a.mouseMove(600, 500);
+      await a.wheel(600, 500, 0, 1500);
+      await a.layout();
+      const wheeled = offset();
+      expect(wheeled).toBeGreaterThan(1000);
+      await a.key("ArrowLeft");
+      await a.layout();
+      // The first row that shows in full, in column 2; the rows stay where the wheel left them.
+      const focused = Number(a.focused()!.split(" ")[1]);
+      expect(focused % 4).toBe(2);
+      expect(focused).toBeGreaterThan(4);
+      const card = a.host().bounds!(a.host().activeNode!()!);
+      const clip = a.host().bounds!(a.host().parentNode!(grid!)!);
+      expect(card.y).toBeGreaterThanOrEqual(clip.y - 0.5);
+      expect(card.y + card.height).toBeLessThanOrEqual(clip.y + clip.height + 0.5);
+      expect(offset()).toBeCloseTo(wheeled, 0);
+      await a.key("ArrowLeft");
+      expect(a.focused()).toBe(`G ${focused - 1}`);
+      cleanup();
+    });
+
     spec("focus given with instant places the lists at once, with no scroll animation", async () => {
       const { refs, ui } = page();
       const a = await mount(ui, ["scroll"]);
@@ -1884,6 +2004,164 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.focused()).toBe("G 0");
       expect(a.host().listState!(refs.grid!)!.offset).toBeCloseTo(0, 0);
       expect(a.host().bounds!(mask(a)).y).toBeCloseTo(held.y, 0);
+      cleanup();
+    });
+
+    spec("nearestVisible: in a row with fixedFocus the wheel scrolled, an arrow lands on the item at the focus's place, and the mask slides there", async () => {
+      const { refs, ui, last } = fixedRow();
+      const a = await mount(ui, ["fixedFocus", "scroll", "nearestVisible"]);
+      await a.layout();
+      await a.focus(refs.items[0]!);
+      for (let i = 0; i < 3; i++) await a.key("ArrowRight");
+      const m = metricsOf(a, refs.list!, "horizontal");
+      expect(m.get().offset).toBeCloseTo(440, 0);
+      await a.mouseMove(500, 100);
+      await a.wheel(500, 100, 600, 0);
+      expect(m.get().offset).toBeCloseTo(1040, 0);
+      // Item 3 went off to the left. The place is 220 to 420 in the row's box: item 6 (280 to 480)
+      // is the nearest to it, so the focus lands there and the row moves only the 60 that put it at
+      // the place, not back to item 3.
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Item 6");
+      expect(m.get().offset).toBeCloseTo(1100, 0);
+      expect(last()).toMatchObject({ x: 220, instant: false });
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Item 7");
+      m.stop();
+      cleanup();
+    });
+
+    spec("nearestVisible: in a row with fixedFocus a drag scrolled, an arrow lands on the item at the focus's place", async () => {
+      const { refs, ui, last } = fixedRow();
+      const a = await mount(ui, ["fixedFocus", "scroll", "dragScroll", "nearestVisible"]);
+      await a.layout();
+      await a.focus(refs.items[0]!);
+      const m = metricsOf(a, refs.list!, "horizontal");
+      await a.mouseDown(900, 100);
+      await a.mouseDrag(800, 100);
+      await a.mouseDrag(500, 100);
+      await a.mouseDrag(300, 100);
+      await a.mouseUp(300, 100);
+      await a.wait(1000);
+      expect(a.focused()).toBe("Item 0");
+      const offset = m.get().offset;
+      expect(offset).toBeGreaterThan(400);
+      await a.key("ArrowLeft");
+      const i = Number(a.focused()!.split(" ")[1]);
+      // The item whose center is nearest the place's (320 in the row's box), put at the place.
+      expect(Math.abs(i * 220 - offset + 100 - 320)).toBeLessThanOrEqual(110);
+      expect(m.get().offset).toBeCloseTo(Math.max(0, (i - 1) * 220), 0);
+      expect(last()).toMatchObject({ x: i === 0 ? 0 : 220 });
+      m.stop();
+      cleanup();
+    });
+
+    spec("nearestVisible: with scrollPastEnd, an arrow after the wheel ran the row to its end lands on the last item, at the place", async () => {
+      const { refs, ui, last } = fixedRow(true);
+      const a = await mount(ui, ["scrollPastEnd", "scroll", "nearestVisible"]);
+      await a.layout();
+      await a.focus(refs.items[0]!);
+      await a.key("ArrowRight");
+      const m = metricsOf(a, refs.list!, "horizontal");
+      await a.mouseMove(500, 100);
+      await a.wheel(500, 100, 3000, 0);
+      expect(m.get().offset).toBeCloseTo(1760, 0);
+      await a.key("ArrowLeft");
+      expect(a.focused()).toBe("Item 9");
+      expect(m.get().offset).toBeCloseTo(1760, 0);
+      expect(last()).toMatchObject({ x: 220 });
+      await a.key("ArrowLeft");
+      expect(a.focused()).toBe("Item 8");
+      expect(m.get().offset).toBeCloseTo(1540, 0);
+      m.stop();
+      cleanup();
+    });
+
+    spec("nearestVisible: Up into a row with fixedFocus the wheel scrolled enters on the item at the place, not the one it remembered", async () => {
+      const { refs, ui, last } = fixedRow();
+      const a = await mount(ui, ["fixedFocus", "scroll", "nearestVisible"]);
+      await a.layout();
+      await a.focus(refs.items[0]!);
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Below");
+      const m = metricsOf(a, refs.list!, "horizontal");
+      await a.mouseMove(500, 100);
+      await a.wheel(500, 100, 600, 0);
+      expect(m.get().offset).toBeCloseTo(600, 0);
+      // Item 4 (280 to 480) is the nearest to the place (220 to 420): the row moves 60, not back to item 0.
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("Item 4");
+      expect(m.get().offset).toBeCloseTo(660, 0);
+      expect(last()).toMatchObject({ x: 220 });
+      m.stop();
+      cleanup();
+    });
+
+    spec("nearestVisible: in a column with fixedFocus the wheel scrolled, an arrow lands on the row at the place, not at the view's far edge", async () => {
+      const refs = { list: undefined as HostNode | undefined, rows: [] as HostNode[] };
+      const places: (FocusPlace | null)[] = [];
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <Box width={1920} height={1000} clip>
+            <List ref={(n) => (refs.list = n)} orientation="vertical" gap={20} width={1920} fixedFocus={1} onFocusPlace={(p) => places.push(p)}>
+              {Array.from({ length: 12 }, (_, i) => (
+                <Button ref={(n) => (refs.rows[i] = n)} label={`Row ${i}`} width={1800} height={200} />
+              ))}
+            </List>
+          </Box>
+          <ScrollBar target={() => refs.list} x={1904} y={0} height={1000} />
+        </Box>
+      );
+      const a = await mount(ui, ["fixedFocus", "scroll", "nearestVisible"]);
+      await a.layout();
+      await a.focus(refs.rows[0]!);
+      for (let i = 0; i < 6; i++) await a.key("ArrowDown");
+      expect(a.focused()).toBe("Row 6");
+      const m = metricsOf(a, refs.list!);
+      expect(m.get().offset).toBeCloseTo(1100, 0);
+      // The wheel runs the column back 800: row 6 goes off below. The place is 220 to 420 down;
+      // row 2 (140 to 340) is the nearest to it, so the focus lands there and the column moves only
+      // the 80 that put it at the place, not to the last row in view (row 5, 800 to 1000).
+      await a.mouseMove(960, 500);
+      await a.wheel(960, 500, 0, -800);
+      expect(m.get().offset).toBeCloseTo(300, 0);
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Row 2");
+      expect(m.get().offset).toBeCloseTo(220, 0);
+      expect(places[places.length - 1]).toMatchObject({ y: 220 });
+      m.stop();
+      cleanup();
+    });
+
+    spec("nearestVisible: in a Card Grid with fixedFocus the wheel scrolled, an arrow lands on the row at the focus's place, and the mask goes there", async () => {
+      const { refs, grid, mask } = maskGrid(80, { scrollBar: scrollBar() });
+      const a = await mount(() => <Box width={1920} height={1080}>{grid()}</Box>, ["fixedFocus", "scroll", "nearestVisible", "focusScope", "overlay"]);
+      await settle(a);
+      for (let r = 0; r < 10; r++) await a.key("ArrowDown");
+      await settle(a);
+      expect(a.focused()).toBe("G 40");
+      const held = a.host().bounds!(mask(a)).y;
+      const rows = a.host().childNodes!(refs.grid!);
+      const step = a.host().bounds!(rows[1]!).y - a.host().bounds!(rows[0]!).y;
+      const offset = () => a.host().listState!(refs.grid!)!.offset;
+      const before = offset();
+      // The wheel runs the rows back by three rows and a bit: row 10 goes off below, row 7 shows 30
+      // down from the top (the place), and row 8 shows in full under it.
+      await a.mouseMove(600, 500);
+      await a.wheel(600, 500, 0, -(3 * step + 30));
+      await settle(a);
+      const wheeled = offset();
+      expect(wheeled).toBeCloseTo(before - 3 * step - 30, 0);
+      expect(a.focused()).toBe("G 40");
+      // The key lands on the row at the place (the grid's top), in the focus's column: the rows move
+      // the 30 that put it there, not on to the last row that shows.
+      await a.key("ArrowDown");
+      await settle(a);
+      expect(a.focused()).toBe("G 28");
+      expect(offset()).toBeCloseTo(wheeled + 30, 0);
+      expect(a.host().bounds!(mask(a)).y).toBeCloseTo(held, 0);
+      const art = a.host().childNodes!(a.host().activeNode!()!)[0]!;
+      expectRinged(a, mask(a), art, a.radius(art));
       cleanup();
     });
 

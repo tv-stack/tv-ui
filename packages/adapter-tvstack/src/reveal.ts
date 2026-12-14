@@ -14,9 +14,18 @@
 import type { Node } from "@tv-stack/renderer";
 import type { HostAdapterExtension, HostListState, HostView } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
-import { contains, internalOf, metas, startOf, type TvStackInternal } from "./kit";
+import { contains, internalOf, metas, startOf, type Meta, type TvStackInternal } from "./kit";
 
 const applied = new WeakSet<TvStackInternal>();
+
+/**
+ * The slot a list with `fixedFocus` keeps the focus at, or null without it. Here, not in
+ * ./fixed-focus, so an extension that only reads it (`nearestVisible`) carries none of that module.
+ */
+export const fixedSlot = (m: Meta | undefined): number | null => {
+  const fixed = m?.content && !m.virtual ? (m.props.fixedFocus as boolean | number | undefined) : undefined;
+  return fixed === undefined || fixed === false ? null : fixed === true ? 0 : Math.max(0, fixed);
+};
 
 /**
  * The part of `node` the stage shows along `o` once the lists around it get where they are going, in

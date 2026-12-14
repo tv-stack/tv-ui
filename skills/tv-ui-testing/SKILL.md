@@ -135,7 +135,8 @@ scrolled away (page or rail) moves one step and shows where it lands, OK brings 
 `nearestVisible` a key into a scrolled rail focuses what shows in full while the rail stays put, and
 an arrow from a row the wheel scrolled above (or below) the view focuses the first (or last) row in
 full view while the page stays, Left and Right included, a cut row passed over, the ring shown in the
-same press with `focusVisible`; the shared cases run in both modes. `grid-window.test.tsx` runs the
+same press with `focusVisible`, and Right in a rail the wheel ran the focus out of landing on the
+first card in full while the rail stays; the shared cases run in both modes. `grid-window.test.tsx` runs the
 row cases on a windowed `CardGrid` scrolled far away (it writes the cards' x, which the harness lays
 out without). It dispatches each key on the stubbed
 window first (the scroll extension listens there) and on the document only if it was not taken.
@@ -211,7 +212,9 @@ a Dialog, Sheet or Popover opened with `defaultOpen` gives focus to its trigger 
 adapter, driven by pointer, wheel and key events as a browser sends them (hover and the cursor,
 the wheel with and without a bar, a bar's thumb, OK and an arrow after the wheel, `view`/`onScroll`
 and CardGrid windowing, drag scrolling, touch, `focusVisible`, `nearestVisible` for a rail and a
-row, `fixedFocus` (the focus held at its place while a row scrolls, the mask still, sliding only at the
+row (entering a scrolled rail; an arrow along a rail the wheel or a drag ran the focus out of, either
+way; a Card Grid; a row, a column and a Card Grid with `fixedFocus`, landing at the slot; `scrollPastEnd`;
+Up into a scrolled fixed row; a focused card still in view changes nothing), `fixedFocus` (the focus held at its place while a row scrolls, the mask still, sliding only at the
 ends; entry, leaving and an instant focus; the wheel and a drag; a Content Rail's mask on Back, hugging
 the card with its corners, held keys that leave no empty place, a page appended at the row's end; a
 vertical list that rings only each row's thumbnail; a Card Grid's mask on its artwork, sliding between

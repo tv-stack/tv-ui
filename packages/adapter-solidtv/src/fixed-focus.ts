@@ -13,7 +13,9 @@ import type { FocusPlace, HostAdapterExtension } from "@tv-ui/base";
 import { listHooks } from "./list-hooks";
 import { withoutAnimation } from "./instant";
 import { restList, reveal } from "./reveal";
-import { axisOf, goingTo, isList, onScroll, orientationOf, restingMetrics, type ListNode } from "./view";
+import { axisOf, fixedSlot, goingTo, isList, onScroll, orientationOf, restingMetrics, type ListNode } from "./view";
+
+export { fixedSlot };
 
 /** A kit List under this adapter: the props `fixedFocus` and `onFocusPlace` land on the node. */
 interface FixedNode extends ListNode {
@@ -21,11 +23,6 @@ interface FixedNode extends ListNode {
   onFocusPlace?: (place: FocusPlace | null) => void;
 }
 
-/** The slot a list with `fixedFocus` keeps the focus at, or null without it. */
-export function fixedSlot(node: ElementNode | undefined): number | null {
-  const fixed = node && isList(node) ? (node as FixedNode).fixedFocus : undefined;
-  return fixed === undefined || fixed === false ? null : fixed === true ? 0 : Math.max(0, fixed);
-}
 
 const contains = (outer: ElementNode, node: ElementNode | undefined) => {
   for (let n = node; n; n = n.parent) if (n === outer) return true;
