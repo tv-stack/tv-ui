@@ -50,6 +50,8 @@ Use `onFocusItem` to follow the focus, for example to show the focused title in 
 | `variant` | `"poster" \| "landscape"` | `"poster"` | Card shape. |
 | `cardWidth` | `number` | the variant's | Artwork width of each card. |
 | `showText` | `boolean` | the variant's | Titles under the cards. |
+| `artworkColor` | `Color` | `skeletonColor(theme)` | Each card's artwork fill while its image loads (see [Card](/blocks/card#loading)). |
+| `artworkLoading` | `ArtworkLoading` | none | Drawn over each card's artwork while its image loads: `artworkShimmer()` from `@tv-ui/block/card/shimmer`. |
 | `onSelect` | `(item: T, index: number) => void` | | Enter on a card. |
 | `onFocusItem` | `(item: T, index: number) => void` | | A card received focus. |
 | `renderItem` | `(item: T, index: Accessor<number>) => Element` | | Draws each item instead of a `Card`; set `height` with it. Called once per `id`: an item that comes back with the same `id` keeps what it drew. With it, every item is made (see [Long rails](#long-rails)). Read once. |

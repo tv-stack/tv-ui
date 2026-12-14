@@ -126,7 +126,7 @@ Both adapters pass the same shared suites: the [conformance suite](/docs/adapter
 | `ref` | an `ElementNode` | a `Node` of @tv-stack/renderer |
 | Library props on kit boxes | @solidtv/solid's, by declaration merging | none, except the three the blocks use (below) |
 
-The blocks pass a few @solidtv/solid props to plain boxes: `src` and `onEvent` (`loaded`, `failed`) for a card's artwork, and `forwardStates` on a card, whose artwork draws the focus ring. The adapter honors these three, so the blocks draw as they do on `@tv-ui/adapter-solidtv`.
+The blocks pass a few @solidtv/solid props to plain boxes: `src` and `onEvent` (`loaded`, `failed`) for a card's artwork, and `forwardStates` on a card, whose artwork draws the focus ring. The adapter honors these three, so the blocks draw as they do on `@tv-ui/adapter-solidtv`. As there, a box with a `src` is drawn by its image alone: its `color` is the image's tint, never a fill, so nothing is drawn until the image is in and the artwork's skeleton color shows while it loads, not a white box. The conformance spec "an image box paints nothing until its image is in" checks it on both adapters.
 
 ## Gaps
 
@@ -147,7 +147,7 @@ What `@tv-stack/renderer` does not have, and what the adapter does about it:
 | No hit-testing, keys or pointer | All in the adapter: the kit's focus model, hit-testing over the nodes' boxes, and the wheel, drags and touch from the canvas's events. |
 | `./virtual` places items by a fixed size | `VirtualList` keeps its own window: it makes the items near the selection, and padding stands in for the rest, sized from the items it made. |
 
-The renderer the adapter is pinned to (stack PR #13) now has image `fit` with load and error events, a layout callback and its children's offsets. The adapter already reads the offsets; its image probe and `contain`/`cover` layout and its per-frame `onLayout` check give way to the renderer's in a later change, and its `VirtualList` window once the renderer's virtual list measures its items. SVG, the tint and rotation stay as they are until the renderer has them.
+The renderer the adapter is pinned to (stack PR #13) now has image `fit` with load and error events, a layout callback and its children's offsets. The adapter already reads the offsets, and a plain box's image (a card's artwork) reports `loaded` and `failed` from the renderer's own events, once the image is drawn, so its placeholder stays until then; the `Image` extension's probe and `contain`/`cover` layout and its per-frame `onLayout` check give way to the renderer's in a later change, and its `VirtualList` window once the renderer's virtual list measures its items. SVG, the tint and rotation stay as they are until the renderer has them.
 
 ## Try it
 

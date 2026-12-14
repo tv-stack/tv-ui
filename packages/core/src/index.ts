@@ -2,6 +2,7 @@
 // Plain TypeScript: no Solid, no renderer, no DOM.
 export * from "./tokens";
 export * from "./focus-look";
+export * from "./skeleton";
 export * from "./color";
 export * from "./easing";
 export * from "./toggle";

@@ -1,5 +1,5 @@
 import { For, omit, type Element } from "solid-js";
-import { withAlpha, focusRing, noRing } from "@tv-ui/core";
+import { focusRing, noRing, skeletonColor, withAlpha } from "@tv-ui/core";
 import { Box, Skeleton as BaseSkeleton, type OmitProps, type SkeletonProps as BaseSkeletonProps } from "@tv-ui/base";
 import { useTheme } from "../theme";
 
@@ -16,7 +16,7 @@ export interface SkeletonProps extends OmitProps<BaseSkeletonProps, "color" | "h
 }
 
 /**
- * A styled loading placeholder in `colors.secondary`: a block, a circle or a line of text that pulses
+ * A styled loading placeholder in `colors.secondary` ({@link skeletonColor}): a block, a circle or a line of text that pulses
  * (or shimmers) until the content arrives. A `focusable` one shows the focus ring.
  */
 export function Skeleton(props: SkeletonProps): Element {
@@ -26,7 +26,7 @@ export function Skeleton(props: SkeletonProps): Element {
   const type = () => theme.typography[props.size ?? "md"];
   const height = () => props.height ?? (shape() === "circle" ? props.width : shape() === "text" ? type().fontSize : undefined);
   const radius = () => (shape() === "circle" ? theme.radius.full : shape() === "text" ? theme.radius.sm : theme.radius.md);
-  const color = () => (props.variant === "subtle" ? withAlpha(theme.colors.secondary, 0.5) : theme.colors.secondary);
+  const color = () => (props.variant === "subtle" ? withAlpha(skeletonColor(theme), 0.5) : skeletonColor(theme));
   return (
     <BaseSkeleton
       style={{

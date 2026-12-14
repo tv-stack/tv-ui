@@ -1,4 +1,5 @@
 import { Show, merge, omit } from "solid-js";
+import { skeletonColor } from "@tv-ui/core";
 import { Box, Image as BaseImage, Text, useMeasureText, type ImageProps as BaseImageProps } from "@tv-ui/base";
 import { image as imageIcon } from "@tv-ui/core/icons";
 import { Icon } from "../icon";
@@ -12,7 +13,7 @@ export interface ImageProps extends BaseImageProps {
 }
 
 /**
- * An image with the theme's look: `colors.muted` behind it while it loads, `radius.md` corners, a
+ * An image with the theme's look: the skeleton color ({@link skeletonColor}) behind it while it loads (`color` changes it), `radius.md` corners, a
  * fade-in with the theme's motion, and an image icon with its `alt` text when it cannot load.
  */
 export function Image(props: ImageProps) {
@@ -41,7 +42,7 @@ export function Image(props: ImageProps) {
     <BaseImage
       {...merge(
         {
-          color: theme.colors.muted,
+          color: skeletonColor(theme),
           radius: theme.radius.md,
           fadeIn: { duration: theme.motion.duration, easing: theme.motion.easing },
         },

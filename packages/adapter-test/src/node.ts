@@ -285,19 +285,29 @@ export class TestNode {
 
   /**
    * An image node's image arrives, as a platform's loader reports it: `onLoad` with its own size.
-   * The test adapter loads nothing itself: a test decides when an image loads or fails.
+   * A plain box with a `src` (the blocks' artwork) hears its `onEvent.loaded` instead, as a renderer
+   * sends it. The test adapter loads nothing itself: a test decides when an image loads or fails.
    */
   load(width = 100, height = 100): void {
-    if (this.kind !== "image") throw new Error(`load: a ${this.kind} node is not an image`);
-    this.props.onLoad?.({ width, height });
+    const events = this.#events();
+    if (events) events.loaded?.(this, { type: "texture", dimensions: { width, height } });
+    else this.props.onLoad?.({ width, height });
     flush();
   }
 
-  /** An image node's image cannot load: `onError`. */
+  /** An image node's image cannot load: `onError` (a plain box with a `src`: `onEvent.failed`). */
   fail(message = "image failed to load"): void {
-    if (this.kind !== "image") throw new Error(`fail: a ${this.kind} node is not an image`);
-    this.props.onError?.(new Error(message));
+    const events = this.#events();
+    if (events) events.failed?.(this, new Error(message));
+    else this.props.onError?.(new Error(message));
     flush();
+  }
+
+  /** A plain box's image events, or `undefined` for an image node; throws for anything else. */
+  #events(): Record<string, ((...args: unknown[]) => void) | undefined> | undefined {
+    if (this.kind === "image") return undefined;
+    if (this.kind === "box" && "src" in this.props) return (this.props.onEvent ?? {}) as Record<string, ((...args: unknown[]) => void) | undefined>;
+    throw new Error(`a ${this.kind} node is not an image`);
   }
 
   /** Moves focus inside this list one step in `direction`. False when the list does not move. */

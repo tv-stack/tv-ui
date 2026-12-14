@@ -1,5 +1,5 @@
 import { For, Show, createSignal, onCleanup, untrack, type Element } from "solid-js";
-import { Box, Button, List, Text, useAnnounce, useTheme, useViewport } from "@tv-ui/component";
+import { Box, Button, List, Text, skeletonColor, useAnnounce, useTheme, useViewport } from "@tv-ui/component";
 import { cardSize, type CardVariant } from "../card";
 import { lineOf, textOf } from "../shared/style";
 
@@ -94,7 +94,8 @@ export interface LoadingStateProps {
 }
 
 /**
- * Placeholders in the shape of the content on its way: pulsing card skeletons in a rail or a grid.
+ * Placeholders in the shape of the content on its way: pulsing card skeletons in a rail or a grid,
+ * in the skeleton color (`skeletonColor`) the cards' artwork then shows while its image loads.
  * Not focusable; the label is announced once.
  */
 export function LoadingState(props: LoadingStateProps) {
@@ -112,12 +113,12 @@ export function LoadingState(props: LoadingStateProps) {
   const rows = () => (props.layout === "grid" ? (props.rows ?? 2) : 1);
   return (
     <Box direction="column" gap={theme.spacing.lg} alpha={dim() ? 0.5 : 1} transition={pulse === false ? undefined : { alpha: { duration: pulse, easing: "ease-in-out" } }}>
-      <Box width={320} height={lineOf(theme, "md")} radius={theme.radius.sm} color={theme.colors.muted} />
+      <Box width={320} height={lineOf(theme, "md")} radius={theme.radius.sm} color={skeletonColor(theme)} />
       <For each={Array.from({ length: rows() }, (_, i) => i)}>
         {() => (
           <Box direction="row" gap={theme.spacing.md} height={size().height}>
             <For each={Array.from({ length: count() }, (_, i) => i)}>
-              {() => <Box width={size().width} height={size().height} radius={theme.radius.md} color={theme.colors.muted} />}
+              {() => <Box width={size().width} height={size().height} radius={theme.radius.md} color={skeletonColor(theme)} />}
             </For>
           </Box>
         )}

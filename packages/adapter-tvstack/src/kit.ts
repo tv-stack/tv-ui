@@ -61,6 +61,13 @@ export interface Meta {
   virtual?: VirtualWindow;
   /** Takes the list's own padding (a virtual list adds the space of the items it has not made). */
   pad?(padding: [number, number, number, number]): void;
+  /**
+   * A plain box with a `src` (@solidtv/solid's image props): its `color` is the image's tint, as under
+   * @solidtv/solid, so it draws no fill, before the image arrives or after. `fill` keeps the kit's
+   * color for when the `src` goes.
+   */
+  picture?: boolean;
+  fill?: string;
 }
 
 export const metas = new WeakMap<Node, Meta>();
