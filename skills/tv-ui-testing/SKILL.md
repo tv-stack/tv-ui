@@ -192,7 +192,12 @@ harness's stage runs on every text node; adapter-solidtv: @solidtv/renderer's ba
 `textBaselineMode` of `solidTVRendererOptions` from `@tv-ui/app/solidtv`, with the metrics of the
 font in `packages/app/fonts`, after the row is laid out); the spec "a label's capitals are centered
 top to bottom in its Button and Tag, at every size" holds them within a pixel of the box's middle.
-Every probe's `fill(node)` gives the plain fill the renderer paints for a node now: a box's
+A probe's `style("clip")` reads whether a node clips its children (adapter-tvstack: `_clip`;
+adapter-solidtv: `clipping`; the test adapter: its `clip` prop): the `marquee:` specs check with it
+that a long card title moves only inside its clipping box, after its delay, on focus and on hover,
+never when it fits, and is back at its start with no clip once the focus or the pointer leaves.
+Timing specs wait in real milliseconds on the probes that need it, so keep their delays near a
+second. Every probe's `fill(node)` gives the plain fill the renderer paints for a node now: a box's
 `color`, and none (`#00000000`) for a box with a `src`, whose color is its image's tint (adapter-tvstack:
 the node's `_color`, which the adapter keeps 0 on such a box; adapter-solidtv: the node's
 `placeholderColor`, unset, since @solidtv/renderer draws a textured node only once its texture is in;

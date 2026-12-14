@@ -34,6 +34,7 @@ const FIELD: Record<ProbeStyleKey, string> = {
   scale: "scale",
   border: "border",
   rotation: "rotation",
+  clip: "clipping",
 };
 
 const color = (value: unknown) => (typeof value === "number" || typeof value === "string" ? numberToColor(value as number | Color) : value);

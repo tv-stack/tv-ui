@@ -35,3 +35,4 @@ export * from "./grid";
 export * from "./feedback";
 export * from "./progress";
 export * from "./loop";
+export * from "./marquee";

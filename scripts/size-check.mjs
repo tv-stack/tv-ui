@@ -12,8 +12,8 @@
 // - Each block app (block-<name>.tsx) imports one block of @tv-ui/block: it may contain only that
 //   block's modules and those of the blocks it is built from (BLOCK_DEPS), and no opt-in Input
 //   module. block-root-hero imports the hero from the package root, to show the root tree-shakes the same.
-//   An opt-in module of a block (pointer-seek, search/keyboard, card/shimmer) may appear only in the app named after
-//   it (block-player-controls-pointer-seek, block-search-keyboard, block-card-shimmer), and a
+//   An opt-in module of a block (pointer-seek, search/keyboard, card/shimmer, card/marquee) may appear only in the app named after
+//   it (block-player-controls-pointer-seek, block-search-keyboard, block-card-shimmer, block-card-marquee), and a
 //   block's scroll bar only in a block app named <block>-scroll-bar.
 // - plain-tvstack is the plain styled Input on @tv-ui/adapter-tvstack: it holds none of that adapter's
 //   extensions (one opt-in subpath each) and is held to the baseline too. Each tvstack-<name> app adds
@@ -41,7 +41,7 @@ const write = process.argv.includes("--write");
 // app that does not use one must not ship any of them. So do the navigation components (a folder in
 // base and component, a file in core), and @tv-ui/app (the app setup), which only the app-* apps import.
 const FEATURE =
-  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|scroll-past-end|truncate)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
+  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask|marquee)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|marquee|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|scroll-past-end|truncate)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
 // Paths of components a plain app does not use: their modules must be shaken out.
 const UNUSED = /\/(radio|slider|rating|select|number-input|otp-input|keyboard)\/|\/core\/dist\/(range|slider|choice|select|number|otp|keyboard)\.js$/;
 // The opt-in keyboard layouts: only an app named keyboard-<something> may hold them (keyboard.tsx,
@@ -106,15 +106,19 @@ const BLOCK_DEPS = {
   "rail-scroll-bar": ["rail", "card"],
   "rail-focus-mask": ["rail", "card"],
   "card-shimmer": ["card"],
+  "card-marquee": ["card"],
 };
 // Opt-in modules inside a block: absent from every block app but the one named after it.
-const BLOCK_OPT_IN = /\/block\/dist\/(?:player-controls\/(pointer-seek)|search\/(keyboard)|card\/(shimmer))\//;
+const BLOCK_OPT_IN = /\/block\/dist\/(?:player-controls\/(pointer-seek)|search\/(keyboard)|card\/(shimmer|marquee))\//;
 // What a block's scroll bar brings (the bar, the adapter's scroll module, the reduced-motion check):
 // allowed only in a block app named <block>-scroll-bar.
 const SCROLL_BAR_CODE = /\/scroll-bar\/|\/adapter-solidtv\/dist\/(scroll|motion|reveal|view)\.js$|\/base\/dist\/motion\//;
 // What the card's opt-in shimmer brings (the base Skeleton, its frame loop, the reduced-motion check):
 // allowed only in block-card-shimmer.
 const SHIMMER_CODE = /\/block\/dist\/card\/shimmer\/|\/base\/dist\/(skeleton|motion)\/|\/core\/dist\/loop\.js$/;
+// What the card's opt-in title marquee brings (the Marquee, its clock, the reduced-motion and
+// focus-visible checks): allowed only in block-card-marquee.
+const MARQUEE_CODE = /\/block\/dist\/card\/marquee\/|\/(base|component)\/dist\/marquee\/|\/base\/dist\/motion\/|\/core\/dist\/(marquee|loop)\.js$/;
 const BLOCK_MODULE = /\/block\/dist\/(?:([^/]+)\/)?[^/]+\.js$/;
 
 async function measure(file) {
@@ -173,7 +177,8 @@ for (const file of apps) {
     // A focus mask brings the adapter's fixed focus (with its reveal) and the reduced-motion check.
     const mask = block.endsWith("-focus-mask");
     const shimmer = name === "block-card-shimmer";
-    const leaked = paths.filter((m) => FEATURE.test(m) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
+    const marquee = name === "block-card-marquee";
+    const leaked = paths.filter((m) => FEATURE.test(m) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
     if (leaked.length) errors.push(`${name} contains opt-in Input modules:\n    ${leaked.join("\n    ")}`);
   }
   if (!feature.startsWith("drag-scroll") && !DEFAULTS.test(name)) {

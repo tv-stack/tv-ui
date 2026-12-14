@@ -92,3 +92,23 @@ export function createLoop(options: () => LoopOptions): Accessor<number> {
   return phase;
 }
 
+
+/**
+ * The time, in milliseconds, since `running` last turned true, on the adapter's shared clock: 0 while
+ * it is false, and then counting up every frame the platform draws (a marquee's clock). A stopped
+ * clock leaves the frame loop and costs nothing. Call it during setup.
+ */
+export function createElapsed(running: () => boolean): Accessor<number> {
+  const host = useHost();
+  const [elapsed, setElapsed] = createSignal(0);
+  createEffect(running, (on) => {
+    setElapsed(0);
+    if (!on) return;
+    let start: number | undefined;
+    return subscribe(host, (time) => {
+      start ??= time;
+      setElapsed(time - start);
+    });
+  });
+  return elapsed;
+}

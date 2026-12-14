@@ -41,3 +41,4 @@ export * from "./progress";
 export * from "./spinner";
 export * from "./skeleton";
 export * from "./shimmer";
+export * from "./marquee";

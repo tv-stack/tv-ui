@@ -1,4 +1,4 @@
-import { Show, omit, untrack } from "solid-js";
+import { Show, omit, untrack, type Component } from "solid-js";
 import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, type ThemeTokens, focusRing, noRing } from "@tv-ui/component";
 import { motionOf, textOf } from "../shared/style";
 import { CardArtwork, type ArtworkLoading } from "./Artwork";
@@ -37,7 +37,23 @@ export interface CardProps extends OmitProps<FocusableProps, "children" | "width
   artworkColor?: Color;
   /** Drawn over the artwork while its image loads: `artworkShimmer()` from `@tv-ui/block/card/shimmer`. Default none (a still fill). */
   artworkLoading?: ArtworkLoading;
+  /**
+   * Moves the title sideways while the card is focused or hovered, when it is too long for the card:
+   * `titleMarquee()` from `@tv-ui/block/card/marquee`. Read once. Default none: the title is cut with
+   * an ellipsis.
+   */
+  titleMarquee?: TitleMarquee;
 }
+
+/**
+ * A card title that moves while the card is focused or hovered, built by `titleMarquee()` from
+ * `@tv-ui/block/card/marquee`. Called once per card with the card's props: returns the handlers the
+ * card puts on its focusable (they call the card's own `onFocusChange` and `onHover`) and the title line.
+ */
+export type TitleMarquee = (card: Pick<FocusableProps, "onFocusChange" | "onHover">) => {
+  focusable: Pick<FocusableProps, "onFocusChange" | "onHover">;
+  Title: Component<{ children: string; width: number }>;
+};
 
 /** Default artwork width of each variant, in stage pixels. */
 export const CARD_WIDTH: Record<CardVariant, number> = { poster: 240, landscape: 400 };
@@ -72,7 +88,8 @@ export const cardRadius = (theme: ThemeTokens): number => theme.radius.md;
  */
 export function Card(props: CardProps) {
   const theme = useTheme();
-  const rest = omit(props, "item", "variant", "width", "showText", "label", "ring", "artworkColor", "artworkLoading");
+  const rest = omit(props, "item", "variant", "width", "showText", "label", "ring", "artworkColor", "artworkLoading", "titleMarquee");
+  const marquee = untrack(() => props.titleMarquee)?.(props);
   const variant = () => props.variant ?? "poster";
   const size = () => cardSize(variant(), props.width);
   const showText = () => props.showText ?? variant() === "landscape";
@@ -102,6 +119,7 @@ export function Card(props: CardProps) {
         height={size().height}
         label={props.label ?? cardLabel(props.item)}
         {...rest}
+        {...marquee?.focusable}
       >
         <CardArtwork
           src={props.item.image}
@@ -120,9 +138,13 @@ export function Card(props: CardProps) {
         </Show>
       </Focusable>
       <Show when={showText()}>
-        <Text {...textOf(theme, "sm")} width={size().width} maxLines={1}>
-          {props.item.title}
-        </Text>
+        {marquee ? (
+          <marquee.Title width={size().width}>{props.item.title}</marquee.Title>
+        ) : (
+          <Text {...textOf(theme, "sm")} width={size().width} maxLines={1}>
+            {props.item.title}
+          </Text>
+        )}
         <Text {...textOf(theme, "sm", theme.colors.mutedForeground)} width={size().width} maxLines={1}>
           {props.item.subtitle ?? ""}
         </Text>

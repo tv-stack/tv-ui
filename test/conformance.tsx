@@ -52,12 +52,16 @@ import {
   Popover,
   Sheet,
   useOverlay,
+  Marquee,
+  createMarqueeTrigger,
 } from "@tv-ui/base";
 import { Switch, darkTheme, skeletonColor, Button as StyledButton, Tag as StyledTag } from "@tv-ui/component";
 import { Artwork, Card } from "@tv-ui/block/card";
+import { titleMarquee } from "@tv-ui/block/card/marquee";
 
 /** A style property as the probe reports it: colors as lowercase `#rrggbbaa`. */
-export type ProbeStyleKey = "x" | "y" | "width" | "height" | "gap" | "color" | "radius" | "alpha" | "scale" | "border" | "rotation";
+/** `clip`: whether the node cuts its children off at its bounds. */
+export type ProbeStyleKey = "x" | "y" | "width" | "height" | "gap" | "color" | "radius" | "alpha" | "scale" | "border" | "rotation" | "clip";
 
 /** An image node as the probe reads it: its source, fit and tint (lowercase `#rrggbbaa`). */
 export interface ProbeImage {
@@ -1266,6 +1270,87 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       expect(value()).toBe("");
       await key("up");
       expect(focused()).toBe("3");
+    });
+
+    describe("marquee", () => {
+      const LONG = "The Hunger Games: Sunrise on the Reaping, the extended edition with every scene";
+      const cards = (titles: string[]) => () => (
+        <Box direction="row" gap={40} width={1800} height={400}>
+          {titles.map((title, i) => (
+            <Card variant="landscape" width={320} item={{ id: i, title }} titleMarquee={titleMarquee({ delay: 1000, speed: 400, pause: 2000 })} />
+          ))}
+        </Box>
+      );
+      // A card: its focusable, its title line (the marquee's box) and its subtitle.
+      const tile = (card: ProbeNode) => card.children()[0]!;
+      const title = (card: ProbeNode) => card.children()[1]!;
+      const lines = (card: ProbeNode) => title(card).children();
+      const moved = (card: ProbeNode) => 0 - Number(lines(card)[0]!.style("x") ?? 0);
+
+      spec("marquee: a title that fits never moves, focused or hovered", async () => {
+        const { root, focus, hover, wait } = await mount(cards(["Up"]));
+        const [card] = root.children();
+        await focus(tile(card!));
+        await hover(tile(card!), 10, 10);
+        await wait(1300);
+        expect(lines(card!)).toHaveLength(1);
+        expect(moved(card!)).toBe(0);
+        expect(title(card!).style("clip")).toBeFalsy();
+      });
+
+      spec("marquee: a focused card's long title waits for the delay, then moves inside its clipping box; blur puts it back cut", async () => {
+        const { root, focus, wait, bounds } = await mount(cards([LONG, "Up"]));
+        const [card, other] = root.children();
+        expect(lines(card!)).toHaveLength(1);
+        await focus(tile(card!));
+        await wait(100);
+        // Still at rest, cut with an ellipsis, during the delay.
+        expect(lines(card!)).toHaveLength(1);
+        expect(moved(card!)).toBe(0);
+        await wait(1000);
+        // Moving: the line and its copy, inside a box as wide as the card that cuts them off.
+        expect(lines(card!)).toHaveLength(2);
+        expect(moved(card!)).toBeGreaterThan(0);
+        expect(title(card!).style("clip")).toBe(true);
+        expect(title(card!).style("width")).toBe(320);
+        if (bounds) expect(bounds(title(card!)).width).toBe(320);
+        const at = moved(card!);
+        await wait(200);
+        expect(moved(card!)).toBeGreaterThan(at);
+        // Focus leaves: back at its start, cut again, and nothing clips.
+        await focus(tile(other!));
+        await wait(50);
+        expect(lines(card!)).toHaveLength(1);
+        expect(moved(card!)).toBe(0);
+        expect(title(card!).style("clip")).toBeFalsy();
+      });
+
+      spec("marquee: hovering a focusable moves its long text (createMarqueeTrigger); the pointer leaving puts it back", async () => {
+        function Row() {
+          const trigger = createMarqueeTrigger();
+          return (
+            <Focusable label="Row" width={360} height={60} {...trigger.focusable}>
+              <Marquee fontSize={30} lineHeight={40} width={320} delay={1000} speed={400} active={trigger.active()}>
+                {LONG}
+              </Marquee>
+            </Focusable>
+          );
+        }
+        const { root, hover, wait } = await mount(() => <Row />);
+        const box = root.children()[0]!;
+        const shift = () => 0 - Number(box.children()[0]!.style("x") ?? 0);
+        await hover(root, 10, 10);
+        await wait(300);
+        expect(box.children()).toHaveLength(1);
+        await wait(1000);
+        expect(box.children()).toHaveLength(2);
+        expect(shift()).toBeGreaterThan(0);
+        expect(box.style("clip")).toBe(true);
+        await hover(null);
+        await wait(50);
+        expect(box.children()).toHaveLength(1);
+        expect(shift()).toBe(0);
+      });
     });
 
     spec("a Rating: Right raises it, a click sets it", async () => {
