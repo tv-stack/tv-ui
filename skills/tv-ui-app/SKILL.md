@@ -177,7 +177,12 @@ the left and the right. A screen scrolls as one page: a
 grid screen puts its rows into the screen's list with `CardGrid flat`, so the top bar and the
 heading scroll away with them under the one page scroll bar; never a grid that scrolls inside a
 fixed box under a fixed header. The grid makes only the rows near the view (no prop; it needs the adapter's `reveal` extension), so a
-catalog of any length costs the nodes of the rows on screen. Text keeps the theme's sizes.
+catalog of any length costs the nodes of the rows on screen; a long rail the same, and it reuses its
+cards as the focus moves. Give card items a picture near the size the card draws on the device (its
+width in stage pixels times `stage.ratio * stage.pixelRatio`): an image server's size nearest by
+ratio (a 240 poster on a 1:1 screen: 185, not 342 or 500), since a TV decodes and uploads every
+picture it shows. Map items once per page (`createMemo`), not in a getter a block reads on every
+scroll, and keep one item object per source item and size. Text keeps the theme's sizes.
 
 **Every screen scrolls by default.** The root layout gives the app's bar once:
 `AppFrame` (and `nav.Frame`) wraps the screens in `ScrollBarProvider` with `defaultScrollBar()`

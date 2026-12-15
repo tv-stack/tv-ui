@@ -235,10 +235,14 @@ precomposed and combining never split, `truncate="word"` left to the renderer; r
 probe's `text(node)`), instant focus, `activeNode` after the focused node unmounts). Both browser adapters run it:
 `packages/adapter-solidtv/test/features.test.ts` and `packages/adapter-tvstack/test/features.test.ts`.
 The probe mounts a UI with the extensions a spec names, and drives `mouseMove`/`mouseDown`/`mouseUp`,
-`wheel`, `touchStart`/`touchMove`/`touchEnd`, `key` and `repeat` (a held key's repeat: the keydown
-and 50 ms, the scroll still running) at stage coordinates, and reads what the renderer draws with
-`radius(node)`, `ring(node)` (an outer ring's edge and outer radius, in stage pixels) and `clips(node)` (whether the renderer clips its children: a ring is whole when every clipping ancestor holds it); offsets are compared
-with `toBeCloseTo(…, 0)`, since a wheel notch eases. Every spec's `stop` runs even when it fails, so
+`wheel`, `touchStart`/`touchMove`/`touchEnd`, `key` and `repeat(name, ms = 50)` (a held key's repeat:
+the keydown and `ms`, the scroll still running; a short `ms` is a slow TV whose keys come faster than
+its frames) at stage coordinates, and reads what the renderer draws with `drawn(node)` (where a node
+draws now, an eased scroll's step included; `bounds` may read where it is going), `radius(node)`, `ring(node)` (an outer ring's edge and outer radius, in stage pixels) and `clips(node)` (whether the renderer clips its children: a ring is whole when every clipping ancestor holds it); offsets are compared
+with `toBeCloseTo(…, 0)`, since a wheel notch eases. Both probes land list scrolls at once
+(`animate: false`, and adapter-solidtv's harness has no renderer); the optional `ease()` turns the
+eases on for the rest of a spec where the probe's clock runs them (adapter-tvstack), for specs about
+how a scroll trails its target. adapter-solidtv's own `test/scroll-lag.test.ts` checks its part. Every spec's `stop` runs even when it fails, so
 one failure does not leak a scroll watch into the next spec. The tvstack probe's canvas and wheel
 events carry their fields as prototype getters, as a browser's do (a spread of a DOM event copies
 none of them).

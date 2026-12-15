@@ -205,7 +205,7 @@ Hai dịch vụ không bắt buộc khác cho phép một component chỉ tạo 
 | `listState(node)` | Đọc vị trí cuộn đích, mức cuộn tối đa và chỉ số mục đã nhớ của một danh sách (`{ offset, max, selected }`), hoặc `null` khi `node` không phải danh sách. |
 | `restoreList(node, state)` | Đặt một danh sách tới `state` (`offset` và `selected`) ngay lập tức không có hoạt ảnh cuộn, giới hạn `offset` trong phạm vi cuộn hiện có và báo `onScroll` khi offset thay đổi. Trả về `true` khi danh sách đủ dài để đạt tới `offset` và `selected`, hoặc `false` khi còn chờ dàn trang hay thêm trang dữ liệu. |
 
-`@tv-ui/adapter-solidtv` và `@tv-ui/adapter-tvstack` thêm cả bốn bằng extension `reveal` (`@tv-ui/adapter-solidtv/reveal` và `@tv-ui/adapter-tvstack/reveal`; `scroll` cũng áp dụng nó), nên ứng dụng không import nó thì không mang theo cái nào. Một adapter không có chúng vẫn chạy mọi component: khi đó lưới tạo tất cả các hàng, và bộ nhớ tiêu điểm chỉ khôi phục mục đang có tiêu điểm cùng các danh sách cha của nó.
+`@tv-ui/adapter-solidtv` và `@tv-ui/adapter-tvstack` thêm cả bốn bằng extension `reveal` (`@tv-ui/adapter-solidtv/reveal` và `@tv-ui/adapter-tvstack/reveal`; `scroll` cũng áp dụng nó), nên ứng dụng không import nó thì không mang theo cái nào. Cũng extension đó giữ lần cuộn có hoạt ảnh của một phím đang giữ ở gần chỗ các phím đã gửi nó tới: mỗi lần cuộn mới bắt đầu không xa hơn `SCROLL_LAG` bước (hai mục, `catchUp` trong `@tv-ui/core`) phía sau đích của nó, nên trên một TV chậm hàng không bao giờ bị tụt lại sau focus và theo kịp trong một lần cuộn khi thả phím. Một adapter không có chúng vẫn chạy mọi component: khi đó lưới tạo tất cả các hàng, và bộ nhớ tiêu điểm chỉ khôi phục mục đang có tiêu điểm cùng các danh sách cha của nó.
 
 ## Props riêng của adapter
 

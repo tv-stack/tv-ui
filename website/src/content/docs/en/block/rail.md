@@ -96,7 +96,7 @@ import { focusMask } from "@tv-ui/component/list/focus-mask";
 - **Back** shows the rail with the card at its place and the ring on it at once.
 - The wheel and a drag scroll the cards under the focus; the next key brings the focused card back to its place.
 - The ring hugs the artwork: drawn right outside its edge with no gap, its corners the card's radius plus the ring's width. It hides while the pointer is in use. Nothing scales.
-- **Holding Left or Right** never shows an empty place at either edge: the row's scroll trails a held key, so every card it passed stays made until the focus settles.
+- **Holding Left or Right** never shows an empty place at either edge, and the row keeps up with the ring: its scroll trails a held key by two cards at most, however slow the TV's frames, so when the key is let go the ring is back on a card within one scroll.
 - **A next page appended** while the focus sits at the row's end leaves the row, the card and the ring where they are; the next key brings the next card to the place.
 
 `fixedFocus` alone keeps the focus at its place with each card's own ring. Both need the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-tvstack/fixed-focus`); without it the rail scrolls as before.
@@ -132,14 +132,19 @@ It needs the adapter's `scrollPastEnd` extension (`@tv-ui/adapter-solidtv/scroll
 
 ## Long rails
 
-A long rail (a row that grows to a hundred cards as pages load) makes only the cards near the view: those that show, two cards' width before and after them, and the cards next to the focused one, so Left and Right always land on a card that exists. Every other card is an empty box of the card's width, so the row is as long as all its cards: the scroll bar's thumb is sized for every card, and the keys, the wheel, a drag and a swipe stop with the same space after the last one. Cards far behind are let go, and made again when they come back.
+A long rail (a row that grows to a hundred cards as pages load) makes only the cards near the view: those that show, two cards' width before and after them, and the cards next to the focused one, so Left and Right always land on a card that exists. Every other card is an empty box of the card's width, so the row is as long as all its cards: the scroll bar's thumb is sized for every card, and the keys, the wheel, a drag and a swipe stop with the same space after the last one.
 
-- **On a TV**, the remote's scroll makes the cards that show at once, and the ones out of view once its scroll has ended, so the frames of the scroll stay free. Nothing runs per frame.
-- **A held key** sends the scroll on before it gets where it was going, so the row shows somewhere between where it started and where it is going: every card that showed at a place the scroll was sent to stays made until the focus settles, and no empty place shows at either edge.
+The rail reuses its cards. A card that leaves the view stays made where it was until a card coming into view needs one; then the card farthest from the view takes the new card's item and moves to its place. A held key moves and rebinds a card or two, it never makes or drops one, so a slow TV keeps its frames for the scroll. The rail holds no more cards than its view ever needed at once (about a screen's width and a few more).
+
+- **On a TV**, the remote's scroll brings the cards that show at once, and the ones out of view once its scroll has ended, so the frames of the scroll stay free. Nothing runs per frame.
+- **A held key** sends the scroll on before it gets where it was going. The row never trails it by more than two cards (each new scroll starts no further back, `SCROLL_LAG` in `@tv-ui/core`), so it shows somewhere between the last three places it was sent to: the cards that show at them are there, and no empty place shows at either edge. When the key is let go, the row is where the focus is within one scroll.
+- **Where the cards show** is read again only when the row itself moved or was laid out: a page scrolling up and down past a dozen rails costs each of them two `view` reads, and the row that moved a few (the cards follow one another, so a binary search finds the ones in view).
 - **A next page appended** while a card holds the focus adds empty boxes after the last card: the focused card, the row's place and the focus stay as they were, and the new cards are made as they come near.
 - **Focus given to a card that is not made** (going back to a screen that remembered a far card) lands on the card's stand-in, which makes the card and hands the focus to it, already in view.
 
-There is no prop to set. It needs the adapter's `view` and `onScroll` ([Host components](/base/host)), which the `reveal` extension adds under both adapters (`scroll` applies it too, and `@tv-ui/app`'s starts turn it on). Under an adapter without them, or with `renderItem` (whose width the rail does not know), the rail makes every card.
+There is no prop to set. It needs the adapter's `view` and `onScroll` ([Host components](/base/host)), which the `reveal` extension adds under both adapters (`scroll` applies it too, and `@tv-ui/app`'s starts turn it on); the same extension keeps a held key's scroll within two cards. Under an adapter without them, or with `renderItem` (whose width the rail does not know), the rail makes every card.
+
+A card a rail reuses gets its new item through its props: a picture that changes shows the skeleton color until the new one is in, never the old picture or white. Give each item a picture near the size the card draws (a 240-wide poster drawn 1:1 needs a picture about 185 to 342 wide, not 500 or more): a TV decodes and uploads every picture it shows, and a smaller one costs it less.
 
 ## Mouse and pointer
 

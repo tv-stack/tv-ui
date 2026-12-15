@@ -55,7 +55,9 @@ export interface ContentRailProps<T extends CardItem = CardItem> extends OmitPro
  * A titled horizontal row of cards. Left and Right move between cards, and the row scrolls to keep
  * the focused one in view; stack rails in a vertical `List` and Up and Down move between them. A long
  * rail makes only the cards near the view and the focus; the others keep their width, so the row and
- * its bar measure the whole rail, and focus given to a far card makes it and brings it into view.
+ * its bar measure the whole rail, and focus given to a far card makes it and brings it into view. It
+ * reuses its cards: one that leaves the view takes the item of one coming into it, so a held key
+ * moves cards and makes none.
  */
 export function ContentRail<T extends CardItem = CardItem>(props: ContentRailProps<T>) {
   const theme = useTheme();
