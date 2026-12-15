@@ -1,0 +1,42 @@
+{
+  "name": "@tv-ui/react",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Experimental: React on @tv-stack/renderer (WebGL1, a retained node tree) for TV apps: a react-reconciler host with Box, Text, Focusable and List, remote keys and focus. No DOM and no Solid.",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./host": {
+      "types": "./dist/host.d.ts",
+      "import": "./dist/host.js"
+    }
+  },
+  "scripts": {
+    "build": "rolldown -c rolldown.config.js && tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@tv-ui/adapter-tvstack": "workspace:*",
+    "@tv-ui/core": "workspace:*",
+    "react-reconciler": "^0.34.0"
+  },
+  "peerDependencies": {
+    "@tv-stack/renderer": "*",
+    "react": "^19.3.0"
+  },
+  "devDependencies": {
+    "@tv-stack/renderer": "workspace:*",
+    "@types/react": "^19.3.4",
+    "@types/react-reconciler": "^0.34.1",
+    "react": "^19.3.1"
+  }
+}

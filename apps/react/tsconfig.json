@@ -1,0 +1,7 @@
+{
+  // The kit packages from their sources (tsconfig.source.json). Every file names its JSX runtime
+  // (`@jsxImportSource`): react, or the kit's for Solid.
+  "extends": "../../tsconfig.source.json",
+  "compilerOptions": { "jsx": "react-jsx", "noEmit": true, "declaration": false, "types": ["vite/client"] },
+  "include": ["src"]
+}

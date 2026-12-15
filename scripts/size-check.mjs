@@ -23,6 +23,9 @@
 // - The app-* apps measure @tv-ui/app: its shared start, its frame, its router and the whole default
 //   setup on each adapter (app-solidtv, app-tvstack). They are held to the baseline too; no other app may hold its code.
 //
+// - react-tvstack is a card row with @tv-ui/react (experimental), React and its reconciler left out: no
+//   other app may hold that package, and it may hold nothing written for Solid.
+//
 // Run `pnpm build` first. `--write` records the current sizes of the plain apps, block-search and the app-* apps as the baseline.
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -83,6 +86,10 @@ const FPS = /\/app\/dist\/fps\.js$|\/core\/dist\/fps\.js$/;
 // A dialog's drag to close: only the app named for it (dialog-drag) may hold it; a Dialog, an
 // AlertDialog or a Sheet without `drag` must not.
 const DIALOG_DRAG = /\/dialog\/drag\//;
+// @tv-ui/react (experimental): only the apps named react-* may hold it, so an app with Solid pays nothing for it.
+const REACT = /\/(packages|@tv-ui)\/react\/dist\//;
+// What is written for Solid: every package above core, and the tvstack adapter but for its nodes. A react-* app may hold none.
+const SOLID_KIT = /\/(packages|@tv-ui)\/((base|component|block|app|adapter-solidtv)\/dist\/|adapter-tvstack\/dist\/(?!node\.js$))/;
 // Growth of a plain app that still counts as noise: 1% of its baseline. The plain Input carries the
 // extension point itself (the `extensions` loop, the props an extension adds to the focusable, the
 // paste data argument, a caret blink that follows its prop); every feature lives in its own module.
@@ -136,7 +143,7 @@ const BLOCK_MODULE = /\/block\/dist\/(?:([^/]+)\/)?[^/]+\.js$/;
 async function measure(file) {
   const bundle = await rolldown({
     input: dir + file,
-    external: (id) => /^(solid-js|@solidjs|@solidtv|@lightningjs|@tv-stack)(\/|$)/.test(id),
+    external: (id) => /^(solid-js|@solidjs|@solidtv|@lightningjs|@tv-stack|react|react-reconciler)(\/|$)/.test(id),
     plugins: [solidJsx()],
     logLevel: "silent",
   });
@@ -192,6 +199,11 @@ for (const file of apps) {
     const marquee = name === "block-card-marquee";
     const leaked = paths.filter((m) => FEATURE.test(m) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
     if (leaked.length) errors.push(`${name} contains opt-in Input modules:\n    ${leaked.join("\n    ")}`);
+  }
+  {
+    const react = name.startsWith("react-");
+    const held = r.modules.filter((m) => (react ? SOLID_KIT : REACT).test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains ${react ? "code written for Solid" : "@tv-ui/react, which it does not import"}:\n    ${held.join("\n    ")}`);
   }
   if (!feature.startsWith("drag-scroll") && !DEFAULTS.test(name)) {
     const drag = r.modules.filter((m) => DRAG_SCROLL.test(m.replaceAll("\\", "/")));
@@ -281,10 +293,10 @@ const rows = Object.entries(results).map(([name, r]) => {
   const held = name.startsWith("block-")
     ? `blocks: ${[...new Set(r.modules.map((m) => BLOCK_MODULE.exec(m.replaceAll("\\", "/"))?.[1]).filter(Boolean))].sort().join(", ")}`
     : "";
-  const cost = held || (!name.startsWith("plain-") && plain ? `+${r.gzip - plain.gzip} over ${vs}` : "");
+  const cost = held || (!/^(plain|react)-/.test(name) && plain ? `+${r.gzip - plain.gzip} over ${vs}` : "");
   return `${name.padEnd(22)} ${String(r.min).padStart(7)} B min ${String(r.gzip).padStart(6)} B gzip   ${vsMain || cost}`;
 });
-console.log(`Bundle sizes (kit code only; solid-js, @solidtv and @tv-stack external):\n  ${rows.join("\n  ")}`);
+console.log(`Bundle sizes (kit code only; solid-js, react, @solidtv and @tv-stack external):\n  ${rows.join("\n  ")}`);
 
 if (write) {
   const out = Object.fromEntries(

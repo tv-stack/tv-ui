@@ -44,6 +44,9 @@ importers:
       '@tv-ui/core':
         specifier: workspace:*
         version: link:packages/core
+      '@tv-ui/react':
+        specifier: workspace:*
+        version: link:packages/react
       oxlint:
         specifier: 1.97.0
         version: 1.97.0
@@ -96,6 +99,43 @@ importers:
         specifier: ^2.0.5
         version: 2.0.5
     devDependencies:
+      vite:
+        specifier: ^8.3.4
+        version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(yaml@2.9.1)
+
+  apps/react:
+    dependencies:
+      '@solidjs/universal':
+        specifier: ^2.0.5
+        version: 2.0.5(solid-js@2.0.5)
+      '@tv-stack/renderer':
+        specifier: workspace:*
+        version: link:../../vendor/stack/packages/renderer
+      '@tv-ui/adapter-tvstack':
+        specifier: workspace:*
+        version: link:../../packages/adapter-tvstack
+      '@tv-ui/base':
+        specifier: workspace:*
+        version: link:../../packages/base
+      '@tv-ui/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@tv-ui/react':
+        specifier: workspace:*
+        version: link:../../packages/react
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      solid-js:
+        specifier: ^2.0.5
+        version: 2.0.5
+    devDependencies:
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      playwright-core:
+        specifier: ^1.66.0
+        version: 1.66.0
       vite:
         specifier: ^8.3.4
         version: 8.4.2(@types/node@22.20.8)(esbuild@0.28.2)(yaml@2.9.1)
@@ -280,6 +320,31 @@ importers:
         version: 2.0.5
 
   packages/core: {}
+
+  packages/react:
+    dependencies:
+      '@tv-ui/adapter-tvstack':
+        specifier: workspace:*
+        version: link:../adapter-tvstack
+      '@tv-ui/core':
+        specifier: workspace:*
+        version: link:../core
+      react-reconciler:
+        specifier: ^0.34.0
+        version: 0.34.0(react@19.3.1)
+    devDependencies:
+      '@tv-stack/renderer':
+        specifier: workspace:*
+        version: link:../../vendor/stack/packages/renderer
+      '@types/react':
+        specifier: ^19.3.4
+        version: 19.3.4
+      '@types/react-reconciler':
+        specifier: ^0.34.1
+        version: 0.34.1(@types/react@19.3.4)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
 
   vendor/stack/packages/focus:
     devDependencies:
@@ -1540,6 +1605,14 @@ packages:
   '@types/node@22.20.8':
     resolution: {integrity: sha512-HIbu2jGjtyPQptTmB/D/rtGXwdz5ZRxQ9AkMJCT/t7jNNg/+91X+pOBGV9/PC1Qt78QXrnptUfkssoDQyWgsAA==}
 
+  '@types/react-reconciler@0.34.1':
+    resolution: {integrity: sha512-XAzeH3rARrfApMETpkcFmfJQRS3rPpXsSR/XA8H3sV8WgA0bp6UE7sLNM92l1ZbCclUKmrH28Ik2fSejh9UxRg==}
+    peerDependencies:
+      '@types/react': '*'
+
+  '@types/react@19.3.4':
+    resolution: {integrity: sha512-T+yZThgNTZ3fbdj82vUZZMO8JtHd6YiHXHhd65LkIyi8wrWmc3rMXgQsFM0M7AqNqkr+A0Yvvg9+Do6MlK5GbA==}
+
   '@types/unist@3.0.3':
     resolution: {integrity: sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q==}
 
@@ -2132,6 +2205,11 @@ packages:
     resolution: {integrity: sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA==}
     engines: {node: '>=12'}
 
+  playwright-core@1.66.0:
+    resolution: {integrity: sha512-VjAtmvoI0E5oNYeas7l4sVNybr2Q0fW67YLQGdXQgYvG4YV2DivtSDRaKnVuJuRYhqE6lBs/Mbq7B0FELupSjA==}
+    engines: {node: '>=20'}
+    hasBin: true
+
   postcss-value-parser@4.2.0:
     resolution: {integrity: sha512-1NNCs6uurfkVbeXG4S8JFT9t19m45ICnif8zWLd5oPSZ50QnwMfK+H3jv408d4jw/7Bttv5axS5IiHoLaVNHeQ==}
 
@@ -2157,6 +2235,16 @@ packages:
 
   radix3@1.1.2:
     resolution: {integrity: sha512-b484I/7b8rDEdSDKckSSBA8knMpcdsXudlE/LNL639wFoHKwLbEkQFZHWEYwDC0wa0FKUcCY+GAF73Z7wxNVFA==}
+
+  react-reconciler@0.34.0:
+    resolution: {integrity: sha512-eVibvB1fc9j5Qf1KRkiM3GzRPBdjg2P6G6QV2f3P6Eb3OGMxRBhdg2rrUwjbV5JrQaJj8nOa8uajmmJA5tJWjQ==}
+    engines: {node: '>=0.10.0'}
+    peerDependencies:
+      react: ^19.3.0
+
+  react@19.3.1:
+    resolution: {integrity: sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw==}
+    engines: {node: '>=0.10.0'}
 
   readdirp@5.1.1:
     resolution: {integrity: sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==}
@@ -2196,6 +2284,9 @@ packages:
   sax@1.6.1:
     resolution: {integrity: sha512-42tBVwLWnaQvW5zc4HbZrTuWccECCZfBi92FDuwtqxasH+JbPB3/FOKb1m222K42R4WxuxzzMsTswfzgtSu64Q==}
     engines: {node: '>=11.0.0'}
+
+  scheduler@0.28.0:
+    resolution: {integrity: sha512-juorfCmIkIw8tT+p5BXSm6PJjQF/ycEYmKyzURCIt/RaZIhL+PulbQ9Yu2z1HdOJDdqDTlxA1+xKBmHXJsczAw==}
 
   semver@6.3.2:
     resolution: {integrity: sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==}
@@ -3542,6 +3633,14 @@ snapshots:
     dependencies:
       undici-types: 6.21.0
 
+  '@types/react-reconciler@0.34.1(@types/react@19.3.4)':
+    dependencies:
+      '@types/react': 19.3.4
+
+  '@types/react@19.3.4':
+    dependencies:
+      csstype: 3.2.4
+
   '@types/unist@3.0.3': {}
 
   '@ui-sdk/core@0.1.0-beta.25': {}
@@ -4160,6 +4259,8 @@ snapshots:
 
   picomatch@4.0.7: {}
 
+  playwright-core@1.66.0: {}
+
   postcss-value-parser@4.2.0: {}
 
   postcss@8.5.34:
@@ -4177,6 +4278,13 @@ snapshots:
   property-information@7.2.0: {}
 
   radix3@1.1.2: {}
+
+  react-reconciler@0.34.0(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+      scheduler: 0.28.0
+
+  react@19.3.1: {}
 
   readdirp@5.1.1: {}
 
@@ -4279,6 +4387,8 @@ snapshots:
       '@bruits/satteri-win32-x64-msvc': 0.11.7
 
   sax@1.6.1: {}
+
+  scheduler@0.28.0: {}
 
   semver@6.3.2: {}
 

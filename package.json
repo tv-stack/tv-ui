@@ -23,6 +23,7 @@
     "@tv-ui/block": "workspace:*",
     "@tv-ui/component": "workspace:*",
     "@tv-ui/core": "workspace:*",
+    "@tv-ui/react": "workspace:*",
     "oxlint": "1.97.0",
     "prettier": "^3.10.2",
     "rolldown": "^1.5.0",

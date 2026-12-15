@@ -1,0 +1,31 @@
+{
+  "name": "react-example",
+  "private": true,
+  "description": "Experimental: one screen of card rows drawn by @tv-stack/renderer twice, with React (@tv-ui/react) and with Solid (@tv-ui/adapter-tvstack), to compare them on the same data, sizes and keys. Generated images only.",
+  "type": "module",
+  "scripts": {
+    "images": "node scripts/images.mjs",
+    "dev": "node scripts/images.mjs && vite --port 5176",
+    "dev:solid": "node scripts/images.mjs && APP=solid vite --port 5177",
+    "build": "node scripts/images.mjs && vite build && APP=solid vite build && APP=solid-host vite build",
+    "build:chrome53": "node scripts/images.mjs && LEGACY=1 vite build && LEGACY=1 APP=solid vite build",
+    "bench": "node scripts/bench.mjs",
+    "tv": "node scripts/tv.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@solidjs/universal": "^2.0.5",
+    "@tv-stack/renderer": "workspace:*",
+    "@tv-ui/adapter-tvstack": "workspace:*",
+    "@tv-ui/base": "workspace:*",
+    "@tv-ui/core": "workspace:*",
+    "@tv-ui/react": "workspace:*",
+    "react": "^19.3.1",
+    "solid-js": "^2.0.5"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "playwright-core": "^1.66.0",
+    "vite": "^8.3.4"
+  }
+}

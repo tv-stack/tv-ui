@@ -18,6 +18,8 @@ export default defineConfig({
       { find: /^@tv-ui\/block$/, replacement: src("packages/block/src/index.ts") },
       { find: /^@tv-ui\/adapter-solidtv$/, replacement: src("packages/adapter-solidtv/src/index.ts") },
       { find: /^@tv-ui\/adapter-tvstack$/, replacement: src("packages/adapter-tvstack/src/index.ts") },
+      { find: /^@tv-ui\/react$/, replacement: src("packages/react/src/index.ts") },
+      { find: /^@tv-ui\/adapter-tvstack\/(.+)$/, replacement: src("packages/adapter-tvstack/src/$1") },
       { find: /^@tv-ui\/adapter-test$/, replacement: src("packages/adapter-test/src/index.ts") },
       // Opt-in subpaths: a folder with an index in core, base, component and block, a file in an adapter.
       { find: /^@tv-ui\/(core|base|component|block)\/(.+)$/, replacement: src("packages/$1/src/$2/index") },

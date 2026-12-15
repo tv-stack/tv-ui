@@ -55,6 +55,8 @@ export function solidJsx(id = /\.[jt]sx$/) {
     transform: {
       filter: { id },
       async handler(code, id) {
+        // React's JSX (packages/react, apps/react) is the bundler's own to compile.
+        if (/@jsxImportSource\s+react\b/.test(code)) return null;
         const out = await transformAsync(code, {
           filename: id,
           moduleName: jsxModuleFor(id, code),

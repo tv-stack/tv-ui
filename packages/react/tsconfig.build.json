@@ -1,0 +1,6 @@
+{
+  // Declarations against the built packages (tsconfig.base.json), not their sources.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "rootDir": "src", "outDir": "dist" },
+  "include": ["src"]
+}

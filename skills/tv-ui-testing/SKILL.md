@@ -271,6 +271,15 @@ overlay, focus scope, image, clipboard, motion, hover, right click, paste files,
 `extensions` to choose. An extension's internals are reached with `internalOf(adapter)` from
 `src/kit.ts`. They need @tv-stack/renderer built (`pnpm build`), like the example app.
 
+## @tv-ui/react's tests (experimental)
+
+`packages/react/test/` runs React on the same stage without WebGL (`harness.ts` reuses the tvstack
+adapter's). The shared suites mount Solid UIs, so they cannot run here: `conformance.test.tsx` repeats
+the specs that apply under their names, `tree.test.tsx` covers what React does to the nodes (mount,
+update, keyed moves, removal, unmount), and `parity.test.ts` draws one screen with React and with the
+Solid adapter and expects the same focus and the same nodes after every key. A change to the list
+math in core (`list-scroll.ts`) or to the adapter's `node.ts` runs them too.
+
 ## Overlay features in the shared suite
 
 `test/features.tsx` also drives kit features that ride on the pointer, such as a Dialog's drag to
