@@ -144,7 +144,7 @@ Những gì `@tv-stack/renderer` chưa có, và adapter xử lý thế nào:
 | --- | --- |
 | Không xoay (chỉ dịch chuyển và phóng to đều) | `rotation` bị bỏ qua; bài kiểm thử tương ứng được bỏ qua. Đây là tính năng duy nhất adapter không làm được. |
 | Không có sự kiện ảnh tải xong hay lỗi | Trình duyệt tải ảnh thêm một lần (thường từ cache) để gọi `onLoad` với kích thước ảnh và `onError`. |
-| Không có SVG (ảnh được giải mã thành bitmap) | Một SVG, ví dụ [Icon](/components/icon), được vẽ thành bitmap đúng kích thước box. |
+| Không có SVG (ảnh được giải mã thành bitmap) | Một SVG, ví dụ [Icon](/components/icon), được vẽ thành bitmap bằng kích thước box nhân tỉ lệ điểm ảnh của renderer (không dưới 1), như `@tv-ui/adapter-solidtv` vẽ, nên nét mảnh vẫn sắc nét trên màn hình mật độ cao. |
 | `color` của một node là màu nền dưới ảnh, không phải màu phủ (tint) | `color` của một ảnh chỉ phủ màu lên chính ảnh: ảnh được vẽ thành bitmap nhân với màu đó (mỗi màu một lần), nên một [Icon](/components/icon) có màu không còn vẽ ra một ô vuông. Ảnh khác nguồn (cross-origin) không có CORS thì không đọc lại được và giữ nguyên màu gốc. |
 | Ảnh bị kéo giãn theo node | `contain` và `cover` được bố trí theo kích thước ảnh: chừa viền, hoặc cắt bớt. |
 | Chỉ tạo chuyển động cho `x`, `y`, `scale` và `alpha` | `width`, `height` và `color` được adapter chuyển dần theo ticker của renderer. |

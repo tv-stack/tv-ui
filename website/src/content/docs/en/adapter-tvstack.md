@@ -144,7 +144,7 @@ What `@tv-stack/renderer` does not have, and what the adapter does about it:
 | --- | --- |
 | No rotation (translate and uniform scale only) | `rotation` is ignored; its conformance spec is skipped. It is the one feature the adapter cannot match. |
 | No image load or error events | The browser loads the image once more (from its cache, mostly) to call `onLoad` with its size and `onError`. |
-| No SVG (images are decoded as bitmaps) | An SVG, such as an [Icon](/components/icon), is drawn to a bitmap at its box's size. |
+| No SVG (images are decoded as bitmaps) | An SVG, such as an [Icon](/components/icon), is drawn to a bitmap at its box's size times the renderer's pixel ratio (never below 1), as `@tv-ui/adapter-solidtv` draws one, so thin strokes stay sharp on a high-density screen. |
 | A node's `color` is a fill under its image, never a tint | An image's `color` tints the picture only: the picture is drawn to a bitmap multiplied by the color (once per color), so a tinted [Icon](/components/icon) draws no square. A cross-origin image served without CORS cannot be read back and stays untinted. |
 | Images are stretched to their node | `contain` and `cover` are laid out from the image's size: letterboxed, or clipped. |
 | Animations of `x`, `y`, `scale` and `alpha` only | `width`, `height` and `color` step on the renderer's ticker in the adapter. |

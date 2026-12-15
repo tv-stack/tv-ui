@@ -9,6 +9,8 @@ import type { Orientation } from "@tv-ui/core";
 /** What the adapter needs of a renderer: a {@link Renderer}, or a stand-in with these (tests run without WebGL). */
 export type Stage = Pick<Renderer, "root" | "width" | "height" | "measureText" | "addTicker" | "onFrame" | "requestFrame"> & {
   readonly canvas?: HTMLCanvasElement;
+  /** Device pixels per stage pixel (the renderer's); a stage without one reads the window's `devicePixelRatio`. */
+  readonly ratio?: number;
 };
 
 export interface TvStackOptions {
