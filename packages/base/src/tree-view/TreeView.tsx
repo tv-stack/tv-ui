@@ -101,6 +101,8 @@ export interface TreeViewProps extends OmitProps<BoxProps, "children" | "directi
   itemStyle?: StyleFor<TreeViewItemState>;
   /** Transitions for each row focusable. */
   itemTransition?: BoxProps["transition"];
+  /** Draws the mark of a row with children, open or closed, in `color`. Default: a `–` or `+` glyph. */
+  expandMark?: (expanded: boolean, color: Color | undefined) => Element;
   /** Custom renderer for the row's main content (left of any `trailing` slot). */
   renderItem?: (item: TreeViewItem, state: Accessor<TreeViewItemState>) => Element;
   /** Optional trailing action buttons (e.g. visibility eye / lock toggles). */
@@ -336,9 +338,13 @@ export function TreeView(props: TreeViewProps): Element {
           <Box direction="row" align="center" gap={8} padding={[0, 8, 0, padLeft()]}>
             <Box width={16} direction="row" justify="center" align="center">
               <Show when={r().hasChildren}>
-                <Text fontFamily={props.fontFamily} fontSize={fontSize()} lineHeight={lineHeight()} color={markInk()}>
-                  {r().expanded ? "–" : "+"}
-                </Text>
+                {props.expandMark ? (
+                  props.expandMark(r().expanded, markInk())
+                ) : (
+                  <Text fontFamily={props.fontFamily} fontSize={fontSize()} lineHeight={lineHeight()} color={markInk()}>
+                    {r().expanded ? "–" : "+"}
+                  </Text>
+                )}
               </Show>
             </Box>
             <Show when={item().icon}>

@@ -1,5 +1,7 @@
 import { focusRing, noRing, borderWidth } from "@tv-ui/core";
 import { createSignal, omit, type Element } from "solid-js";
+import { x } from "@tv-ui/core/icons";
+import { Icon } from "../icon";
 import {
   type OmitProps,
   Box,
@@ -135,9 +137,7 @@ export function ToastCard(props: { toast: Toast; control: ToastControl; width: n
               $focus: { color: theme.colors.muted, border: focusRing(theme) },
             }}
           >
-            <Text fontFamily={type.fontFamily} fontSize={type.md.fontSize} color={theme.colors.mutedForeground}>
-              ×
-            </Text>
+            <Icon icon={x} size={type.md.fontSize} color={theme.colors.mutedForeground} strokeWidth={2.5} />
           </PlainButton>
         </FocusScope>
       )}

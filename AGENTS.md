@@ -224,6 +224,12 @@ does not cover it.
   `packages/component/src/tag/Tag.tsx`.
 - A block (or a component) that fills the screen defaults its `width` and `height` to the stage's size from `useViewport()` (1920x1080 on a TV), never a fixed 1920 or 1080, so a larger stage is filled. Read it in the component; add no listener.
 - A label in a box (a button, a tag, a tab, a chip) is centered top to bottom by the box alone: the row's `align: "center"` and the `Text`'s theme `lineHeight`; never nudge it with a `y` or an uneven padding. Both adapters draw a text line with its capitals in the middle of the line: @tv-stack/renderer by itself (`layoutText` gives the `baseline` it rasters at and the font's `capHeight`), @solidtv/renderer with `textBaselineMode: "cap"`, which `startSolidTV` sets (`solidTVRendererOptions` in `packages/app/src/solidtv.ts`). The conformance spec "a label's capitals are centered top to bottom in its Button and Tag, at every size" checks it on both, through the probes' `capBand(node)`.
+- A glyph on a button or a trigger (close `×`, an expand mark, a submenu arrow) is an `Icon` from
+  `@tv-ui/core/icons` (`x`, `plus`/`minus`, `chevronRight`/`chevronDown`), never a text character: a
+  font's glyph sits on the text's baseline and shows off center, an icon is centered in its box both
+  ways. The styled overlays' close button, the Toaster's and Alert's close, Collapsible and Accordion,
+  the Menu's submenu mark and the Tree View and Sidebar branch marks (base `expandMark`) draw one. The
+  one exception is the Input's clear button: the Input is in the plain apps, which hold no icon code.
 - A text that can outgrow its box gets a `width` and `maxLines`, never a cut of its own (`slice`, a
   character count). Without help each renderer ends the last line after its last whole word, which
   can leave a wide gap before `…` (`A Charlie Brown…`). The opt-in `truncate` extension

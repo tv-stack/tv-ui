@@ -1,4 +1,6 @@
 import { omit, type Element } from "solid-js";
+import { chevronDown, chevronRight } from "@tv-ui/core/icons";
+import { Icon } from "../icon";
 import { focusFill, focusFills, focusRing, noRing } from "@tv-ui/core";
 import {
   TreeView as BaseTreeView,
@@ -51,6 +53,7 @@ export function TreeView(props: TreeViewProps): Element {
 
   return (
     <BaseTreeView
+      expandMark={(open, color) => <Icon icon={open ? chevronDown : chevronRight} size={type().fontSize} color={color} strokeWidth={2.5} />}
       color={props.color ?? c.surface}
       radius={props.radius ?? theme.radius.md}
       {...rest}

@@ -5,7 +5,7 @@ group: Component
 order: 70
 ---
 
-`Collapsible` và `Accordion` vẽ các mục bảng thuộc tính với dấu đóng mở (`+` / `–`), vùng phụ bên phải tuỳ chọn, nền focus kiểu nút bấm và chuyển động mờ dần từ `theme.motion`. Xây dựng trên [Collapsible](/base/collapsible) của base.
+`Collapsible` và `Accordion` vẽ các mục bảng thuộc tính với dấu đóng mở (icon vector cộng hoặc trừ, nằm giữa nút), vùng phụ bên phải tuỳ chọn, nền focus kiểu nút bấm và chuyển động mờ dần từ `theme.motion`. Xây dựng trên [Collapsible](/base/collapsible) của base.
 
 ## Import
 

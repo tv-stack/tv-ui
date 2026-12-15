@@ -73,6 +73,7 @@ Mọi prop của [Box](/base/host#box) ngoại trừ `children`, `direction` và
 | `width` | `number` | `320` | Chiều rộng danh sách cây. |
 | `trailingWidth` | `number` | `64` | Chiều rộng dành cho vùng `trailing`. |
 | `itemStyle` | `StyleFor<TreeViewItemState>` | — | Bảng kiểu hoặc hàm theo trạng thái hàng. |
+| `expandMark` | `(expanded: boolean, color) => Element` | glyph `+` hoặc `–` | Vẽ dấu của một hàng có con, đang mở hay đóng. Tree View có kiểu dáng vẽ icon mũi tên. |
 | `renderItem` | `(item: TreeViewItem, state: Accessor<TreeViewItemState>) => Element` | — | Hàm vẽ nội dung hàng tuỳ chỉnh. |
 | `trailing` | `(item: TreeViewItem, state: Accessor<TreeViewItemState>) => Element` | — | Các nút thao tác cuối hàng tuỳ chọn. |
 | `scrollBar` | `ScrollBarFeature \| null` | — | Thanh cuộn tuỳ chọn khi đặt `height`. |

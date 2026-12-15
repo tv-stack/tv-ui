@@ -1,4 +1,6 @@
 import { omit, type Element } from "solid-js";
+import { minus, plus } from "@tv-ui/core/icons";
+import { Icon } from "../icon";
 import { focusFill, focusFills, focusRing, noRing } from "@tv-ui/core";
 import {
   Box,
@@ -80,9 +82,7 @@ export function Collapsible(props: CollapsibleProps): Element {
         return (
           <Box direction="row" align="center" justify="space-between" width={props.width ? Math.max(0, props.width - 2 * padX()) : undefined} grow={1}>
             <Box direction="row" align="center" gap={theme.spacing.xs}>
-              <Text fontFamily={theme.typography.fontFamily} fontSize={type().fontSize} lineHeight={type().lineHeight} color={markInk()}>
-                {state.open ? "–" : "+"}
-              </Text>
+              <Icon icon={state.open ? minus : plus} size={type().fontSize} color={markInk()} strokeWidth={2.5} />
               <Text fontFamily={theme.typography.fontFamily} fontSize={type().fontSize} lineHeight={type().lineHeight} color={ink()}>
                 {props.title}
               </Text>

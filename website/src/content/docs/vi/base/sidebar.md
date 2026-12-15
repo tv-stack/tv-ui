@@ -164,6 +164,7 @@ Nhận các prop của Box trừ `children`, `direction` và `width` (vị trí,
 | `autofocus` | `boolean` | `false` | Nhận focus khi mount, ở trang hiện tại. |
 | `itemStyle` | `BoxStyleSheet \| (state: SidebarItemState) => BoxStyleSheet` | | Khung của từng mục; `$pressed` là trang hiện tại. |
 | `itemTransition` | `BoxProps["transition"]` | | Transition của từng mục. |
+| `expandMark` | `(expanded: boolean, color) => Element` | glyph `+` hoặc `–` | Vẽ dấu của một mục có con, đang mở hay đóng. Sidebar có kiểu dáng vẽ icon mũi tên. |
 | `item` | `(item, state: Accessor<SidebarItemState>) => Element` | icon, nhãn, badge, dấu nhánh | Vẽ nội dung một mục. |
 | `words` | `TreeWords` | tiếng Anh | Các từ dùng khi đọc một mục. |
 | `fontFamily`, `fontSize`, `textColor`, `activeTextColor`, `mutedTextColor` | | `fontSize` 30 | Chữ của nội dung mặc định; `mutedTextColor` cho tiêu đề và badge. |

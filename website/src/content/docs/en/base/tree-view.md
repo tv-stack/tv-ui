@@ -73,6 +73,7 @@ Every [Box](/base/host#box) prop except `children`, `direction`, and `selected`,
 | `width` | `number` | `320` | Total width of the tree list. |
 | `trailingWidth` | `number` | `64` | Width reserved for the `trailing` slot. |
 | `itemStyle` | `StyleFor<TreeViewItemState>` | — | Style sheet or state function for each row. |
+| `expandMark` | `(expanded: boolean, color) => Element` | a `+` or `–` glyph | Draws the mark of a row with children, open or closed. The styled Tree View draws a chevron icon. |
 | `renderItem` | `(item: TreeViewItem, state: Accessor<TreeViewItemState>) => Element` | — | Custom row content renderer. |
 | `trailing` | `(item: TreeViewItem, state: Accessor<TreeViewItemState>) => Element` | — | Optional trailing action controls per row. |
 | `scrollBar` | `ScrollBarFeature \| null` | — | Opt-in scroll bar when `height` is set. |

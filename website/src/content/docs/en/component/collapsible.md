@@ -5,7 +5,7 @@ group: Component
 order: 70
 ---
 
-`Collapsible` and `Accordion` draw inspector sections with a disclosure mark (`+` / `–`), an optional trailing slot, button-like focus fill, and optional fade motion from `theme.motion`. They are built on the base [Collapsible](/base/collapsible).
+`Collapsible` and `Accordion` draw inspector sections with a disclosure mark (a plus or minus vector icon, centered in the trigger), an optional trailing slot, button-like focus fill, and optional fade motion from `theme.motion`. They are built on the base [Collapsible](/base/collapsible).
 
 ## Import
 

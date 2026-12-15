@@ -90,6 +90,8 @@ export interface SidebarProps extends OmitProps<BoxProps, "children" | "directio
   itemStyle?: StyleFor<SidebarItemState>;
   /** Each item's transitions. */
   itemTransition?: BoxProps["transition"];
+  /** Draws the mark of an item with children, open or closed, in `color`. Default: a `–` or `+` glyph. */
+  expandMark?: (expanded: boolean, color: Color | undefined) => Element;
   /** Draws an item's content. Default: icon, label, badge and a branch mark. */
   item?: (item: SidebarItem, state: Accessor<SidebarItemState>) => Element;
   /** The words an item is announced with. Default: English. */
@@ -320,7 +322,7 @@ export function Sidebar(props: SidebarProps) {
                           <Box direction="row" align="center" gap={16} alpha={collapsed() ? 0 : 1} transition={{ alpha: motion() }}>
                             {text(r().item.label, color())}
                             <Show when={r().item.badge !== undefined}>{text(String(r().item.badge), state().focused && props.focusTextColor ? props.focusTextColor : (props.mutedTextColor ?? props.textColor), Math.round(fontSize() * 0.8))}</Show>
-                            <Show when={r().hasChildren}>{text(r().expanded ? "–" : "+", color())}</Show>
+                            <Show when={r().hasChildren}>{props.expandMark ? props.expandMark(r().expanded, color()) : text(r().expanded ? "–" : "+", color())}</Show>
                           </Box>
                         </>
                       )}
