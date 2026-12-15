@@ -217,7 +217,7 @@ Every [base Number Input](/base/number-input#props) prop except its look props (
 | --- | --- |
 | idle | `colors.surface` frame with a 2 px `colors.border`; buttons transparent. |
 | focused | The frame's border becomes the `focus.ringWidth` ring in `colors.ring`, whichever part has focus; a focused button fills with `colors.muted` and gets the ring too. |
-| editing | The frame fills with `colors.background`; caret `colors.ring`, selection `colors.ring` at 40%. |
+| editing | The frame fills with `colors.background`; caret `caret.width` (3) wide in `caret.color` (`colors.ring`), selection `colors.ring` at 40%. |
 | at an end | That button at 40% opacity, skipped by focus. |
 | error | The frame's border `colors.destructive`, the message in `colors.destructive`. |
 | disabled | 40% opacity. |

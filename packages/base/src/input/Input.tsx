@@ -230,7 +230,9 @@ export function Input(props: InputProps) {
           </For>
           {field.layer}
           <Box
-            x={field.caret().x - field.scroll().x}
+            // Centered on the boundary between two characters (a whole pixel to its left for an even
+            // width), so it covers neither character more than the other.
+            x={field.caret().x - field.scroll().x - Math.floor((props.caretWidth ?? 3) / 2)}
             y={field.caret().y - field.scroll().y}
             width={props.caretWidth ?? 3}
             height={lineHeight()}

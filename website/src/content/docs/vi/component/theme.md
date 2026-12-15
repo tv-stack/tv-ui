@@ -88,7 +88,7 @@ Hai theme dùng chung mọi thứ trừ màu sắc.
 | `focus` | `ringWidth` 4, `ring` `"outer"`, `ringOffset` 3, `buttons` `"fill"`, `scale` 1 (không phóng to khi focus) |
 | `motion` | `duration` 200 ms, `easing` `"ease-out"`; `reduced` không đặt. Đặt `reduced: true` để giảm chuyển động ở mọi chỉ báo đang tải ([Progress](/components/progress), [Spinner](/components/spinner), [Skeleton](/components/skeleton), [Shimmer](/components/shimmer)). |
 | `borderWidth` | không đặt: khung (ô nhập, menu, popover, hộp thoại, sheet, các biến thể viền) dày 2 pixel và ô nhập đang focus vẽ vòng focus. Các theme desktop đặt 1: khung là đường mảnh, và ô nhập đang focus chỉ đổi viền sang `colors.ring`, nên focus và hover không bao giờ làm viền dày lên hay thêm viền thứ hai. |
-| `caret` | không đặt: con trỏ nhấp nháy 500 ms mỗi pha. Đặt `caret: { blink: false }` để con trỏ đứng yên trong mọi [Input](/components/input#nhấp-nháy-con-trỏ). |
+| `caret` | không đặt: con trỏ nhấp nháy 500 ms mỗi pha. Đặt `caret: { blink: false }` để con trỏ đứng yên trong mọi [Input](/components/input#nhấp-nháy-con-trỏ). `caret.width` (mặc định 3) và `caret.color` (mặc định `colors.ring`) tạo kiểu cho nó; các theme desktop đặt con trỏ 1 pixel màu `colors.foreground`. |
 
 | Màu | `darkTheme` | `lightTheme` |
 | --- | --- | --- |

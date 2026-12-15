@@ -596,6 +596,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `fieldFocusWidth(theme)`: the focus ring without a `borderWidth`, else its own border recolored
   `colors.ring` at that width, so a hairline theme (the desktop themes set 1) never thickens a
   border or draws a second one on focus or hover.
+- An Input's and a Number Input's caret reads the optional `caret` token: `blink`, `width` (3) and
+  `color` (`colors.ring`); the desktop themes set a 1-pixel caret in `colors.foreground`. The base
+  Input centers it on the boundary between two characters (`x - floor(width / 2)`); its place comes
+  from the adapter's `measureText`, the renderer's own, in the same font as the line's `Text`.
 - Colors are `#rrggbbaa` strings; transparent is `"#00000000"`.
 - Every loading placeholder takes the skeleton color, `skeletonColor(theme)` (`colors.secondary`,
   `packages/core/src/skeleton.ts`, re-exported by `@tv-ui/component`): a Skeleton, the loading

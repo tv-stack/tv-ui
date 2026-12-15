@@ -217,7 +217,7 @@ Mọi prop của [Number Input của base](/base/number-input#props) trừ các 
 | --- | --- |
 | bình thường | Khung `colors.surface` với viền `colors.border` dày 2 px; các nút trong suốt. |
 | có focus | Viền khung thành vòng focus dày `focus.ringWidth` màu `colors.ring`, dù phần nào có focus; nút có focus được tô `colors.muted` và cũng có vòng focus. |
-| đang sửa | Khung được tô `colors.background`; caret `colors.ring`, vùng chọn `colors.ring` ở 40%. |
+| đang sửa | Khung được tô `colors.background`; caret rộng `caret.width` (3), màu `caret.color` (`colors.ring`), vùng chọn `colors.ring` ở 40%. |
 | ở đầu mút | Nút đó có độ mờ đục 40%, focus bỏ qua nó. |
 | lỗi | Viền khung `colors.destructive`, thông báo màu `colors.destructive`. |
 | vô hiệu hóa | Độ mờ đục 40%. |

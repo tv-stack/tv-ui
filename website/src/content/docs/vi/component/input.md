@@ -636,7 +636,7 @@ Nhận mọi prop của [Input của base](/base/input) trừ các prop về gia
 | --- | --- |
 | bình thường | Khung nền `colors.surface`, viền 2px `colors.border`. |
 | có focus | Viền dày `focus.ringWidth` màu `colors.ring`, kể cả khi một trong các nút của ô nhập đang có focus. |
-| đang chỉnh sửa | Khung nền `colors.background`, caret nhấp nháy màu `colors.ring`, vùng chọn được tô `colors.ring` ở mức 40%. |
+| đang chỉnh sửa | Khung nền `colors.background`, caret nhấp nháy rộng `caret.width` (3), màu `caret.color` (`colors.ring`), vùng chọn được tô `colors.ring` ở mức 40%. |
 | lỗi | Viền `colors.destructive`, thông báo bên dưới màu `colors.destructive`. |
 | chỉ đọc | Như bình thường; khi chỉnh sửa có caret và vùng chọn nhưng từ chối thay đổi. |
 | vô hiệu hóa | Độ mờ đục 40%. |
@@ -719,4 +719,4 @@ const { render } = createRendererWith([
 
 ## Theme token
 
-`colors.foreground`, `mutedForeground`, `surface`, `background`, `border`, `ring`, `destructive`, `muted`; `typography.fontFamily`, `sm` (nhãn, hướng dẫn, bộ đếm, các nút), `sm`, `md`, `lg` (ô nhập theo `size`); `spacing.xs`, `sm`, `md`; `radius.sm`, `md`; `focus.ringWidth`; `caret.blink` (không bắt buộc: nhấp nháy con trỏ cho mọi Input). Các menu chỉnh sửa: `colors.surface`, `surfaceForeground`, `border`, `ring`; `typography.fontFamily`, `sm`; `radius.md`; `spacing.xs`, `sm`.
+`colors.foreground`, `mutedForeground`, `surface`, `background`, `border`, `ring`, `destructive`, `muted`; `typography.fontFamily`, `sm` (nhãn, hướng dẫn, bộ đếm, các nút), `sm`, `md`, `lg` (ô nhập theo `size`); `spacing.xs`, `sm`, `md`; `radius.sm`, `md`; `focus.ringWidth`; `caret.blink`, `caret.width`, `caret.color` (không bắt buộc: nhấp nháy, độ rộng và màu con trỏ cho mọi Input). Các menu chỉnh sửa: `colors.surface`, `surfaceForeground`, `border`, `ring`; `typography.fontFamily`, `sm`; `radius.md`; `spacing.xs`, `sm`.

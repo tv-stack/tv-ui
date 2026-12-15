@@ -412,7 +412,7 @@ function Pin(props: TextFieldProps & { label: string }) {
 | `caretColor` | `Color` | | The caret's color. |
 | `selectionColor` | `Color` | | The selection's highlight, behind the text. |
 | `handleColor` | `Color` | `caretColor` | The selection handles a touch selection shows below the text. |
-| `caretWidth` | `number` | `3` | The caret's width. |
+| `caretWidth` | `number` | `3` | The caret's width, centered on the boundary between two characters. |
 | `caretBlink` | `number \| false` | `500` | Milliseconds per blink phase, or `false` for a steady caret. |
 | `maskChar` | `string` | `"•"` | What a masked value is drawn with. |
 | `rows` | `number` | `3` | Lines a multi-line field shows. |

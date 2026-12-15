@@ -24,11 +24,14 @@ const compact: Omit<ThemeTokens, "colors"> = {
 /** Compact dark theme for desktop editor and studio applications (1:1 CSS pixel density). */
 export const desktopDarkTheme: ThemeTokens = {
   ...compact,
+  // A thin caret in the text's own color, as on a desktop.
+  caret: { width: 1, color: darkTheme.colors.foreground },
   colors: darkTheme.colors,
 };
 
 /** Compact light theme for desktop editor and studio applications (1:1 CSS pixel density). */
 export const desktopLightTheme: ThemeTokens = {
   ...compact,
+  caret: { width: 1, color: lightTheme.colors.foreground },
   colors: lightTheme.colors,
 };

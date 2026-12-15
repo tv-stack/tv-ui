@@ -213,9 +213,9 @@ export function Input(props: InputProps) {
       lineHeight={type().lineHeight}
       textColor={c.foreground}
       placeholderColor={c.mutedForeground}
-      caretColor={c.ring}
+      caretColor={theme.caret?.color ?? c.ring}
       selectionColor={withAlpha(c.ring, 0.4)}
-      caretWidth={3}
+      caretWidth={theme.caret?.width ?? 3}
       // The theme's policy for every Input, unless this one says otherwise.
       caretBlink={props.caretBlink ?? theme.caret?.blink}
       fieldRef={(f) => {

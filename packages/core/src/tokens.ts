@@ -101,6 +101,10 @@ export interface ThemeTokens {
   caret?: {
     /** Milliseconds per blink phase, or `false` for a steady caret (some platforms' accessibility settings ask for one). */
     blink?: number | false;
+    /** The caret's width in pixels. Default 3, which reads from across a room; the desktop themes set 1. */
+    width?: number;
+    /** The caret's color. Default `colors.ring`; the desktop themes use `foreground`, as a desktop's caret is. */
+    color?: Color;
   };
   /**
    * Scroll bars (`@tv-ui/component/scroll-bar`). Optional, and so is each field: without them a

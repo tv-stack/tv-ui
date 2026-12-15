@@ -217,9 +217,9 @@ export function NumberInput(props: NumberInputProps): Element {
           lineHeight={type().lineHeight}
           textColor={c.foreground}
           placeholderColor={c.mutedForeground}
-          caretColor={c.ring}
+          caretColor={theme.caret?.color ?? c.ring}
           selectionColor={withAlpha(c.ring, 0.4)}
-          caretWidth={3}
+          caretWidth={theme.caret?.width ?? 3}
           caretBlink={props.caretBlink ?? theme.caret?.blink}
           prefix={adorn(props.prefix)}
           suffix={adorn(props.suffix)}

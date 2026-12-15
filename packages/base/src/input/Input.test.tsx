@@ -111,7 +111,8 @@ describe("editing", () => {
       expect(caretBox().get("alpha")).toBe(0);
       host.key("enter");
       expect(caretBox().get("alpha")).toBe(1);
-      expect(caretBox().get("x")).toBe(20);
+      // After "ab" (20 pixels), centered on that boundary: the default 3-pixel caret starts one to its left.
+      expect(caretBox().get("x")).toBe(19);
       vi.advanceTimersByTime(500);
       flush();
       expect(caretBox().get("alpha")).toBe(0);
