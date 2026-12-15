@@ -110,6 +110,7 @@ Mặc định một trang chỉ cuộn vừa đủ để hiện hàng có focus,
 - **Chồng lên `scroll`**: với `edge` danh sách chỉ dời theo các khoảng chừa; với `auto` hay `always` mục có focus nằm cách đầu vùng nhìn `start`. Gần hai đầu danh sách thì hai đầu thắng: mục đầu tiên ở chỗ danh sách bắt đầu, mục cuối ở chỗ nó kết thúc.
 - **Focus đến từ nơi khác** (một `useFocus`, focus trả lại khi Back, một hàng lưới tạo ra) cũng giữ khoảng chừa, ngay lập tức khi Back. Sau khi con trỏ đã cuộn trang, phím mũi tên kế tiếp rơi vào hàng hiện đầy đủ giữa hai khoảng chừa, nên trang không dời (với extension `nearestVisible`).
 - **Con lăn chuột, kéo và Scroll Bar** cuộn theo pixel như mọi khi, còn click chỉ dời danh sách khi nó che mất một phần mục được focus, như khi không có khoảng chừa.
+- **Mỗi phím một lần cuộn mượt**: khoảng chừa là một phần của lần cuộn theo phím, nên danh sách lướt mượt suốt quãng từ chỗ nó đang ở, và một phím giữ không bao giờ đẩy nó vọt lên trước focus. Một hàng đổi kích thước giữa chừng làm danh sách đi tiếp từ chỗ nó đang hiện.
 - **Một mục dài hơn khoảng giữa hai khoảng chừa** (một mục có nhiều hàng thẻ) được giữ theo node có focus: chính thẻ có focus giữ khoảng chừa.
 
 Vùng nhìn là phần danh sách đang hiện: từ chỗ danh sách nằm yên tới cuối parent có clip của nó, nếu không thì tới cuối stage. Một số đặt cả hai đầu; `{ start, end }` đặt riêng từng đầu. Danh sách có `fixedFocus` giữ chỗ cố định của nó và bỏ qua các khoảng chừa.

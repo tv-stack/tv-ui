@@ -57,6 +57,12 @@ files, not only the hunks.
 - [ ] Disabled items stay visible, get `$disabled`, and are skipped.
 - [ ] Every focusable has a `label`; two-state controls use `stateLabel`.
 
+- [ ] A change to how a list scrolls on a key keeps one target per focus change, or counts a second
+      one in the same change as no step; it never feeds a layout correction to the held-key catch-up
+      (spec "scrollMargin: a key eases the page…" passes on every adapter, see
+      `tv-ui-focus-navigation`). A change to scroll motion reports per-frame numbers, not an FPS figure
+      (`tv-ui-testing`, Checking scroll motion).
+
 ### Theme
 
 - [ ] Every color, size, radius, spacing and duration in `packages/component` comes from
