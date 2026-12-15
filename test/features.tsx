@@ -35,6 +35,7 @@ export const FEATURES = [
   "focusVisible",
   "fixedFocus",
   "scrollPastEnd",
+  "scrollMargin",
   "truncate",
 ] as const;
 export type FeatureName = (typeof FEATURES)[number];
@@ -57,6 +58,7 @@ export const FEATURE_MODULES: Record<FeatureName, string> = {
   focusVisible: "focus-visible",
   fixedFocus: "fixed-focus",
   scrollPastEnd: "scroll-past-end",
+  scrollMargin: "scroll-margin",
   truncate: "truncate",
 };
 
@@ -2058,6 +2060,172 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(m.get().offset).toBeCloseTo(Math.max(0, (i - 1) * 220), 0);
       expect(last()).toMatchObject({ x: i === 0 ? 0 : 220 });
       m.stop();
+      cleanup();
+    });
+
+    /**
+     * A 1080-tall page: a column of ten 300-tall rows (3000, 1920 to scroll) that keeps 200 above the
+     * focused row and 150 below it, with a bar at its right edge for the wheel.
+     */
+    const marginPage = (scroll: "edge" | "auto" = "edge", margin: number | { start?: number; end?: number } = { start: 200, end: 150 }, fixed = false) => {
+      const refs = { list: undefined as HostNode | undefined, rows: [] as HostNode[] };
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (refs.list = n)} orientation="vertical" gap={0} width={1800} height={3000} scroll={scroll} scrollMargin={margin} fixedFocus={fixed || undefined}>
+            {Array.from({ length: 10 }, (_, i) => (
+              <Button ref={(n) => (refs.rows[i] = n)} label={`Row ${i}`} width={1800} height={300} />
+            ))}
+          </List>
+          <ScrollBar target={() => refs.list} x={1904} y={0} height={1080} show="always" />
+        </Box>
+      );
+      return { refs, ui };
+    };
+
+    spec("scrollMargin: Down stops the focused row `end` before the view's bottom, and Up `start` after its top", async () => {
+      const { refs, ui } = marginPage();
+      const a = await mount(ui, ["scrollMargin", "scroll"]);
+      await a.layout();
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      // Down: rows 1 and 2 end before 930 (1080 less 150) and nothing moves; from row 3 on, as little as it takes.
+      const down = [0, 0, 270, 570, 870];
+      for (let i = 1; i <= 5; i++) {
+        await a.key("ArrowDown");
+        expect(a.focused()).toBe(`Row ${i}`);
+        expect(m.get().offset).toBeCloseTo(down[i - 1]!, 0);
+      }
+      // Up: row 4 starts 330 below the view's top and stays; then each row starts 200 below it.
+      const up = [870, 700, 400, 100, 0];
+      for (let i = 4; i >= 0; i--) {
+        await a.key("ArrowUp");
+        expect(a.focused()).toBe(`Row ${i}`);
+        expect(m.get().offset).toBeCloseTo(up[4 - i]!, 0);
+      }
+      // At the page's end the clamp wins: the last row ends at the view's end.
+      for (let i = 1; i <= 9; i++) await a.key("ArrowDown");
+      expect(a.focused()).toBe("Row 9");
+      expect(m.get().offset).toBeCloseTo(1920, 0);
+      cleanup();
+    });
+
+    spec("scrollMargin: a number keeps the same room at both ends, and with scroll auto the focused row rests `start` below the top", async () => {
+      const { refs, ui } = marginPage("auto", 120);
+      const a = await mount(ui, ["scrollMargin", "scroll"]);
+      await a.layout();
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      for (let i = 1; i <= 4; i++) {
+        await a.key("ArrowDown");
+        expect(m.get().offset).toBeCloseTo(i * 300 - 120, 0);
+      }
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("Row 3");
+      expect(m.get().offset).toBeCloseTo(780, 0);
+      cleanup();
+    });
+
+    spec("scrollMargin: focus given at once (Back) to a far row lands between the margins on the first frame", async () => {
+      const { refs, ui } = marginPage();
+      const a = await mount(ui, ["scrollMargin", "scroll", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      a.host().focus(refs.rows[6]!, { instant: true });
+      await a.wait(20);
+      expect(a.focused()).toBe("Row 6");
+      // Row 6 (1800 to 2100) ends 150 before the view's end.
+      expect(m.get().offset).toBeCloseTo(1170, 0);
+      await a.layout();
+      const b = a.host().bounds!(refs.rows[6]!);
+      expect(b.y + b.height).toBeCloseTo(930, 0);
+      cleanup();
+    });
+
+    spec("scrollMargin: the wheel scrolls as always, and the next arrow lands on the row that shows between the margins", async () => {
+      const { refs, ui } = marginPage();
+      const a = await mount(ui, ["scrollMargin", "scroll", "nearestVisible"]);
+      await a.layout();
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      await a.mouseMove(900, 500);
+      await a.wheel(900, 500, 0, 500);
+      expect(m.get().offset).toBeCloseTo(500, 0);
+      expect(a.focused()).toBe("Row 0");
+      // Row 2 (600 to 900) shows in full but starts within the 200 kept at the top: row 3 is the first between the margins.
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Row 3");
+      expect(m.get().offset).toBeCloseTo(500, 0);
+      cleanup();
+    });
+
+    spec("scrollMargin: a click on a row that shows in full moves nothing, even within the margins", async () => {
+      const { refs, ui } = marginPage();
+      const a = await mount(ui, ["scrollMargin", "scroll"]);
+      await a.layout();
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      for (let i = 1; i <= 3; i++) await a.key("ArrowDown");
+      expect(m.get().offset).toBeCloseTo(270, 0);
+      await a.wait(400);
+      // Row 1 shows at 30 to 330, within the 200 kept at the top.
+      await a.layout();
+      await a.mouseMove(900, 100);
+      await a.mouseDown(900, 100);
+      await a.mouseUp(900, 100);
+      expect(a.focused()).toBe("Row 1");
+      await a.wait(400);
+      expect(m.get().offset).toBeCloseTo(270, 0);
+      // The next key goes on as always, between the margins.
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("Row 0");
+      expect(m.get().offset).toBeCloseTo(0, 0);
+      cleanup();
+    });
+
+    spec("scrollMargin: a list with fixedFocus keeps its place and ignores the margins", async () => {
+      const { refs, ui } = marginPage("edge", { start: 200, end: 150 }, true);
+      const a = await mount(ui, ["scrollMargin", "fixedFocus", "scroll"]);
+      await a.layout();
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      for (let i = 1; i <= 3; i++) {
+        await a.key("ArrowDown");
+        expect(m.get().offset).toBeCloseTo(i * 300, 0);
+      }
+      cleanup();
+    });
+
+    spec("scrollMargin: rails with a focus mask in a page with margins: the mask rings the focused card as the page scrolls", async () => {
+      const items = Array.from({ length: 12 }, (_, i) => ({ id: `m${i}`, title: `M ${i}` }));
+      const rails: HostNode[] = [];
+      let page: HostNode | undefined;
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (page = n)} orientation="vertical" gap={40} width={1920} scroll="edge" scrollMargin={{ start: 160, end: 120 }}>
+            {Array.from({ length: 6 }, (_, r) => (
+              <ContentRail x={64} autofocus={r === 0} items={items} cardWidth={200} fixedFocus focusMask={focusMask()} ref={(n: HostNode) => (rails[r] = n)} />
+            ))}
+          </List>
+        </Box>
+      );
+      const a = await mount(ui, ["scrollMargin", "fixedFocus", "reveal", "focusScope", "overlay"]);
+      await settle(a);
+      expect(a.focused()).toBe("M 0");
+      const ring = darkTheme.focus.ringWidth;
+      for (let r = 1; r < 6; r++) {
+        await a.key("ArrowDown");
+        await settle(a);
+        const card = a.host().bounds!(a.host().activeNode!()!);
+        // The focused card stays between the margins, or the page is at its end.
+        expect(card.y).toBeGreaterThanOrEqual(160 - 0.5);
+        const state = a.host().listState!(page!)!;
+        if (state.offset < state.max - 0.5) expect(card.y + card.height).toBeLessThanOrEqual(1080 - 120 + 0.5);
+        const drawn = a.ring(maskOf(a, rails[r]!))!;
+        expect(drawn).not.toBeNull();
+        expect(drawn.y).toBeCloseTo(card.y - ring, 0);
+        expect(drawn.x).toBeCloseTo(card.x - ring, 0);
+      }
       cleanup();
     });
 

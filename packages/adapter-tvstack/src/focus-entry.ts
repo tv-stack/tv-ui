@@ -13,6 +13,8 @@
 //   in full nearest it, and goes no further. Up and Down out of a rail still leave it.
 // - A list with `fixedFocus` takes, in each case, the item (or row) that shows in full nearest the
 //   place it keeps its focus at, so it moves only the few pixels that put it there.
+// - A list with `scrollMargin` (and the `scrollMargin` extension) counts only what shows in full
+//   between its margins, so the focus lands clear of them and the list does not move.
 // Where nothing shows in full, the default stays. Opt-in, after `scroll`:
 // `render(app, renderer, { extensions: [scroll, nearestVisible] })`, from
 // `@tv-ui/adapter-tvstack/focus-entry`. Runs on the first key after a pointer scroll only.
@@ -37,7 +39,9 @@ function entryFor(k: TvStackInternal) {
   /** Where a list shows along its axis, on the stage. */
   const area = (list: Node) => {
     const g = k.geometry(list);
-    return { at: g.origin, end: g.cut ? g.end : g.origin + g.view };
+    const view = { at: g.origin, end: g.cut ? g.end : g.origin + g.view };
+    // With scroll margins, only what shows between them.
+    return k.zone ? k.zone(list, view) : view;
   };
   const inFull = (node: Node, o: Orientation) => {
     const v = viewOf(k, node, o);

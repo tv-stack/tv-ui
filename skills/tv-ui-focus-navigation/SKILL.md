@@ -230,6 +230,22 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   `frame`, never a `FocusMask` inside the clip box.
   Needs the adapter's `fixedFocus` extension (`@tv-ui/adapter-<name>/fixed-focus`, which applies
   `reveal`); specs in `test/features.tsx` (`fixedFocus:`, `scrollPastEnd:`).
+- Room around the focused row is opt-in: a List's `scrollMargin` (a number, or `{ start, end }`;
+  `ScrollMargin` and the math, `keepInMargin`, in `packages/core/src/scroll-margin.ts`) keeps the
+  focused child `end` pixels before the view's end when the focus moves down (a peek of the next row)
+  and `start` after its start when it moves up. It runs on top of `scroll`: the list first rests as
+  its `scroll` says (a key that moved the selection; other focus only when the child is hidden), then
+  moves as little as it takes for the margins; a child longer than the room between them is held by
+  its focused node. The view is the list's (from where it rests to its clipping parent's end, else the
+  stage's). Focus given at once (Back) lands there on the first frame; `nearestVisible` counts only
+  what shows between the margins (`zoneOf` in adapter-solidtv's `view.ts`, `k.zone` in adapter-tvstack),
+  so the arrow after a pointer scroll lands clear of them and nothing moves; the wheel, a drag and a
+  bar scroll as always, and a click follows the reveal (only a cut child moves). `fixedFocus` wins over
+  it. It is the adapter's `scrollMargin` extension (`@tv-ui/adapter-<name>/scroll-margin`, applying
+  `reveal`): adapter-solidtv keeps the list's own scrolling off (`scroll="none"`, its mode kept apart)
+  and moves it with `restList`; adapter-tvstack moves it on from the core's offset in `hooks.focused`
+  and `hooks.laidOut`. `NavLayout` and `TitleDetail` pass `scrollMargin` to their page list, and
+  `CardGrid` (it takes List props) to its rows. Specs `scrollMargin:` in `test/features.tsx`.
 - The hover look: under a theme, base `Focusable` adds to a style sheet without its own `$hover`
   a ring half `focus.ringWidth` wide (at least 2) in `colors.mutedForeground`, placed as the focus
   ring is (`focusRing(theme, color, width)`), with a base `noRing(theme)`. It stays distinct from the ring; the focused node shows no hover look (its

@@ -1,4 +1,5 @@
 import { Show, createSignal, type Element } from "solid-js";
+import type { ScrollMargin } from "@tv-ui/core";
 import { Box, List, useScrollBar, useTheme, useViewport, type HostNode, type ScrollBarFeature } from "@tv-ui/component";
 import { TopNav, type NavItem } from "../top-nav";
 import { SIDE_NAV_WIDTH, SideNav } from "../side-nav";
@@ -28,6 +29,14 @@ export interface NavLayoutProps {
    * Default: the app's default bar (`ScrollBarProvider`'s `bar`), else none.
    */
   scrollBar?: ScrollBarFeature;
+  /**
+   * The room the page keeps between the focused row and the screen's top and bottom as the remote
+   * moves the focus: a number for both, or `{ start, end }` (`start` above the row, clear of a header
+   * over the page; `end` below it, a peek of the next row). Needs the adapter's `scrollMargin`
+   * extension (`@tv-ui/adapter-<name>/scroll-margin`); without it the page scrolls as before. Default
+   * none.
+   */
+  scrollMargin?: number | ScrollMargin;
   /** The page's rows: Up and Down move between them, and the page scrolls with the focus. */
   children: Element;
 }
@@ -54,7 +63,7 @@ export function NavLayout(props: NavLayoutProps) {
   // Beside a menu on the left the page clips, so a scrolled row never draws over the open menu.
   const pageList = (top: Element, clip?: boolean) => (
     <Box width={width()} height={height()} clip={clip}>
-      <List ref={setPage} orientation="vertical" width={width()} gap={props.gap ?? theme.spacing.md} padding={[0, 0, theme.spacing.xl, 0]} scroll="edge">
+      <List ref={setPage} orientation="vertical" width={width()} gap={props.gap ?? theme.spacing.md} padding={[0, 0, theme.spacing.xl, 0]} scroll="edge" scrollMargin={props.scrollMargin}>
         {top}
         {props.children}
       </List>

@@ -15,6 +15,9 @@
 // - A list with `fixedFocus` takes, in each case, the item (or row) that shows in full nearest the
 //   place it keeps its focus at: the list then moves only the few pixels that put it there, and its
 //   focus mask slides to it.
+// - A list with `scrollMargin` (and the `scrollMargin` extension) counts only what shows in full
+//   between its margins: a row under a header over the page, or in the room kept at the bottom, does
+//   not show for this, so the focus lands clear of them and the list does not move.
 // Where nothing shows in full, the default stays: the key goes on from the focus and scrolls to it.
 // Once focus is in, keys move and scroll as they always do.
 // Opt-in, after `scroll`:
@@ -24,7 +27,7 @@ import { ElementNode, activeElement } from "@solidtv/solid";
 import type { HostAdapterExtension } from "@tv-ui/base";
 import { boxForwardFocus, firstFocusable } from "./host";
 import { setKeyEntry } from "./scroll";
-import { fixedSlot, isList, listView, orientationOf, placeOf, restingMetrics, sizeOf, view } from "./view";
+import { fixedSlot, isList, orientationOf, placeOf, restingMetrics, sizeOf, view, zoneOf } from "./view";
 import type { Orientation } from "@tv-ui/core";
 
 /** Whether giving `child` focus lands on something: a focusable itself, or one inside it. */
@@ -32,7 +35,7 @@ const takesFocus = (child: ElementNode) => !child.skipFocus && (!!child.onEnter 
 
 /** The child of `list` that shows in full nearest `center` (a stage position along the list), if one does. */
 function nearestShown(list: ElementNode, o: Orientation, center: number): number {
-  const view = listView(list, o);
+  const view = zoneOf(list, o);
   const size = sizeOf(o);
   let best = -1;
   let distance = Infinity;
@@ -123,7 +126,7 @@ function nearestRow(moved: Set<ElementNode>, focused: ElementNode): ElementNode 
   let page: ElementNode | undefined;
   for (let list = focused.parent; list; list = list.parent) if (moved.has(list) && orientationOf(list) === "vertical") page = list;
   if (!page) return undefined;
-  const area = listView(page, "vertical");
+  const area = zoneOf(page, "vertical");
   const top = placeOf(focused, "vertical");
   const height = focused.height || 0;
   if (top >= area.at - 0.5 && top + height <= area.end + 0.5 && inFull(focused, "vertical")) return undefined;

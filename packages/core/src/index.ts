@@ -36,3 +36,4 @@ export * from "./feedback";
 export * from "./progress";
 export * from "./loop";
 export * from "./marquee";
+export * from "./scroll-margin";

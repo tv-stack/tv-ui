@@ -62,6 +62,18 @@ export function listView(node: ElementNode, o: Orientation): { at: number; end: 
   return { at, end: stageOf(node, o), trail: Math.max(0, at) };
 }
 
+/**
+ * Set by the `scrollMargin` extension (./scroll-margin): the part of a list's view its focused child
+ * keeps to, its margins taken off. Empty without it, so the nearest-visible focus carries none of it.
+ */
+export const zones: { of?: (list: ElementNode, o: Orientation, view: { at: number; end: number; trail: number }) => { at: number; end: number; trail: number } } = {};
+
+/** Where a list shows (see {@link listView}), less its scroll margins when the `scrollMargin` extension is on. */
+export const zoneOf = (list: ElementNode, o: Orientation) => {
+  const v = listView(list, o);
+  return zones.of ? zones.of(list, o, v) : v;
+};
+
 /** The list's content length: how far its children reach, or its own laid-out size (with its padding) when longer. */
 export function contentOf(node: ElementNode, o: Orientation): number {
   let end = 0;

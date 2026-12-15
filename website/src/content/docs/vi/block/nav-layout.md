@@ -55,6 +55,7 @@ const width = navPageWidth(position(), stage.width);
 | `navRef` | `(node: HostNode) => void` | | List của menu, để biết focus có ở trong menu không. |
 | `gap` | `number` | `spacing.md` | Khoảng cách giữa các hàng của trang. |
 | `scrollBar` | `ScrollBarFeature` | thanh cuộn mặc định của app | Thanh cuộn của trang, cho con trỏ. |
+| `scrollMargin` | `number \| { start?: number; end?: number }` | | Khoảng trang chừa phía trên (`start`) và phía dưới (`end`) hàng có focus khi remote cuộn nó: thấy một phần hàng kế tiếp, chỗ cho tiêu đề của một rail. Cần extension `scrollMargin` của adapter. Xem [Khoảng chừa khi cuộn](/base/list#khoảng-chừa-khi-cuộn). |
 | `children` | `Element` | bắt buộc | Các hàng của trang. |
 
 `navPageWidth(position, width)` trả về chiều rộng của trang bên cạnh menu ở `position` trên một stage rộng `width`.
@@ -63,7 +64,7 @@ const width = navPageWidth(position(), stage.width);
 
 - **Ở trên**: Up từ hàng đầu lên thanh menu, Down từ thanh menu quay lại; Left và Right đi dọc các tab rồi tới `end`.
 - **Bên trái**: Left từ cột đầu của nội dung mở menu (menu nới rộng để hiện nhãn và đẩy trang sang bên), Right quay lại nội dung; Up và Down đi dọc các mục rồi tới `end`, và menu vẫn mở khi `end` có focus.
-- Trang cuộn theo focus và kết thúc với khoảng lề hai bên của màn hình (`spacing.xl`) dưới hàng cuối.
+- Trang cuộn theo focus và kết thúc với khoảng lề hai bên của màn hình (`spacing.xl`) dưới hàng cuối. Với `scrollMargin`, hàng có focus dừng cách đỉnh và đáy màn hình đúng khoảng đó: `scrollMargin={{ start: 96, end: 160 }}` giữ dòng cuối của hàng phía trên và một phần hàng phía dưới trong tầm nhìn.
 
 ## Chuột và con trỏ
 

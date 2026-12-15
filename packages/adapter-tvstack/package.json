@@ -78,6 +78,10 @@
       "types": "./dist/scroll-past-end.d.ts",
       "import": "./dist/scroll-past-end.js"
     },
+    "./scroll-margin": {
+      "types": "./dist/scroll-margin.d.ts",
+      "import": "./dist/scroll-margin.js"
+    },
     "./truncate": {
       "types": "./dist/truncate.d.ts",
       "import": "./dist/truncate.js"

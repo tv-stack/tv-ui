@@ -56,6 +56,7 @@ Một danh sách ảo trên một kho nội dung lớn:
 | `selected` | `number` | `0` | Chỉ số của phần tử con được chọn đầu tiên. |
 | `scroll` | `"auto" \| "edge" \| "always" \| "none"` | `"auto"` | Khi nào danh sách dịch các mục để giữ mục đang chọn trên màn hình. |
 | `wrap` | `boolean` | | Đi quá mục cuối sẽ quay về mục đầu. |
+| `scrollMargin` | `number \| { start?: number; end?: number }` | | Khoảng trống danh sách chừa giữa mục có focus và hai đầu phần đang hiện của nó, khi remote dời focus: một số cho cả hai đầu, hoặc `start` (trên, hay trái) và `end` (dưới, hay phải) riêng. Xem [Khoảng chừa khi cuộn](#khoảng-chừa-khi-cuộn). Bị bỏ qua khi có `fixedFocus`. |
 | `fixedFocus` | `boolean \| number` | | Giữ focus ở một chỗ cố định trong khi danh sách cuộn bên dưới: `true` ở chỗ đầu tiên, một số là chỗ của mục có chỉ số đó khi danh sách nằm ở đầu. Xem [Focus cố định](#focus-cố-định). Được ưu tiên hơn `scroll`. Chỉ đọc một lần. |
 | `scrollPastEnd` | `boolean` | | Với `fixedFocus`: danh sách cuộn qua khỏi mục cuối, để focus giữ nguyên chỗ đến tận cuối và các mục cuối cũng về đúng chỗ đó. Con lăn chuột, kéo và thanh cuộn đi xa đến đó. Xem [Đến tận cuối](#đến-tận-cuối). Chỉ đọc một lần. |
 | `onFocusPlace` | `(place: FocusPlace \| null) => void` | | Với `fixedFocus`: node đang có focus sẽ hiện ở đâu khi cuộn xong, trong khung của chính danh sách (`x`, `y`, `width`, `height`, và `instant` khi nó đến ngay lập tức), và `null` khi focus rời danh sách. Đó là khung của chính node có focus, dù nó nằm ở đâu trong mục của danh sách: một thẻ trong một hàng của lưới, ảnh thu nhỏ của một hàng có chữ bên cạnh. Hàm chạy bên ngoài mọi reactive owner, nên có thể set signal. Một [focus mask](#focus-cố-định) đi theo nó. |
@@ -63,7 +64,7 @@ Một danh sách ảo trên một kho nội dung lớn:
 | `onSelectedChange` | `(index: number) => void` | | Được gọi với chỉ số của phần tử con nhận focus. Hàm chạy bên ngoài mọi reactive owner, nên có thể set signal. |
 | `gap` | `number` | theo adapter | Khoảng cách giữa các mục. Mặc định của @solidtv/solid là 30. |
 
-`VirtualList` nhận cùng các props đó trừ `fixedFocus`, `scrollPastEnd` và `onFocusPlace` (`scrollIndex` của nó giữ mục được chọn ở một chỗ), cùng với:
+`VirtualList` nhận cùng các props đó trừ `fixedFocus`, `scrollPastEnd`, `onFocusPlace` và `scrollMargin` (`scrollIndex` của nó giữ mục được chọn ở một chỗ), cùng với:
 
 | Prop | Kiểu | Mặc định | Mô tả |
 | --- | --- | --- | --- |
@@ -99,6 +100,37 @@ Remote, con lăn, kéo và [Scroll Bar](/base/scroll-bar) đều dừng ở cùn
 Các phím mũi tên cuộn danh sách khi chúng dời focus trong đó. Focus cũng có thể đến mà không qua chúng: một phím đi vào danh sách mà chuột đã cuộn ngang sẽ rơi vào mục danh sách đó còn nhớ, một phím mũi tên từ mục có focus mà chuột đã cuộn khỏi tầm nhìn sẽ đi tới mục kế bên, focus được trả lại cho một hàng ở xa trong trang (khi quay lại một màn hình, một lệnh `useFocus`), một hàng mà lưới dài tạo ra khi focus tới. Mục có focus không bao giờ bị khuất: sau mỗi lần focus đổi, mọi danh sách bao quanh nó mà để nó khuất toàn bộ hay một phần sẽ cuộn tới đúng chỗ các phím mũi tên lẽ ra để nó, và chọn nó, nên phím mũi tên kế tiếp đi tiếp từ đó. Danh sách có `scroll` giữ mục có focus ở đầu (`auto`, `always`) đưa nó về đầu, `center` đặt nó vào giữa, còn `edge` cuộn ít nhất có thể. Click thì khác: nó để nguyên một mục đang hiện đầy đủ, và chỉ cuộn một danh sách đang che mất một phần mục nó focus vừa đủ để mục đó hiện ra (xem [Chuột và con trỏ](#chuột-và-con-trỏ)).
 
 Với `@tv-ui/adapter-solidtv`, đây là extension `reveal`, chạy một lần mỗi khi focus đổi, không bao giờ chạy mỗi khung hình: `createRendererWith([reveal])`, từ `@tv-ui/adapter-solidtv/reveal`. Extension `scroll` cũng áp dụng nó, nên ứng dụng có chuột đã có sẵn; ứng dụng chỉ cho TV thêm nó khi trả focus về các mục ở xa hoặc hiển thị một [Card Grid](/blocks/grid) dài. Không có nó, focus đến mà không qua phím mũi tên có thể nằm ngoài vùng nhìn thấy. Sau khi con trỏ đã cuộn một danh sách, ứng dụng có thể chọn để một phím đi vào nó rơi vào thứ đang hiện: xem [Remote đi tiếp từ đâu sau con trỏ](/components/scroll-bar#remote-đi-tiếp-từ-đâu-sau-con-trỏ).
+
+### Khoảng chừa khi cuộn
+
+Mặc định một trang chỉ cuộn vừa đủ để hiện hàng có focus, nên hàng đó dừng ngay ở mép màn hình và không thấy gì bên dưới nó. `scrollMargin` chừa một khoảng quanh mục có focus, để mắt thấy được thứ tiếp theo:
+
+- **Đi xuống** (hay sang phải), danh sách cuộn ít nhất có thể để mục có focus kết thúc cách cuối vùng nhìn `end` pixel: luôn thấy một phần hàng kế tiếp.
+- **Đi lên** (hay sang trái), nó cuộn ít nhất có thể để mục có focus bắt đầu cách đầu vùng nhìn `start` pixel: chỗ cho tiêu đề của một hàng, hay một header vẽ đè lên trang.
+- **Chồng lên `scroll`**: với `edge` danh sách chỉ dời theo các khoảng chừa; với `auto` hay `always` mục có focus nằm cách đầu vùng nhìn `start`. Gần hai đầu danh sách thì hai đầu thắng: mục đầu tiên ở chỗ danh sách bắt đầu, mục cuối ở chỗ nó kết thúc.
+- **Focus đến từ nơi khác** (một `useFocus`, focus trả lại khi Back, một hàng lưới tạo ra) cũng giữ khoảng chừa, ngay lập tức khi Back. Sau khi con trỏ đã cuộn trang, phím mũi tên kế tiếp rơi vào hàng hiện đầy đủ giữa hai khoảng chừa, nên trang không dời (với extension `nearestVisible`).
+- **Con lăn chuột, kéo và Scroll Bar** cuộn theo pixel như mọi khi, còn click chỉ dời danh sách khi nó che mất một phần mục được focus, như khi không có khoảng chừa.
+- **Một mục dài hơn khoảng giữa hai khoảng chừa** (một mục có nhiều hàng thẻ) được giữ theo node có focus: chính thẻ có focus giữ khoảng chừa.
+
+Vùng nhìn là phần danh sách đang hiện: từ chỗ danh sách nằm yên tới cuối parent có clip của nó, nếu không thì tới cuối stage. Một số đặt cả hai đầu; `{ start, end }` đặt riêng từng đầu. Danh sách có `fixedFocus` giữ chỗ cố định của nó và bỏ qua các khoảng chừa.
+
+<tv-preview name="base/list/scrollMargin"></tv-preview>
+
+```tsx
+import { scrollMargin } from "@tv-ui/adapter-solidtv/scroll-margin";
+
+const { render } = createRendererWith([scrollMargin]);
+
+<List
+  orientation="vertical"
+  scroll="edge"
+  scrollMargin={{ start: 136, end: 136 }}
+>
+  {rows}
+</List>;
+```
+
+Đây là một tiện ích tự chọn riêng, `scrollMargin`, từ `@tv-ui/adapter-solidtv/scroll-margin` và `@tv-ui/adapter-tvstack/scroll-margin` (nó áp dụng cả `reveal`). Ứng dụng không import nó thì không mang theo chút mã nào của nó. Không có nó, `scrollMargin` bị bỏ qua và danh sách cuộn theo `scroll`. Một trang dựng bằng block nhận nó qua prop: [NavLayout](/blocks/nav-layout) và [TitleDetail](/blocks/title-detail) chuyển `scrollMargin` cho trang của chúng, và một [CardGrid](/blocks/grid) có `height` chuyển cho các hàng của nó.
 
 ### Focus cố định
 
@@ -162,7 +194,7 @@ Khi [`usePointer`](/base/pointer) đang chạy:
 - **Rê chuột** lên một mục gán `$hover` cho nó và không làm gì khác: focus và mục `selected` của danh sách giữ nguyên, nên phím mũi tên tiếp theo đi tiếp từ focus.
 - **Click** lên một mục chuyển focus tới nó và biến nó thành mục `selected` của danh sách, nên `onSelectedChange` và việc cuộn đi theo nó giống như đi theo remote.
 - **Click** bấm vào mục dưới con trỏ (một [Button](/base/button) sẽ gọi `onPress`).
-- **Click lên một mục bị danh sách che mất một phần** (ở mép stage, hoặc mép của parent có clip) cuộn danh sách, mượt, ít nhất có thể để mục hiện đầy đủ: mục bị che ở cuối đi vào tới chỗ danh sách kết thúc khi đã cuộn hết, chừa sau nó khoảng lùi của danh sách so với đầu stage (hoặc mép parent có clip) và padding đầu của nó; mục bị che ở đầu lùi về chỗ mục đầu tiên bắt đầu. Mục đang hiện đầy đủ thì đứng yên. Với `fixedFocus`, click đưa mục về chỗ cố định của danh sách, như một phím. Đây là extension `reveal` của adapter, mà `scroll` cũng áp dụng.
+- **Click lên một mục bị danh sách che mất một phần** (ở mép stage, hoặc mép của parent có clip) cuộn danh sách, mượt, ít nhất có thể để mục hiện đầy đủ: mục bị che ở cuối đi vào tới chỗ danh sách kết thúc khi đã cuộn hết, chừa sau nó khoảng lùi của danh sách so với đầu stage (hoặc mép parent có clip) và padding đầu của nó; mục bị che ở đầu lùi về chỗ mục đầu tiên bắt đầu. Mục đang hiện đầy đủ thì đứng yên. Với `fixedFocus`, click đưa mục về chỗ cố định của danh sách, như một phím. Với `scrollMargin` click vẫn như khi không có nó: các khoảng chừa là cho remote. Đây là extension `reveal` của adapter, mà `scroll` cũng áp dụng.
 - **Nhấn và kéo** trên một danh sách có các mục dài quá chỗ nó hiện sẽ cuộn nó, bằng chuột, ngón tay hay bút, có hay không có [Scroll Bar](/base/scroll-bar): quá 6 pixel (ngón tay: 10 pixel CSS) cú nhấn thành cú kéo, nội dung đi theo con trỏ, trôi tiếp sau khi thả và dừng ở chỗ các phím dừng, và không gì bị bấm hay nhận focus. Cú nhấn di chuyển ít hơn vẫn là click. Đây là extension `dragScroll` của adapter, đặt sau `scroll`; `@tv-ui/app` bật cả hai.
 - **Con lăn** di chuyển danh sách đang có focus từng bước như các phím mũi tên: lăn xuống và lăn lên là Down và Up, lăn ngang hoặc vuốt trên trackpad là Right và Left. Lăn dọc trên một danh sách ngang sẽ di chuyển danh sách bao quanh nó, giống như Up và Down. `VirtualList` di chuyển và tải thêm mục theo cùng cách. Một danh sách có [Scroll Bar](/base/scroll-bar) thì cuộn theo từng điểm ảnh dưới con lăn.
 - Các mục **bị vô hiệu hóa** bỏ qua việc rê chuột và click, và con lăn đi qua chúng giống như các phím.
