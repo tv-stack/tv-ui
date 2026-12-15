@@ -1,5 +1,5 @@
 import { Show, createSignal, type Element } from "solid-js";
-import { withAlpha } from "@tv-ui/core";
+import { withAlpha, type ScrollMargin } from "@tv-ui/core";
 import { Box, List, Text, useScrollBar, useTheme, useViewport, type HostNode, type ScrollBarFeature } from "@tv-ui/component";
 import { Artwork } from "../card";
 import { lineOf, textOf } from "../shared/style";
@@ -38,6 +38,14 @@ export interface TitleDetailProps {
    * the page then scrolls only as the focus moves.
    */
   scrollBar?: ScrollBarFeature;
+  /**
+   * The room the page keeps between the focused row and the screen's top and bottom (inside the screen's inset) as the remote
+   * moves the focus: a number for both, or `{ start, end }` (`start` above the row, clear of a header
+   * over the page; `end` below it, a peek of the next row). Needs the adapter's `scrollMargin`
+   * extension (`@tv-ui/adapter-<name>/scroll-margin`); without it the page scrolls as before. Default
+   * none.
+   */
+  scrollMargin?: number | ScrollMargin;
 }
 
 /**
@@ -64,7 +72,7 @@ export function TitleDetail(props: TitleDetailProps) {
       <Artwork src={props.backdrop} width={width()} height={height()} radius={0} color={theme.colors.background} />
       <Box width={width()} height={height()} color={withAlpha(theme.colors.background, 0.78)} />
       {/* The bottom padding: scrolled to its end in this clipping box, the last row keeps the inset below it. */}
-      <List ref={setPage} orientation="vertical" x={inset} y={inset} width={width() - 2 * inset} gap={theme.spacing.xl} padding={[0, 0, inset, 0]} scroll="auto" autofocus={props.autofocus ?? true}>
+      <List ref={setPage} orientation="vertical" x={inset} y={inset} width={width() - 2 * inset} gap={theme.spacing.xl} padding={[0, 0, inset, 0]} scroll="auto" scrollMargin={props.scrollMargin} autofocus={props.autofocus ?? true}>
         <Box direction="row" gap={theme.spacing.xl} width={width() - 2 * inset}>
           <Show when={props.poster}>
             <Artwork src={props.poster} title={props.title} width={posterWidth()} height={posterWidth() * 1.5} />

@@ -248,6 +248,11 @@ export interface TvStackInternal {
   settle?(): void;
   /** Set by truncate: a Text's text as it shows; with a `width` and `maxLines`, cut to its lines (./truncate). */
   cut?(text: string, props: Record<string, any>): string;
+  /**
+   * Set by scroll-margin: the part of a list's view (on the stage, along its axis) its focused child
+   * keeps to, its margins taken off; read by focus-entry, which then lands between them.
+   */
+  zone?(list: Node, view: { at: number; end: number }): { at: number; end: number };
   /** Set by focus-entry: what the first key after a pointer scroll does first (./scroll). */
   keyEntry?(moved: Set<Node>, e: DomKey): boolean | void;
   /**

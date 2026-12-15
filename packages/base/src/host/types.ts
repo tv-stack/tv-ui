@@ -1,5 +1,5 @@
 import type { Accessor, Component, Element } from "solid-js";
-import type { Color, Easing, Orientation, TextTruncate } from "@tv-ui/core";
+import type { Color, Easing, Orientation, ScrollMargin, TextTruncate } from "@tv-ui/core";
 
 /**
  * Where an adapter names its node type, through declaration merging:
@@ -257,6 +257,21 @@ export interface ListProps extends OmitProps<BoxProps, "direction"> {
   /** When the list scrolls to keep the focused child in view. Default `auto`. */
   scroll?: ListScroll;
   /**
+   * The room the list keeps between its focused child and the ends of the part of it that shows,
+   * as the remote's keys move the focus: a number for both ends, or `start` (the top of a vertical
+   * list, the left of a horizontal one) and `end` apart. Moving down, the list scrolls as little as
+   * it takes for the focused row to end `end` pixels before the view's end (a peek of the next row);
+   * moving up, to start `start` pixels after the view's start (clear of a header over the page). On
+   * top of `scroll`: with `auto` or `always` the focused child rests `start` from the view's start.
+   * Focus that lands without a key (Back, `useFocus`, an arrow after the pointer scrolled) keeps the
+   * room too; the wheel, a drag and a scroll bar scroll as they always do, and a click moves the list
+   * only when it cuts the clicked child. A child longer than the room between the margins is held by
+   * its focused node. Ignored with `fixedFocus`, whose place is the margin. Needs the adapter's
+   * `scrollMargin` extension (`@tv-ui/adapter-<name>/scroll-margin`); without it the list scrolls as
+   * `scroll` says. Default none.
+   */
+  scrollMargin?: number | ScrollMargin;
+  /**
    * Keeps the focus at one place on screen while the list scrolls under it: `true` at the list's
    * first place, a number at the place of the child with that index when the list rests at its start
    * (`1`: the second place). The arrows then move the row, not the focus, except near the start and
@@ -300,7 +315,7 @@ export interface FocusPlace extends HostLayout {
 }
 
 /** A list that renders only the items near the selection. */
-export interface VirtualListProps<T> extends OmitProps<ListProps, "children" | "fixedFocus" | "scrollPastEnd" | "onFocusPlace"> {
+export interface VirtualListProps<T> extends OmitProps<ListProps, "children" | "fixedFocus" | "scrollPastEnd" | "onFocusPlace" | "scrollMargin"> {
   each: readonly T[] | undefined | null | false;
   /** How many items are on screen at once. */
   displaySize: number;

@@ -55,6 +55,7 @@ const width = navPageWidth(position(), stage.width);
 | `navRef` | `(node: HostNode) => void` | | The menu's list, to tell whether the focus is in the menu. |
 | `gap` | `number` | `spacing.md` | Space between the page's rows. |
 | `scrollBar` | `ScrollBarFeature` | the app's default bar | The page's scroll bar, for the pointer. |
+| `scrollMargin` | `number \| { start?: number; end?: number }` | | The room the page keeps above (`start`) and below (`end`) the focused row as the remote scrolls it: a peek of the next row, room for a rail's title. Needs the adapter's `scrollMargin` extension. See [Scroll margins](/base/list#scroll-margins). |
 | `children` | `Element` | required | The page's rows. |
 
 `navPageWidth(position, width)` returns the page's width beside a menu at `position` on a stage `width` wide.
@@ -63,7 +64,7 @@ const width = navPageWidth(position(), stage.width);
 
 - **Top**: Up from the first row goes to the bar, Down from the bar comes back; Left and Right move along the tabs and on to `end`.
 - **Left**: Left from the content's first column opens the menu (it widens to show the labels and pushes the page aside), Right goes back to the content; Up and Down move along the items and on to `end`, which keeps the menu open.
-- The page scrolls with the focus and ends with the screen's side inset (`spacing.xl`) below its last row.
+- The page scrolls with the focus and ends with the screen's side inset (`spacing.xl`) below its last row. With `scrollMargin` the focused row stops that far from the screen's top and bottom: `scrollMargin={{ start: 96, end: 160 }}` keeps the row above's last line and a peek of the row below in view.
 
 ## Mouse and pointer
 

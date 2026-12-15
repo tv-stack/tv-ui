@@ -1,6 +1,6 @@
 // Live versions of the examples on docs/base/list.
 import { createSignal } from "solid-js";
-import { Button, List, Text, VirtualList } from "@tv-ui/base";
+import { Box, Button, List, Text, VirtualList } from "@tv-ui/base";
 import { useLook, usePalette } from "./look";
 
 const Item = (props: { label: string; width: number; height: number }) => {
@@ -39,3 +39,31 @@ export const virtual = () => {
     </VirtualList>
   );
 };
+
+/** A column of twelve rows in a clipping frame, 600 tall: it scrolls against the frame. */
+const Column = (props: { title: string; margin?: number }) => {
+  const p = usePalette();
+  return (
+    <Box direction="column" gap={16} width={584}>
+      <Text fontSize={28} color={p.text}>
+        {props.title}
+      </Text>
+      <Box width={584} height={600} clip>
+        <List orientation="vertical" gap={16} width={584} scroll="edge" scrollMargin={props.margin}>
+          {Array.from({ length: 12 }, (_, i) => (
+            <Item label={`Row ${i + 1}`} width={584} height={120} />
+          ))}
+        </List>
+      </Box>
+    </Box>
+  );
+};
+
+// Left: the plain edge scroll, the focused row at the frame's edge. Right: one row's room (136) kept
+// above and below the focused row, so the next row always peeks in.
+export const scrollMargin = () => (
+  <List gap={48} x={0} autofocus>
+    <Column title={`scroll="edge"`} />
+    <Column title="scrollMargin={136}" margin={136} />
+  </List>
+);

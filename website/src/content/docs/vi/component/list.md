@@ -104,7 +104,7 @@ Khi List cắt các mục của nó trong một box riêng, hãy để `focusMas
 
 ## Props
 
-Cùng các props như [List của base](/base/list) (`orientation`, `selected`, `scroll`, `fixedFocus`, `scrollPastEnd`, `onFocusPlace`, `wrap`, `onSelectedChange` và mọi prop của Box); `VirtualList` nhận các props của VirtualList base (`each`, `displaySize`, v.v.). Điểm khác duy nhất:
+Cùng các props như [List của base](/base/list) (`orientation`, `selected`, `scroll`, `fixedFocus`, `scrollPastEnd`, `onFocusPlace`, `scrollMargin`, `wrap`, `onSelectedChange` và mọi prop của Box); `VirtualList` nhận các props của VirtualList base (`each`, `displaySize`, v.v.). Điểm khác duy nhất:
 
 | Prop | Kiểu | Mặc định | Mô tả |
 | --- | --- | --- | --- |
@@ -116,6 +116,7 @@ Cùng các props như [List của base](/base/list) (`orientation`, `selected`, 
 - Các mục bị vô hiệu hóa sẽ bị bỏ qua.
 - Phím mà danh sách không dùng được sẽ được chuyển lên phần tử cha, nên một List dọc chứa các List ngang cho cách điều hướng giống như lưới.
 - Khi cuộn tới cuối, danh sách chừa sau mục cuối đúng khoảng nó chừa trước mục đầu: xem [Chỗ cuộn dừng lại](/base/list#chỗ-cuộn-dừng-lại).
+- `scrollMargin` chừa khoảng trống phía trên và phía dưới mục có focus khi remote cuộn (thấy một phần hàng kế tiếp): xem [Khoảng chừa khi cuộn](/base/list#khoảng-chừa-khi-cuộn).
 
 ## Chuột và con trỏ
 

@@ -226,7 +226,10 @@ vertical list that rings only each row's thumbnail; a Card Grid's mask on its ar
 columns and holding its row, held keys in all four directions, Back, the wheel and a drag), `scrollPastEnd` (the place kept to the
 row's last item, entry and an instant focus at the end, the wheel and a drag stopping where the keys
 stop, a Content Rail's still mask with Back at its last card and held keys both ways, a Card Grid
-holding its row to the last), `truncate` (text cut by `maxLines` fits its width while one more
+holding its row to the last), `scrollMargin` (Down and Up keeping the room at each end as little as
+it takes, a number with `scroll="auto"`, an instant focus to a far row, the arrow after the wheel
+landing between the margins, a click that moves nothing, `fixedFocus` winning, and rails with masks in
+a page with margins), `truncate` (text cut by `maxLines` fits its width while one more
 character would not, no space before `…`, whole words on every line but the last, Vietnamese accents
 precomposed and combining never split, `truncate="word"` left to the renderer; read through the
 probe's `text(node)`), instant focus, `activeNode` after the focused node unmounts). Both browser adapters run it:

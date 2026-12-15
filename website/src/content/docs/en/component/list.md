@@ -104,7 +104,7 @@ When the List clips its items in a box of its own, let `focusMask()` draw both, 
 
 ## Props
 
-The same props as the [base List](/base/list) (`orientation`, `selected`, `scroll`, `fixedFocus`, `scrollPastEnd`, `onFocusPlace`, `wrap`, `onSelectedChange` and every Box prop); `VirtualList` takes the base VirtualList's (`each`, `displaySize` and so on). The only difference:
+The same props as the [base List](/base/list) (`orientation`, `selected`, `scroll`, `fixedFocus`, `scrollPastEnd`, `onFocusPlace`, `scrollMargin`, `wrap`, `onSelectedChange` and every Box prop); `VirtualList` takes the base VirtualList's (`each`, `displaySize` and so on). The only difference:
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -116,6 +116,7 @@ The same props as the [base List](/base/list) (`orientation`, `selected`, `scrol
 - Disabled items are skipped.
 - Keys the list cannot use bubble to the parent, so a vertical List of horizontal Lists gives grid-like navigation.
 - Scrolled to its end, the list leaves after its last item the space it leaves before its first: see [Where scrolling stops](/base/list#where-scrolling-stops).
+- `scrollMargin` keeps room above and below the focused item as the remote scrolls (a peek of the next row): see [Scroll margins](/base/list#scroll-margins).
 
 ## Mouse and pointer
 

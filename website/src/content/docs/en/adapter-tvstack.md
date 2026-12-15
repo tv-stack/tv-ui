@@ -125,6 +125,7 @@ Both adapters pass the same shared suites: the [conformance suite](/docs/adapter
 | `fixedFocus`, `onFocusPlace` (a focus mask) | `@tv-ui/adapter-solidtv/fixed-focus` | `@tv-ui/adapter-tvstack/fixed-focus` |
 | `truncate` (text cut after every character that fits) | `@tv-ui/adapter-solidtv/truncate` | `@tv-ui/adapter-tvstack/truncate` |
 | `scrollPastEnd` (fixed focus to the last item) | `@tv-ui/adapter-solidtv/scroll-past-end` | `@tv-ui/adapter-tvstack/scroll-past-end` |
+| `scrollMargin` (room around the focused row) | `@tv-ui/adapter-solidtv/scroll-margin` | `@tv-ui/adapter-tvstack/scroll-margin` |
 | `ref` | an `ElementNode` | a `Node` of @tv-stack/renderer |
 | Library props on kit boxes | @solidtv/solid's, by declaration merging | none, except the three the blocks use (below) |
 

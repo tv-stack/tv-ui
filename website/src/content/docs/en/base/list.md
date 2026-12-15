@@ -56,6 +56,7 @@ A virtual list over a large catalogue:
 | `selected` | `number` | `0` | Index of the child that is selected first. |
 | `scroll` | `"auto" \| "edge" \| "always" \| "none"` | `"auto"` | When the list shifts its items to keep the selection on screen. |
 | `wrap` | `boolean` | | Moving past the last item returns to the first. |
+| `scrollMargin` | `number \| { start?: number; end?: number }` | | The room the list keeps between the focused item and the ends of the part of it that shows, as the remote moves the focus: a number for both ends, or `start` (top, or left) and `end` (bottom, or right) apart. See [Scroll margins](#scroll-margins). Ignored with `fixedFocus`. |
 | `fixedFocus` | `boolean \| number` | | Keeps the focus at one place while the list scrolls under it: `true` at the first place, a number at the place of that item when the list rests at its start. See [Fixed focus](#fixed-focus). Over `scroll`. Read once. |
 | `scrollPastEnd` | `boolean` | | With `fixedFocus`: the list scrolls past its last item, so the focus keeps its place up to the end and the last items come to the place too. The wheel, a drag and the bar go as far. See [To the very end](#to-the-very-end). Read once. |
 | `onFocusPlace` | `(place: FocusPlace \| null) => void` | | With `fixedFocus`: where the focused node shows once the scroll ends, in the list's own box (`x`, `y`, `width`, `height`, and `instant` when it lands at once), and `null` when the focus leaves the list. It is the focused node's own box wherever it sits in the list's item: a card in a grid's row, the thumbnail of a row with its text beside it. It runs outside any reactive owner, so it can set signals. A [focus mask](#fixed-focus) follows it. |
@@ -63,7 +64,7 @@ A virtual list over a large catalogue:
 | `onSelectedChange` | `(index: number) => void` | | Called with the index of the child that gets focus. It runs outside any reactive owner, so it can set signals. |
 | `gap` | `number` | the adapter's | Space between items. @solidtv/solid's default is 30. |
 
-`VirtualList` takes the same props except `fixedFocus`, `scrollPastEnd` and `onFocusPlace` (its `scrollIndex` keeps the selection at a slot), plus:
+`VirtualList` takes the same props except `fixedFocus`, `scrollPastEnd`, `onFocusPlace` and `scrollMargin` (its `scrollIndex` keeps the selection at a slot), plus:
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -99,6 +100,37 @@ The remote, the wheel, a drag and a [Scroll Bar](/base/scroll-bar) all stop at t
 The arrows scroll a list as they move its focus. Focus can also arrive without them: a key that enters a list the mouse scrolled sideways lands on the item that list remembered, an arrow from a focused item the mouse scrolled out of view goes on to its neighbour, focus given back to a far row of a page (going back to a screen, a `useFocus`), a row a long grid makes as focus comes to it. The focused item never stays hidden: after each focus change, every list around it that leaves it fully or partly out of view scrolls to where the arrows would have left it, and selects it, so the next arrow goes on from there. A list whose `scroll` keeps the focused item at its start (`auto`, `always`) brings it to its start, `center` centers it, and `edge` scrolls as little as it takes. A click is different: it leaves an item that shows in full where it is, and scrolls a list that cuts the item it focused only as far as it takes to show it (see [Mouse and pointer](#mouse-and-pointer)).
 
 Under `@tv-ui/adapter-solidtv` this is the `reveal` extension, which runs once per focus change, never per frame: `createRendererWith([reveal])`, from `@tv-ui/adapter-solidtv/reveal`. The `scroll` extension applies it too, so an app with a mouse has it already; an app for a TV alone adds it when it gives focus back to far items or shows a long [Card Grid](/blocks/grid). Without it, focus that arrives without the arrows can stay out of view. After the pointer scrolled a list, an app can choose instead to have a key that enters it land on what shows: see [Where the remote goes on after the pointer](/components/scroll-bar#where-the-remote-goes-on-after-the-pointer).
+
+### Scroll margins
+
+By default a page scrolls only as far as it takes to show the focused row, so the row stops right at the screen's edge and nothing below it shows. `scrollMargin` keeps room around the focused item instead, so the eye sees what comes next:
+
+- **Moving down** (or right), the list scrolls as little as it takes for the focused item to end `end` pixels before the view's end: a peek of the next row stays in view.
+- **Moving up** (or left), it scrolls as little as it takes for the focused item to start `start` pixels after the view's start: room for a row's heading, or a header drawn over the page.
+- **On top of `scroll`**: with `edge` the list moves only as the margins ask; with `auto` or `always` the focused item rests `start` after the view's start. Near the list's ends the ends win: the first item stays where the list starts, the last where it ends.
+- **Focus that arrives from elsewhere** (a `useFocus`, focus given back on Back, a row a grid makes) keeps the room too, at once on Back. After the pointer scrolled the page, the next arrow lands on the row that shows in full between the margins, so the page does not move (with the `nearestVisible` extension).
+- **The wheel, a drag and a Scroll Bar** scroll by pixels as always, and a click moves the list only when it cuts the item it focused, as without margins.
+- **An item longer than the room between the margins** (a section with several rows of cards) is held by its focused node: the card that has the focus keeps the room.
+
+The view is the part of the list that shows: from where the list rests to the end of its clipping parent, else of the stage. A number sets both ends; `{ start, end }` sets them apart. A list with `fixedFocus` keeps its place instead and ignores the margins.
+
+<tv-preview name="base/list/scrollMargin"></tv-preview>
+
+```tsx
+import { scrollMargin } from "@tv-ui/adapter-solidtv/scroll-margin";
+
+const { render } = createRendererWith([scrollMargin]);
+
+<List
+  orientation="vertical"
+  scroll="edge"
+  scrollMargin={{ start: 136, end: 136 }}
+>
+  {rows}
+</List>;
+```
+
+It is its own opt-in extension, `scrollMargin`, from `@tv-ui/adapter-solidtv/scroll-margin` and `@tv-ui/adapter-tvstack/scroll-margin` (it applies `reveal` too). An app that does not import it carries none of it. Without it, `scrollMargin` is ignored and the list scrolls as its `scroll` says. A page built with a block takes it as a prop: [NavLayout](/blocks/nav-layout) and [TitleDetail](/blocks/title-detail) pass `scrollMargin` to their page, and a [CardGrid](/blocks/grid) with a `height` to its rows.
 
 ### Fixed focus
 
@@ -162,7 +194,7 @@ With [`usePointer`](/base/pointer) running:
 - **Hover** over an item gives it `$hover` and nothing else: the focus and the list's `selected` item stay, so the next arrow moves on from the focus.
 - **Click** on an item focuses it and makes it the list's `selected` item, so `onSelectedChange` and scrolling follow it as they follow the remote.
 - **Click** presses the item under the pointer (a [Button](/base/button) calls `onPress`).
-- **Click on an item the list cuts** (at the stage's edge, or its clipping parent's) scrolls the list, eased, as little as it takes for the item to show in full: an item cut at the end comes in to end where the list ends when scrolled to its end, the list's inset from the stage's start (or its clipping parent's edge) and its start padding after it; one cut at the start comes back to where the first item starts. An item that shows in full stays where it is. With `fixedFocus`, a click brings the item to the list's place, as a key would. This is the adapter's `reveal` extension, which `scroll` applies.
+- **Click on an item the list cuts** (at the stage's edge, or its clipping parent's) scrolls the list, eased, as little as it takes for the item to show in full: an item cut at the end comes in to end where the list ends when scrolled to its end, the list's inset from the stage's start (or its clipping parent's edge) and its start padding after it; one cut at the start comes back to where the first item starts. An item that shows in full stays where it is. With `fixedFocus`, a click brings the item to the list's place, as a key would. With `scrollMargin` a click works as without it: the margins are for the remote. This is the adapter's `reveal` extension, which `scroll` applies.
 - **Press and drag** on a list whose items reach past where it shows scrolls it, with the mouse, a finger or a pen, with or without a [Scroll Bar](/base/scroll-bar): past 6 pixels (a finger: 10 CSS pixels) the press is a drag, the content follows the pointer, glides on after the release and stops where the keys stop, and nothing is pressed or focused. A press that moves less still clicks. This is the adapter's `dragScroll` extension, after `scroll`; `@tv-ui/app` turns both on.
 - **Wheel** steps the focused list as the arrow keys do: wheel down and up are Down and Up, a sideways wheel or trackpad swipe is Right and Left. A vertical wheel over a horizontal list moves the list around it, as Up and Down would. `VirtualList` steps and loads items the same way. A list with a [Scroll Bar](/base/scroll-bar) scrolls by pixels under the wheel instead.
 - **Disabled** items ignore hover and click, and the wheel passes over them as the keys do.
