@@ -117,7 +117,9 @@ export function useRecycler<S extends RecycleSlot>(window: RowWindow, make: (slo
           return next;
         }),
       );
-      const id = () => assigned().get(place);
+      // A memo: a key changes the cards of a few places, and only those places' stand-ins and boxes
+      // hear it, not every place of a long rail.
+      const id = createMemo(() => assigned().get(place));
       return {
         made: () => id() !== undefined,
         node: () => {

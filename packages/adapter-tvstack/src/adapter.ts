@@ -220,7 +220,8 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
   /** Where focus given to `node` lands: itself, a list's selected child, a box's first focusable. */
   const entry = (node: Node, top = true): Node | null => {
     const m = metas.get(node);
-    if (m?.kind === "focusable") return node;
+    // Given focus itself, a disabled one takes it; looked for inside a box or a list, it is passed over.
+    if (m?.kind === "focusable") return top || !isDisabled(m) ? node : null;
     const kids = kitChildren(node);
     if (m?.content) {
       const selected = kids[m.selected];
