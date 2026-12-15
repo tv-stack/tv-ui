@@ -127,6 +127,7 @@ Hai adapter vượt qua cùng các bộ kiểm thử dùng chung: [bộ kiểm t
 | `truncate` (cắt chữ sau mọi ký tự còn vừa) | `@tv-ui/adapter-solidtv/truncate` | `@tv-ui/adapter-tvstack/truncate` |
 | `scrollPastEnd` (focus cố định đến mục cuối) | `@tv-ui/adapter-solidtv/scroll-past-end` | `@tv-ui/adapter-tvstack/scroll-past-end` |
 | `scrollMargin` (khoảng chừa quanh hàng có focus) | `@tv-ui/adapter-solidtv/scroll-margin` | `@tv-ui/adapter-tvstack/scroll-margin` |
+| `springScroll` (phím giữ lướt đều bằng lò xo) | `@tv-ui/adapter-solidtv/spring-scroll` | `@tv-ui/adapter-tvstack/spring-scroll` |
 | `ref` | một `ElementNode` | một `Node` của @tv-stack/renderer |
 | Props riêng của thư viện trên box của kit | của @solidtv/solid, qua declaration merging | không có, trừ ba props các block dùng (ở dưới) |
 

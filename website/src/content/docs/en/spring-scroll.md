@@ -1,0 +1,62 @@
+---
+title: Spring scroll
+description: An opt-in spring for the scroll the remote's keys give a list - a held key glides at an even speed instead of stopping and jumping per key on a slow TV, with a settle time an app sets once and a list can override.
+group: Guide
+order: 1.7
+---
+
+By default, each remote key that moves the focus scrolls its list with a 250 ms ease. On a fast device that looks smooth. On a slow TV a held key sends a new key before the last ease has finished: each ease starts again from rest, so the page stops, then jumps on, key after key.
+
+The opt-in `springScroll` extension runs those scrolls on a spring instead. A new key sends the spring on to the new target with the speed it already has, so a held key glides at an even speed. Once the key is let go, the list comes to rest on the focused row without passing it.
+
+## Usage
+
+Add the extension once, beside the other extensions of the app's start. `settle` is how long one key's step takes to come to rest, in milliseconds:
+
+```tsx
+import { scrollMargin } from "@tv-ui/adapter-tvstack/scroll-margin";
+import { springScroll } from "@tv-ui/adapter-tvstack/spring-scroll";
+
+const { render } = await startTvStack({
+  add: [scrollMargin, springScroll({ settle: 700 })],
+});
+```
+
+Under `@tv-ui/adapter-solidtv`, import it from `@tv-ui/adapter-solidtv/spring-scroll` and add it to `startSolidTV`'s `add` the same way. Both adapters glide the same way and pass the same shared specs.
+
+## Options
+
+| Option   | Type                            | Default  | What it does |
+| -------- | ------------------------------- | -------- | ------------ |
+| `settle` | `number \| "soft" \| "firm"` | `"soft"` | How long one key's step takes to come to rest, in ms. `"soft"` is 700 (a slow, smooth glide), `"firm"` is 400 (a quicker stop). Longer is smoother on a slow TV; shorter follows the focus more closely. |
+| `all`    | `boolean`                       | `true`   | Every list glides unless it says `springScroll={false}`. With `false`, only the lists that say `springScroll` glide. |
+
+## Per list
+
+A list's own `springScroll` prop overrides the app's:
+
+```tsx
+<List orientation="vertical" springScroll={450}>
+  …
+</List>{" "}
+// this page settles in 450 ms
+<List springScroll="firm">…</List> // this rail settles in 400 ms
+<List springScroll={false}>…</List> // this list keeps the 250 ms ease
+<List springScroll>…</List> // glides with the app's settle, even with all:
+false
+```
+
+Without the extension, the prop does nothing.
+
+## What it changes
+
+- **Only the remote's keys.** The spring runs only for scrolls a real key's focus change sends: pages, rails and grids. The wheel, a trackpad, a drag, a touch swipe, a scroll bar, a click, Back and `useFocus` scroll as before. Under reduced motion, or for a list with motion off, nothing changes either.
+- **One key, one step.** Each key still moves the focus by one item. The spring has no catch-up jump: it bounds its own lag, so a held key never throws the page forward.
+- **No overshoot.** A step comes to rest on its target and never passes it, so the focused row stays at its margin.
+- **Long frames.** Each frame moves the spring on by at most 34 ms, so after a long frame (a slow TV loading images) the list does not jump: it moves no further than two frames would.
+- **Margins.** [Scroll margins](/base/list#scroll-margins) work as without the spring. In a page whose grid shows all its rows at once (a few rows of a `CardGrid`), the page moves with the focus from row to row, so the move into the grid, through it and out of it is one glide too, at the margin the focus moves toward.
+- **Lists that lay out.** When a row grows or a grid makes its rows while the list glides, the same spring sends it on to the new target.
+
+## Size
+
+It is its own module. An app that does not import it ships none of it: the adapter's core only calls one more hook when it scrolls. With it, an app on `@tv-ui/adapter-tvstack` grows by about 1 kB gzip.

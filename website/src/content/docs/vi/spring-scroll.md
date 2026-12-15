@@ -1,0 +1,62 @@
+---
+title: Cuộn bằng lò xo
+description: Lò xo tự chọn cho lần cuộn mà phím remote gây ra trên một danh sách - phím giữ lướt đều thay vì dừng rồi giật theo từng phím trên TV chậm, với thời gian dừng ứng dụng đặt một lần và từng danh sách có thể đặt lại.
+group: Guide
+order: 1.7
+---
+
+Mặc định, mỗi phím remote dời focus sẽ cuộn danh sách của nó bằng một lần ease 250 ms. Trên thiết bị nhanh thì trông mượt. Trên TV chậm, phím giữ gửi phím mới trước khi lần ease trước kịp xong: mỗi lần ease lại bắt đầu từ chỗ đứng yên, nên trang dừng rồi giật tới, hết phím này đến phím khác.
+
+Extension tự chọn `springScroll` chạy các lần cuộn đó bằng một lò xo. Phím mới đẩy lò xo đi tiếp tới đích mới với tốc độ nó đang có, nên phím giữ lướt đều. Khi thả phím, danh sách dừng lại đúng ở hàng có focus mà không vượt qua.
+
+## Cách dùng
+
+Thêm extension một lần, cạnh các extension khác khi ứng dụng khởi động. `settle` là thời gian một bước của phím cần để dừng hẳn, tính bằng mili giây:
+
+```tsx
+import { scrollMargin } from "@tv-ui/adapter-tvstack/scroll-margin";
+import { springScroll } from "@tv-ui/adapter-tvstack/spring-scroll";
+
+const { render } = await startTvStack({
+  add: [scrollMargin, springScroll({ settle: 700 })],
+});
+```
+
+Với `@tv-ui/adapter-solidtv`, import nó từ `@tv-ui/adapter-solidtv/spring-scroll` và thêm vào `add` của `startSolidTV` như vậy. Hai adapter lướt giống nhau và cùng qua các spec dùng chung.
+
+## Tùy chọn
+
+| Tùy chọn | Kiểu                            | Mặc định | Tác dụng |
+| -------- | ------------------------------- | -------- | -------- |
+| `settle` | `number \| "soft" \| "firm"` | `"soft"` | Thời gian một bước của phím cần để dừng hẳn, tính bằng ms. `"soft"` là 700 (lướt chậm, mượt), `"firm"` là 400 (dừng nhanh hơn). Dài hơn thì mượt hơn trên TV chậm; ngắn hơn thì bám focus sát hơn. |
+| `all`    | `boolean`                       | `true`   | Mọi danh sách đều lướt, trừ danh sách ghi `springScroll={false}`. Với `false`, chỉ danh sách ghi `springScroll` mới lướt. |
+
+## Cho từng danh sách
+
+Prop `springScroll` của một danh sách thắng cài đặt của ứng dụng:
+
+```tsx
+<List orientation="vertical" springScroll={450}>
+  …
+</List>{" "}
+// trang này dừng sau 450 ms
+<List springScroll="firm">…</List> // rail này dừng sau 400 ms
+<List springScroll={false}>…</List> // danh sách này giữ ease 250 ms
+<List springScroll>…</List> // lướt theo settle của ứng dụng, kể cả khi all:
+false
+```
+
+Không có extension thì prop này không làm gì.
+
+## Những gì nó thay đổi
+
+- **Chỉ phím remote.** Lò xo chỉ chạy cho lần cuộn mà focus của một phím thật gây ra: trang, rail và lưới. Con lăn chuột, trackpad, kéo, vuốt, Scroll Bar, click, Back và `useFocus` cuộn như trước. Khi giảm chuyển động, hoặc với danh sách tắt chuyển động, cũng không đổi gì.
+- **Một phím, một bước.** Mỗi phím vẫn dời focus một mục. Lò xo không có cú nhảy bắt kịp: nó tự giới hạn độ trễ, nên phím giữ không bao giờ ném trang vọt lên trước.
+- **Không vượt đích.** Một bước dừng đúng ở đích và không bao giờ vượt qua, nên hàng có focus nằm đúng khoảng chừa của nó.
+- **Khung hình dài.** Mỗi khung hình đẩy lò xo đi tối đa 34 ms, nên sau một khung hình dài (TV chậm đang tải ảnh) danh sách không giật: nó không đi xa hơn hai khung hình.
+- **Khoảng chừa.** [Khoảng chừa khi cuộn](/base/list#khoảng-chừa-khi-cuộn) vẫn như khi không có lò xo. Trong một trang có lưới hiện hết các hàng cùng lúc (vài hàng của một `CardGrid`), trang đi theo focus từ hàng này sang hàng kia, nên lúc vào lưới, đi qua và ra khỏi lưới cũng là một lần lướt, tại khoảng chừa ở phía focus đang đi tới.
+- **Danh sách đổi bố cục.** Khi một hàng lớn lên hoặc lưới tạo hàng trong lúc danh sách đang lướt, cùng lò xo đó đẩy nó đi tiếp tới đích mới.
+
+## Kích thước
+
+Nó là một module riêng. Ứng dụng không import nó thì không mang theo chút mã nào: lõi của adapter chỉ gọi thêm một hook khi cuộn. Khi dùng, ứng dụng trên `@tv-ui/adapter-tvstack` lớn thêm khoảng 1 kB gzip.
