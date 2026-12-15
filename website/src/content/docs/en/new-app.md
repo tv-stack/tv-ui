@@ -125,15 +125,9 @@ Each default, what it does, and how to turn it off. The adapters columns say whe
 | Scroll bars | Every list a block or a screen scrolls draws a bar on a desktop (drags with a press) and on a touch screen (shows while it scrolls); none on a TV. | `AppFrame` with `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` hides them at runtime (`createScrollBarSetting()` keeps the user's choice) | yes | yes |
 | Focus and scroll given back | Back to a screen restores the focus and the scroll position and remembered item of every list on the screen (every rail, vertical list, and the page itself), shown at once on the first frame with no scroll or focus animation, including windowed rails and paged rails whose restored offset is past the first page. | `nav.Frame` (`useFocusMemory`) | Use `AppFrame` with your own `onBack` | yes | yes |
 | Routes for a remote | One history entry per screen: the remote's Back and the browser's Back are one step; a deep link's Back opens the route's `info.parent`; a static host's 404 page comes back through `?route=`. | `createNavigation` | Do not import `@tv-ui/app/router` | yes | yes |
-<<<<<<< HEAD
 | Focus reveal | Focus that lands far away is scrolled into view, and an item a click focuses that a list cuts at its edge just far enough to show in full; a long grid makes only the rows near the view, a long rail only the cards; `listState` and `restoreList` let focus memory restore every list's scroll on Back. | `reveal` extension | `off: ["reveal"]` | yes | yes |
 | Hover, scroll, drag | Hover looks; the wheel and the bars scroll lists; a press or a swipe drags any list that scrolls, with a bar or without one (a row of chips, a rail). | `hover`, `scroll`, `dragScroll` extensions | `off: ["hover", "scroll", "dragScroll"]` | yes | yes |
-| Nearest visible | After the pointer scrolled a list, a key into it lands on what shows instead of scrolling back. | `nearestVisible` extension | `off: ["nearestVisible"]` | yes | yes |
-=======
-| Focus reveal | Focus that lands far away is scrolled into view; a long grid makes only the rows near the view, a long rail only the cards; `listState` and `restoreList` let focus memory restore every list's scroll on Back. | `reveal` extension | `off: ["reveal"]` | yes | yes |
-| Hover, scroll, drag | Hover looks; the wheel and the bars scroll lists; a press or a swipe drags them. | `hover`, `scroll`, `dragScroll` extensions | `off: ["hover", "scroll", "dragScroll"]` | yes | yes |
 | Nearest visible | After the pointer scrolled a list, a key into it, or an arrow along it, lands on what shows instead of scrolling back. | `nearestVisible` extension | `off: ["nearestVisible"]` | yes | yes |
->>>>>>> 3fb9491 (Nearest visible: an arrow along a list the pointer scrolled lands on what shows)
 | Focus visible | The focus ring hides while the pointer is in use and comes back at the next key. | `focusVisible` extension | `off: ["focusVisible"]` | yes | yes |
 | Precise text cut | Text cut by `maxLines` (a card's title) keeps every character that fits before `…`, not only whole words, measured once per change with the renderer's font. | `truncate` extension | `off: ["truncate"]` | yes | yes |
 | Touch | On anything with a touch screen: a tap presses with no hover, a swipe scrolls and glides, the page never pans or zooms. | `touch` extension, the preset's CSS | `off: ["touch"]` | yes | yes |
@@ -158,6 +152,7 @@ From the [size check](https://github.com/tv-stack/tv-ui/blob/main/scripts/size-c
 | `@tv-ui/app/router` (`createNavigation`, the frame, the focus memory) | about 4.2 KB |
 | `@tv-ui/app/solidtv` (every default extension) and the frame | about 9.5 KB |
 | `@tv-ui/app/tvstack` (every default extension) and the frame, over an app with one styled Input on `@tv-ui/adapter-tvstack` | about 7.4 KB |
+| `@tv-ui/app/fps` (the opt-in [FPS counter](/docs/fps), with its graph), over the frame | about 1.1 KB |
 
 An app that imports none of `@tv-ui/app` pays nothing: the kit's plain apps hold none of its code, which the size check enforces.
 

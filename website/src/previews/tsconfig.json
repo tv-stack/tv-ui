@@ -14,7 +14,8 @@
       "@tv-ui/base/*": ["../../../packages/base/src/*/index"],
       "@tv-ui/component/*": ["../../../packages/component/src/*/index"],
       "@tv-ui/block/*": ["../../../packages/block/src/*/index"],
-      "@tv-ui/adapter-solidtv/*": ["../../../packages/adapter-solidtv/src/*"]
+      "@tv-ui/adapter-solidtv/*": ["../../../packages/adapter-solidtv/src/*"],
+      "@tv-ui/app/*": ["../../../packages/app/src/*"]
     }
   },
   "include": ["."],

@@ -224,3 +224,22 @@ describe("adapter-tvstack reactivity", () => {
     dispose();
   });
 });
+
+test("a frame subscriber that stops inside its own callback leaves the next one running (a tween ending beside an FPS counter)", async () => {
+  const { adapter, advance, dispose } = await mount(() => <Box width={10} height={10} />);
+  const frames = adapter.frames!.bind(adapter);
+  let first = 0;
+  let second = 0;
+  const stopFirst = frames(() => {
+    first++;
+    stopFirst();
+  });
+  const stopSecond = frames(() => void second++);
+  advance(160);
+  expect(first).toBe(1);
+  expect(second).toBe(10);
+  stopSecond();
+  advance(32);
+  expect(second).toBe(10);
+  dispose();
+});

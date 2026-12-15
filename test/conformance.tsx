@@ -58,6 +58,7 @@ import {
 import { Switch, darkTheme, skeletonColor, Button as StyledButton, Tag as StyledTag } from "@tv-ui/component";
 import { Artwork, Card } from "@tv-ui/block/card";
 import { titleMarquee } from "@tv-ui/block/card/marquee";
+import { FPS_METER_WIDTH, FpsMeter, fpsMeterHeight } from "@tv-ui/app/fps";
 
 /** A style property as the probe reports it: colors as lowercase `#rrggbbaa`. */
 /** `clip`: whether the node cuts its children off at its bounds. */
@@ -1351,6 +1352,63 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
         expect(box.children()).toHaveLength(1);
         expect(shift()).toBe(0);
       });
+    });
+
+    spec("frames: a subscriber that stops inside its own callback leaves the others running", async () => {
+      let host: ReturnType<typeof useHost> | undefined;
+      const Probe = () => {
+        host = useHost();
+        return <Box width={10} height={10} />;
+      };
+      const { wait } = await mount(() => <Probe />);
+      if (!host?.frames) return;
+      const frames = host.frames.bind(host);
+      let first = 0;
+      let second = 0;
+      const stopFirst = frames(() => {
+        first++;
+        stopFirst();
+      });
+      const stopSecond = frames(() => void second++);
+      await wait(200);
+      stopSecond();
+      expect(first).toBe(1);
+      expect(second).toBeGreaterThan(3);
+    });
+
+    spec("fps: the FPS counter shows a rate from the adapter's frames, above the app, and goes away when turned off", async () => {
+      const [enabled, setEnabled] = createSignal(true);
+      const { root, overlays, wait, bounds } = await mount(() => (
+        <Box width={1920} height={1080}>
+          <Focusable label="Play" width={100} height={50} />
+          <FpsMeter enabled={enabled()} interval={100} position="bottom-right" />
+        </Box>
+      ));
+      const texts = () => {
+        const out: { node: ProbeNode; text: string }[] = [];
+        const visit = (n: ProbeNode) => {
+          const t = n.text();
+          if (t) out.push({ node: n, text: t });
+          n.children().forEach(visit);
+        };
+        [root, ...overlays()].forEach(visit);
+        return out;
+      };
+      const rate = () => texts().find((t) => t.text.endsWith(" fps"));
+      expect(rate()?.text).toBe("0 fps");
+      await wait(400);
+      expect(Number(rate()!.text.split(" ")[0])).toBeGreaterThan(0);
+      expect(texts().some((t) => /^min \d+ · \d+\.\d ms$/.test(t.text))).toBe(true);
+      if (bounds) {
+        // In the bottom-right corner, 24 from the edges.
+        const b = bounds(rate()!.node);
+        expect(b.x).toBeGreaterThan(1920 - 24 - FPS_METER_WIDTH - 1);
+        expect(b.y).toBeGreaterThan(1080 - 24 - fpsMeterHeight(false) - 1);
+      }
+      setEnabled(false);
+      flush();
+      await wait(50);
+      expect(rate()).toBeUndefined();
     });
 
     spec("a Rating: Right raises it, a click sets it", async () => {
