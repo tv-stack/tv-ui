@@ -265,7 +265,8 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       expect(image!.fill()).toBe("#00000000");
       await loadImage(image!, 480, 720);
       await settle();
-      expect(tile.children().map((c) => c.fill())).toEqual(["#00000000"]);
+      // The placeholder turns transparent and stays (a rail reuses the card for another image).
+      expect(tile.children().map((c) => c.fill())).toEqual(["#00000000", "#00000000"]);
     });
 
     spec("an Icon is an SVG image, white and tinted", async () => {
@@ -338,6 +339,27 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       expect(focused()).toBe("Three");
       await key("left");
       expect(focused()).toBe("One");
+    });
+
+    spec("an arrow into a box passes over a disabled focusable in it, and lands on it once it is enabled", async () => {
+      const [off, setOff] = createSignal(true);
+      const { root, key, focus, focused } = await mount(() => (
+        <List gap={0} width={300} height={100}>
+          <Button label="One" width={100} height={100} />
+          <Box width={100} height={100}>
+            <Focusable label="Stand-in" width={0} height={0} disabled={off()} />
+            <Button label="Two" width={100} height={100} />
+          </Box>
+        </List>
+      ));
+      await focus(root);
+      await key("right");
+      expect(focused()).toBe("Two");
+      await key("left");
+      setOff(false);
+      flush();
+      await key("right");
+      expect(focused()).toBe("Stand-in");
     });
 
     spec("focus given deep inside a List that already held it moves its selection there: the next arrow goes on from it", async () => {

@@ -265,7 +265,8 @@ export class TestNode {
   }
 
   #entry(top = true): TestNode | null {
-    if (this.kind === "focusable") return this;
+    // Given focus itself, a disabled one takes it; looked for inside a box or a list, it is passed over.
+    if (this.kind === "focusable") return top || !this.disabled ? this : null;
     const all = this.children;
     const kids = all.filter((c) => c.kind !== "overlay");
     if (this.orientation) {

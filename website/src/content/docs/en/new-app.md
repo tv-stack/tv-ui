@@ -113,7 +113,7 @@ Each default, what it does, and how to turn it off. The adapters columns say whe
 
 | Default | What it does | Where | Turn it off | solidtv | tvstack |
 | --- | --- | --- | --- | --- | --- |
-| Stage | 1920x1080 or more on a TV or a desktop (a wide or tall window grows it), sized for the phone on a phone or a tablet (half a CSS pixel per stage pixel, at least 960x540), with a canvas within a pixel budget there. Read once: a TV does no resize work. | `stage` from `@tv-ui/app` | Pass your own `stage` to the start | yes | yes |
+| Stage | 1920x1080 or more on a TV or a desktop (a wide or tall window grows it), sized for the phone on a phone or a tablet (half a CSS pixel per stage pixel, at least 960x540), with a canvas within a pixel budget there; on a TV the canvas is at most 1920x1080 device pixels, whatever pixel ratio the TV reports. Read once: a TV does no resize work. | `stage` from `@tv-ui/app` | Pass your own `stage` to the start | yes | yes |
 | Reload on resize | A desktop starts again when the window's size or zoom changes; a phone only when it turns. | `setupBrowser` | `browser: { reloadOnResize: false }` (pair with `createViewport` from `@tv-ui/app/viewport` for live resize) | yes | yes |
 | Remote keys | The arrows, Space, Enter and Backspace never scroll the page or go back. | `setupBrowser` | `browser: { remoteKeys: false }` | yes | yes |
 | Input modes | `<html data-input="key">` after a remote key, `pointer` after the mouse; the cursor hides in key mode. | `setupBrowser`, the preset's CSS | `browser: { inputMode: false }` (keeps the mouse cursor visible when using arrows/Enter in desktop apps) | yes | yes |

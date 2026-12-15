@@ -212,7 +212,10 @@ by default (owner rule 2):
 - **The canvas has a pixel budget** (`pixelRatioFor`): at most 2 device pixels per CSS pixel and
   2560x1440 device pixels, set as `devicePhysicalPixelRatio`. A 3x phone held upright then holds a
   canvas of 780x1688 (1.3 million pixels, about 5 MB a buffer) instead of 1170x2532 (3 million,
-  12 MB), and its text still reads sharp.
+  12 MB), and its text still reads sharp. On a TV (`isTV`) it is at most 1920x1080 device pixels
+  (`TV_MAX_PIXELS`): a TV that reports 2 device pixels per CSS pixel still shows its page on a
+  1080p plane, so a bigger canvas only costs fill, and images sized by `stage.pixelRatio` twice as
+  wide to decode and upload.
 - **The page never moves**: the preset's CSS fixes the body (no pan, rubber band or pull to refresh),
   sets `maximum-scale=1, user-scalable=no`, and leaves `viewport-fit` at `auto`, so the browser
   keeps the page out of the notch and the home bar; the body's color fills those strips.

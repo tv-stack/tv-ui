@@ -119,14 +119,14 @@ export function ContentRail<T extends CardItem = CardItem>(props: ContentRailPro
           if (props.renderItem) return props.renderItem(item(), index);
           if (!recycler) return card(item, index);
           // A card not made: a stand-in in its box that takes focus given to it (focus given back to
-          // a far card lands on it), makes the card, and hands the focus to it. Draws nothing.
+          // a far card lands on it), makes the card, and hands the focus to it. Draws nothing. It
+          // stays in its box, disabled while the card is there: made and dropped as the window
+          // moves, it cost a held key's frame on a slow TV.
           const place = cards.place(index);
           const made = recycler.slot({ item, index });
           return (
             <Box ref={place} width={cardWidth()} height={rowHeight()}>
-              <Show when={!made.made()}>
-                <Focusable width={0} height={0} alpha={0} onFocusChange={(focused) => focused && cards.enter(index())} />
-              </Show>
+              <Focusable width={0} height={0} alpha={0} disabled={made.made()} onFocusChange={(focused) => focused && cards.enter(index())} />
               {made.node()}
             </Box>
           );
