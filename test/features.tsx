@@ -2508,6 +2508,86 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       if (slow.eases) expect(slow.at).toBeLessThan(200);
     });
 
+    spec("springScroll: rails, then a grid whose rows fit the view, then rails: every key down and up moves the page on, and a held key glides through with no still frame and no throw", async () => {
+      const refs = { list: undefined as HostNode | undefined, first: [] as HostNode[] };
+      // A row of 6 buttons; `first` keeps each row's first one.
+      const row = (i: number, height: number) => (
+        <List orientation="horizontal" gap={24}>
+          {Array.from({ length: 6 }, (_, j) => (
+            <Button ref={(n) => j === 0 && (refs.first[i] = n)} label={`R${i}C${j}`} width={280} height={height} />
+          ))}
+        </List>
+      );
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (refs.list = n)} orientation="vertical" gap={40} width={1920} height={6000} scroll="edge" scrollMargin={{ start: 96, end: 160 }}>
+            {row(0, 400)}
+            {row(1, 400)}
+            {row(2, 400)}
+            <List orientation="vertical" gap={40}>
+              {row(3, 237)}
+              {row(4, 237)}
+              {row(5, 237)}
+            </List>
+            {row(6, 400)}
+            {row(7, 400)}
+            {row(8, 400)}
+          </List>
+        </Box>
+      );
+      const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(refs.first[0]!);
+      const offset = () => a.host().listState!(refs.list!)!.offset;
+      // One key at a time: each one moves the page's target on, in the grid too.
+      const steps: number[] = [];
+      for (let i = 1; i <= 7; i++) {
+        const from = offset();
+        await a.key("ArrowDown");
+        expect(a.focused()).toBe(`R${i}C0`);
+        steps.push(offset() - from);
+      }
+      for (const step of steps.slice(2)) expect(step).toBeGreaterThan(50);
+      for (let i = 6; i >= 1; i--) {
+        const from = offset();
+        await a.key("ArrowUp");
+        expect(a.focused()).toBe(`R${i}C0`);
+        if (i <= 6 && i >= 2) expect(from - offset()).toBeGreaterThan(50);
+      }
+      await a.key("ArrowUp");
+      // Held: every frame moves on, none jumps, and it rests where the focus is, never past it.
+      const eases = !!a.ease;
+      a.ease?.();
+      const shown = () => -a.drawn(refs.first[0]!).y;
+      const held: number[] = [];
+      for (let i = 0; i < 7; i++) {
+        await a.repeat("ArrowDown", 0);
+        for (let t = 0; t < 100; t += 16) {
+          await a.wait(16);
+          held.push(shown());
+        }
+      }
+      const target = offset();
+      const after: number[] = [];
+      for (let t = 0; t < 2000; t += 16) {
+        await a.wait(16);
+        after.push(shown());
+      }
+      expect(a.focused()).toBe("R7C0");
+      if (eases) {
+        const first = held.findIndex((y, i) => i > 0 && y - held[i - 1]! > 0.5);
+        for (let i = Math.max(1, first); i < held.length; i++) {
+          expect(held[i]! - held[i - 1]!).toBeGreaterThan(0.5);
+          expect(held[i]! - held[i - 1]!).toBeLessThan(150);
+        }
+        const frames = [...held, ...after];
+        for (let i = 1; i < frames.length; i++) expect(frames[i]!).toBeGreaterThanOrEqual(frames[i - 1]! - 0.01);
+        expect(after.at(-1)!).toBeCloseTo(target, 0);
+        expect(Math.max(...frames)).toBeLessThanOrEqual(target + 0.5);
+      }
+      cleanup();
+    });
+
     spec("scrollMargin: a key eases the page all the way to the margin, and so does a row that grows on the way: it never jumps", async () => {
       let list: HostNode | undefined;
       const rows: HostNode[] = [];
