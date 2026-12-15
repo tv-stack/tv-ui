@@ -124,6 +124,20 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
         }
       });
     };
+    // A vertical list inside a gliding one whose own box holds all its rows (a grid in a page, as tall
+    // as its rows) does not scroll itself, even where the stage cuts it: the page scrolls it, row by
+    // row. Else the grid would scroll its rows one way while the page glides the other.
+    const prevGeometry = k.hooks.geometry;
+    k.hooks.geometry = (list, measured) => {
+      const g = prevGeometry ? prevGeometry(list, measured) : measured;
+      const m = metas.get(list);
+      if (g.max <= 0 || !m?.vertical || m.virtual || g.length > list._h + 0.5) return g;
+      for (let p = k.kitParent(list); p; p = k.kitParent(p)) {
+        const outer = metas.get(p);
+        if (outer?.content && outer.vertical && springOf(p)) return { ...g, view: list._h, max: 0, cut: false };
+      }
+      return g;
+    };
     // A spring trails a held key by no more than its speed asks (it never falls behind on its own), so
     // it takes no catch-up jump (the reveal's `catchUp`): a jump is a throw.
     const prevEasing = k.hooks.easing;

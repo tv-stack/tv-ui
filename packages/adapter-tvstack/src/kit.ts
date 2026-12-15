@@ -330,6 +330,8 @@ export interface TvStackInternal {
      * core then runs no tween of its own. Not called when motion is off.
      */
     scroll?(list: Node, content: Node, axis: "x" | "y", to: number, step: boolean, animator: Animator): boolean;
+    /** Where a list shows (see {@link ListGeometry}), as the core measured it: an extension may change it (springScroll). */
+    geometry?(list: Node, g: ListGeometry): ListGeometry;
   };
 }
 
