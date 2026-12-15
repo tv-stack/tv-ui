@@ -271,13 +271,31 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   - The guard is spec "scrollMargin: a key eases the page all the way to the margin…" in `test/features.tsx` (an edge list with a margin, one Down
     and one Up: the first frame must not move, and a row that grows on the way moves the page on from
     where it draws). Every adapter runs it.
-- Known limits of held keys, measured on a TV and kept for now: each key restarts the ease, so its
-  first frame does not move and the next is its fastest (a horizontal rail shows one still frame per
-  key); a long frame after a key lets the ease jump, since it runs on the clock; at 20 keys a second
-  the catch-up still moves the page forward at most keys, by design. A clock cap (a frame advances an
-  ease by at most 34 ms) and a speed-keeping spring for list scrolls halved the per-frame spread of a
-  held Down on a TV together, but a step then takes about 0.7 s to rest; neither is adopted. Measure
-  a change here as the `tv-ui-testing` skill says (Checking scroll motion).
+- Known limits of held keys with the default 250 ms ease, measured on a TV: each key restarts the
+  ease, so its first frame does not move and the next is its fastest (a horizontal rail shows one
+  still frame per key); a long frame after a key lets the ease jump, since it runs on the clock; at 20
+  keys a second the catch-up still moves the page forward at most keys, by design. An app that wants a
+  held key to glide adds the opt-in `springScroll` extension (below); the default stays the ease.
+  Measure a change here as the `tv-ui-testing` skill says (Checking scroll motion).
+- A spring for the remote's scrolls is opt-in: the adapter's `springScroll({ settle, all })`
+  (`@tv-ui/adapter-<name>/spring-scroll`, applying `reveal`) runs the scroll a real key's focus change
+  gives a list on a critically damped spring (`springScrollOf` in `packages/core/src/spring-scroll.ts`:
+  ω = 14000 / settle ms; `settle` in ms or `"soft"` 700 / `"firm"` 400), which keeps its speed when the
+  next key sends it on, so a held key glides instead of stopping and jumping per key. A frame moves it
+  by at most `SPRING_SCROLL_MAX_STEP` (34 ms), it never passes its target, and it skips the reveal's
+  catch-up (a jump is a throw; the spring bounds its own lag). A List's `springScroll` (`true`, ms, a
+  preset, `false`) overrides the app's; `all: false` leaves every list that does not ask on the ease.
+  Only trusted keys glide (adapter-tvstack: a key layer, which hears no wheel; adapter-solidtv: a
+  capture `keydown` on the window that skips `isTrusted === false`, so the wheel's synthetic keys
+  ease); the wheel, a drag, touch, a bar, a click, Back and `useFocus` scroll as before. In a page
+  whose grid holds all its rows in its own box (a few rows of a `CardGrid`), the grid does not scroll
+  itself (adapter-tvstack: `hooks.geometry` gives it no room to scroll; adapter-solidtv: its `scroll`
+  set to `"none"` in `listHooks.selected`) and the page brings the focused grid row to the margin on
+  the side the focus moves toward, so rail → grid → rail is one glide with no still frame. Its hooks:
+  adapter-tvstack's `hooks.scroll` (called by `setOffset` before it tweens; true takes the scroll over,
+  on the core's own animator) and `hooks.geometry`; adapter-solidtv's `listHooks.scrolling` (called
+  by `trailAtMost` before its catch-up). Specs `springScroll:` in `test/features.tsx`, and
+  `packages/adapter-solidtv/test/spring-scroll.test.ts` for the frames under adapter-solidtv.
 - The hover look: under a theme, base `Focusable` adds to a style sheet without its own `$hover`
   a ring half `focus.ringWidth` wide (at least 2) in `colors.mutedForeground`, placed as the focus
   ring is (`focusRing(theme, color, width)`), with a base `noRing(theme)`. It stays distinct from the ring; the focused node shows no hover look (its

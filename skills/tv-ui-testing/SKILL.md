@@ -229,7 +229,11 @@ stop, a Content Rail's still mask with Back at its last card and held keys both 
 holding its row to the last), `scrollMargin` (Down and Up keeping the room at each end as little as
 it takes, a number with `scroll="auto"`, an instant focus to a far row, the arrow after the wheel
 landing between the margins, a click that moves nothing, `fixedFocus` winning, and rails with masks in
-a page with margins), `truncate` (text cut by `maxLines` fits its width while one more
+a page with margins), `springScroll` (a held key at 100 and 50 ms moves the page every frame with no
+throw, and once let go it rests on the focused row without passing it; a long frame moves it no
+further than two frames would; a list's own `springScroll` overrides the app's and the wheel keeps the
+ease; rails, then a grid whose rows fit the view, then rails: every key down and up moves the page on,
+and a held key glides through; the probe's `longFrame(ms)` makes one frame that long), `truncate` (text cut by `maxLines` fits its width while one more
 character would not, no space before `…`, whole words on every line but the last, Vietnamese accents
 precomposed and combining never split, `truncate="word"` left to the renderer; read through the
 probe's `text(node)`), `links` (a middle click, Ctrl/Cmd+click and Shift+click open a link through
@@ -311,9 +315,11 @@ is no help here: it averages over a second, so a page that jumps 300 px at each 
   `__renderer` and `__active()`; inject the probe through the browser's debugging protocol, so the
   build under test needs no change.
 - Run four cases from a page that has loaded (on a TV about 30 s after launch), 3 runs each: single
-  presses 1.5 s apart, presses 300 ms apart, and a held key at 100 ms and at 50 ms. Send the keys in
-  the page on a timer, with `repeat` set on the held ones, so the timing does not depend on the debug
-  link.
+  presses 1.5 s apart, presses 300 ms apart, and a held key at 100 ms and at 50 ms, down the page and
+  along a rail, and across a grid (into it, through its rows and out, both ways). Send the keys through
+  the debugging protocol (`Input.dispatchKeyEvent`, `autoRepeat` on the held ones): they are trusted,
+  as a remote's are. A key made in the page (`dispatchEvent`) is not, and `springScroll` leaves it on
+  the ease, so it would measure the wrong motion.
 - Read, per key: px per frame (a glide falls off evenly, about 60, 52, 45… for a 250 ms ease-out at
   60 fps), a throw at the key, still frames while the key's scroll should move, and long frames (over
   34 ms) after the key. Over a run: the largest px per frame, the spread (standard deviation) of px per
