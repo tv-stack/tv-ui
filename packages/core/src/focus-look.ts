@@ -35,3 +35,20 @@ export const focusFill = (theme: ThemeTokens): { fill: Color; ink: Color } => ({
 
 /** How far the theme's focus ring reaches past a control's edge: `ringOffset + ringWidth` outside, 0 inside. Room a clipping list leaves around its items. */
 export const ringReach = (theme: ThemeTokens): number => (theme.focus.ring === "inner" ? 0 : (theme.focus.ringOffset ?? DEFAULT_RING_OFFSET) + theme.focus.ringWidth);
+
+/** The theme's frame border width: `borderWidth`, else 2. */
+export const borderWidth = (theme: ThemeTokens): number => theme.borderWidth ?? 2;
+
+/** A frame's border in the theme: {@link borderWidth} wide in `color` (default `colors.border`). */
+export const frameBorder = (theme: ThemeTokens, color: Color = theme.colors.border): RingBorder => ({ width: borderWidth(theme), color });
+
+/**
+ * The border of a focused field (Input, Select, Number Input) in `color` (default `colors.ring`):
+ * the focus ring when the theme sets no `borderWidth`, else its own border at that width, so focus
+ * changes only the border's color.
+ */
+export const fieldFocus = (theme: ThemeTokens, color: Color = theme.colors.ring): RingBorder =>
+  theme.borderWidth === undefined ? focusRing(theme, color) : { width: theme.borderWidth, color };
+
+/** The width of a focused field's own border: the theme's `borderWidth` when it sets one, else `focus.ringWidth`. */
+export const fieldFocusWidth = (theme: ThemeTokens): number => theme.borderWidth ?? theme.focus.ringWidth;

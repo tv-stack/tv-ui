@@ -1,5 +1,5 @@
 import { createSignal, omit, untrack, type Element } from "solid-js";
-import { withAlpha, focusRing, noRing } from "@tv-ui/core";
+import { withAlpha, focusRing, noRing, borderWidth, fieldFocusWidth } from "@tv-ui/core";
 import {
   Box,
   Focusable,
@@ -77,6 +77,8 @@ export function NumberInput(props: NumberInputProps): Element {
   // The focus look shows only while the focus is visible (not while the pointer is in use).
   const shown = useFocusVisible();
   const [editing, setEditing] = createSignal(false);
+  // The pointer over the field turns the frame's border muted, at the same width (no ring).
+  const [hovered, setHovered] = createSignal(false);
   const onFocus = (on: boolean) => setFocused((n) => n + (on ? 1 : -1));
   const invalid = () => !!props.error;
   const message = () => (typeof props.error === "string" ? props.error : props.description);
@@ -183,8 +185,8 @@ export function NumberInput(props: NumberInputProps): Element {
         selected={steppers() ? 1 : 0}
         color={editing() ? c.background : c.surface}
         border={{
-          width: shown() && focused() > 0 ? theme.focus.ringWidth : 2,
-          color: invalid() ? c.destructive : shown() && focused() > 0 ? c.ring : c.border,
+          width: shown() && focused() > 0 ? fieldFocusWidth(theme) : borderWidth(theme),
+          color: invalid() ? c.destructive : shown() && focused() > 0 ? c.ring : hovered() ? c.mutedForeground : c.border,
         }}
       >
         {steppers() ? stepper(-1) : null}
@@ -199,6 +201,10 @@ export function NumberInput(props: NumberInputProps): Element {
           onFocusChange={(on) => {
             onFocus(on);
             props.onFocusChange?.(on);
+          }}
+          onHover={(event) => {
+            setHovered(!!event);
+            props.onHover?.(event);
           }}
           label={props.label}
           description={message()}

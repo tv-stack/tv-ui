@@ -1,5 +1,5 @@
 import { For, omit, type Element } from "solid-js";
-import { alertLabel, withAlpha, type AlertVariant, focusRing, noRing } from "@tv-ui/core";
+import { alertLabel, withAlpha, type AlertVariant, focusRing, noRing, borderWidth } from "@tv-ui/core";
 import {
   Alert as BaseAlert,
   AlertAction as BaseAlertAction,
@@ -199,7 +199,7 @@ export function Alert(props: AlertProps): Element {
       padding={props.banner ? [theme.spacing.sm, pad()] : pad()}
       color={props.banner ? (accent() ? withAlpha(accent()!, 0.16) : c.surface) : c.surface}
       radius={props.banner ? 0 : theme.radius.md}
-      border={{ width: props.banner ? 0 : 2, color: accent() ?? c.border }}
+      border={{ width: props.banner ? 0 : borderWidth(theme), color: accent() ?? c.border }}
     >
       {icon()}
       {props.banner ? (

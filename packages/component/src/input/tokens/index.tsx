@@ -2,6 +2,7 @@
 // `@tv-ui/component/input/tokens`. The base's tokens, with chips, suggestions and previews in the
 // theme's look, and TokenText to show a value with its tokens elsewhere.
 import type { Element } from "solid-js";
+import { borderWidth } from "@tv-ui/core";
 import { TokenText as BaseTokenText, tokens as baseTokens, type TokenLook, type TokenTextProps, type TokensOptions } from "@tv-ui/base/input/tokens";
 import type { TextFieldExtension } from "@tv-ui/base";
 import type { ThemeTokens } from "@tv-ui/core";
@@ -22,7 +23,7 @@ export function tokenLook(theme: ThemeTokens): TokenLook {
     menuColor: c.surface,
     menuTextColor: c.surfaceForeground,
     activeColor: c.ring,
-    border: { width: 2, color: c.border },
+    border: { width: borderWidth(theme), color: c.border },
   };
 }
 

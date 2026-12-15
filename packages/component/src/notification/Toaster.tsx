@@ -1,4 +1,4 @@
-import { focusRing, noRing } from "@tv-ui/core";
+import { focusRing, noRing, borderWidth } from "@tv-ui/core";
 import { createSignal, omit, type Element } from "solid-js";
 import {
   type OmitProps,
@@ -101,7 +101,7 @@ export function ToastCard(props: { toast: Toast; control: ToastControl; width: n
       padding={pad}
       color={theme.colors.surface}
       radius={theme.radius.lg}
-      border={{ width: 2, color: theme.colors.border }}
+      border={{ width: borderWidth(theme), color: theme.colors.border }}
       alpha={props.control.shown() ? 1 : 0}
       transition={{ alpha: { duration: theme.motion.duration, easing: theme.motion.easing } }}
     >

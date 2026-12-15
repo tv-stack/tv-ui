@@ -1,4 +1,4 @@
-import { focusFill, focusFills, focusRing } from "@tv-ui/core";
+import { focusFill, focusFills, focusRing, borderWidth } from "@tv-ui/core";
 import { omit, type Element } from "solid-js";
 import type { ThemeTokens } from "@tv-ui/core";
 import { Box, Keyboard as BaseKeyboard, type KeyboardLook, type KeyboardProps as BaseKeyboardProps } from "@tv-ui/base";
@@ -82,7 +82,7 @@ export function keyboardLook(theme: ThemeTokens, size: KeyboardSize = "md", vari
     },
   };
   if (variant === "filled") return filled;
-  const outline = { width: 2, color: c.border };
+  const outline = { width: borderWidth(theme), color: c.border };
   return {
     ...filled,
     actionFontSize: type.fontSize,

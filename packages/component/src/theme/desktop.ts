@@ -5,6 +5,9 @@ import type { ThemeTokens } from "@tv-ui/base";
 import { darkTheme, lightTheme } from "./Theme";
 
 const compact: Omit<ThemeTokens, "colors"> = {
+  // Hairline frames: fields, menus, panels and outlines draw 1-pixel borders, and a focused field
+  // only turns its border the ring color (no thicker border, no second ring).
+  borderWidth: 1,
   radius: { sm: 4, md: 6, lg: 10, full: 999 },
   spacing: { xs: 4, sm: 8, md: 12, lg: 20, xl: 32 },
   typography: {

@@ -1,4 +1,5 @@
 import { createSignal, omit, untrack, type Accessor, type Element, type Setter } from "solid-js";
+import { borderWidth } from "@tv-ui/core";
 import { type OmitProps, useViewport, AlertDialog as BaseAlertDialog, useOverlay, type AlertDialogProps as BaseAlertDialogProps, type CloseReason, type HostNode } from "@tv-ui/base";
 import { useTheme } from "../theme";
 import { Button } from "../button";
@@ -125,7 +126,7 @@ export function AlertDialog(props: AlertDialogProps) {
       entrance="scale"
       color={theme.colors.surface}
       radius={theme.radius.lg}
-      border={{ width: 2, color: theme.colors.border }}
+      border={{ width: borderWidth(theme), color: theme.colors.border }}
       padding={handle ? [theme.spacing.sm, pad(), pad(), pad()] : pad()}
       autofocus={() => first?.() ?? null}
       {...rest}

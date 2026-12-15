@@ -1,4 +1,5 @@
 import { omit, type Element } from "solid-js";
+import { borderWidth } from "@tv-ui/core";
 import { type OmitProps, Popover as BasePopover, type PopoverProps as BasePopoverProps } from "@tv-ui/base";
 import { useTheme } from "../theme";
 import { CloseButton, createSections } from "../overlay";
@@ -31,7 +32,7 @@ export function Popover(props: PopoverProps) {
       motion={props.animated === false ? undefined : { duration: theme.motion.duration, easing: theme.motion.easing }}
       color={theme.colors.surface}
       radius={theme.radius.lg}
-      border={{ width: 2, color: theme.colors.border }}
+      border={{ width: borderWidth(theme), color: theme.colors.border }}
       padding={pad}
       gap={theme.spacing.sm}
       announce={props.title}

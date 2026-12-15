@@ -70,7 +70,7 @@ function Panel(props: { children: Element }) {
 | --- | --- | --- |
 | `darkTheme` | `ThemeTokens` | Chữ sáng trên stage gần như đen. Là theme mặc định. |
 | `lightTheme` | `ThemeTokens` | Chữ tối trên nền trắng. |
-| `desktopDarkTheme` | `ThemeTokens` | Theme tối mật độ gọn tỉ lệ 1:1 CSS pixel cho ứng dụng biên tập trên máy tính (`sm`/`md`/`lg`: 12/16, 14/20, 18/24; `focus.ringWidth` 2, `scale` 1). |
+| `desktopDarkTheme` | `ThemeTokens` | Theme tối mật độ gọn tỉ lệ 1:1 CSS pixel cho ứng dụng biên tập trên máy tính (`sm`/`md`/`lg`: 12/16, 14/20, 18/24; `focus.ringWidth` 2, `borderWidth` 1, `scale` 1). |
 | `desktopLightTheme` | `ThemeTokens` | Theme sáng mật độ gọn tỉ lệ 1:1 CSS pixel cho ứng dụng biên tập trên máy tính. |
 | `useTheme` | `() => ThemeTokens` | Theme được cung cấp gần nhất, nếu không có thì là `darkTheme`. |
 | `ThemeProvider` | component | Export lại từ base: props `theme` và `children`. |
@@ -87,6 +87,7 @@ Hai theme dùng chung mọi thứ trừ màu sắc.
 | `typography.sm` / `md` / `lg` | 24/32, 30/40, 40/52 (cỡ chữ / chiều cao dòng) |
 | `focus` | `ringWidth` 4, `ring` `"outer"`, `ringOffset` 3, `buttons` `"fill"`, `scale` 1 (không phóng to khi focus) |
 | `motion` | `duration` 200 ms, `easing` `"ease-out"`; `reduced` không đặt. Đặt `reduced: true` để giảm chuyển động ở mọi chỉ báo đang tải ([Progress](/components/progress), [Spinner](/components/spinner), [Skeleton](/components/skeleton), [Shimmer](/components/shimmer)). |
+| `borderWidth` | không đặt: khung (ô nhập, menu, popover, hộp thoại, sheet, các biến thể viền) dày 2 pixel và ô nhập đang focus vẽ vòng focus. Các theme desktop đặt 1: khung là đường mảnh, và ô nhập đang focus chỉ đổi viền sang `colors.ring`, nên focus và hover không bao giờ làm viền dày lên hay thêm viền thứ hai. |
 | `caret` | không đặt: con trỏ nhấp nháy 500 ms mỗi pha. Đặt `caret: { blink: false }` để con trỏ đứng yên trong mọi [Input](/components/input#nhấp-nháy-con-trỏ). |
 
 | Màu | `darkTheme` | `lightTheme` |

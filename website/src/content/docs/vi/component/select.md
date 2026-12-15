@@ -330,7 +330,7 @@ Khi con trỏ đang được dùng với một adapter ẩn dáng focus (`focusV
 Khi [`usePointer`](/base/pointer) đang chạy:
 
 - **Click** vào ô mở menu; **click** vào một lựa chọn sẽ chọn nó.
-- **Rê chuột** lên một lựa chọn sẽ đánh dấu nó; click sẽ chọn nó.
+- **Rê chuột** lên ô đổi viền của nó sang `colors.mutedForeground` cùng độ rộng (không có vòng); lên một lựa chọn sẽ đánh dấu nó, và click sẽ chọn nó.
 - **Con lăn** di chuyển qua các lựa chọn.
 - Một cú **click** bên ngoài menu sẽ đóng nó.
 

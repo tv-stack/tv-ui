@@ -1,5 +1,5 @@
 import { omit, type Element } from "solid-js";
-import type { ThemeTokens } from "@tv-ui/core";
+import { borderWidth, fieldFocusWidth, type ThemeTokens } from "@tv-ui/core";
 import { Box, OtpInput as BaseOtpInput, Text, type Color, type OmitProps, type OtpInputLook, type OtpInputProps as BaseOtpInputProps } from "@tv-ui/base";
 import { useTheme } from "../theme";
 
@@ -37,8 +37,8 @@ export function otpInputLook(theme: ThemeTokens, size: OtpInputSize = "md"): Otp
     borderColor: c.border,
     activeColor: c.ring,
     invalidColor: c.destructive,
-    borderWidth: 2,
-    activeBorderWidth: theme.focus.ringWidth,
+    borderWidth: borderWidth(theme),
+    activeBorderWidth: fieldFocusWidth(theme),
     radius: theme.radius.md,
   };
 }

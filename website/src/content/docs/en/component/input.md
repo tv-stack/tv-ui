@@ -664,7 +664,7 @@ While the pointer is in use under an adapter that hides the focus look (`focusVi
 
 With [`usePointer`](/base/pointer) running:
 
-- **Hover** shows the field's hover look; the focus stays where it is.
+- **Hover** turns the frame's border `colors.mutedForeground`, at the same width (with the adapter's `hover` extension); the focus stays where it is.
 - **Click** focuses the field, starts editing and puts the caret under the pointer.
 - **Drag** selects from the press to the pointer; a one-line field scrolls as the drag passes its edge.
 - **Shift+click** extends the selection to the pointer.

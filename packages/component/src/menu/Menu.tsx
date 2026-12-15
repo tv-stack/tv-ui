@@ -1,4 +1,4 @@
-import { focusFill } from "@tv-ui/core";
+import { focusFill, borderWidth } from "@tv-ui/core";
 import { omit, type Element } from "solid-js";
 import { Box, Menu as BaseMenu, createMenuTrigger, type MenuEntry, type MenuLook, type MenuProps as BaseMenuProps, type MenuTriggerOptions, type OmitProps, type PopupPlacement } from "@tv-ui/base";
 import type { ThemeTokens } from "@tv-ui/core";
@@ -40,7 +40,7 @@ export function menuLook(theme: ThemeTokens): MenuLook {
     color: c.surface,
     focusColor: focusFill(theme).fill,
     focusTextColor: focusFill(theme).ink,
-    border: { width: 2, color: c.border },
+    border: { width: borderWidth(theme), color: c.border },
     radius: theme.radius.lg,
     padding: theme.spacing.xs,
     itemHeight: theme.typography.md.lineHeight + theme.spacing.md,

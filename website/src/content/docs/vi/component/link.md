@@ -110,7 +110,7 @@ Mọi prop của [Link base](/base/link#props) trừ `children`, cộng thêm:
 | --- | --- |
 | bình thường | Chữ và đường gạch bằng `colors.foreground`, không có nền. |
 | `$focus` | Vòng `focus.ringWidth` màu `colors.ring` bên ngoài nó, cách cạnh `focus.ringOffset`, góc bo `radius.sm`. Không phóng to: không có gì xung quanh bị dời. |
-| `$hover` | Vòng hover dùng chung, rộng một nửa, màu `colors.mutedForeground`. |
+| `$hover` | Giao diện hover dùng chung: không có nền, nên là một lớp `colors.foreground` mờ, không bao giờ là vòng. |
 | `$disabled` | Độ mờ 40%. |
 
 ## Focus và phím remote

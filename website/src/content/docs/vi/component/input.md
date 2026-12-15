@@ -664,7 +664,7 @@ Khi con trỏ đang được dùng với một adapter ẩn dáng focus (`focusV
 
 Khi [`usePointer`](/base/pointer) đang chạy:
 
-- **Rê chuột** hiện giao diện hover của ô nhập; focus vẫn ở chỗ cũ.
+- **Rê chuột** đổi viền khung sang `colors.mutedForeground`, cùng độ rộng (với tiện ích `hover` của adapter); focus vẫn ở chỗ cũ.
 - **Click** focus ô nhập, bắt đầu chỉnh sửa và đặt caret dưới con trỏ.
 - **Kéo** chọn từ chỗ nhấn tới con trỏ; ô một dòng cuộn theo khi lần kéo vượt qua mép của nó.
 - **Shift+click** mở rộng vùng chọn tới con trỏ.

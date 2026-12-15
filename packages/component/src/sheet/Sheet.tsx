@@ -1,4 +1,5 @@
 import { omit, untrack, type Element } from "solid-js";
+import { borderWidth } from "@tv-ui/core";
 import { type OmitProps, Sheet as BaseSheet, useViewport, type SheetProps as BaseSheetProps, type HostNode } from "@tv-ui/base";
 import { useTheme } from "../theme";
 import { Panel, scrimColor } from "../overlay";
@@ -44,7 +45,7 @@ export function Sheet(props: SheetProps) {
     <BaseSheet
       motion={props.animated === false ? undefined : { duration: theme.motion.duration + (docked ? 0 : 100), easing: theme.motion.easing }}
       color={theme.colors.surface}
-      border={{ width: 2, color: theme.colors.border }}
+      border={{ width: borderWidth(theme), color: theme.colors.border }}
       padding={docked ? [theme.spacing.sm, pad(), pad(), pad()] : pad()}
       autofocus={() => first?.() ?? null}
       {...rest}

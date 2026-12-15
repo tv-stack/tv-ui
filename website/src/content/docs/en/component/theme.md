@@ -70,7 +70,7 @@ function Panel(props: { children: Element }) {
 | --- | --- | --- |
 | `darkTheme` | `ThemeTokens` | Light text on a near-black stage. The default. |
 | `lightTheme` | `ThemeTokens` | Dark text on white. |
-| `desktopDarkTheme` | `ThemeTokens` | Compact 1:1 CSS-pixel density dark theme for desktop editor apps (`sm`/`md`/`lg`: 12/16, 14/20, 18/24; `focus.ringWidth` 2, `scale` 1). |
+| `desktopDarkTheme` | `ThemeTokens` | Compact 1:1 CSS-pixel density dark theme for desktop editor apps (`sm`/`md`/`lg`: 12/16, 14/20, 18/24; `focus.ringWidth` 2, `borderWidth` 1, `scale` 1). |
 | `desktopLightTheme` | `ThemeTokens` | Compact 1:1 CSS-pixel density light theme for desktop editor apps. |
 | `useTheme` | `() => ThemeTokens` | The nearest provided theme, else `darkTheme`. |
 | `ThemeProvider` | component | Re-exported from base: `theme` and `children` props. |
@@ -87,6 +87,7 @@ Both themes share everything except colors.
 | `typography.sm` / `md` / `lg` | 24/32, 30/40, 40/52 (font size / line height) |
 | `focus` | `ringWidth` 4, `ring` `"outer"`, `ringOffset` 3, `buttons` `"fill"`, `scale` 1 (no scale on focus) |
 | `motion` | `duration` 200 ms, `easing` `"ease-out"`; `reduced` not set. Set `reduced: true` for less motion in every loading indicator ([Progress](/components/progress), [Spinner](/components/spinner), [Skeleton](/components/skeleton), [Shimmer](/components/shimmer)). |
+| `borderWidth` | not set: frames (fields, menus, popovers, dialogs, sheets, outlines) are 2 pixels and a focused field draws the focus ring. The desktop themes set 1: frames are hairlines, and a focused field only turns its border `colors.ring`, so focus and hover never thicken a border or add a second one. |
 | `caret` | not set: a caret blinks 500 ms per phase. Set `caret: { blink: false }` for a steady caret in every [Input](/components/input#caret-blink). |
 
 | Color | `darkTheme` | `lightTheme` |

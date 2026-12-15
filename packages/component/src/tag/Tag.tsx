@@ -1,4 +1,4 @@
-import { focusFill, focusFills, focusRing, noRing } from "@tv-ui/core";
+import { focusFill, focusFills, focusRing, noRing, borderWidth } from "@tv-ui/core";
 import { Show, createMemo, createSignal, omit, untrack } from "solid-js";
 import { Tag as BaseTag, Text, useFocusVisible, type IconData, type OmitProps, type TagProps as BaseTagProps } from "@tv-ui/base";
 import { check, x } from "@tv-ui/core/icons";
@@ -68,7 +68,7 @@ export function Tag(props: TagProps) {
         // Base values for every key a state sets: leaving a state restores them from here.
         scale: 1,
         alpha: 1,
-        border: outline() ? { width: 2, color: outlineColor() } : noRing(theme),
+        border: outline() ? { width: borderWidth(theme), color: outlineColor() } : noRing(theme),
         $focus: fills() ? { scale: theme.focus.scale, color: focusFill(theme).fill, border: noRing(theme) } : { scale: theme.focus.scale, border: focusRing(theme) },
         $disabled: { alpha: 0.4 },
       }}

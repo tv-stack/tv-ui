@@ -1,4 +1,5 @@
 import { omit, type Element } from "solid-js";
+import { borderWidth } from "@tv-ui/core";
 import { type OmitProps, Box, Text, Tooltip as BaseTooltip, useMeasureText, type TooltipProps as BaseTooltipProps } from "@tv-ui/base";
 import { useTheme } from "../theme";
 
@@ -38,7 +39,7 @@ export function Tooltip(props: TooltipProps) {
           {props.content}
         </Text>
         {props.shortcut && (
-          <Box direction="row" padding={[0, theme.spacing.xs]} radius={theme.radius.sm} border={{ width: 2, color: theme.colors.mutedForeground }}>
+          <Box direction="row" padding={[0, theme.spacing.xs]} radius={theme.radius.sm} border={{ width: borderWidth(theme), color: theme.colors.mutedForeground }}>
             <Text fontFamily={font.fontFamily} fontSize={type.fontSize} lineHeight={type.lineHeight} color={theme.colors.background}>
               {props.shortcut}
             </Text>

@@ -49,6 +49,15 @@ export interface ThemeTokens {
     focus?: Color;
     focusForeground?: Color;
   };
+  /**
+   * The width of a frame's border, in pixels: a field (Input, Select, Number Input, OTP Input), a
+   * menu, a popover, a dialog, a sheet, a tooltip's key chip and every outline variant. Optional:
+   * without it borders are 2 pixels and a focused field draws the focus ring (`focus.ringWidth`).
+   * With it (the desktop themes set 1) a focused field turns its border `colors.ring` at this same
+   * width, and the pointer's hover turns a framed control's border `colors.mutedForeground`, so no
+   * state thickens a border or draws a second one beside it.
+   */
+  borderWidth?: number;
   radius: { sm: number; md: number; lg: number; full: number };
   spacing: { xs: number; sm: number; md: number; lg: number; xl: number };
   typography: { fontFamily: string; sm: TextStyleToken; md: TextStyleToken; lg: TextStyleToken };

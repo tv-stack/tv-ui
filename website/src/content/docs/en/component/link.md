@@ -110,7 +110,7 @@ Every [base Link](/base/link#props) prop except `children`, plus:
 | --- | --- |
 | idle | The text and its line in `colors.foreground`, no fill. |
 | `$focus` | The `focus.ringWidth` ring in `colors.ring` outside it, `focus.ringOffset` from its edge, its corners `radius.sm`. No scale: nothing around it moves. |
-| `$hover` | The shared hover ring, half as wide, in `colors.mutedForeground`. |
+| `$hover` | The shared hover look: no fill, so a faint `colors.foreground` tint, never a ring. |
 | `$disabled` | 40% opacity. |
 
 ## Focus and remote keys

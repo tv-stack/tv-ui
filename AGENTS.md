@@ -301,10 +301,16 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   under the pointer (`packages/adapter-solidtv/src/pointer.ts`); it never moves, steals or clears
   the focus or a list's `selected`, and a real key clears it. A click or a tap focuses what it hits
   (each list around it selects it, `focusNode` in `packages/adapter-solidtv/src/press.ts`) and
-  presses it. The hover look is shared: under a theme, base `Focusable`
-  (`packages/base/src/host/components.ts`) gives a style sheet without its own `$hover` a ring
-  half `focus.ringWidth` wide in `colors.mutedForeground`, placed where the focus ring is (outer by
-  default). Never make hover move focus.
+  presses it. The hover look is shared and is a color change, never a ring (the ring is the
+  focus's alone): under a theme and once `usePointer` runs (it sets the look, so an app without a
+  pointer carries none of its code), base `Focusable` (`packages/base/src/host/components.ts`) gives a
+  style sheet without its own `$hover` its frame's color when it has its own inner border (a
+  Select: `colors.mutedForeground` at the same width, nothing thicker, no second border), else its
+  fill tinted `HOVER_TINT` (12%) toward `colors.foreground`, or `colors.background` for a fill
+  already near the foreground (`hoverTint` in `packages/core/src/color.ts`; a transparent fill
+  becomes a faint foreground), else nothing. Cards
+  keep their own hover ring (`Card`'s artwork: a tint would not show over a picture). Never make
+  hover move focus.
 - The focus look under the pointer is opt-in: the adapter's `focusVisible`
   (`@tv-ui/adapter-solidtv/focus-visible`, a pointer extension, so it runs only with `usePointer`)
   takes the `$focus` state off the focused node while the mouse moves, a button goes down, the wheel
@@ -570,9 +576,16 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 
 - `ThemeTokens` (`packages/core/src/tokens.ts`) are semantic: `colors.primary`, `colors.surface`,
   `colors.ring`, `colors.focus`, `radius.sm`, `spacing.md`, `typography.md`, `focus.scale`,
-  `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `motion.duration`, `motion.easing`. A component reads meanings; it never adds a token field of its
+  `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `motion.duration`, `motion.easing`, `borderWidth`. A component reads meanings; it never adds a token field of its
   own. Optional tokens (`success`, `warning`, `info`, `overlay`, `caret`, `scrollBar`) need a fallback
   in the component (see `toneColors`; the focus tokens through `packages/core/src/focus-look.ts`).
+- A frame's border (a field, a menu, a popover, a dialog, a sheet, a tooltip's key chip, every
+  outline variant) is `borderWidth(theme)` wide (`frameBorder(theme)`, `packages/core/src/focus-look.ts`):
+  the optional `borderWidth` token, else 2. Never write a border width literal for a frame. A
+  focused field (Input, Select, Number Input, OTP Input) draws `fieldFocus(theme)` /
+  `fieldFocusWidth(theme)`: the focus ring without a `borderWidth`, else its own border recolored
+  `colors.ring` at that width, so a hairline theme (the desktop themes set 1) never thickens a
+  border or draws a second one on focus or hover.
 - Colors are `#rrggbbaa` strings; transparent is `"#00000000"`.
 - Every loading placeholder takes the skeleton color, `skeletonColor(theme)` (`colors.secondary`,
   `packages/core/src/skeleton.ts`, re-exported by `@tv-ui/component`): a Skeleton, the loading
