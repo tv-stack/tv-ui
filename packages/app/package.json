@@ -27,6 +27,10 @@
       "types": "./dist/frame.d.ts",
       "import": "./dist/frame.js"
     },
+    "./fps": {
+      "types": "./dist/fps.d.ts",
+      "import": "./dist/fps.js"
+    },
     "./router": {
       "types": "./dist/router.d.ts",
       "import": "./dist/router.js"

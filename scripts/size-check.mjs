@@ -71,6 +71,9 @@ const SCROLL_MARGIN = /\/adapter-(solidtv|tvstack)\/dist\/scroll-margin\.js$|\/c
 // The adapter's truncate extension (text cut after every character that fits before the ellipsis):
 // only the apps named for it (truncate, tvstack-truncate) and the app-* defaults may hold it.
 const TRUNCATE = /\/adapter-(solidtv|tvstack)\/dist\/truncate\.js$/;
+// The FPS counter (`@tv-ui/app/fps`) and its frame meter in core: only the app named for it (app-fps)
+// may hold them; the app-* defaults must not.
+const FPS = /\/app\/dist\/fps\.js$|\/core\/dist\/fps\.js$/;
 // A dialog's drag to close: only the app named for it (dialog-drag) may hold it; a Dialog, an
 // AlertDialog or a Sheet without `drag` must not.
 const DIALOG_DRAG = /\/dialog\/drag\//;
@@ -215,6 +218,10 @@ for (const file of apps) {
   if (feature !== "truncate" && !DEFAULTS.test(name)) {
     const held = r.modules.filter((m) => TRUNCATE.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains the truncate extension it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (name !== "app-fps") {
+    const held = r.modules.filter((m) => FPS.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains the FPS counter it does not import:\n    ${held.join("\n    ")}`);
   }
   if (name !== "dialog-drag") {
     const held = r.modules.filter((m) => DIALOG_DRAG.test(m.replaceAll("\\", "/")));

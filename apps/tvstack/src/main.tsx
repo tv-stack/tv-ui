@@ -4,10 +4,11 @@
 // and Escape (or a remote's Back) drive it; the mouse hovers, clicks, turns the wheel and drags the
 // scroll bars and the lists, a finger taps and swipes. @tv-ui/app starts it with the defaults every
 // app gets (the stage covering the window, the font, the pointer, the browser setup, the frame and
-// the default extensions), and adds the adapter's other extensions.
+// the default extensions), and adds the adapter's other extensions. `?fps=1` shows the FPS counter.
 import { createSignal } from "solid-js";
 import { stage } from "@tv-ui/app";
 import { AppFrame } from "@tv-ui/app/frame";
+import { FpsMeter, fpsFromUrl } from "@tv-ui/app/fps";
 import { startTvStack } from "@tv-ui/app/tvstack";
 import { overlay } from "@tv-ui/adapter-tvstack/overlay";
 import { image } from "@tv-ui/adapter-tvstack/image";
@@ -121,5 +122,6 @@ const { render } = await startTvStack({ theme: darkTheme, add: [overlay, image, 
 render(() => (
   <AppFrame theme={darkTheme} scrollBar={bars}>
     {screen()}
+    <FpsMeter enabled={fpsFromUrl()} graph />
   </AppFrame>
 ));

@@ -75,6 +75,18 @@ No `public/fonts` (the preset serves and copies `packages/app/fonts`), no `deskt
 5. Add the app to the workspace's `tsconfig` paths (`@tv-ui/app`, `@tv-ui/app/*`) and its
    `package.json` (`"@tv-ui/app": "workspace:*"`).
 
+## Opt-in parts
+
+Not every app wants these, so they are subpaths an app imports, never defaults:
+
+- **FPS counter** (`@tv-ui/app/fps`): `<FpsMeter enabled={fpsFromUrl() || showFps()} />`, last in the
+  frame. It draws with the host's Box and Text (above the app through the adapter's `Overlay`), takes
+  its frames from the adapter's `frames` or the browser's, and changes its text a few times a second;
+  the math is `createFrameMeter` in core (`packages/core/src/fps.ts`). An app keeps the on/off choice
+  in its own settings (a switch, saved locally) and `?fps=1` for developers. Docs page
+  `website/src/content/docs/{en,vi}/fps.md`; size app `app-fps`, the only one allowed to hold it (`FPS`
+  in `scripts/size-check.mjs`).
+
 ## Turning a default off
 
 Every default has an option (the docs page's table): `off: ["touch"]` on the start (`"truncate"` for
