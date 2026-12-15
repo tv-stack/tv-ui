@@ -2524,8 +2524,8 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
             {row(0, 400)}
             {row(1, 400)}
             {row(2, 400)}
-            {/* A grid of 3 rows the page scrolls: it does not scroll itself. */}
-            <List orientation="vertical" gap={40} width={1920} height={3 * 237 + 2 * 40} scroll="none">
+            {/* A grid of 3 rows, as tall as its rows: the page scrolls it. */}
+            <List orientation="vertical" gap={40} width={1920} height={3 * 237 + 2 * 40}>
               {row(3, 237)}
               {row(4, 237)}
               {row(5, 237)}

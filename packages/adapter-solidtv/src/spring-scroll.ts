@@ -200,7 +200,19 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
     app = springScrollOf(options.settle);
     all = options.all !== false;
     if (listHooks.scrolling !== scrolling) {
-      const { made, laidOut } = listHooks;
+      const { made, laidOut, selected } = listHooks;
+      // A vertical list inside a gliding one whose own box holds all its rows (a grid in a page, as
+      // tall as its rows) does not scroll itself, even where the stage cuts it: the page scrolls it,
+      // row by row. The host sets its scrolling again on each key: it is turned off just before it runs.
+      listHooks.selected = (list) => {
+        selected?.(list);
+        if (orientationOf(list) !== "vertical" || list.scroll === "none") return;
+        const height = (list.height as number) || 0;
+        const rows = list.children.filter((c): c is ElementNode => c instanceof ElementNode);
+        const end = rows.length ? ((rows.at(-1)!.y as number) || 0) + ((rows.at(-1)!.height as number) || 0) : 0;
+        if (!height || end > height + 0.5) return;
+        for (let p = list.parent; p; p = p.parent) if (isList(p) && orientationOf(p) === "vertical" && springOf(p)) return void (list.scroll = "none");
+      };
       listHooks.made = () => {
         made?.();
         listen();
