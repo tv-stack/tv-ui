@@ -160,10 +160,10 @@ export class TestNode {
   }
 
   /** The press moves to (`x`, `y`): `onPointerMove`, when the press was taken. Returns what it returned (whether it kept the move). */
-  pointerMove(x: number, y: number): boolean {
+  pointerMove(x: number, y: number, options: Partial<Omit<HostPointerEvent, "x" | "y">> = {}): boolean {
     const press = this.#press;
     if (!press?.taken) return false;
-    const kept = this.props.onPointerMove?.({ x, y, ...press.base }) === true;
+    const kept = this.props.onPointerMove?.({ x, y, ...press.base, ...options }) === true;
     flush();
     return kept;
   }

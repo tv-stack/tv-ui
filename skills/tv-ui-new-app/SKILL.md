@@ -90,7 +90,8 @@ Not every app wants these, so they are subpaths an app imports, never defaults:
   in `scripts/size-check.mjs`).
 - **Reactive viewport & desktop mode** (`@tv-ui/app/viewport`): `createViewport({ desktop: true, onResize })`
   and `resizeRenderer(renderer, stage)` track window resizes live when `browser: { reloadOnResize: false }`
-  is set (pair with `createStage({ desktop: true })`, `browser: { inputMode: false, preventZoom: true, ignoreTarget }`,
+  is set (pair with `liveViewport` from `@tv-ui/adapter-solidtv/live-viewport` or `@tv-ui/adapter-tvstack/live-viewport`,
+  `createStage({ desktop: true })`, `browser: { inputMode: false, preventZoom: true, ignoreTarget }`,
   and `desktopDarkTheme` / `desktopLightTheme`). Size app `app-viewport`, the only one allowed to hold it
   (`APP_VIEWPORT` in `scripts/size-check.mjs`).
 

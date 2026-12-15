@@ -77,3 +77,48 @@ test("TreeView preserves focused row identity when new items are appended (owner
   expect(host.focused()).toBe(rowA);
   expect(root.find((n) => !!n.label?.startsWith("Layer C"))).toBeDefined();
 });
+
+test("TreeView: chevron Ctrl-click does not leak to Enter, Shift-range skips disabled, and trailing buttons keep focus on expand/append", async () => {
+  const [items, setItems] = createSignal<TreeViewItem[]>([
+    {
+      value: "scene",
+      label: "Scene",
+      items: [{ value: "bg", label: "Background" }],
+    },
+    { value: "locked", label: "Locked", disabled: true },
+    { value: "audio", label: "Audio" },
+  ]);
+  const onSelectedChange = vi.fn();
+  const { root, host } = await mount(() => (
+    <TreeView
+      items={items()}
+      selectionMode="multiple"
+      defaultSelected={["scene"]}
+      onSelectedChange={onSelectedChange}
+      trailing={(item) => <Button label={`Eye ${item.label}`} />}
+    />
+  ));
+  const sceneRow = root.find((n) => !!n.label?.startsWith("Scene"))!;
+  const audioRow = root.find((n) => !!n.label?.startsWith("Audio"))!;
+
+  // Shift-clicking Audio from Scene must skip disabled Locked item.
+  audioRow.click(100, 10, { shift: true });
+  expect(onSelectedChange).toHaveBeenLastCalledWith(["scene", "audio"]);
+
+  // Ctrl-clicking Scene's chevron expands it without leaving stale ctrl modifier for Enter.
+  sceneRow.pointerDown(12, 10, { ctrl: true });
+  sceneRow.pointerUp(12, 10);
+  expect(root.find((n) => !!n.label?.startsWith("Background"))).toBeDefined();
+  sceneRow.focus();
+  host.key("enter");
+  // Plain Enter replaces selection with ["scene"] (NOT toggling off as Ctrl+Enter would).
+  expect(onSelectedChange).toHaveBeenLastCalledWith(["scene"]);
+
+  // Focused trailing button keeps identity and focus when a new sibling item is appended.
+  const eyeBtn = root.find((n) => n.label === "Eye Scene")!;
+  eyeBtn.focus();
+  expect(host.focused()).toBe(eyeBtn);
+  setItems([...items(), { value: "fx", label: "FX" }]);
+  flush();
+  expect(host.focused()).toBe(eyeBtn);
+});

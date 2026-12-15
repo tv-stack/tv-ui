@@ -3,7 +3,7 @@
 import { Config, getRenderer } from "@solidtv/solid";
 import { openTextInput as openDomTextInput, type HostLayout, type TextFont, type TextInputHandle, type TextInputSession } from "@tv-ui/base";
 
-export { toHostKey, isEditingText, type KeyLike } from "@tv-ui/base";
+export { toHostKey, type KeyLike } from "@tv-ui/base";
 
 /** Opens the platform's text input, mapping stage pixels to viewport CSS pixels for IME placement. */
 export function openTextInput(session: TextInputSession): TextInputHandle | null {

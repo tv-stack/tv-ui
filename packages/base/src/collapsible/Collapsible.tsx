@@ -1,8 +1,8 @@
 import { Show, createEffect, createSignal, omit, onCleanup, untrack, type Element } from "solid-js";
 import { COLLAPSIBLE_WORDS, collapsibleLabel, type CollapsibleWords } from "@tv-ui/core";
 import {
-  Box,
   Focusable,
+  HostList,
   useFocusVisible,
   type BoxProps,
   type BoxStyleSheet,
@@ -43,7 +43,7 @@ export interface CollapsibleProps extends OmitProps<BoxProps, "children" | "dire
   /** Height of the header trigger. */
   triggerHeight?: number;
   /** Extra props for the content wrapper box. */
-  contentProps?: OmitProps<BoxProps, "children">;
+  contentProps?: OmitProps<BoxProps, "children" | "direction">;
   /** Optional fade transition for the collapsible body (honors reduced motion). */
   motion?: Motion;
   /** Unmount content when closed so hidden focusables leave navigation. Default `true`. */
@@ -146,7 +146,7 @@ export function Collapsible(props: CollapsibleProps): Element {
   };
 
   return (
-    <Box direction="column" {...rest}>
+    <HostList orientation="vertical" scroll="none" {...rest}>
       <Focusable
         width={props.width}
         height={props.triggerHeight}
@@ -165,8 +165,9 @@ export function Collapsible(props: CollapsibleProps): Element {
         {typeof props.trigger === "function" ? props.trigger(triggerState) : props.trigger}
       </Focusable>
       <Show when={keepMounted() || mounted()}>
-        <Box
-          direction="column"
+        <HostList
+          orientation="vertical"
+          scroll="none"
           width={props.width}
           {...props.contentProps}
           hidden={keepMounted() && !mounted()}
@@ -174,8 +175,8 @@ export function Collapsible(props: CollapsibleProps): Element {
           transition={bodyTransition()}
         >
           {props.children}
-        </Box>
+        </HostList>
       </Show>
-    </Box>
+    </HostList>
   );
 }

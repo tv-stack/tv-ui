@@ -93,14 +93,11 @@ export function isExternalTarget(target: EventTarget | null | undefined, filter?
 
 function placeInput(el: HTMLElement, rect?: HostLayout, toCss?: (r: HostLayout) => HostLayout): void {
   if (!rect) return;
-  const css = toCss ? toCss(rect) : rect;
-  const maxX = typeof innerWidth === "number" ? Math.max(0, innerWidth - 1) : Infinity;
-  const maxY = typeof innerHeight === "number" ? Math.max(0, innerHeight - 1) : Infinity;
-  const x = Math.max(0, Math.min(maxX, Math.round(css.x)));
-  const y = Math.max(0, Math.min(maxY, Math.round(css.y)));
-  el.style.left = `${x}px`;
-  el.style.top = `${y}px`;
-  el.style.height = `${Math.max(1, Math.round(css.height))}px`;
+  const c = toCss ? toCss(rect) : rect;
+  const fit = (v: number, max: number) => Math.max(0, Math.min(max, Math.round(v)));
+  el.style.left = `${fit(c.x, typeof innerWidth === "number" ? innerWidth - 1 : Infinity)}px`;
+  el.style.top = `${fit(c.y, typeof innerHeight === "number" ? innerHeight - 1 : Infinity)}px`;
+  el.style.height = `${Math.max(1, Math.round(c.height))}px`;
 }
 
 /**

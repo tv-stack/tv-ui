@@ -76,10 +76,12 @@ export function Tooltip(props: TooltipProps): Element {
   let focusedWithin = false;
   let hoveredWithin = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let pending: "show" | "hide" | null = null;
   onCleanup(() => clearTimeout(timer));
 
   const show = () => {
-    if (props.disabled) return;
+    pending = null;
+    if (props.disabled || untrack(disclosure.open)) return;
     // The hovered or focused trigger, else the whole of what it wraps.
     const target = (hoveredWithin ? hoverTarget : undefined) ?? activeNode() ?? node;
     if (target) setAnchor(bounds(target) ?? anchor());
@@ -88,22 +90,41 @@ export function Tooltip(props: TooltipProps): Element {
     if (text) say(text);
   };
   const hide = () => {
+    pending = null;
     if (!untrack(disclosure.open)) return;
     lastClosedAt = Date.now();
     disclosure.set(false, "close");
   };
-  const schedule = (fn: () => void, ms: number) => {
+  const schedule = (kind: "show" | "hide", fn: () => void, ms: number) => {
     clearTimeout(timer);
-    if (ms <= 0) fn();
-    else timer = setTimeout(fn, ms);
+    if (ms <= 0) {
+      pending = null;
+      fn();
+    } else {
+      pending = kind;
+      timer = setTimeout(fn, ms);
+    }
   };
   const syncOpen = (active: boolean) => {
-    if (active) schedule(show, tooltipDelay(Date.now(), lastClosedAt, props.delay ?? TOOLTIP_DELAY, props.skipDelay ?? TOOLTIP_SKIP_DELAY));
-    else if (untrack(disclosure.open)) {
+    if (active) {
+      if (untrack(disclosure.open)) {
+        if (pending === "hide") {
+          clearTimeout(timer);
+          pending = null;
+        }
+        return;
+      }
+      if (pending === "show") return;
+      schedule("show", show, tooltipDelay(Date.now(), lastClosedAt, props.delay ?? TOOLTIP_DELAY, props.skipDelay ?? TOOLTIP_SKIP_DELAY));
+    } else if (untrack(disclosure.open)) {
+      if (pending === "hide") return;
       // Counts as closed from now: the next trigger's shows at once.
       lastClosedAt = Date.now();
-      schedule(hide, props.closeDelay ?? TOOLTIP_CLOSE_DELAY);
-    } else clearTimeout(timer);
+      schedule("hide", hide, props.closeDelay ?? TOOLTIP_CLOSE_DELAY);
+    } else {
+      clearTimeout(timer);
+      pending = null;
+    }
   };
   const onFocusWithin = (on: boolean) => {
     props.onFocusWithin?.(on);
@@ -174,6 +195,7 @@ export function Tooltip(props: TooltipProps): Element {
       onKeyDown={(e) => {
         if (!untrack(disclosure.open) || !isBackKey(e)) return false;
         clearTimeout(timer);
+        pending = null;
         hide();
         return true;
       }}

@@ -114,7 +114,7 @@ Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho bi
 | Mặc định | Việc nó làm | Ở đâu | Tắt | solidtv | tvstack |
 | --- | --- | --- | --- | --- | --- |
 | Stage | 1920x1080 trở lên trên TV hoặc máy tính (cửa sổ rộng hay cao thì stage lớn theo), vừa với điện thoại trên điện thoại hoặc máy tính bảng (nửa pixel CSS cho mỗi pixel stage, tối thiểu 960x540), kèm giới hạn số pixel của canvas ở đó; trên TV canvas tối đa 1920x1080 pixel thiết bị, dù TV báo tỉ lệ pixel nào. Đọc một lần: TV không làm gì khi đổi kích thước. | `stage` từ `@tv-ui/app` | Truyền `stage` của bạn cho hàm khởi động | có | có |
-| Tải lại khi đổi kích thước | Trên máy tính, ứng dụng khởi động lại khi cửa sổ đổi kích thước hoặc mức zoom; trên điện thoại chỉ khi xoay máy. | `setupBrowser` | `browser: { reloadOnResize: false }` (dùng cùng `createViewport` từ `@tv-ui/app/viewport` để đổi kích thước trực tiếp) | có | có |
+| Tải lại khi đổi kích thước | Trên máy tính, ứng dụng khởi động lại khi cửa sổ đổi kích thước hoặc mức zoom; trên điện thoại chỉ khi xoay máy. | `setupBrowser` | `browser: { reloadOnResize: false }` (dùng cùng `createViewport` từ `@tv-ui/app/viewport` và extension `liveViewport` của adapter để đổi kích thước trực tiếp) | có | có |
 | Phím remote | Mũi tên, Space, Enter và Backspace không bao giờ cuộn trang hay quay lại trang trước. | `setupBrowser` | `browser: { remoteKeys: false }` | có | có |
 | Chế độ nhập | `<html data-input="key">` sau một phím remote, `pointer` sau khi dùng chuột; con trỏ ẩn ở chế độ phím. | `setupBrowser`, CSS của preset | `browser: { inputMode: false }` (giữ con trỏ chuột hiện khi dùng mũi tên/Enter trong ứng dụng máy tính) | có | có |
 | Con lăn | Con lăn và trackpad cuộn canvas, không bao giờ cuộn trang; `preventZoom: true` còn chặn zoom trang trên `Ctrl+wheel` để canvas tự zoom. | `setupBrowser` | `browser: { wheel: false }` | có | có |
@@ -137,7 +137,7 @@ Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho bi
 | Router gọn | Client server-functions của router (khoảng 13 KB) được thay bằng một module rỗng: ứng dụng trên host tĩnh không có server. | `tvApp` | Tự alias `@solidjs/web/server-functions` | có | có |
 | URL gốc | `APP_BASE`, nếu không thì `<BASE_PATH>/apps/<name>/preview/` trong bản build của trang docs, nếu không thì tương đối, để bản build chạy được từ bất kỳ thư mục nào (tệp cục bộ trên TV). | `tvApp` | `base` trong cấu hình Vite của bạn được ưu tiên | có | có |
 
-Với `@tv-ui/adapter-tvstack`, `startTvStack` lấy đúng các extension đó từ các subpath cùng tên của adapter (`tvStackDefaults(off)`), với cùng các tùy chọn `off`, `extensions` và `add`. Các extension khác của adapter (`overlay`, `image`, `clipboard`, `motion`, `right-click`, `paste-files`) do ứng dụng tự thêm: `startTvStack({ add: [overlay, image] })`, như trên `@tv-ui/adapter-solidtv`.
+Với `@tv-ui/adapter-tvstack`, `startTvStack` lấy đúng các extension đó từ các subpath cùng tên của adapter (`tvStackDefaults(off)`), với cùng các tùy chọn `off`, `extensions` và `add`. Các extension khác của adapter (`overlay`, `image`, `clipboard`, `motion`, `right-click`, `paste-files`, `live-viewport`) do ứng dụng tự thêm: `startTvStack({ add: [overlay, image] })`, như trên `@tv-ui/adapter-solidtv`.
 
 `off` bỏ một extension nhưng mã của nó vẫn nằm trong bundle. Để bỏ cả số byte, tự liệt kê các extension: `startSolidTV({ extensions: [focusScope, reveal] })` chỉ import những cái đó.
 

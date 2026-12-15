@@ -90,3 +90,29 @@ test("hover: shows when the pointer hovers the trigger and hides when it leaves,
   await advance(100);
   expect(host.overlays).toHaveLength(1);
 });
+
+test("hover + focus overlap does not re-announce or restart delay timer", async () => {
+  const { root, host } = await mount(() => (
+    <Box width={1920} height={1080}>
+      <Tooltip hover content="Inspect" width={200} height={40} delay={200} closeDelay={50} skipDelay={0}>
+        <Button label="Inspect" x={300} y={200} width={80} height={40} />
+      </Tooltip>
+    </Box>
+  ));
+  const btn = root.find((n) => n.label === "Inspect")!;
+  // Start hover, wait 150ms (50ms left), then focus: timer must NOT restart to 200ms.
+  btn.hover({ x: 10, y: 10 });
+  await advance(150);
+  expect(host.overlays).toHaveLength(0);
+  btn.focus();
+  await advance(60);
+  expect(host.overlays).toHaveLength(1);
+  const spokenCount = host.spoken.filter((s) => s === "Inspect").length;
+  expect(spokenCount).toBe(1);
+
+  // Moving hover off and back on while focused must NOT re-announce.
+  btn.hover(null);
+  btn.hover({ x: 10, y: 10 });
+  await advance(300);
+  expect(host.spoken.filter((s) => s === "Inspect")).toHaveLength(1);
+});

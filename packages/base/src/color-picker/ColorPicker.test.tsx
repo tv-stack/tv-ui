@@ -49,3 +49,54 @@ test("ColorPicker updates color via 2D area drag, hue bar, alpha bar, swatches, 
   host.key("enter");
   expect(onValueChange).toHaveBeenLastCalledWith("#00ff00ff");
 });
+
+test("ColorPicker hex typing supports 6/8-digit colors without mid-typing overwrite and resets invalid drafts on blur", async () => {
+  const onValueChange = vi.fn();
+  const { root, host } = await mount(() => (
+    <ColorPicker width={240} areaHeight={120} defaultValue="#ff0000ff" onValueChange={onValueChange} />
+  ));
+  const hexInput = [...root.walk()].find((n) => n.kind === "focusable" && !!n.label?.startsWith("Color hex"))!;
+  hexInput.focus();
+  host.key("enter");
+  // Clear and type a 6-digit hex character by character (#3b82f6).
+  host.keyDown("a", { ctrl: true });
+  host.type("#3b82f6");
+  // Typing #3b8 must NOT overwrite with #33BB88FF mid-typing.
+  expect(onValueChange).toHaveBeenLastCalledWith("#3b82f6ff");
+  host.key("enter"); // submit / exit edit
+  expect(hexInput.label).toContain("#3B82F6FF");
+
+  // 3-digit shorthand commits on submit.
+  host.key("enter");
+  host.keyDown("a", { ctrl: true });
+  host.type("#0f0");
+  host.key("enter");
+  expect(onValueChange).toHaveBeenLastCalledWith("#00ff00ff");
+
+  // Invalid draft reverts on blur/Escape.
+  host.key("enter");
+  host.keyDown("a", { ctrl: true });
+  host.type("xyz");
+  host.keyDown("Escape");
+  expect(hexInput.label).toContain("#00FF00FF");
+});
+
+test("controlled ColorPicker does not desync when parent rejects onValueChange, and ignores NaN coordinates", async () => {
+  const onValueChange = vi.fn();
+  const { root } = await mount(() => (
+    <ColorPicker width={200} areaHeight={100} value="#3b82f6ff" onValueChange={onValueChange} />
+  ));
+  const svArea = root.find((n) => n.kind === "focusable")!;
+  svArea.pointerDown(0, 0);
+  svArea.pointerUp(0, 0);
+  expect(onValueChange).toHaveBeenCalledWith("#ffffffff");
+  // Parent did not change `value`, so picker still displays #3B82F6FF.
+  expect(svArea.label).toContain("#3B82F6FF");
+
+  // Non-finite pointer coordinate must never leak NaN.
+  const uncontrolled = await mount(() => <ColorPicker width={200} areaHeight={100} defaultValue="#3b82f6ff" />);
+  const uSv = uncontrolled.root.find((n) => n.kind === "focusable")!;
+  uSv.pointerDown(Number.NaN, Number.POSITIVE_INFINITY);
+  uSv.pointerUp(Number.NaN, Number.POSITIVE_INFINITY);
+  expect(uSv.label).toMatch(/#[0-9A-F]{8}/);
+});

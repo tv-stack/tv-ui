@@ -1,4 +1,4 @@
-import { For, createMemo, createSignal, omit, untrack, type Element } from "solid-js";
+import { For, createMemo, createSignal, omit, onCleanup, untrack, type Element } from "solid-js";
 import { edgeIndex, edgeKey, toggleAccordionItem, type CollapsibleWords } from "@tv-ui/core";
 import { Box, HostList, useFocus, type BoxProps, type BoxStyleSheet, type HostKeyEvent, type HostNode, type Motion, type OmitProps } from "../host";
 import { Collapsible, type CollapsibleTriggerState } from "./Collapsible";
@@ -43,7 +43,7 @@ export interface AccordionProps extends OmitProps<BoxProps, "children" | "direct
   /** Height of each header trigger. */
   triggerHeight?: number;
   /** Extra props for each section's content wrapper box. */
-  contentProps?: OmitProps<BoxProps, "children">;
+  contentProps?: OmitProps<BoxProps, "children" | "direction">;
   /** Custom header renderer. */
   renderTrigger: (item: AccordionItem, state: CollapsibleTriggerState) => Element;
   /** Takes focus on mount (on the first enabled section). */
@@ -107,11 +107,19 @@ export function Accordion(props: AccordionProps): Element {
         {(item) => {
           const isOpen = () => openValues().includes(item().value);
           const isDisabled = () => !!props.disabled || !!item().disabled;
+          const key = untrack(item).value;
+          let node: HostNode | undefined;
+          onCleanup(() => {
+            if (node && nodes.get(key) === node) nodes.delete(key);
+          });
           return (
             <Box
               direction="column"
               width={props.width}
-              ref={(n: HostNode) => void nodes.set(untrack(item).value, n)}
+              ref={(n: HostNode) => {
+                node = n;
+                nodes.set(key, n);
+              }}
               // Hand Home/End on any focused header cleanly.
             >
               <Collapsible

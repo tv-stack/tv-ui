@@ -18,7 +18,6 @@ import { easingToFunction, listStep, nextListIndex, type Direction, type Orienta
 import {
   HostProvider,
   extendAdapter,
-  isEditingText,
   isExternalTarget,
   openTextInput as openDomTextInput,
   toHostKey,
@@ -106,8 +105,6 @@ export interface TvStackAdapter extends HostAdapter {
   childNodes(node: HostNode): readonly HostNode[];
   /** Lays out what changed and calls the `onLayout`s whose box moved: after each frame, and in tests. */
   flushLayout(): void;
-  /** Updates the reactive stage size reported by `viewport()` (for live resize without reload). */
-  setViewport(width: number, height: number): void;
   /** Renders `code` into {@link app} under `<HostProvider adapter={this}>`; returns the function that removes it and the adapter's nodes. */
   render(code: () => Element): () => void;
 }
@@ -157,11 +154,6 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
   const [reduced, setReduced] = createSignal(!!reducedQuery?.matches, { ownedWrite: true });
   reducedQuery?.addEventListener?.("change", (e) => setReduced(e.matches));
   const [focusLook, setFocusLook] = createSignal(true, { ownedWrite: true });
-  const [viewportSignal, setViewportSignal] = createSignal({ width: stage.width, height: stage.height }, { ownedWrite: true });
-  const setViewport = (width: number, height: number) => {
-    setViewportSignal({ width, height });
-    flushLayout();
-  };
 
   // Stopping only turns the ticker off: the renderer takes it out when it returns `false`, at its next
   // frame. Taking it out of the renderer's array as well, from inside a frame (a tween that ends),
@@ -220,7 +212,6 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
 
   let focused: Node | null = null;
   const [active, setActive] = createSignal<Node | null>(null, { ownedWrite: true });
-  const globalScopes: Node[] = [];
   const hooks: TvStackInternal["hooks"] = {};
 
   /** The nearest node above `node` the kit made (a list's content and an image's picture are not). */
@@ -415,14 +406,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
 
   function keyDown(event: HostKeyEvent): boolean {
     const current = focused;
-    if (!current) {
-      for (let i = globalScopes.length - 1; i >= 0; i--) {
-        const s = metas.get(globalScopes[i]!);
-        if (!s || (s.props.ignoreWhileEditing !== false && isEditingText())) continue;
-        if (call(() => s.props.onKeyDown?.(event)) === true) return true;
-      }
-      return false;
-    }
+    if (!current) return hooks.globalKey?.(event) ?? false;
     const m = metas.get(current)!;
     let handled = !isDisabled(m) && call(() => m.props.onKeyDown?.(event)) === true;
     if (!handled && event.key === "Enter" && m.kind === "focusable") {
@@ -436,7 +420,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         const p = metas.get(n)!;
         if (direction && p.content && move(n, direction)) handled = true;
         else if (p.kind === "scope") {
-          const skip = (p.props.ignoreWhileEditing ?? !!p.props.global) && isEditingText();
+          const skip = (p.props.ignoreWhileEditing ?? !!p.props.global) && !!hooks.isEditing?.();
           handled = (!skip && call(() => p.props.onKeyDown?.(event)) === true) || (!!direction && !!p.props.trap);
         }
         if (p.kind === "overlay") break;
@@ -706,8 +690,9 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     },
   });
   // A real key goes back to the remote: the hover look and the cursor go with the pointer.
-  addKeyLayer(() => {
-    if (hovered || hoverPoint) leave();
+  // Modifier-only keys (Shift/Alt/Control/Meta/CapsLock) keep the held drag cursor intact.
+  addKeyLayer((e) => {
+    if ((hovered || hoverPoint) && !/^(Shift|Control|Alt|Meta|CapsLock)$/.test(e.key ?? "")) leave();
   });
 
   const point = (x: number, y: number, type: HostPointerType = "mouse", buttons = 0, opts: StagePointer = {}): StagePoint => ({
@@ -754,7 +739,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     if (style && style.touchAction !== "none") Object.assign(style, { touchAction: "manipulation", userSelect: "none", webkitUserSelect: "none", webkitTouchCallout: "none" });
     const at = (e: MouseEvent, buttons = e.buttons ?? 0): StagePoint => {
       const r = canvas.getBoundingClientRect();
-      const vp = untrack(viewportSignal);
+      const vp = untrack(() => internal.viewport());
       const sw = vp.width || stage.width;
       const sh = vp.height || stage.height;
       const pe = e as PointerEvent;
@@ -844,13 +829,6 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     };
     metas.set(node, m);
     untrack(() => {
-      if (kind === "scope" && props.global) {
-        globalScopes.push(node);
-        onCleanup(() => {
-          const i = globalScopes.indexOf(node);
-          if (i >= 0) globalScopes.splice(i, 1);
-        });
-      }
       if (typeof props.ref === "function") props.ref(node);
       if (props.autofocus) queueMicrotask(() => focusNode(node, "show"));
       if (props.onLayout) {
@@ -1169,7 +1147,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
   const openTextInput = (session: TextInputSession) =>
     openDomTextInput(session, (rect: HostLayout) => {
       const r = stage.canvas?.getBoundingClientRect?.();
-      const vp = untrack(viewportSignal);
+      const vp = untrack(() => internal.viewport());
       const sw = vp.width || stage.width;
       const sh = vp.height || stage.height;
       if (!r || !sw || !sh) return rect;
@@ -1183,7 +1161,8 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     options,
     app,
     overlayRoot,
-    viewport: viewportSignal,
+    viewport: () => ({ width: stage.width, height: stage.height }),
+    flushLayout,
     focused: () => focused,
     active,
     cancelClick() {
@@ -1243,10 +1222,8 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     },
     measureText: measure,
     openTextInput,
-    viewport: () => viewportSignal(),
-    setViewport,
+    viewport: () => internal.viewport(),
     setCursor: (c?: string) => cursor.hold(c),
-    isEditingText,
     parentNode: (node) => kitParent(node as Node),
     childNodes: (node) => kitChildren(node as Node),
     overlays: () => [...overlayRoot.children],

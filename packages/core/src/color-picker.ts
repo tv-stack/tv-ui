@@ -31,12 +31,14 @@ export function rgbaToColor(r: number, g: number, b: number, a = 1): Color {
   return `#${hex2(r)}${hex2(g)}${hex2(b)}${hex2(a)}`;
 }
 
+/** Clamps and wraps an {@link HsvColor} safely (non-finite values default to 0). */
+export function normalizeHsv(hsv: HsvColor): HsvColor {
+  return { h: wrapHue(hsv.h), s: clamp01(hsv.s), v: clamp01(hsv.v), a: clamp01(hsv.a) };
+}
+
 /** Converts an {@link HsvColor} to an 8-digit `#rrggbbaa` {@link Color}. */
 export function hsvToColor(hsv: HsvColor): Color {
-  const h = wrapHue(hsv.h);
-  const s = clamp01(hsv.s);
-  const v = clamp01(hsv.v);
-  const a = clamp01(hsv.a);
+  const { h, s, v, a } = normalizeHsv(hsv);
   const c = v * s;
   const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
   const m = v - c;

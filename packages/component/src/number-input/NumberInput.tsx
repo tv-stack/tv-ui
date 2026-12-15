@@ -168,8 +168,9 @@ export function NumberInput(props: NumberInputProps): Element {
     return scrub && scrubContext ? scrub.handle(scrubContext, node) : node;
   };
 
-  return (
-    <Box direction="column" gap={theme.spacing.xs} x={props.x} y={props.y} width={width()} alpha={props.disabled ? 0.4 : 1}>
+  const hasScrubLabel = () => !!(scrub && scrubContext && props.label);
+  const content = (
+    <>
       {labelNode()}
       <List
         width={width()}
@@ -220,6 +221,19 @@ export function NumberInput(props: NumberInputProps): Element {
         {steppers() ? stepper(1) : null}
       </List>
       {message() ? text(message()!, invalid() ? c.destructive : c.mutedForeground) : null}
+    </>
+  );
+
+  // When a scrub handle wraps the label above the input row, use a vertical List selected on the
+  // input row (index 1) so keyboard/remote navigation lands on the field and can still move between
+  // the label handle and the field.
+  return hasScrubLabel() ? (
+    <List orientation="vertical" scroll="none" selected={1} gap={theme.spacing.xs} x={props.x} y={props.y} width={width()} alpha={props.disabled ? 0.4 : 1}>
+      {content}
+    </List>
+  ) : (
+    <Box direction="column" gap={theme.spacing.xs} x={props.x} y={props.y} width={width()} alpha={props.disabled ? 0.4 : 1}>
+      {content}
     </Box>
   );
 }

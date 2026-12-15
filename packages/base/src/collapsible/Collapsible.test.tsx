@@ -72,3 +72,33 @@ test("Accordion supports single-open, multiple-open, Home/End, and disabled item
   expect(multi.root.find((n) => n.text === "Body A")).toBeDefined();
   expect(multi.root.find((n) => n.text === "Body B")).toBeDefined();
 });
+
+test("ArrowDown enters open Collapsible and Accordion body controls, then moves to the next section", async () => {
+  const { root, host } = await mount(() => (
+    <Accordion
+      defaultValue={["transform"]}
+      items={[
+        {
+          value: "transform",
+          label: "Transform",
+          content: (
+            <>
+              <Button label="Reset X" />
+              <Button label="Reset Y" />
+            </>
+          ),
+        },
+        { value: "audio", label: "Audio", content: <Button label="Mute" /> },
+      ]}
+      renderTrigger={(item) => <Text>{item.label}</Text>}
+    />
+  ));
+  const header1 = root.find((n) => n.kind === "focusable" && !!n.label?.startsWith("Transform"))!;
+  header1.focus();
+  expect(host.key("down")).toBe(true);
+  expect(host.focused()?.label).toBe("Reset X");
+  expect(host.key("down")).toBe(true);
+  expect(host.focused()?.label).toBe("Reset Y");
+  expect(host.key("down")).toBe(true);
+  expect(host.focused()?.label).toBe("Audio, collapsed");
+});

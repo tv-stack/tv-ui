@@ -5,6 +5,7 @@ import {
   formatHexColor,
   hsvToColor,
   hueStops,
+  normalizeHsv,
   parseHexColor,
   withAlpha,
   type Color,
@@ -86,7 +87,6 @@ export interface ColorPickerProps extends OmitProps<BoxProps, "children" | "dire
 }
 
 const DEFAULT_COLOR: Color = "#3b82f6ff";
-const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 const hPad = (p?: Padding) => (p === undefined ? 0 : typeof p === "number" ? p * 2 : p.length === 2 ? p[1] * 2 : p[1] + p[3]);
 
 /**
@@ -122,22 +122,23 @@ export function ColorPicker(props: ColorPickerProps): Element {
 
   const color = createMemo<Color>(() => hsvToColor(hsv()));
   const [hexDraft, setHexDraft] = createSignal(formatHexColor(untrack(color), untrack(includeAlpha)));
+  let editingHex = false;
   createEffect(
     () => [color(), includeAlpha()] as const,
     ([c, a]) => {
-      setHexDraft(formatHexColor(c, a));
+      if (!editingHex) setHexDraft(formatHexColor(c, a));
     },
   );
 
   const commit = (next: HsvColor, speak = false) => {
-    const normalized: HsvColor = {
-      h: ((next.h % 360) + 360) % 360,
-      s: clamp01(next.s),
-      v: clamp01(next.v),
-      a: includeAlpha() ? clamp01(next.a) : 1,
-    };
-    setHsv(normalized);
+    const normalized = normalizeHsv({ ...next, a: includeAlpha() ? next.a : 1 });
     const out = hsvToColor(normalized);
+    const controlled = untrack(() => props.value);
+    // In controlled mode, only update local HSV when the controlled hex already matches (e.g. hue
+    // changes on grays); otherwise let the parent's `value` update drive `hsv`.
+    if (controlled === undefined || out.toLowerCase() === controlled.toLowerCase()) {
+      setHsv(normalized);
+    }
     props.onValueChange?.(out);
     if (speak) announce(colorPickerLabel(props.label ?? "Color", out, includeAlpha()), { interrupt: true });
   };
@@ -163,15 +164,16 @@ export function ColorPicker(props: ColorPickerProps): Element {
 
   const setSvAt = (e: HostPointerEvent) => {
     const cur = untrack(hsv);
-    commit({ ...cur, s: clamp01(e.x / Math.max(1, width())), v: clamp01(1 - e.y / Math.max(1, areaHeight())) });
+    commit({ ...cur, s: e.x / Math.max(1, width()), v: 1 - e.y / Math.max(1, areaHeight()) });
   };
   const setHueAt = (e: HostPointerEvent) => {
     const cur = untrack(hsv);
-    commit({ ...cur, h: clamp01(e.x / Math.max(1, width())) * 359.99 });
+    const ratio = Number.isFinite(e.x) ? Math.max(0, Math.min(1, e.x / Math.max(1, width()))) : 0;
+    commit({ ...cur, h: ratio * 359.99 });
   };
   const setAlphaAt = (e: HostPointerEvent) => {
     const cur = untrack(hsv);
-    commit({ ...cur, a: clamp01(e.x / Math.max(1, width())) });
+    commit({ ...cur, a: e.x / Math.max(1, width()) });
   };
 
   const endDrag = (_e: HostPointerUpEvent) => {
@@ -223,12 +225,23 @@ export function ColorPicker(props: ColorPickerProps): Element {
     return false;
   };
 
-  const applyHex = (text: string) => {
-    setHexDraft(text);
+  const commitHex = (text: string, allowShorthand: boolean) => {
+    const raw = text.trim().replace(/^#/, "");
+    if (!allowShorthand && raw.length !== 6 && raw.length !== 8) return false;
     const parsed = parseHexColor(text, untrack(hsv).a);
-    if (!parsed) return;
+    if (!parsed) return false;
     const next = colorToHsv(parsed);
     commit(includeAlpha() ? next : { ...next, a: 1 });
+    return true;
+  };
+  const onHexChange = (text: string) => {
+    setHexDraft(text);
+    // Avoid committing 3/4-digit shorthand mid-typing so typing 6- or 8-digit hex never gets overwritten.
+    commitHex(text, false);
+  };
+  const onHexCommit = (text: string) => {
+    commitHex(text, true);
+    setHexDraft(formatHexColor(untrack(color), untrack(includeAlpha)));
   };
 
   const rest = omit(
@@ -419,13 +432,18 @@ export function ColorPicker(props: ColorPickerProps): Element {
             <Box width={props.look?.input?.height ?? 32} height={props.look?.input?.height ?? 32} color={color()} />
           </Box>
           <Input
+            {...props.look?.input}
             label={`${labelPrefix()} hex`}
             disabled={props.disabled}
             width={Math.max(80, width() - (props.look?.input?.height ?? 32) - gap())}
             value={hexDraft()}
-            onValueChange={applyHex}
-            onSubmit={applyHex}
-            {...props.look?.input}
+            onEditingChange={(on) => {
+              editingHex = on;
+              if (!on) onHexCommit(untrack(hexDraft));
+              props.look?.input?.onEditingChange?.(on);
+            }}
+            onValueChange={onHexChange}
+            onSubmit={onHexCommit}
           />
         </Box>
       </Show>

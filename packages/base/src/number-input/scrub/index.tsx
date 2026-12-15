@@ -3,7 +3,7 @@
 // continuously with an `ew-resize` cursor (Shift for fine control, Alt for coarse steps).
 import { onCleanup, type Element } from "solid-js";
 import { scrubNumber, type ScrubDeltaOptions } from "@tv-ui/core/number-scrub";
-import { Focusable, useCursor, type HostPointerEvent, type HostPointerUpEvent } from "../../host";
+import { Focusable, useCursor, type HostKeyEvent, type HostPointerEvent, type HostPointerUpEvent } from "../../host";
 import type { TextFieldExtension } from "../../input/createTextField";
 import type { NumberScrubContext, NumberScrubFeature } from "../NumberInput";
 
@@ -22,12 +22,15 @@ export interface NumberScrubOptions extends ScrubDeltaOptions {
 export function numberScrub(options: NumberScrubOptions = {}): NumberScrubFeature {
   const cursor = options.cursor ?? "ew-resize";
   const threshold = options.threshold ?? 4;
+  const sensitivity = Math.max(0.5, options.sensitivity ?? 4);
 
   return {
     handle(ctx: NumberScrubContext, content: Element): Element {
       const holdCursor = useCursor();
       let startX = 0;
       let startValue = 0;
+      let lastShift = false;
+      let lastAlt = false;
       let dragging = false;
 
       onCleanup(() => {
@@ -41,17 +44,37 @@ export function numberScrub(options: NumberScrubOptions = {}): NumberScrubFeatur
           cursor={ctx.disabled() || ctx.readOnly() ? undefined : cursor}
           disabled={ctx.disabled()}
           label={ctx.label?.() ? `Scrub ${ctx.label()}` : "Scrub value"}
+          onKeyDown={(e: HostKeyEvent) => {
+            if (ctx.disabled() || ctx.readOnly()) return false;
+            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return false;
+            const current = ctx.value() ?? ctx.range().min ?? 0;
+            const dir = e.key === "ArrowRight" ? 1 : -1;
+            const next = scrubNumber(current, dir * sensitivity, ctx.range(), { shift: e.shift, alt: e.alt }, options);
+            ctx.setValue(next);
+            return true;
+          }}
           onPointerDown={(e: HostPointerEvent) => {
             if (ctx.disabled() || ctx.readOnly()) return false;
             startX = e.x;
             startValue = ctx.value() ?? ctx.range().min ?? 0;
+            lastShift = !!e.shift;
+            lastAlt = !!e.alt;
             dragging = true;
             holdCursor(cursor);
             return true;
           }}
           onPointerMove={(e: HostPointerEvent) => {
             if (!dragging) return false;
-            const next = scrubNumber(startValue, e.x - startX, ctx.range(), { shift: e.shift, alt: e.alt }, options);
+            const shift = !!e.shift;
+            const alt = !!e.alt;
+            // Re-anchor when Shift or Alt toggles mid-drag so the value never jumps backward/forward.
+            if (shift !== lastShift || alt !== lastAlt) {
+              startX = e.x;
+              startValue = ctx.value() ?? startValue;
+              lastShift = shift;
+              lastAlt = alt;
+            }
+            const next = scrubNumber(startValue, e.x - startX, ctx.range(), { shift, alt }, options);
             ctx.setValue(next);
             return true;
           }}
@@ -72,13 +95,25 @@ export function numberScrub(options: NumberScrubOptions = {}): NumberScrubFeatur
         const ownDown = field.onPointerDown;
         const ownMove = field.onPointerMove;
         const ownUp = field.onPointerUp;
-        let pending: { downEvent: HostPointerEvent; startX: number; startValue: number; scrubbing: boolean } | null = null;
+        let pending: {
+          downEvent: HostPointerEvent;
+          startX: number;
+          startValue: number;
+          lastShift: boolean;
+          lastAlt: boolean;
+          scrubbing: boolean;
+        } | null = null;
 
         onCleanup(() => {
           if (pending?.scrubbing) holdCursor(undefined);
         });
 
-        field.focusable.cursor = cursor;
+        // Reactive cursor: `ew-resize` while idle, `text` while editing or read-only, none when disabled.
+        Object.defineProperty(field.focusable, "cursor", {
+          enumerable: true,
+          configurable: true,
+          get: () => (ctx.disabled() ? undefined : field.editing() || ctx.readOnly() ? "text" : cursor),
+        });
 
         field.onPointerDown = (e: HostPointerEvent) => {
           if (field.editing() || ctx.disabled() || ctx.readOnly() || e.pointerType === "touch") {
@@ -88,6 +123,8 @@ export function numberScrub(options: NumberScrubOptions = {}): NumberScrubFeatur
             downEvent: e,
             startX: e.x,
             startValue: ctx.value() ?? ctx.range().min ?? 0,
+            lastShift: !!e.shift,
+            lastAlt: !!e.alt,
             scrubbing: false,
           };
           return true;
@@ -95,13 +132,21 @@ export function numberScrub(options: NumberScrubOptions = {}): NumberScrubFeatur
 
         field.onPointerMove = (e: HostPointerEvent) => {
           if (!pending) return ownMove(e);
-          const dx = e.x - pending.startX;
+          const shift = !!e.shift;
+          const alt = !!e.alt;
           if (!pending.scrubbing) {
-            if (Math.abs(dx) < threshold) return true;
+            if (Math.abs(e.x - pending.startX) < threshold) return true;
             pending.scrubbing = true;
+            pending.lastShift = shift;
+            pending.lastAlt = alt;
             holdCursor(cursor);
+          } else if (shift !== pending.lastShift || alt !== pending.lastAlt) {
+            pending.startX = e.x;
+            pending.startValue = ctx.value() ?? pending.startValue;
+            pending.lastShift = shift;
+            pending.lastAlt = alt;
           }
-          const next = scrubNumber(pending.startValue, dx, ctx.range(), { shift: e.shift, alt: e.alt }, options);
+          const next = scrubNumber(pending.startValue, e.x - pending.startX, ctx.range(), { shift, alt }, options);
           ctx.setValue(next);
           return true;
         };

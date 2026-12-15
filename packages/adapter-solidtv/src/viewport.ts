@@ -1,22 +1,15 @@
 // The stage's size, which blocks lay out to (`useViewport`), and menus and dialogs place themselves on.
-import { createSignal, runWithOwner } from "solid-js";
 import { Config, rootNode } from "@solidtv/solid";
 
-let signal: ReturnType<typeof createSignal<{ width: number; height: number } | null>> | undefined;
-const tracked = () => (signal ??= runWithOwner(null, () => createSignal<{ width: number; height: number } | null>(null))!);
-
-/** Updates the reactive stage size reported by {@link viewport}, for apps that resize without reloading. */
-export function setViewport(width: number, height: number): void {
-  const [, set] = tracked();
-  runWithOwner(null, () => set({ width, height }));
-}
+/** Hook filled by the opt-in `liveViewport` extension (`./live-viewport`) for reactive resizes. */
+export const viewportHook: { read?: () => { width: number; height: number } | null } = {};
 
 /**
- * The stage's size: any live size set through {@link setViewport}, else the app's top node, else
- * the renderer's options, else 1920x1080.
+ * The stage's size: any live size from `liveViewport`, else the app's top node, else the
+ * renderer's options, else 1920x1080. Fixed on a TV unless `liveViewport` is installed.
  */
 export function viewport(): { width: number; height: number } {
-  const live = signal?.[0]();
+  const live = viewportHook.read?.();
   if (live) return live;
   const options = Config.rendererOptions as { appWidth?: number; appHeight?: number } | undefined;
   return {

@@ -6,6 +6,7 @@ import { focusNode, hitPath, pressTarget, usePresses } from "./press";
 
 const WHEEL_THROTTLE = 250;
 const HOVER = "$hover";
+const MODIFIER = /^(Shift|Control|Alt|Meta|CapsLock)$/;
 
 function keyEvent(type: "keydown" | "keyup", key: string, keyCode: number): KeyboardEvent {
   const event = new KeyboardEvent(type, { key, keyCode, which: keyCode, bubbles: true } as KeyboardEventInit);
@@ -114,7 +115,7 @@ function useHoverAndClick(root: ElementNode, throttle: number, respectClipping: 
     if (!e.relatedTarget) leave();
   };
   const onKey = (e: KeyboardEvent) => {
-    if (isExternalTarget(e.target, ignoreTarget)) return;
+    if (isExternalTarget(e.target, ignoreTarget) || MODIFIER.test(e.key)) return;
     // A real key goes back to the remote: the hover look goes with the pointer (the wheel's arrows are synthetic).
     if (e.isTrusted !== false) leave();
   };

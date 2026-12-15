@@ -53,3 +53,27 @@ test("numberScrub handle wraps a label and supports Shift fine / Alt coarse modi
   root.pointerUp(8, 0);
   expect(host.cursor).toBe("");
 });
+
+test("numberScrub re-anchors cleanly when Shift toggles mid-drag, syncs fine decimals to text, and switches cursor when editing", async () => {
+  const onValueChange = vi.fn();
+  const { root } = await mount(() => (
+    <NumberInput label="Opacity" defaultValue={50} min={0} max={100} step={1} scrub={numberScrub({ sensitivity: 4 })} onValueChange={onValueChange} />
+  ));
+  const field = root.find((n) => n.kind === "focusable" && !!n.label?.startsWith("Opacity"))!;
+  expect(field.cursor).toBe("ew-resize");
+
+  // Drag +100px -> +25 (value becomes 75), then hold Shift and drag +4px -> 75.1 (never snaps back to 52.5!).
+  field.pointerDown(0, 10);
+  field.pointerMove(100, 10);
+  expect(onValueChange).toHaveBeenLastCalledWith(75);
+  field.pointerMove(100, 10, { shift: true });
+  field.pointerMove(104, 10, { shift: true });
+  expect(onValueChange).toHaveBeenLastCalledWith(75.1);
+  // Displayed label/text agrees with emitted fine value.
+  expect(field.label).toContain("75.1");
+  field.pointerUp(104, 10);
+
+  // Entering text editing switches cursor to "text".
+  field.click(10, 10);
+  expect(field.cursor).toBe("text");
+});

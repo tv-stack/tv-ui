@@ -92,17 +92,15 @@ export function SplitPane(props: SplitPaneProps): Element {
     handleSize: handleSize(),
   });
 
-  const [ownSize, setOwnSize] = createSignal<number>(
-    untrack(() => props.defaultSize ?? Math.round(Math.max(0, total() - handleSize()) / 2)),
-  );
-  const rawSize = () => (props.size !== undefined ? props.size : ownSize());
+  const [ownSize, setOwnSize] = createSignal<number | undefined>(untrack(() => props.defaultSize));
+  const rawSize = () => props.size ?? ownSize() ?? Math.round(Math.max(0, total() - handleSize()) / 2);
   const sizes = createMemo(() => splitPaneSizes(rawSize(), bounds()));
 
   const [dragging, setDragging] = createSignal(false);
   const [focused, setFocused] = createSignal(false);
   let handleNode: HostNode | undefined;
-  let grabOffset = 0;
-  let startStagePos: number | null = null;
+  let handleOrigin = { x: 0, y: 0 };
+  let startPos = 0;
   let startSize = 0;
 
   onCleanup(() => {
@@ -150,13 +148,17 @@ export function SplitPane(props: SplitPaneProps): Element {
     return false;
   };
 
+  const pointerPos = (e: HostPointerEvent): number => {
+    const local = vertical ? e.y : e.x;
+    const b = handleNode ? readBounds(handleNode) : null;
+    if (b) return vertical ? b.y + local : b.x + local;
+    return (vertical ? handleOrigin.y : handleOrigin.x) + local;
+  };
+
   const onPointerDown = (e: HostPointerEvent): boolean => {
     if (props.disabled) return false;
-    const local = vertical ? e.y : e.x;
-    grabOffset = local;
     startSize = untrack(sizes).first;
-    const b = handleNode ? readBounds(handleNode) : null;
-    startStagePos = b ? (vertical ? b.y + local : b.x + local) : null;
+    startPos = pointerPos(e);
     setDragging(true);
     holdCursor(cursor);
     return true;
@@ -164,21 +166,12 @@ export function SplitPane(props: SplitPaneProps): Element {
 
   const onPointerMove = (e: HostPointerEvent): boolean => {
     if (!untrack(dragging)) return false;
-    const local = vertical ? e.y : e.x;
-    const b = startStagePos !== null && handleNode ? readBounds(handleNode) : null;
-    if (b && startStagePos !== null) {
-      const cur = vertical ? b.y + local : b.x + local;
-      commit(startSize + (cur - startStagePos));
-    } else {
-      const delta = local - grabOffset;
-      if (delta !== 0) commit(untrack(sizes).first + delta);
-    }
+    commit(startSize + (pointerPos(e) - startPos));
     return true;
   };
 
   const onPointerUp = (_e: HostPointerUpEvent): void => {
     if (!untrack(dragging)) return;
-    startStagePos = null;
     setDragging(false);
     holdCursor(undefined);
   };
@@ -220,6 +213,9 @@ export function SplitPane(props: SplitPaneProps): Element {
       <Focusable
         ref={(n: HostNode) => {
           handleNode = n;
+        }}
+        onLayout={(l: HostLayout) => {
+          handleOrigin = { x: l.x, y: l.y };
         }}
         width={vertical ? totalWidth() : sizes().handle}
         height={vertical ? sizes().handle : totalHeight()}

@@ -65,6 +65,7 @@ Compile the app's JSX for the kit, as with any adapter (Solid's universal mode, 
 | `announcer` | `false` | Speaks `announce` messages and focused labels with the browser's speech synthesis. |
 | `animate` | `true` | Animates `transition`s and list scrolls; reduced motion turns it off. |
 | `scrollDuration` | 250 | How long a list takes to scroll to its focused child, in milliseconds. |
+| `ignoreTarget` | none | Leaves document `keydown` events alone when their DOM target matches (`true` for `[data-tv-ui-ignore]` or non-canvas/body elements, a CSS selector, or a predicate). |
 
 `tvstack(renderer, options)` makes the adapter alone, for `<HostProvider adapter={…}>`; its `handleKey(event)` takes the document's keys.
 
@@ -127,6 +128,7 @@ Both adapters pass the same shared suites: the [conformance suite](/docs/adapter
 | `truncate` (text cut after every character that fits) | `@tv-ui/adapter-solidtv/truncate` | `@tv-ui/adapter-tvstack/truncate` |
 | `scrollPastEnd` (fixed focus to the last item) | `@tv-ui/adapter-solidtv/scroll-past-end` | `@tv-ui/adapter-tvstack/scroll-past-end` |
 | `scrollMargin` (room around the focused row) | `@tv-ui/adapter-solidtv/scroll-margin` | `@tv-ui/adapter-tvstack/scroll-margin` |
+| `liveViewport` (`setViewport`, reactive `useViewport()`) | `@tv-ui/adapter-solidtv/live-viewport` | `@tv-ui/adapter-tvstack/live-viewport` |
 | `ref` | an `ElementNode` | a `Node` of @tv-stack/renderer |
 | Library props on kit boxes | @solidtv/solid's, by declaration merging | none, except the three the blocks use (below) |
 

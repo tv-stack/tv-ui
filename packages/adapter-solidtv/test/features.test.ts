@@ -26,9 +26,10 @@ import { fixedFocus } from "../src/fixed-focus";
 import { scrollPastEnd } from "../src/scroll-past-end";
 import { scrollMargin } from "../src/scroll-margin";
 import { truncate } from "../src/truncate";
+import { liveViewport } from "../src/live-viewport";
 import { scrolled } from "../src/view";
 
-const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, links, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate };
+const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, links, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate, liveViewport };
 
 const CODES: Record<string, number> = { Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ContextMenu: 93 };
 

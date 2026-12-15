@@ -1,6 +1,9 @@
 import { expect, test, vi } from "vitest";
+import { List } from "@tv-ui/base";
 import { mount, type TestNode } from "@tv-ui/adapter-test";
 import { darkTheme } from "../theme";
+import { Button } from "../button";
+import { numberScrub } from "./scrub";
 import { NumberInput } from "./NumberInput";
 
 const c = darkTheme.colors;
@@ -41,4 +44,29 @@ test("an error frame and message; prefix and suffix strings are drawn muted", as
     color: c.destructive,
   });
   expect(root.children.at(-1)!.get("color")).toBe(c.destructive);
+});
+
+test("styled NumberInput with scrub keeps the field and steppers reachable from a vertical list and lets the label step on arrows", async () => {
+  const onValueChange = vi.fn();
+  const { root, host } = await mount(() => (
+    <List orientation="vertical">
+      <Button>Before</Button>
+      <NumberInput label="Opacity" defaultValue={50} min={0} max={100} scrub={numberScrub()} onValueChange={onValueChange} />
+      <Button>After</Button>
+    </List>
+  ));
+  root.focus();
+  expect(host.focused()?.label).toBe("Before");
+  // Down into NumberInput lands on the field (index 1 of the outer vertical List), NOT trapped on the scrub label.
+  expect(host.key("down")).toBe(true);
+  expect(host.focused()?.label).toContain("Opacity");
+  expect(host.focused()?.label).not.toBe("Scrub Opacity");
+  // Right reaches the + button.
+  expect(host.key("right")).toBe(true);
+  expect(host.focused()?.label).toBe("Increase");
+  // Up from the input row reaches the scrub label, which steps on Left/Right arrows.
+  expect(host.key("up")).toBe(true);
+  expect(host.focused()?.label).toBe("Scrub Opacity");
+  expect(host.key("right")).toBe(true);
+  expect(onValueChange).toHaveBeenLastCalledWith(51);
 });

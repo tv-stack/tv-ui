@@ -88,3 +88,33 @@ test("vertical split uses row-resize cursor and Up/Down arrows; controlled size 
   expect(disabledHandle.cursor).toBeUndefined();
   expect(disabledHandle.pointerDown(2, 20)).toBe(false);
 });
+
+test("SplitPane auto-measures defaultSize via onLayout and never overflows or compounds drag deltas without overlay bounds", async () => {
+  const { root } = await mount(() => (
+    <SplitPane grow={1} minSize={200} handleSize={8} first={<Box />} second={<Box />} />
+  ));
+  const [first, , second] = root.children;
+  // Before layout (total = 0), first pane must not overflow to minSize (200).
+  expect(first!.get("width")).toBe(0);
+  expect(second!.get("width")).toBe(0);
+
+  // Once layout reports 1000px, omitted defaultSize resolves to half (496px).
+  root.layout({ width: 1000, height: 600 });
+  expect(first!.get("width")).toBe(496);
+  expect(second!.get("width")).toBe(496);
+
+  // Even without overlay `bounds`, multiple pointerMove calls before handle layout do not compound deltas.
+  const noBounds = await mount(() => (
+    <SplitPane width={800} height={400} defaultSize={300} handleSize={8} first={<Box />} second={<Box />} />
+  ));
+  noBounds.host.bounds = undefined;
+  const [nbFirst, nbHandle] = noBounds.root.children;
+  nbHandle!.layout({ x: 300, y: 0, width: 8, height: 400 });
+  nbHandle!.pointerDown(4, 100);
+  // Two moves in the same frame before layout moves the handle from x=300:
+  nbHandle!.pointerMove(14, 100); // +10 -> 310
+  expect(nbFirst!.get("width")).toBe(310);
+  nbHandle!.pointerMove(15, 100); // +11 from start -> 311 (NOT 310 + 11 = 321!)
+  expect(nbFirst!.get("width")).toBe(311);
+  nbHandle!.pointerUp(15, 100);
+});

@@ -250,8 +250,10 @@ export interface TvStackInternal {
   options: TvStackOptions;
   app: Node;
   overlayRoot: Node;
-  /** Reactive stage size reported by `viewport()`. */
-  viewport: Accessor<{ width: number; height: number }>;
+  /** Stage size reported by `viewport()` (reactive when `liveViewport` is installed). */
+  viewport: () => { width: number; height: number };
+  /** Runs layout and notifies changed `onLayout` listeners. */
+  flushLayout(): void;
   // --- focus ---
   focused(): Node | null;
   /** The focused node, reactive. */
@@ -331,6 +333,10 @@ export interface TvStackInternal {
     focused?(node: Node | null, byPointer: boolean, instant?: boolean): void;
     /** The pointer's `usePointer` started, with its options. */
     pointer?(options: PointerOptions): void;
+    /** Handles a key when nothing is focused (`FocusScope` with `global`). */
+    globalKey?(event: import("@tv-ui/base").HostKeyEvent): boolean;
+    /** Whether a text input is actively being edited (for `FocusScope.ignoreWhileEditing`). */
+    isEditing?(): boolean;
     /**
      * A list's content (`content`) is about to ease along `axis` from where it draws to `next`, its
      * last target `previous`: an extension may move where it starts (the reveal's `catchUp`).

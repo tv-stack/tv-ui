@@ -31,5 +31,5 @@ export const overlay: HostAdapterExtension = (adapter) => {
     const r = k.rect(node as KitNode);
     return { x: r.x, y: r.y, width: r.w, height: r.h };
   };
-  return { ...adapter, Overlay, bounds, viewport: () => ({ width: k.stage.width, height: k.stage.height }) };
+  return { ...adapter, Overlay, bounds, viewport: () => k.viewport() };
 };

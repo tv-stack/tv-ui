@@ -6,6 +6,7 @@ import {
   isNumberDraft,
   normalizeDigits,
   parseNumberText,
+  roundTo,
   stepNumber,
   type Color,
   type NumberFieldRange,
@@ -48,13 +49,16 @@ export interface NumberFieldProps extends NumberFieldRange {
 export function createNumberField(props: NumberFieldProps) {
   const announce = useAnnounce();
   const places = () => props.decimals ?? decimalsOf(props.step ?? 1);
-  const text = (grouped: boolean): NumberTextOptions => ({
+  const text = (grouped: boolean, valueDecimals?: number): NumberTextOptions => ({
     decimal: props.decimal,
     separator: grouped ? props.separator : "",
-    decimals: places(),
+    decimals: valueDecimals ?? places(),
     negative: props.min === undefined || props.min < 0,
   });
-  const print = (v: number | null, grouped = true) => formatNumberText(v, text(grouped));
+  const print = (v: number | null, grouped = true) => {
+    const shownPlaces = props.decimals !== undefined ? props.decimals : v !== null ? Math.max(places(), decimalsOf(v)) : places();
+    return formatNumberText(v, text(grouped, shownPlaces));
+  };
 
   const [own, setOwn] = createSignal<number | null>(untrack(() => props.defaultValue ?? null));
   const value = () => (props.value !== undefined ? props.value : own());
@@ -138,7 +142,7 @@ export function createNumberField(props: NumberFieldProps) {
     /** Sets the numeric value directly (used by opt-in scrubbers), keeping the draft text in sync. */
     setValue(next: number | null) {
       if (props.disabled || props.readOnly) return;
-      const clamped = next === null ? null : clampNumber(next, props);
+      const clamped = next === null ? null : clampNumber(props.decimals !== undefined ? roundTo(next, props.decimals) : next, props);
       if (editing && field) field.setValue(print(clamped, false));
       else setDraft(print(clamped));
       set(clamped);

@@ -14,12 +14,13 @@ import { clipboard } from "../src/clipboard";
 import { image } from "../src/image";
 import { motion } from "../src/motion";
 import { reveal } from "../src/reveal";
+import { liveViewport } from "../src/live-viewport";
 import { solidTVRendererOptions } from "@tv-ui/app/solidtv";
 import { stage } from "@tv-ui/app";
 import roboto from "../../app/fonts/Roboto-Regular.json";
 
 // Every extension: the suite covers the whole contract.
-const adapter = extendAdapter(solidtv, overlay, focusScope, rightClick, hover, clipboard, image, motion, reveal);
+const adapter = extendAdapter(solidtv, overlay, focusScope, rightClick, hover, clipboard, image, motion, reveal, liveViewport);
 const OVERLAY_Z = 100000;
 
 const FIELD: Record<ProbeStyleKey, string> = {

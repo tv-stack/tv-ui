@@ -1,4 +1,4 @@
-import { For, Show, createMemo, createSignal, omit, untrack, type Accessor, type Element } from "solid-js";
+import { For, Show, createMemo, createSignal, omit, onCleanup, untrack, type Accessor, type Element } from "solid-js";
 import {
   TREE_WORDS,
   edgeIndex,
@@ -165,7 +165,7 @@ export function TreeView(props: TreeViewProps): Element {
   const [listNode, setListNode] = createSignal<HostNode | undefined>(undefined, { ownedWrite: true });
 
   const rows = createMemo<TreeRow<TreeViewItem>[]>(() => flattenTree(props.items, expanded()));
-  const visibleOrder = createMemo(() => rows().map((r) => r.item.value));
+  const visibleOrder = createMemo(() => rows().filter((r) => !r.item.disabled).map((r) => r.item.value));
   const enabled = (i: number) => !rows()[i]?.item.disabled;
 
   const toggleExpand = (val: string, open: boolean) => {
@@ -194,6 +194,10 @@ export function TreeView(props: TreeViewProps): Element {
   };
 
   const onRowKeyDown = (row: TreeRow<TreeViewItem>) => (e: HostKeyEvent): boolean => {
+    if (e.key === "Enter") {
+      lastPointerMods = null;
+      return false;
+    }
     const edge = edgeKey(e.key);
     if (edge) {
       const i = edgeIndex(rows().length, edge, enabled);
@@ -272,7 +276,7 @@ export function TreeView(props: TreeViewProps): Element {
     "focusTextColor",
   );
 
-  const renderRowFocusable = (r: Accessor<TreeRow<TreeViewItem>>, state: Accessor<TreeViewItemState>) => {
+  const renderRowFocusable = (r: Accessor<TreeRow<TreeViewItem>>, item: Accessor<TreeViewItem>, state: Accessor<TreeViewItemState>) => {
     const look = () => styleFor(props.itemStyle, state());
     const ink = () =>
       state().focused && props.focusTextColor
@@ -283,10 +287,18 @@ export function TreeView(props: TreeViewProps): Element {
     const markInk = () => (state().focused && props.focusTextColor ? props.focusTextColor : (props.mutedTextColor ?? ink()));
     const padLeft = () => 8 + r().depth * indent();
     const chevronHitW = 24;
+    const key = untrack(item).value;
+    let node: HostNode | undefined;
+    onCleanup(() => {
+      if (node && nodes.get(key) === node) nodes.delete(key);
+    });
 
     return (
       <Focusable
-        ref={(n: HostNode) => void nodes.set(untrack(r).item.value, n)}
+        ref={(n: HostNode) => {
+          node = n;
+          nodes.set(key, n);
+        }}
         width={mainWidth()}
         height={rowHeight()}
         direction="row"
@@ -296,29 +308,30 @@ export function TreeView(props: TreeViewProps): Element {
         states={{ $pressed: state().selected }}
         disabled={state().disabled}
         label={treeNodeLabel(
-          r().item.label,
+          item().label,
           { selected: state().selected, hasChildren: r().hasChildren, expanded: r().expanded, depth: r().depth },
           words(),
         )}
         onPointerDown={(e: HostPointerEvent) => {
-          lastPointerMods = { ctrl: !!(e.ctrl || e.meta), shift: !!e.shift };
-          // Clicking directly on the chevron region toggles expand without altering selection.
+          // Clicking directly on the chevron region toggles expand without altering selection or leaving stale modifiers.
           if (r().hasChildren && e.x >= padLeft() - 4 && e.x <= padLeft() + chevronHitW) {
-            toggleExpand(r().item.value, !r().expanded);
+            lastPointerMods = null;
+            toggleExpand(item().value, !r().expanded);
             return true;
           }
+          lastPointerMods = { ctrl: !!(e.ctrl || e.meta), shift: !!e.shift };
           return false;
         }}
         onPress={() => {
           const mods = lastPointerMods ?? undefined;
           lastPointerMods = null;
-          selectItem(r().item.value, mods);
+          selectItem(item().value, mods);
         }}
         onKeyDown={(e) => onRowKeyDown(r())(e)}
-        onFocusChange={(on) => setFocusedValue((f) => (on ? r().item.value : f === r().item.value ? undefined : f))}
+        onFocusChange={(on) => setFocusedValue((f) => (on ? item().value : f === item().value ? undefined : f))}
       >
         {props.renderItem ? (
-          props.renderItem(r().item, state)
+          props.renderItem(item(), state)
         ) : (
           <Box direction="row" align="center" gap={8} padding={[0, 8, 0, padLeft()]}>
             <Box width={16} direction="row" justify="center" align="center">
@@ -328,13 +341,13 @@ export function TreeView(props: TreeViewProps): Element {
                 </Text>
               </Show>
             </Box>
-            <Show when={r().item.icon}>
+            <Show when={item().icon}>
               <Text fontFamily={props.fontFamily} fontSize={fontSize()} lineHeight={lineHeight()} color={ink()}>
-                {r().item.icon}
+                {item().icon}
               </Text>
             </Show>
             <Text fontFamily={props.fontFamily} fontSize={fontSize()} lineHeight={lineHeight()} color={ink()}>
-              {r().item.label}
+              {item().label}
             </Text>
           </Box>
         )}
@@ -353,23 +366,26 @@ export function TreeView(props: TreeViewProps): Element {
     >
       <For each={rows()} keyed={(r) => r.item.value}>
         {(row) => {
+          // Memoize the item reference so expanding branches or appending siblings does not remount
+          // `renderItem` or `trailing` action buttons (preserving focus, owner rule 10).
+          const item = createMemo(() => row().item);
           const state = createMemo<TreeViewItemState>(() => ({
-            selected: selected().includes(row().item.value),
-            focused: shown() && focusedValue() === row().item.value,
-            disabled: !!row().item.disabled,
+            selected: selected().includes(item().value),
+            focused: shown() && focusedValue() === item().value,
+            disabled: !!item().disabled,
             depth: row().depth,
             hasChildren: row().hasChildren,
             expanded: row().expanded,
           }));
           return props.trailing ? (
             <HostList orientation="horizontal" width={width()} height={rowHeight()} align="center" scroll="none">
-              {renderRowFocusable(row, state)}
+              {renderRowFocusable(row, item, state)}
               <HostList orientation="horizontal" align="center" justify="end" scroll="none" width={trailingW()} height={rowHeight()}>
-                {props.trailing!(row().item, state)}
+                {props.trailing!(item(), state)}
               </HostList>
             </HostList>
           ) : (
-            renderRowFocusable(row, state)
+            renderRowFocusable(row, item, state)
           );
         }}
       </For>

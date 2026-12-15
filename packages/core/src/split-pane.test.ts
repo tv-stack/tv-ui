@@ -24,3 +24,9 @@ test("splitPaneLabel announces percentage of total", () => {
   expect(splitPaneLabel("Sidebar", 300, 1000)).toBe("Sidebar, 30%");
   expect(splitPaneLabel("Sidebar", 0, 0)).toBe("Sidebar, 0%");
 });
+
+test("clampSplitSize never overflows small or zero containers and guards NaN", () => {
+  expect(clampSplitSize(200, { total: 100, min: 200, handleSize: 8 })).toBe(92);
+  expect(clampSplitSize(200, { total: 0, min: 200, handleSize: 8 })).toBe(0);
+  expect(clampSplitSize(Number.NaN, { total: 500, min: 100, handleSize: 8 })).toBe(100);
+});

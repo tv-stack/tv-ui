@@ -6,7 +6,7 @@
 // with the repo's tests and is not published.
 import { describe, expect, test, vi } from "vitest";
 import { createSignal, Show, type Element } from "solid-js";
-import { Box, Button, Focusable, FocusScope, List, Marquee, Text, Tooltip, createMarqueeTrigger, useCursor, useHost, useMeasureText, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostPointerEvent, type HostScrollMetrics, type HostWheelEvent } from "@tv-ui/base";
+import { Box, Button, Focusable, FocusScope, List, Marquee, Text, Tooltip, createMarqueeTrigger, useCursor, useHost, useMeasureText, useViewport, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostPointerEvent, type HostScrollMetrics, type HostWheelEvent } from "@tv-ui/base";
 import { ScrollBar, scrollBar } from "@tv-ui/base/scroll-bar";
 import { CardGrid } from "@tv-ui/block/grid";
 import { ContentRail } from "@tv-ui/block/rail";
@@ -44,6 +44,7 @@ export const FEATURES = [
   "scrollPastEnd",
   "scrollMargin",
   "truncate",
+  "liveViewport",
 ] as const;
 export type FeatureName = (typeof FEATURES)[number];
 
@@ -68,6 +69,7 @@ export const FEATURE_MODULES: Record<FeatureName, string> = {
   scrollPastEnd: "scroll-past-end",
   scrollMargin: "scroll-margin",
   truncate: "truncate",
+  liveViewport: "live-viewport",
 };
 
 /** A mounted app, driven as a browser drives it. Points are stage pixels. */
@@ -3025,8 +3027,29 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.cursor()).toBe("pointer");
       hold("ew-resize");
       expect(a.cursor()).toBe("ew-resize");
+      // Modifier-only keys (Shift/Alt while scrubbing) keep the held drag cursor intact.
+      await a.key("Shift");
+      await a.key("Alt");
+      expect(a.cursor()).toBe("ew-resize");
       hold(undefined);
       expect(a.cursor()).toBe("pointer");
+    });
+
+    spec("liveViewport: updates mounted useViewport() reactively even alongside overlay", async () => {
+      let boxRef: HostNode | undefined;
+      function App() {
+        const vp = useViewport();
+        return <Box ref={(n) => (boxRef = n)} width={vp().width} height={vp().height} />;
+      }
+      const a = await mount(() => <App />, ["liveViewport", "overlay"]);
+      await a.layout();
+      expect(a.host().bounds!(boxRef!).width).toBe(1920);
+      a.host().setViewport!(1280, 720);
+      await a.layout();
+      expect(a.host().bounds!(boxRef!).width).toBe(1280);
+      expect(a.host().bounds!(boxRef!).height).toBe(720);
+      a.host().setViewport!(1920, 1080);
+      await a.layout();
     });
 
     spec("pointer and wheel: modifiers and coordinates reach onPointerDown and HostScroll.wheel({ ctrl: true })", async () => {

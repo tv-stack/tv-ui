@@ -411,7 +411,7 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       let size: { width: number; height: number } | undefined;
       const Probe = () => {
         const stage = useViewport();
-        size = stage();
+        size = untrack(stage);
         return <Box width={10} height={10} />;
       };
       const onSelect = vi.fn();
@@ -967,7 +967,7 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       let target: HostNode | undefined;
       const order: string[] = [];
       function Probe() {
-        size = useViewport()();
+        size = untrack(useViewport());
         active = useActiveNode();
         const focusNode = useFocus();
         return (
@@ -1487,13 +1487,18 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
         read = useViewport();
         return <Box width={read().width} height={read().height} />;
       }
-      await mount(() => <App />);
-      host.setViewport?.(1440, 900);
-      flush();
+      const { root } = await mount(() => <App />);
+      expect(root.style("width")).toBe(1920);
+      expect(root.style("height")).toBe(1080);
       if (host.setViewport) {
+        host.setViewport(1440, 900);
+        flush();
         expect(read()).toEqual({ width: 1440, height: 900 });
+        expect(root.style("width")).toBe(1440);
+        expect(root.style("height")).toBe(900);
         host.setViewport(1920, 1080);
         flush();
+        expect(root.style("width")).toBe(1920);
       }
     });
 

@@ -145,18 +145,14 @@ interface TouchLike {
  */
 export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTarget?: TargetFilter): void {
   if (typeof window === "undefined" || typeof window.addEventListener !== "function") return;
+  type Mods = Pick<HostPointerEvent, "shift" | "ctrl" | "alt" | "meta" | "button" | "buttons">;
   let press: {
     node: ElementNode;
     target: PressTarget;
     type: HostPointerType;
     touch?: number;
     clicks: number;
-    shift: boolean;
-    ctrl: boolean;
-    alt: boolean;
-    meta: boolean;
-    button: number;
-    buttons: number;
+    mods: Mods;
     x: number;
     y: number;
   } | null = null;
@@ -169,46 +165,24 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
     x: clientX / ratio() - ((node.lng.absX as number) || 0),
     y: clientY / ratio() - ((node.lng.absY as number) || 0),
   });
-  const event = (clientX: number, clientY: number, overrides?: Partial<Pick<HostPointerEvent, "shift" | "ctrl" | "alt" | "meta" | "button" | "buttons">>): HostPointerEvent => {
+  const event = (clientX: number, clientY: number, overrides?: Partial<Mods>): HostPointerEvent => {
     const p = press!;
-    return {
-      ...local(p.node, clientX, clientY),
-      clicks: p.clicks,
-      shift: overrides?.shift ?? p.shift,
-      ctrl: overrides?.ctrl ?? p.ctrl,
-      alt: overrides?.alt ?? p.alt,
-      meta: overrides?.meta ?? p.meta,
-      button: overrides?.button ?? p.button,
-      buttons: overrides?.buttons ?? p.buttons,
-      pointerType: p.type,
-    };
+    return { ...local(p.node, clientX, clientY), clicks: p.clicks, pointerType: p.type, ...p.mods, ...overrides };
   };
 
-  function begin(
-    clientX: number,
-    clientY: number,
-    type: HostPointerType,
-    clicks: number,
-    mods: { shift: boolean; ctrl: boolean; alt: boolean; meta: boolean; button: number; buttons: number },
-    touch?: number,
-  ): boolean {
+  function begin(clientX: number, clientY: number, type: HostPointerType, clicks: number, mods: Mods, touch?: number): boolean {
     const node = targetAt(root, clientX / ratio(), clientY / ratio(), respectClipping);
     if (!node) return false;
     const target = targets.get(node)!;
     focusNode(node);
     offered.set(node, Date.now());
-    press = { node, target, type, touch, clicks, ...mods, x: clientX, y: clientY };
+    press = { node, target, type, touch, clicks, mods, x: clientX, y: clientY };
     const taken = runWithOwner(null, () => target.down(event(clientX, clientY))) === true;
     if (!taken) press = null;
     return taken;
   }
 
-  function end(
-    clientX: number,
-    clientY: number,
-    canceled: boolean,
-    overrides?: Partial<Pick<HostPointerEvent, "shift" | "ctrl" | "alt" | "meta" | "button" | "buttons">>,
-  ): void {
+  function end(clientX: number, clientY: number, canceled: boolean, overrides?: Partial<Mods>): void {
     const p = press;
     if (!p) return;
     const up: HostPointerUpEvent = { ...event(clientX, clientY, overrides), ...(canceled ? { canceled } : {}) };
