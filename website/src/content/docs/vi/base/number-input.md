@@ -85,7 +85,7 @@ import {
 
 ### Kéo ngang để chỉnh số
 
-Import `numberScrub()` từ `@tv-ui/base/number-input/scrub` và truyền vào `scrub` để kéo ngang thay đổi giá trị bằng con trỏ `ew-resize` (giữ **Shift** để chỉnh mịn, **Alt** để bước lớn; click bình thường vẫn mở nhập chữ):
+Import `numberScrub()` từ `@tv-ui/base/number-input/scrub` và truyền vào `scrub` để kéo ngang thay đổi giá trị bằng con trỏ `ew-resize` (được giữ khi kéo nếu có extension `desktop` của adapter; giữ **Shift** để chỉnh mịn, **Alt** để bước lớn; click bình thường vẫn mở nhập chữ):
 
 <tv-preview name="base/number-input/scrub"></tv-preview>
 

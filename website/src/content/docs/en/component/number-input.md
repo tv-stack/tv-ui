@@ -168,7 +168,7 @@ const [log, setLog] = createSignal("Nothing yet");
 
 ### Pointer drag-to-scrub
 
-Import `numberScrub()` from `@tv-ui/component/number-input/scrub` and pass it to `scrub` to scrub the number horizontally from either the label or the non-editing field with an `ew-resize` cursor:
+Import `numberScrub()` from `@tv-ui/component/number-input/scrub` and pass it to `scrub` to scrub the number horizontally from either the label or the non-editing field with an `ew-resize` cursor (held with the adapter's `desktop` extension):
 
 <tv-preview name="component/number-input/scrub"></tv-preview>
 

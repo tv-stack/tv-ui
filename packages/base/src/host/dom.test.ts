@@ -80,9 +80,10 @@ test("desktop: the hidden input follows the caret in page pixels, and isEditingT
   vi.stubGlobal("innerHeight", 540);
 
   let caret = { x: 20, y: 10, width: 2, height: 24 };
+  let focused: object | null = null;
   const { adapter } = desktopAdapter({ FocusScope: () => null, openTextInput } as unknown as HostAdapter, {
     holdCursor() {},
-    focused: () => ({}) as never,
+    focused: () => focused as never,
     bounds: () => ({ x: 80, y: 190, width: 400, height: 60 }),
     toPage: (r) => ({ x: r.x * 0.5 + 10, y: r.y * 0.5 + 20, width: r.width * 0.5, height: r.height * 0.5 }),
     parent: () => null,
@@ -91,6 +92,9 @@ test("desktop: the hidden input follows the caret in page pixels, and isEditingT
   expect(isEditingText()).toBe(false);
   const handle = adapter.openTextInput({ value: "hi", selectionStart: 2, selectionEnd: 2, rect: () => caret, onInput: vi.fn() })!;
   expect(isEditingText()).toBe(true);
+  // A click opens the field before its focus is told.
+  focused = {};
+  await Promise.resolve();
   expect(style).toMatchObject({ left: "60px", top: "120px", height: "12px" });
 
   caret = { ...caret, x: 220 };

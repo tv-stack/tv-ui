@@ -85,7 +85,7 @@ The field shows as many decimals as `step` has (`decimals` sets them), and the o
 
 ### Pointer drag-to-scrub
 
-Import `numberScrub()` from `@tv-ui/base/number-input/scrub` and pass it to `scrub` for opt-in horizontal pointer scrubbing with an `ew-resize` cursor (hold **Shift** for fine steps, **Alt** for coarse steps; plain clicks still open text editing):
+Import `numberScrub()` from `@tv-ui/base/number-input/scrub` and pass it to `scrub` for opt-in horizontal pointer scrubbing with an `ew-resize` cursor (held with the adapter's `desktop` extension) (hold **Shift** for fine steps, **Alt** for coarse steps; plain clicks still open text editing):
 
 <tv-preview name="base/number-input/scrub"></tv-preview>
 

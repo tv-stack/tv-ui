@@ -114,7 +114,7 @@ Mọi prop của [Box](/base/host#box) ngoại trừ `children` và `direction`,
 
 ## Chuột và con trỏ
 
-Khi [`usePointer`](/base/pointer) đang chạy, di chuột lên thanh chia sẽ hiện con trỏ `col-resize` (ngang) hoặc `row-resize` (dọc). Nhấn kéo giữ con trỏ đó qua `useCursor()` tới khi thả.
+Khi [`usePointer`](/base/pointer) đang chạy, di chuột lên thanh chia sẽ hiện con trỏ `col-resize` (ngang) hoặc `row-resize` (dọc). Nhấn kéo giữ con trỏ đó qua `useCursor()` tới khi thả, nếu có extension `desktop` của adapter.
 
 ## Khả năng tiếp cận
 

@@ -114,11 +114,11 @@ Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho bi
 | Mặc định | Việc nó làm | Ở đâu | Tắt | solidtv | tvstack |
 | --- | --- | --- | --- | --- | --- |
 | Stage | 1920x1080 trở lên trên TV hoặc máy tính (cửa sổ rộng hay cao thì stage lớn theo), vừa với điện thoại trên điện thoại hoặc máy tính bảng (nửa pixel CSS cho mỗi pixel stage, tối thiểu 960x540), kèm giới hạn số pixel của canvas ở đó; trên TV canvas tối đa 1920x1080 pixel thiết bị, dù TV báo tỉ lệ pixel nào. Đọc một lần: TV không làm gì khi đổi kích thước. | `stage` từ `@tv-ui/app` | Truyền `stage` của bạn cho hàm khởi động | có | có |
-| Tải lại khi đổi kích thước | Trên máy tính, ứng dụng khởi động lại khi cửa sổ đổi kích thước hoặc mức zoom; trên điện thoại chỉ khi xoay máy. | `setupBrowser` | `browser: { reloadOnResize: false }` (dùng cùng `createViewport` từ `@tv-ui/app/viewport` và extension `liveViewport` của adapter để đổi kích thước trực tiếp) | có | có |
+| Tải lại khi đổi kích thước | Trên máy tính, ứng dụng khởi động lại khi cửa sổ đổi kích thước hoặc mức zoom; trên điện thoại chỉ khi xoay máy. | `setupBrowser` | `browser: { reloadOnResize: false }` (và đi theo cửa sổ mà không tải lại: [Đổi kích thước trực tiếp](#đổi-kích-thước-trực-tiếp)) | có | có |
 | Phím remote | Mũi tên, Space, Enter và Backspace không bao giờ cuộn trang hay quay lại trang trước. | `setupBrowser` | `browser: { remoteKeys: false }` | có | có |
 | Chế độ nhập | `<html data-input="key">` sau một phím remote, `pointer` sau khi dùng chuột; con trỏ ẩn ở chế độ phím. | `setupBrowser`, CSS của preset | `browser: { inputMode: false }` (giữ con trỏ chuột hiện khi dùng mũi tên/Enter trong ứng dụng máy tính) | có | có |
 | Con lăn | Con lăn và trackpad cuộn canvas, không bao giờ cuộn trang; `preventZoom: true` còn chặn zoom trang trên `Ctrl+wheel` để canvas tự zoom. | `setupBrowser` | `browser: { wheel: false }` | có | có |
-| Cùng tồn tại với DOM | Bỏ qua `keydown`, `wheel` và con trỏ khi phần tử đích khớp `ignoreTarget` (ví dụ trình soạn thảo DOM nằm trong `[data-tv-ui-ignore]`). | `setupBrowser`, `usePointer`, hàm khởi động | Tắt mặc định; bật bằng `ignoreTarget: true`, bộ chọn CSS hoặc hàm kiểm tra | có | có |
+| Cùng tồn tại với DOM | Để phím, con lăn và con trỏ trên các phần tử riêng của trang cho chính chúng ([DOM bên cạnh canvas](#dom-bên-cạnh-canvas)). | `setupBrowser`, `usePointer`, hàm khởi động | Tắt mặc định; bật bằng `ignoreTarget: externalTarget()` | có | có |
 | Con trỏ | Chuột, remote có con trỏ và ngón tay: hover, click, con lăn. | hàm khởi động | `pointer: false` | có | có |
 | Nhãn nằm giữa | Chữ hoa của mỗi dòng chữ nằm ở giữa dòng, nên nhãn nằm giữa theo chiều dọc trong nút, tag hay tab, ở mọi cỡ, trên cả hai adapter. | hàm khởi động (`solidTVRendererOptions`: `textBaselineMode: "cap"`); @tv-stack/renderer tự vẽ như vậy | Tự khởi động renderer của @solidtv/solid với `textBaselineMode` khác | có | có |
 | Phông chữ | Phông của theme (Roboto) được tải trước khi ứng dụng vẽ: atlas MSDF trên WebGL, web font trên Canvas2D. | hàm khởi động, preset | `fonts` (hoặc `fontUrl`) cho phông của bạn; `tvApp({ font: false })` | có | có |
@@ -137,11 +137,69 @@ Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho bi
 | Router gọn | Client server-functions của router (khoảng 13 KB) được thay bằng một module rỗng: ứng dụng trên host tĩnh không có server. | `tvApp` | Tự alias `@solidjs/web/server-functions` | có | có |
 | URL gốc | `APP_BASE`, nếu không thì `<BASE_PATH>/apps/<name>/preview/` trong bản build của trang docs, nếu không thì tương đối, để bản build chạy được từ bất kỳ thư mục nào (tệp cục bộ trên TV). | `tvApp` | `base` trong cấu hình Vite của bạn được ưu tiên | có | có |
 
-Với `@tv-ui/adapter-tvstack`, `startTvStack` lấy đúng các extension đó từ các subpath cùng tên của adapter (`tvStackDefaults(off)`), với cùng các tùy chọn `off`, `extensions` và `add`. Các extension khác của adapter (`overlay`, `image`, `clipboard`, `motion`, `right-click`, `paste-files`, `live-viewport`) do ứng dụng tự thêm: `startTvStack({ add: [overlay, image] })`, như trên `@tv-ui/adapter-solidtv`.
+Với `@tv-ui/adapter-tvstack`, `startTvStack` lấy đúng các extension đó từ các subpath cùng tên của adapter (`tvStackDefaults(off)`), với cùng các tùy chọn `off`, `extensions` và `add`. Các extension khác của adapter (`overlay`, `image`, `clipboard`, `motion`, `right-click`, `paste-files`, `live-texture`, `live-viewport`, `desktop`) do ứng dụng tự thêm: `startTvStack({ add: [overlay, image] })`, như trên `@tv-ui/adapter-solidtv`.
 
 `off` bỏ một extension nhưng mã của nó vẫn nằm trong bundle. Để bỏ cả số byte, tự liệt kê các extension: `startSolidTV({ extensions: [focusScope, reveal] })` chỉ import những cái đó.
 
 Tiêu điểm không bao giờ phóng to: các mặc định chỉ vẽ viền tiêu điểm của theme. Ứng dụng muốn phóng to thì đặt `focus.scale` trong theme của nó.
+
+## Đổi kích thước trực tiếp
+
+Ứng dụng trên TV không bao giờ đổi kích thước, nên stage được đọc một lần và việc đổi cửa sổ trên máy tính sẽ tải lại trang. Ứng dụng cần giữ trạng thái, chẳng hạn một trình biên tập, có thể đi theo cửa sổ. Nó thêm extension `liveViewport` của adapter, tắt việc tải lại và gọi `createViewport()` bên trong ứng dụng:
+
+```tsx
+import { AppFrame } from "@tv-ui/app/frame";
+import { startSolidTV } from "@tv-ui/app/solidtv";
+import { createViewport } from "@tv-ui/app/viewport";
+import { liveViewport } from "@tv-ui/adapter-solidtv/live-viewport";
+
+const { render } = await startSolidTV({
+  add: [liveViewport],
+  browser: { reloadOnResize: false },
+});
+
+render(() => {
+  createViewport();
+  return (
+    <AppFrame>
+      <Home />
+    </AppFrame>
+  );
+});
+```
+
+Khi đó kích thước cửa sổ và tỉ lệ pixel của nó (mức zoom của trang, một màn hình khác) đổi ngay kích thước canvas, renderer và stage. Texture, node, vị trí cuộn và focus được giữ nguyên. Màn hình bố cục theo `useViewport()` sẽ đi theo; màn hình chỉ đọc `stage.width` lúc khởi động thì không. Trên `@tv-ui/adapter-tvstack` cũng vậy, với `startTvStack` và `@tv-ui/adapter-tvstack/live-viewport`.
+
+| Tuỳ chọn | Mặc định | Tác dụng |
+| --- | --- | --- |
+| `desktop` | `false` | Một pixel stage bằng một pixel CSS, như `createStage({ desktop: true })`. |
+| `debounce` | `0` | Số mili giây chờ sau thay đổi cuối cùng. |
+| `compute` | quy tắc của stage | `() => Stage`: quy tắc của riêng bạn, được gọi lúc khởi động và sau mỗi thay đổi của cửa sổ. |
+| `onResize` | | Được gọi với stage mới sau mỗi thay đổi. |
+
+Nó trả về stage dưới dạng accessor. Trên điện thoại, thay đổi chỉ ở chiều cao bị bỏ qua: các thanh của trình duyệt và bàn phím ảo hiện rồi ẩn liên tục.
+
+Với `@tv-ui/adapter-solidtv`, lần đổi kích thước đầu tiên dựng lại các chương trình shader của renderer một lần; sau đó mỗi lần chỉ đặt lại vài con số. Shader tự viết đọc tỉ lệ pixel lúc đăng ký sẽ giữ giá trị cũ.
+
+## DOM bên cạnh canvas
+
+Ứng dụng có thể đặt các phần tử DOM của riêng nó lên trên canvas, chẳng hạn một trình soạn mã. `externalTarget()` cho ứng dụng biết sự kiện nào là của chúng:
+
+```tsx
+import { externalTarget } from "@tv-ui/base";
+
+const { render } = await startSolidTV({ ignoreTarget: externalTarget() });
+```
+
+Không có tham số, đó là mọi phần tử trừ canvas và chính trang, cùng mọi thứ nằm trong `[data-tv-ui-ignore]`. `externalTarget(".editor")` nhận một bộ chọn CSS, và `externalTarget((target) => …)` nhận hàm kiểm tra của bạn.
+
+Extension `desktop` của adapter thêm những gì ứng dụng như vậy cần mà TV không bao giờ dùng: con trỏ chuột được giữ trong khi kéo (`useCursor`), cửa sổ gợi ý của bộ gõ cạnh con trỏ soạn thảo, và [`FocusScope`](/base/host#overlay) có phím tắt `global` hay `onHoverWithin` ([Tooltip](/components/tooltip) với `hover`). Hãy thêm nó sau các mặc định:
+
+```tsx
+import { desktop } from "@tv-ui/adapter-solidtv/desktop";
+
+const { render } = await startSolidTV({ add: [desktop] });
+```
 
 ## Chi phí
 
@@ -154,6 +212,8 @@ Theo [kiểm tra kích thước](https://github.com/tv-stack/tv-ui/blob/main/scr
 | `@tv-ui/app/router` (`createNavigation`, khung, bộ nhớ tiêu điểm) | khoảng 4,2 KB |
 | `@tv-ui/app/solidtv` (mọi extension mặc định) và khung | khoảng 9,5 KB |
 | `@tv-ui/app/tvstack` (mọi extension mặc định) và khung, so với một ứng dụng có một Input có style trên `@tv-ui/adapter-tvstack` | khoảng 7,4 KB |
+| `@tv-ui/app/viewport` và `liveViewport` của adapter ([đổi kích thước trực tiếp](#đổi-kích-thước-trực-tiếp), tuỳ chọn) | khoảng 2,3 KB |
+| Extension `desktop` của adapter, kèm focus scope | khoảng 1,5 KB trên solidtv, 0,9 KB trên tvstack |
 | `@tv-ui/app/fps` ([bộ đếm FPS](/docs/fps) tùy chọn, kể cả biểu đồ), so với khung | khoảng 1,1 KB |
 
 Ứng dụng không import gì từ `@tv-ui/app` thì không trả gì: các ứng dụng tối giản của kit không chứa mã của nó, và kiểm tra kích thước bắt buộc điều đó.

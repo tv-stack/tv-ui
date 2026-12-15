@@ -104,6 +104,8 @@ export function desktopAdapter(adapter: HostAdapter, platform: DesktopPlatform):
           Object.assign(el.style, { left: fit(page.x, innerWidth), top: fit(page.y, innerHeight), height: `${Math.max(1, Math.round(page.height))}px` });
         };
         place();
+        // A click opens the field as it gives it the focus, which an adapter may tell only once settled.
+        queueMicrotask(place);
         return {
           update(...args) {
             handle.update(...args);

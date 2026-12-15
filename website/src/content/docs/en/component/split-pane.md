@@ -95,7 +95,7 @@ Every [base Split Pane](/base/split-pane) prop except `handleStyle` and `handle`
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer), hovering shows `col-resize` or `row-resize`, and dragging locks the resize cursor across the canvas until pointer release.
+With [`usePointer`](/base/pointer), hovering shows `col-resize` or `row-resize`, and dragging locks the resize cursor across the canvas until pointer release (with the adapter's `desktop` extension).
 
 ## Accessibility
 

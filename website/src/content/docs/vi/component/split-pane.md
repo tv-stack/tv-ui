@@ -95,7 +95,7 @@ Mọi prop của [base Split Pane](/base/split-pane) ngoại trừ `handleStyle`
 
 ## Chuột và con trỏ
 
-Với [`usePointer`](/base/pointer), di chuột lên hiện `col-resize` hoặc `row-resize`, và kéo sẽ giữ con trỏ đổi kích thước trên toàn canvas cho tới khi thả.
+Với [`usePointer`](/base/pointer), di chuột lên hiện `col-resize` hoặc `row-resize`, và kéo sẽ giữ con trỏ đổi kích thước trên toàn canvas cho tới khi thả (cần extension `desktop` của adapter).
 
 ## Khả năng tiếp cận
 

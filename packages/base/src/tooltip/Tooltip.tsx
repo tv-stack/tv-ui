@@ -43,7 +43,7 @@ export interface TooltipProps extends DisclosureProps, OmitProps<FocusScopeProps
   /** Never shows. */
   disabled?: boolean;
   /**
-   * Also shows when a mouse pointer hovers over the trigger (requires the adapter's `hover`
+   * Also shows when a mouse pointer hovers over the trigger (needs the adapter's `desktop`
    * extension). Focus trigger continues to work alongside hover. Default `false`.
    */
   hover?: boolean;

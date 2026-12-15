@@ -114,7 +114,7 @@ Every [Box](/base/host#box) prop except `children` and `direction`, plus:
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, hovering the divider shows `col-resize` (horizontal) or `row-resize` (vertical). Pressing and dragging holds that cursor through `useCursor()` until release.
+With [`usePointer`](/base/pointer) running, hovering the divider shows `col-resize` (horizontal) or `row-resize` (vertical). Pressing and dragging holds that cursor through `useCursor()` until release, with the adapter's `desktop` extension.
 
 ## Accessibility
 

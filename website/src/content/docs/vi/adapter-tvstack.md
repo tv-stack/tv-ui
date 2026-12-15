@@ -65,7 +65,7 @@ Biên dịch JSX của ứng dụng cho kit, như với mọi adapter (chế đ�
 | `announcer` | `false` | Đọc thông báo `announce` và nhãn khi có focus bằng speech synthesis của trình duyệt. |
 | `animate` | `true` | Tạo chuyển động cho `transition` và việc cuộn danh sách; chế độ giảm chuyển động sẽ tắt nó. |
 | `scrollDuration` | 250 | Thời gian (mili giây) một danh sách cuộn tới phần tử con đang có focus. |
-| `ignoreTarget` | không có | Bỏ qua sự kiện `keydown` của trang khi phần tử đích DOM khớp (`true` cho `[data-tv-ui-ignore]` hoặc phần tử ngoài canvas/body, bộ chọn CSS hoặc hàm kiểm tra). |
+| `ignoreTarget` | không có | Để các phím gõ trong phần tử DOM riêng của trang cho chính chúng: `externalTarget()` từ `@tv-ui/base` ([DOM bên cạnh canvas](/docs/new-app#dom-bên-cạnh-canvas)). |
 
 `tvstack(renderer, options)` chỉ tạo adapter, để dùng với `<HostProvider adapter={…}>`; hàm `handleKey(event)` của nó nhận phím của trang.
 
@@ -128,7 +128,9 @@ Hai adapter vượt qua cùng các bộ kiểm thử dùng chung: [bộ kiểm t
 | `truncate` (cắt chữ sau mọi ký tự còn vừa) | `@tv-ui/adapter-solidtv/truncate` | `@tv-ui/adapter-tvstack/truncate` |
 | `scrollPastEnd` (focus cố định đến mục cuối) | `@tv-ui/adapter-solidtv/scroll-past-end` | `@tv-ui/adapter-tvstack/scroll-past-end` |
 | `scrollMargin` (khoảng chừa quanh hàng có focus) | `@tv-ui/adapter-solidtv/scroll-margin` | `@tv-ui/adapter-tvstack/scroll-margin` |
-| `liveViewport` (`setViewport`, `useViewport()` reactive) | `@tv-ui/adapter-solidtv/live-viewport` | `@tv-ui/adapter-tvstack/live-viewport` |
+| `LiveTexture` (canvas, bitmap hay video trực tiếp) | `@tv-ui/adapter-solidtv/live-texture` | `@tv-ui/adapter-tvstack/live-texture` |
+| `setViewport` (đổi kích thước stage không tải lại), `useViewport()` reactive | `@tv-ui/adapter-solidtv/live-viewport`: các chương trình của renderer được dựng lại một lần, cho stage có kích thước thay đổi được | `@tv-ui/adapter-tvstack/live-viewport`, dựa trên `@tv-stack/renderer/resize` |
+| `setCursor`, bộ gõ cạnh con trỏ soạn thảo, `global`, `ignoreWhileEditing` và `onHoverWithin` của `FocusScope` | `@tv-ui/adapter-solidtv/desktop` | `@tv-ui/adapter-tvstack/desktop` |
 | `ref` | một `ElementNode` | một `Node` của @tv-stack/renderer |
 | Props riêng của thư viện trên box của kit | của @solidtv/solid, qua declaration merging | không có, trừ ba props các block dùng (ở dưới) |
 

@@ -88,12 +88,18 @@ Not every app wants these, so they are subpaths an app imports, never defaults:
   in its own settings (a switch, saved locally) and `?fps=1` for developers. Docs page
   `website/src/content/docs/{en,vi}/fps.md`; size app `app-fps`, the only one allowed to hold it (`FPS`
   in `scripts/size-check.mjs`).
-- **Reactive viewport & desktop mode** (`@tv-ui/app/viewport`): `createViewport({ desktop: true, onResize })`
-  and `resizeRenderer(renderer, stage)` track window resizes live when `browser: { reloadOnResize: false }`
-  is set (pair with `liveViewport` from `@tv-ui/adapter-solidtv/live-viewport` or `@tv-ui/adapter-tvstack/live-viewport`,
-  `createStage({ desktop: true })`, `browser: { inputMode: false, preventZoom: true, ignoreTarget }`,
-  and `desktopDarkTheme` / `desktopLightTheme`). Size app `app-viewport`, the only one allowed to hold it
-  (`APP_VIEWPORT` in `scripts/size-check.mjs`).
+- **Live resize** (`@tv-ui/app/viewport`): `createViewport()`, called inside the app, makes the stage
+  follow the window and its pixel ratio with no reload. The start gets `add: [liveViewport]` (from
+  `@tv-ui/adapter-solidtv/live-viewport` or `@tv-ui/adapter-tvstack/live-viewport`) and
+  `browser: { reloadOnResize: false }`; screens lay out to `useViewport()`, not `stage`. Size app
+  `app-viewport`, the only one allowed to hold it (`APP_VIEWPORT` in `scripts/size-check.mjs`).
+- **A desktop app** (an editor): `createStage({ desktop: true })` with `createViewport({ desktop: true })`,
+  `browser: { inputMode: false, preventZoom: true }`, the adapter's `desktop` extension (a held cursor,
+  global shortcuts, the input method beside the caret, tooltips on hover), `desktopDarkTheme` /
+  `desktopLightTheme`, and `ignoreTarget: externalTarget()` on the start when DOM elements lie over the
+  canvas.
+- **Live pixels** (a canvas, a bitmap, a video in a box): `LiveTexture` with the adapter's `liveTexture`
+  extension in `add`; see the Live Texture docs page.
 
 ## Turning a default off
 

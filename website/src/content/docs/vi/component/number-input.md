@@ -168,7 +168,7 @@ const [log, setLog] = createSignal("Nothing yet");
 
 ### Kéo ngang để chỉnh số
 
-Import `numberScrub()` từ `@tv-ui/component/number-input/scrub` và truyền vào `scrub` để kéo ngang thay đổi số từ nhãn hoặc từ ô khi chưa chỉnh sửa, với con trỏ `ew-resize`:
+Import `numberScrub()` từ `@tv-ui/component/number-input/scrub` và truyền vào `scrub` để kéo ngang thay đổi số từ nhãn hoặc từ ô khi chưa chỉnh sửa, với con trỏ `ew-resize` (được giữ khi kéo nếu có extension `desktop` của adapter):
 
 <tv-preview name="component/number-input/scrub"></tv-preview>
 
