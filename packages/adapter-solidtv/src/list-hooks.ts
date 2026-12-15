@@ -17,7 +17,8 @@ export const listHooks: {
   instant?(node: ElementNode): void;
   /**
    * A list's eased scroll is about to go on to `next` along `axis` (a key's, a reveal's, a margin's),
-   * drawn now where its renderer node is. Called by the reveal; the `springScroll` extension sets it.
+   * drawn now where its renderer node is. Called by the reveal; the `springScroll` extension sets it,
+   * and returns true when it glides the list (the reveal's catch-up then leaves it alone).
    */
-  scrolling?(list: ElementNode, axis: "x" | "y", next: number): void;
+  scrolling?(list: ElementNode, axis: "x" | "y", next: number): boolean;
 } = {};

@@ -86,12 +86,12 @@ function frame(time: number): void {
   }
 }
 
-function scrolling(list: ElementNode, axis: "x" | "y"): void {
+function scrolling(list: ElementNode, axis: "x" | "y"): boolean {
   const lng = list.lng as unknown as Lng;
   const running = glides.get(list);
-  if (!(key || running) || prefersReducedMotion()) return;
+  if (!(key || running) || prefersReducedMotion()) return false;
   const spring = springOf(list);
-  if (!spring) return;
+  if (!spring) return false;
   const glide: Glide = running ?? { list, axis, spring, at: 0, velocity: 0, written: 0, last: -1 };
   // Sent on while it glides: on from where the glide drew it, with its speed.
   glide.at = glide.written = lng[axis];
@@ -105,6 +105,7 @@ function scrolling(list: ElementNode, axis: "x" | "y"): void {
     lng[axis] = glide.written = glide.at;
   });
   stop ??= animationFrames(frame);
+  return true;
 }
 
 /**

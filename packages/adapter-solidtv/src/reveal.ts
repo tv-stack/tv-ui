@@ -51,11 +51,12 @@ export function restingOffset(list: ElementNode, child: ElementNode, o: Orientat
 export function trailAtMost(list: ElementNode, axis: "x" | "y", next: number): void {
   const lng = list.lng as unknown as Record<"x" | "y", number> | undefined;
   if (!lng || !list.rendered || !Config.animationsEnabled) return;
+  // A spring scroll takes it over, with no catch-up jump.
+  if (listHooks.scrolling?.(list, axis, next)) return;
   const now = lng[axis];
   const from = catchUp(now, (list[axis] as number) ?? now, next);
   // The renderer's running ease starts its next leg from where the node is.
   if (from !== now) lng[axis] = from;
-  listHooks.scrolling?.(list, axis, next);
 }
 
 /** @solidtv/solid's own scrolling tells a list where it goes next (`onScrolled`) just before it writes it. */

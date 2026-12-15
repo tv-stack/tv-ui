@@ -92,6 +92,13 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
       last = node;
       if (node) lastAt = k.placeOf(node, "vertical");
     };
+    // A spring trails a held key by no more than its speed asks (it never falls behind on its own), so
+    // it takes no catch-up jump (the reveal's `catchUp`): a jump is a throw.
+    const prevEasing = k.hooks.easing;
+    k.hooks.easing = (content, axis, previous, next) => {
+      if (key && content.parent && springOf(content.parent)) return;
+      prevEasing?.(content, axis, previous, next);
+    };
     const prev = k.hooks.scroll;
     k.hooks.scroll = (list, content, axis, to, step, animator) => {
       if (prev?.(list, content, axis, to, step, animator)) return true;
