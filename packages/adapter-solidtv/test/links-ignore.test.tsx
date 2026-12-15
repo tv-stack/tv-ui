@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { flush } from "solid-js";
-import { Box, extendAdapter } from "@tv-ui/base";
+import { Box, externalTarget, extendAdapter } from "@tv-ui/base";
 import { Link } from "@tv-ui/base/link";
 import { solidtv } from "../src";
 import { links } from "../src/links";
@@ -16,7 +16,7 @@ test("links ignores events targeting external DOM elements when ignoreTarget is 
         <Link href="https://example.test/doc" label="Docs" x={0} y={0} width={200} height={60} onContextMenu={() => true} />
       </Box>
     ),
-    { ignoreTarget: true },
+    { ignoreTarget: externalTarget() },
     adapter,
   );
   try {

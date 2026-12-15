@@ -5,9 +5,9 @@
 //   const { render } = await startSolidTV();
 //   render(() => <Router>{(p) => <nav.Frame>{p.children}</nav.Frame>}</Router>);
 import { Config, activeElement, loadFonts } from "@solidtv/solid";
-import { useFocusManager, type KeyEventLike, type KeyEventTarget } from "@solidtv/solid/primitives";
+import { useFocusManager, type KeyEventTarget } from "@solidtv/solid/primitives";
 import { registerDefaultShaders } from "@solidtv/solid/shaders";
-import { isExternalTarget, usePointer, type HostAdapterExtension, type TargetFilter } from "@tv-ui/base";
+import { usePointer, type HostAdapterExtension, type ExternalTarget } from "@tv-ui/base";
 import { darkTheme } from "@tv-ui/component";
 import { createRendererWith } from "@tv-ui/adapter-solidtv";
 import { focusScope } from "@tv-ui/adapter-solidtv/focus-scope";
@@ -95,34 +95,14 @@ export interface SolidTVStartOptions {
   /** The browser setup (`setupBrowser`); `false` leaves the browser alone. */
   browser?: BrowserOptions | false;
   /**
-   * Ignores keyboard, pointer and wheel events whose DOM target matches this filter (e.g. an
-   * embedded DOM code editor). Applied to `setupBrowser`, `usePointer` and the focus manager.
+   * For a page with DOM elements of its own over the canvas (a code editor): `externalTarget()` from
+   * `@tv-ui/base`. The keys, the pointer and the wheel over them are left to them. Default none.
    */
-  ignoreTarget?: TargetFilter;
+  ignoreTarget?: ExternalTarget;
   /** The mouse, a pointer remote and a finger (`usePointer`). Default `true`. */
   pointer?: boolean;
   /** The element (or its id) the canvas goes in. Default `"app"`. */
   target?: HTMLElement | string;
-}
-
-function filteredDocument(ignoreTarget?: TargetFilter): KeyEventTarget | undefined {
-  if (!ignoreTarget || typeof document === "undefined") return undefined;
-  const map = new Map<(e: KeyEventLike) => void, (e: Event) => void>();
-  return {
-    addEventListener(type, listener) {
-      const wrapped = (e: Event) => {
-        if (!isExternalTarget(e.target, ignoreTarget)) listener(e as unknown as KeyEventLike);
-      };
-      map.set(listener, wrapped);
-      document.addEventListener(type, wrapped);
-    },
-    removeEventListener(type, listener) {
-      const wrapped = map.get(listener);
-      if (!wrapped) return;
-      map.delete(listener);
-      document.removeEventListener(type, wrapped);
-    },
-  };
 }
 
 /**
@@ -151,12 +131,12 @@ export async function startSolidTV(options: SolidTVStartOptions = {}) {
   // For end-to-end checks: the focused node (its `announce` is its label).
   Object.assign(globalThis, { __active: activeElement });
 
-  const ignoreTarget = options.ignoreTarget ?? (options.browser ? options.browser.ignoreTarget : undefined);
+  const { ignoreTarget } = options;
   const render = (app: () => Element) =>
     created.render(() => {
-      useFocusManager(undefined, filteredDocument(ignoreTarget));
-      if (options.browser !== false) setupBrowser(ignoreTarget ? { ...options.browser, ignoreTarget } : options.browser);
-      if (options.pointer !== false) usePointer(ignoreTarget ? { ignoreTarget } : undefined);
+      useFocusManager(undefined, ignoreTarget?.keys as KeyEventTarget | undefined);
+      if (options.browser !== false) setupBrowser({ ignoreTarget, ...options.browser });
+      if (options.pointer !== false) usePointer({ ignoreTarget });
       return app();
     });
   return { render, renderer, stage };

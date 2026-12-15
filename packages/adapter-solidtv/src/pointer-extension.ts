@@ -2,21 +2,10 @@
 // finding the kit Focusable under a point that has a given handler.
 import { createEffect, getOwner, onCleanup, runWithOwner } from "solid-js";
 import { Config, rootNode, type ElementNode } from "@solidtv/solid";
-import type { FocusableProps, HostAdapter, HostAdapterExtension, HostNode, HostPointerEvent, PointerOptions } from "@tv-ui/base";
+import type { FocusableProps, HostAdapter, HostAdapterExtension, HostPointerEvent, PointerOptions } from "@tv-ui/base";
 import { hitPath, pressTarget } from "./press";
 
 const ratio = () => Config.rendererOptions?.deviceLogicalPixelRatio || 1;
-
-const hoverScopes = new WeakMap<ElementNode, (hovered: boolean, target?: HostNode) => void>();
-
-/** Registers a `FocusScope`'s `onHoverWithin` callback for the `hover` extension. */
-export function setHoverScope(node: ElementNode, fn: ((hovered: boolean, target?: HostNode) => void) | undefined): void {
-  if (fn) hoverScopes.set(node, fn);
-  else hoverScopes.delete(node);
-}
-
-/** Reads a `FocusScope`'s `onHoverWithin` callback, if any. */
-export const hoverScopeOf = (node: ElementNode) => hoverScopes.get(node);
 
 /** The innermost kit Focusable under a client point, when it has `handler` and is enabled; the event in its coordinates. */
 export function focusableAt(root: ElementNode, clientX: number, clientY: number, respectClipping: boolean, handler: keyof FocusableProps) {

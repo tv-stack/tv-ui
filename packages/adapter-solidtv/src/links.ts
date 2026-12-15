@@ -9,7 +9,7 @@
 import { createSignal, runWithOwner } from "solid-js";
 import { activeElement, type ElementNode } from "@solidtv/solid";
 import { clickOpen, resolveHref } from "@tv-ui/core";
-import { domLinks, holdLinkKey, isExternalTarget, type HostAdapterExtension } from "@tv-ui/base";
+import { domLinks, holdLinkKey, type HostAdapterExtension } from "@tv-ui/base";
 import { focusableAt, pointerExtension } from "./pointer-extension";
 import { pressTarget } from "./press";
 import { rightClick } from "./right-click";
@@ -32,7 +32,7 @@ export function createLinks(options: LinksOptions = {}): HostAdapterExtension {
       const clip = pointer.respectClipping ?? false;
       const linkAt = (e: MouseEvent) => focusableAt(root, e.clientX, e.clientY, clip, "href");
       const open = (href: string, how: "tab" | "window") => host.open(resolveHref(href, globalThis.location?.href), how);
-      const ignored = (e: Event) => isExternalTarget(e.target, pointer.ignoreTarget);
+      const ignored = (e: Event) => pointer.ignoreTarget?.(e.target);
       // The middle button's press would start the browser's scroll mode over a link: not on one.
       const onDown = (e: MouseEvent) => {
         if (!ignored(e) && e.button === 1 && windows && linkAt(e)) e.preventDefault();

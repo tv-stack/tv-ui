@@ -2,7 +2,6 @@ import type { ElementNode } from "@solidtv/solid";
 import { Announcer } from "@solidtv/solid/primitives";
 import type { HostAdapter } from "@tv-ui/base";
 import { Box, Focusable, List, Text, VirtualList } from "./host";
-import { setHostCursor } from "./cursor";
 import { usePointer } from "./pointer";
 import { measureText, openTextInput } from "./text";
 import { viewport } from "./viewport";
@@ -26,5 +25,4 @@ export const solidtv: HostAdapter = {
   measureText,
   openTextInput,
   viewport,
-  setCursor: setHostCursor,
 };

@@ -5,16 +5,7 @@
 import { createEffect, createSignal, getOwner, onCleanup, runWithOwner } from "solid-js";
 import { Config, ElementNode, activeElement } from "@solidtv/solid";
 import { smoothScrollAt, wheelAlong, wheelKind, wheelPixels } from "@tv-ui/core/scroll-bar";
-import {
-  isExternalTarget,
-  type HostAdapterExtension,
-  type HostScroll,
-  type HostScrollBarInput,
-  type HostScrollMetrics,
-  type HostWheelEvent,
-  type PointerOptions,
-  type TargetFilter,
-} from "@tv-ui/base";
+import type { HostAdapterExtension, HostScroll, HostScrollBarInput, HostScrollMetrics, HostWheelEvent, PointerOptions, TargetFilter } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 import { clearCursor, holdCursor } from "./cursor";
 import { animationFrames, prefersReducedMotion } from "./motion";
@@ -218,7 +209,7 @@ function listen(ignoreTarget?: TargetFilter): () => void {
   const call = (fn: () => void) => runWithOwner(null, fn);
 
   const onMove = (e: MouseEvent) => {
-    if (isExternalTarget(e.target, ignoreTarget)) return;
+    if (ignoreTarget?.(e.target)) return;
     usePointerMode();
     const [x, y] = stagePoint(e);
     if (press) {
@@ -240,7 +231,7 @@ function listen(ignoreTarget?: TargetFilter): () => void {
     if (hit) e.stopImmediatePropagation();
   };
   const onDown = (e: MouseEvent) => {
-    if (isExternalTarget(e.target, ignoreTarget)) return;
+    if (ignoreTarget?.(e.target)) return;
     usePointerMode();
     if (e.button !== undefined && e.button !== 0) return;
     const [x, y] = stagePoint(e);
@@ -276,7 +267,7 @@ function listen(ignoreTarget?: TargetFilter): () => void {
     if (area) gestureEnd = setTimeout(() => (gesture = undefined), GESTURE);
   };
   const onWheel = (e: WheelEvent) => {
-    if (isExternalTarget(e.target, ignoreTarget)) return;
+    if (ignoreTarget?.(e.target)) return;
     usePointerMode();
     const ctrl = !!e.ctrlKey;
     const [x, y] = stagePoint(e);
@@ -324,7 +315,7 @@ function listen(ignoreTarget?: TargetFilter): () => void {
     if (!ctrl && along) e.stopImmediatePropagation();
   };
   const onKey = (e: KeyboardEvent) => {
-    if (isExternalTarget(e.target, ignoreTarget)) return;
+    if (ignoreTarget?.(e.target)) return;
     // A real key: the wheel's synthetic arrows keep the pointer mode.
     if (e.isTrusted === false) return;
     runWithOwner(null, () => setPointer(false));

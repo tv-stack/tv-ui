@@ -27,10 +27,11 @@ import { fixedFocus } from "../src/fixed-focus";
 import { scrollPastEnd } from "../src/scroll-past-end";
 import { scrollMargin } from "../src/scroll-margin";
 import { truncate } from "../src/truncate";
+import { desktop } from "../src/desktop";
 import { liveViewport } from "../src/live-viewport";
 import { headlessStage } from "./harness";
 
-const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, links, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate, liveViewport };
+const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, links, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate, liveViewport, desktop };
 
 /** A wheel event as a browser makes it: its fields are getters on the prototype, not own fields. */
 class FakeWheel extends Event {

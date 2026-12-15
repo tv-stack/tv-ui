@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { createComponent, flush } from "solid-js";
 import { mount } from "@tv-ui/adapter-test";
-import { Box } from "@tv-ui/base";
+import { Box, externalTarget } from "@tv-ui/base";
 import { createStage } from "./stage";
 import { setupBrowser } from "./browser";
 import { createViewport, type ViewportOptions } from "./viewport";
@@ -152,7 +152,7 @@ test("on a touch screen a new height alone keeps the stage; debounce waits for t
 test("setupBrowser supports inputMode: false, preventZoom, and ignoreTarget", () => {
   const win = fakeWindow();
   win.dataset.input = "key";
-  const stop = setupBrowser({ inputMode: false, preventZoom: true, reloadOnResize: false, ignoreTarget: true });
+  const stop = setupBrowser({ inputMode: false, preventZoom: true, reloadOnResize: false, ignoreTarget: externalTarget() });
   expect(win.dataset.input).toBeUndefined();
 
   // Ctrl+wheel prevented when preventZoom is true.

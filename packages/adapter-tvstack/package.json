@@ -58,6 +58,10 @@
       "types": "./dist/reveal.d.ts",
       "import": "./dist/reveal.js"
     },
+    "./desktop": {
+      "types": "./dist/desktop.d.ts",
+      "import": "./dist/desktop.js"
+    },
     "./drag-scroll": {
       "types": "./dist/drag-scroll.d.ts",
       "import": "./dist/drag-scroll.js"

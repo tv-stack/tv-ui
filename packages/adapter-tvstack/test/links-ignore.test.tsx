@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { flush } from "solid-js";
-import { Box, useHost } from "@tv-ui/base";
+import { Box, externalTarget, useHost } from "@tv-ui/base";
 import { Link } from "@tv-ui/base/link";
 import { render, type Stage } from "../src";
 import { links } from "../src/links";
@@ -28,7 +28,7 @@ test("links ignores events targeting external DOM elements when ignoreTarget is 
   const adapter = render(
     () => {
       const host = useHost();
-      host.usePointer({ ignoreTarget: true });
+      host.usePointer({ ignoreTarget: externalTarget() });
       return (
         <Box width={1920} height={1080}>
           <Link ref={(n) => (linkNode = n)} href="https://example.test/doc" label="Docs" x={0} y={0} width={200} height={60} onContextMenu={() => true} />
@@ -36,7 +36,7 @@ test("links ignores events targeting external DOM elements when ignoreTarget is 
       );
     },
     stage,
-    { animate: false, extensions: [links], ignoreTarget: true },
+    { animate: false, extensions: [links], ignoreTarget: externalTarget() },
   );
   try {
     flush();

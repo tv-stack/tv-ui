@@ -216,13 +216,10 @@ export interface HostWheelEvent {
 }
 
 /**
- * Decides whether a DOM event's target belongs to an external DOM element (such as an embedded
- * code editor) that the canvas app's global listeners should leave alone: `true` ignores any
- * element inside `[data-tv-ui-ignore]` or any non-canvas element (other than `body`/`html` and
- * tv-ui's own hidden text input); a CSS selector string ignores elements matching `closest(selector)`;
- * a function returns `true` to ignore.
+ * Says whether a DOM event's target is an element of the page's own (an embedded code editor) that
+ * the canvas app's listeners leave alone: `externalTarget()` makes one.
  */
-export type TargetFilter = boolean | string | ((target: EventTarget | null) => boolean);
+export type TargetFilter = (target: EventTarget | null) => boolean;
 
 /** The end of a press. */
 export interface HostPointerUpEvent extends HostPointerEvent {
@@ -394,8 +391,8 @@ export interface PointerOptions {
   /** Hit-test children drawn outside their parent's bounds as well; only a clipping box cuts a subtree off. Default `false`. */
   respectClipping?: boolean;
   /**
-   * Ignores pointer, wheel and key events whose DOM target matches this filter (e.g. an embedded DOM
-   * editor overlaid above the canvas). Default off.
+   * Leaves alone the pointer, wheel and key events this says belong to the page's own elements (a code
+   * editor over the canvas): `externalTarget()`. Default none.
    */
   ignoreTarget?: TargetFilter;
 }
@@ -477,13 +474,13 @@ export interface FocusScopeProps extends BoxProps {
   /**
    * Also receives keys when nothing in the app has focus (`activeNode() === null`), as a root
    * keyboard shortcut scope. Skips firing while a text input is active unless `ignoreWhileEditing`
-   * is `false`. Read once. Default `false`.
+   * is `false`. Needs the adapter's `desktop` extension. Read once. Default `false`.
    */
   global?: boolean;
   /**
    * When `true` (the default for `global` scopes), skips `onKeyDown` while a platform text input or
    * DOM text field is actively being edited (`isEditingText()`), so app shortcuts do not hijack
-   * typing.
+   * typing. Needs the adapter's `desktop` extension.
    */
   ignoreWhileEditing?: boolean;
   /**
@@ -496,7 +493,7 @@ export interface FocusScopeProps extends BoxProps {
   onFocusWithin?: (focused: boolean) => void;
   /**
    * Called with `true` (and the hovered node) when a hovering pointer enters a focusable inside it,
-   * and `false` when the pointer leaves. Needs the adapter's `hover` extension.
+   * and `false` when the pointer leaves. Needs the adapter's `desktop` extension.
    */
   onHoverWithin?: (hovered: boolean, target?: HostNode) => void;
 }
@@ -573,10 +570,11 @@ export interface TextInputSession {
   /** The keyboard to show. Default `"text"`. */
   inputMode?: "text" | "numeric" | "decimal" | "email" | "tel" | "url" | "search";
   /**
-   * Active caret or field rectangle in stage pixels, used by browser adapters to position the hidden
-   * DOM input so OS IME candidate windows appear near the field instead of at `(0, 0)`.
+   * Where the caret is now, in the focused component's own pixels. Read by the adapters' opt-in
+   * `desktop` extension, which keeps the hidden DOM input there so an input method's candidates open
+   * beside the caret.
    */
-  rect?: HostLayout;
+  rect?: () => HostLayout;
   /**
    * The platform changed the text: an on-screen keyboard, an input method, a paste or a cut.
    * `composing` is true while an input method has not committed its text yet.
@@ -594,7 +592,7 @@ export interface TextInputSession {
 /** An open text entry: kept in step with the field, and closed when editing ends. */
 export interface TextInputHandle {
   /** The field changed the text or the selection itself (a key, a click, an undo). */
-  update(value: string, selectionStart: number, selectionEnd: number, options?: { masked?: boolean; rect?: HostLayout }): void;
+  update(value: string, selectionStart: number, selectionEnd: number, options?: { masked?: boolean }): void;
   close(): void;
 }
 
@@ -887,7 +885,7 @@ export interface HostAdapter {
   /**
    * Holds a CSS mouse cursor on the app's canvas over whatever hover asks for (e.g. `"col-resize"`,
    * `"ew-resize"`, `"grabbing"` during a drag), or releases it back to hover when called with
-   * `undefined`. Optional: ignored on adapters without a pointer cursor.
+   * `undefined`. Optional, from the adapter's `desktop` extension.
    */
   setCursor?(cursor?: string): void;
   /**

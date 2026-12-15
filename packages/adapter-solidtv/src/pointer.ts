@@ -1,6 +1,6 @@
 import { createEffect, createRoot, getOwner, onCleanup, runWithOwner } from "solid-js";
 import { Config, isFocused, rootNode, type ElementNode } from "@solidtv/solid";
-import { isExternalTarget, type PointerOptions, type TargetFilter } from "@tv-ui/base";
+import type { PointerOptions, TargetFilter } from "@tv-ui/base";
 import { clearCursor, cursorArea, setCursor } from "./cursor";
 import { focusNode, hitPath, pressTarget, usePresses } from "./press";
 
@@ -39,7 +39,7 @@ function useWheel(ignoreTarget?: TargetFilter): void {
     release = setTimeout(() => document.body.dispatchEvent(keyEvent("keyup", key as string, code as number)), WHEEL_THROTTLE);
   };
   const onWheel = (e: WheelEvent) => {
-    if (isExternalTarget(e.target, ignoreTarget)) return;
+    if (ignoreTarget?.(e.target)) return;
     last = e;
     pending ??= setTimeout(step, WHEEL_THROTTLE);
   };
@@ -100,7 +100,7 @@ function useHoverAndClick(root: ElementNode, throttle: number, respectClipping: 
     timer = setTimeout(tick, throttle);
   };
   const onMove = (e: MouseEvent) => {
-    if (isExternalTarget(e.target, ignoreTarget)) {
+    if (ignoreTarget?.(e.target)) {
       leave();
       return;
     }
@@ -115,12 +115,12 @@ function useHoverAndClick(root: ElementNode, throttle: number, respectClipping: 
     if (!e.relatedTarget) leave();
   };
   const onKey = (e: KeyboardEvent) => {
-    if (isExternalTarget(e.target, ignoreTarget) || MODIFIER.test(e.key)) return;
+    if (ignoreTarget?.(e.target) || MODIFIER.test(e.key)) return;
     // A real key goes back to the remote: the hover look goes with the pointer (the wheel's arrows are synthetic).
     if (e.isTrusted !== false) leave();
   };
   const onClick = (e: MouseEvent) => {
-    if (isExternalTarget(e.target, ignoreTarget)) return;
+    if (ignoreTarget?.(e.target)) return;
     const node = pressableAt(root, e.clientX, e.clientY, respectClipping);
     if (!node) return;
     runWithOwner(owner, () => {

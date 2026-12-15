@@ -5,11 +5,10 @@
 // tree (`parentNode`, `childNodes`) and the instant focus an app's focus memory uses. Opt-in:
 // `createRendererWith([overlay, focusScope], options, target)`, from
 // `@tv-ui/adapter-solidtv/focus-scope`.
-import { omit, onCleanup, runWithOwner, untrack, type Element } from "solid-js";
+import { omit, runWithOwner, type Element } from "solid-js";
 import { ElementNode, activeElement } from "@solidtv/solid";
-import { isEditingText, isExternalTarget, type FocusOptions, type FocusScopeProps, type HostAdapterExtension } from "@tv-ui/base";
+import type { FocusOptions, FocusScopeProps, HostAdapterExtension } from "@tv-ui/base";
 import { Box, boxForwardFocus, firstFocusable } from "./host";
-import { setHoverScope } from "./pointer-extension";
 import { toHostKey, type KeyLike } from "./text";
 import { viewport } from "./viewport";
 import { instantly } from "./instant";
@@ -19,57 +18,19 @@ export { viewport };
 
 const ARROWS = new Set(["Left", "Right", "Up", "Down"]);
 
-// Global FocusScopes: hear keys even when nothing in the app has focus (`activeNode() === null`).
-const globalScopes: FocusScopeProps[] = [];
-function onGlobalKey(e: KeyboardEvent): void {
-  if (activeNode() !== null || isExternalTarget(e.target, true)) return;
-  const hostKey = toHostKey(e);
-  for (let i = globalScopes.length - 1; i >= 0; i--) {
-    const scope = globalScopes[i]!;
-    if (scope.ignoreWhileEditing !== false && isEditingText()) continue;
-    if (scope.onKeyDown && runWithOwner(null, () => scope.onKeyDown!(hostKey)) === true) {
-      e.preventDefault();
-      return;
-    }
-  }
-}
-
-function registerGlobal(props: FocusScopeProps): void {
-  if (typeof document === "undefined" || typeof document.addEventListener !== "function") return;
-  if (globalScopes.length === 0) document.addEventListener("keydown", onGlobalKey);
-  globalScopes.push(props);
-  onCleanup(() => {
-    const i = globalScopes.indexOf(props);
-    if (i >= 0) globalScopes.splice(i, 1);
-    if (globalScopes.length === 0) document.removeEventListener("keydown", onGlobalKey);
-  });
-}
-
 /**
  * A box that holds focus for a layer: the focus manager bubbles a key up the focus path, so its
  * `onKeyPress` hears every key the nodes inside it left, and with `trap` it keeps the arrows (a
- * list at its end would otherwise hand them on). With `global`, it also hears keys when nothing in
- * the app has focus (unless a text input is actively being edited). Focus entering or leaving it
- * reaches `onFocusChanged`, as on every node of the focus path.
+ * list at its end would otherwise hand them on). Focus entering or leaving it reaches
+ * `onFocusChanged`, as on every node of the focus path.
  */
 export function FocusScope(props: FocusScopeProps): Element {
-  if (untrack(() => props.global)) registerGlobal(props);
-  let nodeRef: ElementNode | undefined;
-  onCleanup(() => {
-    if (nodeRef) setHoverScope(nodeRef, undefined);
-  });
-  const rest = omit(props, "trap", "global", "ignoreWhileEditing", "onKeyDown", "onFocusWithin", "onHoverWithin", "onKeyPress", "onFocusChanged", "ref");
+  const rest = omit(props, "trap", "onKeyDown", "onFocusWithin", "onKeyPress", "onFocusChanged");
   return (
     <Box
       {...rest}
-      ref={(n: ElementNode) => {
-        nodeRef = n;
-        setHoverScope(n, props.onHoverWithin ? (on, target) => props.onHoverWithin?.(on, target) : undefined);
-        if (typeof props.ref === "function") (props.ref as (el: ElementNode) => void)(n);
-      }}
       onKeyPress={function (this: ElementNode, e: unknown, mapped?: string, ...args: unknown[]) {
         if ((props.onKeyPress as Function | undefined)?.call(this, e, mapped, ...args)) return true;
-        if ((props.ignoreWhileEditing ?? !!props.global) && isEditingText()) return !!props.trap && ARROWS.has(mapped ?? "");
         if (props.onKeyDown && e && runWithOwner(null, () => props.onKeyDown!(toHostKey(e as KeyLike))) === true) {
           (e as { preventDefault?: () => void }).preventDefault?.();
           return true;

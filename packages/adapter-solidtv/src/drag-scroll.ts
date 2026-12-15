@@ -23,7 +23,7 @@ import {
   type DragSample,
   type ScrollMetrics,
 } from "@tv-ui/core/scroll-bar";
-import { isExternalTarget, type HostAdapterExtension, type HostScroll, type PointerOptions, type TargetFilter } from "@tv-ui/base";
+import type { HostAdapterExtension, HostScroll, PointerOptions, TargetFilter } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 import { cursorArea, holdCursor } from "./cursor";
 import { animationFrames, prefersReducedMotion } from "./motion";
@@ -206,7 +206,7 @@ function listen(from: ElementNode, ignoreTarget?: TargetFilter): () => void {
   const stop = (e: Event) => e.stopImmediatePropagation();
 
   const onMouseDown = (e: MouseEvent) => {
-    if (isExternalTarget(e.target, ignoreTarget)) return;
+    if (ignoreTarget?.(e.target)) return;
     // Not a field's press (it kept the page from it), a scroll bar's, or the mouse a touch sends.
     if (e.defaultPrevented || (e.button !== undefined && e.button !== 0) || Date.now() - lastTouch < AFTER) return;
     down(e.clientX, e.clientY, e.target);
@@ -230,7 +230,7 @@ function listen(from: ElementNode, ignoreTarget?: TargetFilter): () => void {
     stop(e);
   };
   const onTouchStart = (e: TouchEvent) => {
-    if (isExternalTarget(e.target, ignoreTarget)) return;
+    if (ignoreTarget?.(e.target)) return;
     lastTouch = Date.now();
     const t = e.touches.length === 1 ? touchOf(e) : undefined;
     if (!t) {

@@ -15,16 +15,10 @@ let hovered = "";
 let held: string | undefined;
 
 function show(target: unknown, cursor: string): void {
-  const el = target ?? canvas ?? (typeof document !== "undefined" ? document.querySelector?.("canvas") : undefined);
-  if ((el as Styled | null)?.tagName !== "CANVAS" || (el === canvas && cursor === shown)) return;
-  canvas = el;
+  if ((target as Styled | null)?.tagName !== "CANVAS" || (target === canvas && cursor === shown)) return;
+  canvas = target;
   shown = cursor;
-  (el as Styled).style.cursor = cursor;
-}
-
-/** Records the canvas element from a pointer press before any move occurs. */
-export function rememberCanvas(target: unknown): void {
-  if ((target as Styled | null)?.tagName === "CANVAS") canvas = target;
+  (target as Styled).style.cursor = cursor;
 }
 
 /**
@@ -43,11 +37,6 @@ export function setCursor(target: unknown, cursor: string): void {
 export function holdCursor(target: unknown, cursor?: string): void {
   held = cursor;
   show(target, cursor ?? hovered);
-}
-
-/** Holds or releases a cursor from the host adapter (`HostAdapter.setCursor`). */
-export function setHostCursor(cursor?: string): void {
-  holdCursor(undefined, cursor);
 }
 
 /** The canvas's own cursor again, held or not: a real key, or the mouse leaving the page. */

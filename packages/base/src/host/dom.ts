@@ -9,7 +9,6 @@ import type {
   HostClipboard,
   HostFile,
   HostKeyEvent,
-  HostLayout,
   HostLinks,
   TargetFilter,
   TextInputHandle,
@@ -57,58 +56,62 @@ export function toHostKey(e: KeyLike): HostKeyEvent {
 
 const call = <T>(fn: () => T): T => runWithOwner(null, fn) as T;
 
-const TEXT_INPUT_ATTR = "data-tv-ui-text-input";
-let activeTextInputs = 0;
+/** Marks the kit's hidden text input. */
+export const TEXT_INPUT_ATTR = "data-tv-ui-text-input";
 
 /**
- * Whether a platform text input (opened by {@link openTextInput}) or a DOM text field (`<input>`,
- * `<textarea>`, `<select>`, or `contentEditable`) is actively being edited right now, so desktop
- * shortcuts can avoid hijacking typing.
+ * Whether the page is taking text now: the kit's own text input ({@link openTextInput}) or any DOM
+ * text field has the page's focus, so an app's shortcuts can leave the keys to it.
  */
 export function isEditingText(): boolean {
-  if (activeTextInputs > 0) return true;
-  if (typeof document === "undefined") return false;
-  const active = document.activeElement as { tagName?: string; isContentEditable?: boolean } | null;
-  if (!active) return false;
-  if (active.isContentEditable) return true;
-  const tag = active.tagName?.toUpperCase();
-  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+  const active = globalThis.document?.activeElement as { tagName?: string; isContentEditable?: boolean } | null | undefined;
+  return !!active && (!!active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/i.test(active.tagName ?? ""));
+}
+
+/** A {@link TargetFilter} that also gives the keys a focus manager should hear. See {@link externalTarget}. */
+export interface ExternalTarget extends TargetFilter {
+  /** Stands in for `document` where key listeners are added: they do not hear keys typed in an external element. */
+  readonly keys: Pick<EventTarget, "addEventListener" | "removeEventListener">;
 }
 
 /**
- * Whether a DOM event's `target` belongs to an external DOM element matching `filter` (e.g. an
- * embedded DOM code editor) that the canvas app's global listeners should leave alone. Never treats
- * tv-ui's own hidden text input as external.
+ * The filter for an app that shares its page with DOM elements of its own (a code editor over the
+ * canvas): what an `ignoreTarget` option takes. With no argument, any element inside
+ * `[data-tv-ui-ignore]` and any element but the canvas, the body and the kit's own hidden text input is
+ * external; a CSS selector counts what is inside a match; a function decides itself.
  */
-export function isExternalTarget(target: EventTarget | null | undefined, filter?: TargetFilter): boolean {
-  if (!filter || !target) return false;
-  if (typeof filter === "function") return filter(target);
-  const el = target as { tagName?: string; hasAttribute?: (name: string) => boolean; closest?: (sel: string) => unknown };
-  if (el.hasAttribute?.(TEXT_INPUT_ATTR)) return false;
-  if (typeof filter === "string") return !!el.closest?.(filter);
-  if (el.closest?.("[data-tv-ui-ignore]")) return true;
-  const tag = el.tagName?.toUpperCase();
-  return !!tag && tag !== "CANVAS" && tag !== "BODY" && tag !== "HTML";
-}
-
-function placeInput(el: HTMLElement, rect?: HostLayout, toCss?: (r: HostLayout) => HostLayout): void {
-  if (!rect) return;
-  const c = toCss ? toCss(rect) : rect;
-  const fit = (v: number, max: number) => Math.max(0, Math.min(max, Math.round(v)));
-  el.style.left = `${fit(c.x, typeof innerWidth === "number" ? innerWidth - 1 : Infinity)}px`;
-  el.style.top = `${fit(c.y, typeof innerHeight === "number" ? innerHeight - 1 : Infinity)}px`;
-  el.style.height = `${Math.max(1, Math.round(c.height))}px`;
+export function externalTarget(filter?: string | TargetFilter): ExternalTarget {
+  const is = (target: EventTarget | null): boolean => {
+    if (!target) return false;
+    if (typeof filter === "function") return filter(target);
+    const el = target as Partial<Element>;
+    if (el.hasAttribute?.(TEXT_INPUT_ATTR)) return false;
+    if (filter) return !!el.closest?.(filter);
+    return !!el.closest?.("[data-tv-ui-ignore]") || (!!el.tagName && !/^(CANVAS|BODY|HTML)$/i.test(el.tagName));
+  };
+  const heard = new Map<unknown, EventListener>();
+  return Object.assign(is, {
+    keys: {
+      addEventListener(type: string, listener: EventListenerOrEventListenerObject | null) {
+        const on: EventListener = (e) => void (is(e.target) || (listener as EventListener)(e));
+        heard.set(listener, on);
+        document.addEventListener(type, on);
+      },
+      removeEventListener(type: string, listener: EventListenerOrEventListenerObject | null) {
+        document.removeEventListener(type, heard.get(listener)!);
+        heard.delete(listener);
+      },
+    },
+  });
 }
 
 /**
  * Opens a hidden `<input>` (a `<textarea>` for several lines) for a field that starts editing and
- * focuses it, so the platform shows its keyboard and sends composed and pasted text. When
- * `session.rect` is given (and optional `toCss` maps stage pixels to viewport CSS pixels), the
- * hidden input is placed at that rect so OS IME candidate windows appear beside the active caret.
- * Keys the field consumes are default-prevented by the adapter, so they never reach the input as
- * well. Returns `null` where there is no DOM.
+ * focuses it, so the platform shows its keyboard and sends composed and pasted text. Keys
+ * the field consumes are default-prevented by the adapter, so they never reach the input as well.
+ * Returns `null` where there is no DOM.
  */
-export function openTextInput(session: TextInputSession, toCss?: (rect: HostLayout) => HostLayout): TextInputHandle | null {
+export function openTextInput(session: TextInputSession): TextInputHandle | null {
   if (typeof document === "undefined" || typeof document.createElement !== "function" || !document.body) return null;
   const el = document.createElement(session.multiline ? "textarea" : "input") as HTMLInputElement & HTMLTextAreaElement;
   // In view (an off-screen input makes some browsers scroll to it) but invisible and click-through.
@@ -130,7 +133,6 @@ export function openTextInput(session: TextInputSession, toCss?: (rect: HostLayo
     fontSize: "16px",
     resize: "none",
   });
-  placeInput(el, session.rect, toCss);
   for (const [name, value] of [
     ["autocomplete", "off"],
     ["autocorrect", "off"],
@@ -196,7 +198,6 @@ export function openTextInput(session: TextInputSession, toCss?: (rect: HostLayo
   function teardown() {
     if (closed) return;
     closed = true;
-    activeTextInputs = Math.max(0, activeTextInputs - 1);
     el.removeEventListener("keydown", onKeyDown as EventListener);
     el.removeEventListener("input", onInput);
     el.removeEventListener("compositionstart", onCompositionStart);
@@ -207,7 +208,6 @@ export function openTextInput(session: TextInputSession, toCss?: (rect: HostLayo
     el.remove();
   }
 
-  activeTextInputs++;
   document.body.appendChild(el);
   try {
     el.focus({ preventScroll: true });
@@ -219,7 +219,6 @@ export function openTextInput(session: TextInputSession, toCss?: (rect: HostLayo
   return {
     update(value, start, end, options) {
       if (closed) return;
-      if (options?.rect) placeInput(el, options.rect, toCss);
       // Writing to the input mid-composition would cancel what the input method is building.
       if (composing) return;
       if (options?.masked !== undefined && options.masked !== masked && !session.multiline) {

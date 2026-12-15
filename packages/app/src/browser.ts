@@ -1,6 +1,6 @@
 // The app in a browser: it fills the window like a native app, and the browser's own handling of the
 // remote's keys, the wheel and a resize gives way to the app's.
-import { isExternalTarget, type TargetFilter } from "@tv-ui/base";
+import type { TargetFilter } from "@tv-ui/base";
 import { isTouch } from "./stage";
 
 /** How the user drives the app now: the remote's keys, or a mouse, a trackpad or a finger. */
@@ -34,8 +34,8 @@ export interface BrowserOptions {
    */
   preventZoom?: boolean;
   /**
-   * Ignores `keydown`, `wheel` and `mousemove` events whose DOM target matches this filter (e.g.
-   * an embedded DOM code editor overlaid above the canvas). Default off.
+   * Leaves alone the `keydown`, `wheel` and `mousemove` events of the page's own elements (a code
+   * editor over the canvas): `externalTarget()` from `@tv-ui/base`. Default none.
    */
   ignoreTarget?: TargetFilter;
   /**
@@ -65,7 +65,7 @@ export function setupBrowser(options: BrowserOptions = {}): () => void {
     addEventListener(type, fn as EventListener, opts);
     cleanups.push(() => removeEventListener(type, fn as EventListener, opts));
   };
-  const ignored = (target: EventTarget | null) => isExternalTarget(target, options.ignoreTarget);
+  const ignored = (target: EventTarget | null) => options.ignoreTarget?.(target);
   let mode: InputMode = "key";
   const setMode = (next: InputMode) => {
     if (mode === next || options.inputMode === false) return;

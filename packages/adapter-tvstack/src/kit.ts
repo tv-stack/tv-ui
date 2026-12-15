@@ -3,7 +3,7 @@
 // adapter it is handed. Not a public entry: an app imports the extensions, never this module.
 import { createContext, onCleanup, runWithOwner, type Accessor, type Element } from "solid-js";
 import { Node, type Renderer } from "@tv-stack/renderer";
-import type { BoxProps, BoxStyle, HostAdapter, HostAdapterExtension, HostPointerType, PointerOptions, TargetFilter } from "@tv-ui/base";
+import type { BoxProps, BoxStyle, HostAdapter, HostAdapterExtension, HostPointerEvent, HostPointerType, PointerOptions, TargetFilter } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 
 /** What the adapter needs of a renderer: a {@link Renderer}, or a stand-in with these (tests run without WebGL). */
@@ -306,6 +306,8 @@ export interface TvStackInternal {
   addKeyLayer(fn: (e: DomKey) => boolean | void): () => void;
   /** The deepest enabled focusable at a stage point (overlays first). */
   pressableAt(x: number, y: number): Node | null;
+  /** A pointer event at `p` as a handler of `node` gets it. */
+  eventAt(node: Node, p: StagePoint, clicks: number): HostPointerEvent;
   /** A stage point in `node`'s own coordinates. */
   local(node: Node, x: number, y: number): { x: number; y: number };
   cursor: {
@@ -333,10 +335,6 @@ export interface TvStackInternal {
     focused?(node: Node | null, byPointer: boolean, instant?: boolean): void;
     /** The pointer's `usePointer` started, with its options. */
     pointer?(options: PointerOptions): void;
-    /** Handles a key when nothing is focused (`FocusScope` with `global`). */
-    globalKey?(event: import("@tv-ui/base").HostKeyEvent): boolean;
-    /** Whether a text input is actively being edited (for `FocusScope.ignoreWhileEditing`). */
-    isEditing?(): boolean;
     /**
      * A list's content (`content`) is about to ease along `axis` from where it draws to `next`, its
      * last target `previous`: an extension may move where it starts (the reveal's `catchUp`).

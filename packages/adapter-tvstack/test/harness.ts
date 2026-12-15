@@ -16,10 +16,11 @@ import { rightClick } from "../src/right-click";
 import { pasteFiles } from "../src/paste-files";
 import { reveal } from "../src/reveal";
 import { liveTexture } from "../src/live-texture";
+import { desktop } from "../src/desktop";
 import { liveViewport } from "../src/live-viewport";
 
 /** The extensions the conformance suite runs with: every one the kit's specs reach (as adapter-solidtv's suite). */
-export const ALL: HostAdapterExtension[] = [overlay, focusScope, image, clipboard, motion, hover, rightClick, pasteFiles, reveal, liveViewport, liveTexture];
+export const ALL: HostAdapterExtension[] = [overlay, focusScope, image, clipboard, motion, hover, rightClick, pasteFiles, reveal, liveViewport, liveTexture, desktop];
 
 export interface Harness {
   adapter: TvStackAdapter;

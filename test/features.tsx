@@ -45,6 +45,7 @@ export const FEATURES = [
   "scrollMargin",
   "truncate",
   "liveViewport",
+  "desktop",
 ] as const;
 export type FeatureName = (typeof FEATURES)[number];
 
@@ -70,6 +71,7 @@ export const FEATURE_MODULES: Record<FeatureName, string> = {
   scrollMargin: "scroll-margin",
   truncate: "truncate",
   liveViewport: "live-viewport",
+  desktop: "desktop",
 };
 
 /** A mounted app, driven as a browser drives it. Points are stage pixels. */
@@ -3008,7 +3010,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect((await cutText("A Charlie Brown Christmas", 260, 1, { truncate: "word" })).shown).toBe("A Charlie Brown Christmas");
     });
 
-    spec("cursor: Focusable cursor overrides pointer on hover, and useCursor holds and releases a drag cursor", async () => {
+    spec("desktop: Focusable cursor overrides pointer on hover, and useCursor holds and releases a drag cursor", async () => {
       let hold!: (cursor?: string) => void;
       function App() {
         hold = useCursor();
@@ -3019,7 +3021,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           </Box>
         );
       }
-      const a = await mount(() => <App />, []);
+      const a = await mount(() => <App />, ["desktop"]);
       await a.layout();
       await a.mouseMove(140, 150);
       expect(a.cursor()).toBe("col-resize");
@@ -3109,7 +3111,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
             </Tooltip>
           </Box>
         ),
-        ["overlay", "focusScope", "hover"],
+        ["overlay", "focusScope", "desktop"],
       );
       await a.layout();
       await a.mouseMove(440, 320);
@@ -3123,7 +3125,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.focused()).toBeUndefined();
     });
 
-    spec("focusScope global: receives keys when nothing is focused", async () => {
+    spec("desktop: a global FocusScope hears keys when nothing is focused, and leaves them to a text field", async () => {
       const keys: string[] = [];
       const a = await mount(
         () => (
@@ -3137,12 +3139,23 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
             <Button label="Idle" x={100} y={100} width={120} height={48} />
           </FocusScope>
         ),
-        ["focusScope"],
+        ["focusScope", "desktop"],
       );
       await a.layout();
       expect(a.focused()).toBeUndefined();
       await a.key("p");
       expect(keys).toEqual(["p"]);
+      // While a text field of the page has its focus, the key is the field's.
+      const page = globalThis.document;
+      Object.defineProperty(globalThis, "document", { value: Object.create(page ?? null, { activeElement: { value: { tagName: "INPUT" } } }), configurable: true, writable: true });
+      try {
+        await a.key("q");
+      } finally {
+        Object.defineProperty(globalThis, "document", { value: page, configurable: true, writable: true });
+      }
+      expect(keys).toEqual(["p"]);
+      await a.key("r");
+      expect(keys).toEqual(["p", "r"]);
     });
   });
 }

@@ -8,7 +8,7 @@
 import { createSignal, onCleanup } from "solid-js";
 import type { Node } from "@tv-stack/renderer";
 import { clickOpen, resolveHref, type LinkOpen } from "@tv-ui/core";
-import { domLinks, holdLinkKey, isExternalTarget, type FocusableProps, type HostAdapterExtension } from "@tv-ui/base";
+import { domLinks, holdLinkKey, type FocusableProps, type HostAdapterExtension } from "@tv-ui/base";
 import { call, internalOf, metas } from "./kit";
 import { rightClick } from "./right-click";
 
@@ -38,10 +38,7 @@ export function createLinks(options: LinksOptions = {}): HostAdapterExtension {
     const linkAt = (x: number, y: number) => propsOf(k.pressableAt(x, y))?.href;
     const toStage = (e: MouseEvent): [number, number] => {
       const r = k.stage.canvas!.getBoundingClientRect();
-      const vp = k.viewport();
-      const sw = vp.width || k.stage.width;
-      const sh = vp.height || k.stage.height;
-      return [((e.clientX - r.left) * sw) / (r.width || sw), ((e.clientY - r.top) * sh) / (r.height || sh)];
+      return [((e.clientX - r.left) * k.stage.width) / (r.width || k.stage.width), ((e.clientY - r.top) * k.stage.height) / (r.height || k.stage.height)];
     };
 
     const previous = k.hooks.pointer;
@@ -49,7 +46,7 @@ export function createLinks(options: LinksOptions = {}): HostAdapterExtension {
       previous?.(opts);
       const canvas = k.stage.canvas;
       if (!canvas || !windows) return;
-      const ignored = (e: Event) => isExternalTarget(e.target, opts.ignoreTarget);
+      const ignored = (e: Event) => opts.ignoreTarget?.(e.target);
       // Heard before the core's own (the hook runs before it listens): the keys of a press.
       const onPointer = (e: PointerEvent) => {
         if (ignored(e)) return;
