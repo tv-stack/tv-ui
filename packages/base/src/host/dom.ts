@@ -2,7 +2,8 @@
 // clipboard, the files a paste carries, and the platform's text entry, a hidden DOM input (focusing one is what brings up a TV's or a phone's
 // on-screen keyboard, runs input methods and receives pastes). No renderer: plain DOM.
 import { runWithOwner } from "solid-js";
-import type { HostAdapterExtension, HostClipboard, HostFile, HostKeyEvent, TextInputHandle, TextInputSession } from "./types";
+import { LINK_LONG_PRESS, openFeatures } from "@tv-ui/core";
+import type { FocusableProps, HostAdapterExtension, HostClipboard, HostFile, HostKeyEvent, HostLinks, TextInputHandle, TextInputSession } from "./types";
 
 // What platforms call a remote's Back key: webOS (GoBack, 461), Tizen (XF86Back, 10009), browsers.
 const BACK_NAMES = new Set(["Back", "GoBack", "XF86Back", "BrowserBack"]);
@@ -257,3 +258,63 @@ export const pasteFiles: HostAdapterExtension = (adapter) => ({
     };
   },
 });
+
+/**
+ * The browser's links, for an adapter's `links` extension: a new tab or window through `window.open`
+ * (with `noopener`; only when `windows`, else in place), the page's address otherwise, the share
+ * sheet through `navigator.share`, and the link under the pointer as `hovered` reads it.
+ */
+export function domLinks(windows: boolean, hovered: () => string | null): HostLinks {
+  return {
+    windows,
+    open(url, how) {
+      if (how !== "self" && windows && typeof window.open === "function") return void window.open(url, "_blank", openFeatures(how));
+      globalThis.location?.assign?.(url);
+    },
+    canShare: () => typeof navigator !== "undefined" && typeof navigator.share === "function",
+    share: (link) => navigator.share({ url: link.url, title: link.title }),
+    hovered,
+  };
+}
+
+// Options objects, not `true`: some engines do not remove a listener added with a bare `true`.
+const CAPTURE = { capture: true };
+// The OK press held on a link now, while its key is down.
+let held: { timer: ReturnType<typeof setTimeout>; fired: boolean; stop(): void } | null = null;
+
+/**
+ * OK held on a focused link that has a menu (`href` and `onContextMenu`): takes the key from the
+ * focus engine and waits for its release. Let go before {@link LINK_LONG_PRESS}, the link is pressed
+ * (`onPress`) as OK would; held that long, its menu opens under it (`onContextMenu` at its bottom
+ * left) and the release presses nothing. OK with Shift, Ctrl, Alt or Cmd is left alone. `keyups` is
+ * where the release is heard. Returns whether it took the key.
+ */
+export function holdLinkKey(e: KeyLike, focused: { props: FocusableProps; height: number } | null, keyups: EventTarget): boolean {
+  if (toHostKey(e).key !== "Enter") return false;
+  // Its repeats while it is held, wherever the focus went (the menu that opened): no item is chosen by them.
+  if (held && e.repeat) return true;
+  held?.stop();
+  const props = focused?.props;
+  if (e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || !props?.href || !props.onContextMenu || props.disabled) return false;
+  const up = (u: Event) => {
+    if (toHostKey(u as KeyLike).key !== "Enter") return;
+    const fired = press.fired;
+    press.stop();
+    if (!fired) runWithOwner(null, () => props.onPress?.());
+  };
+  const press = {
+    fired: false,
+    timer: setTimeout(() => {
+      press.fired = true;
+      runWithOwner(null, () => props.onContextMenu!({ x: 0, y: focused!.height, clicks: 1, shift: false }));
+    }, LINK_LONG_PRESS),
+    stop() {
+      clearTimeout(press.timer);
+      keyups.removeEventListener("keyup", up, CAPTURE);
+      if (held === press) held = null;
+    },
+  };
+  held = press;
+  keyups.addEventListener("keyup", up, CAPTURE);
+  return true;
+}

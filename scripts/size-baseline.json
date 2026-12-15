@@ -12,7 +12,7 @@
     "gzip": 15576
   },
   "plain-tvstack": {
-    "min": 48460,
+    "min": 48458,
     "gzip": 18477
   },
   "app-fps": {
@@ -24,20 +24,20 @@
     "gzip": 10070
   },
   "app-router": {
-    "min": 30934,
-    "gzip": 11866
+    "min": 31127,
+    "gzip": 11925
   },
   "app-setup": {
     "min": 21012,
     "gzip": 8199
   },
   "app-solidtv": {
-    "min": 51801,
-    "gzip": 18804
+    "min": 51847,
+    "gzip": 18820
   },
   "app-tvstack": {
-    "min": 72747,
-    "gzip": 27163
+    "min": 72745,
+    "gzip": 27167
   },
   "block-search": {
     "min": 32539,

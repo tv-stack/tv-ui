@@ -33,21 +33,24 @@ export function focusableAt(root: ElementNode, clientX: number, clientY: number,
 
 /**
  * An extension that adds window listeners to the adapter's pointer: `listen(root, options)` runs
- * while `usePointer`'s `enabled` is on, and the cleanup it returns when it turns off.
+ * while `usePointer`'s `enabled` is on, and the cleanup it returns when it turns off. With `first`,
+ * its listeners go on before the pointer's own, so they hear each event first (a click it takes).
  */
-export function pointerExtension(listen: (root: ElementNode, options: PointerOptions) => () => void): HostAdapterExtension {
+export function pointerExtension(listen: (root: ElementNode, options: PointerOptions) => () => void, first = false): HostAdapterExtension {
   return (adapter: HostAdapter) => ({
     ...adapter,
     usePointer(options) {
-      adapter.usePointer(options);
+      if (!first) adapter.usePointer(options);
       const start = () => listen((options.root as ElementNode | undefined) ?? rootNode, options);
       const enabled = options.enabled ?? true;
       if (typeof enabled !== "function") {
         if (enabled) onCleanup(start());
+        if (first) adapter.usePointer(options);
         return;
       }
       const owner = getOwner();
       createEffect(enabled, (on) => (on ? runWithOwner(owner, start) : undefined));
+      if (first) adapter.usePointer(options);
     },
   });
 }

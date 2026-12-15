@@ -137,6 +137,10 @@ When you add an optional feature:
    `scroll-bar.tsx` proves a bar without `drag` ships none of it. The adapter's `touch.js` is in
    `FEATURE` and may appear only in an app whose name ends in `-touch` (`TOUCH`):
    `drag-scroll-touch.tsx` measures what it adds over `drag-scroll.tsx`.
+   The adapter's `links.js` may appear only in `links`, `tvstack-links`, `link-menu` and
+   `link-status` (`LINKS`); a Link's menu (`link/menu`) only in `link-menu` and the link chip
+   (`link/status`) only in `link-status` (`LINK_MENU`, `LINK_STATUS`). `link.tsx` measures a Link
+   with neither.
 
 4. If a plain app grows on purpose (the extension point itself got a new prop), record the new
    baseline with `node scripts/size-check.mjs --write`, commit `scripts/size-baseline.json`, and say

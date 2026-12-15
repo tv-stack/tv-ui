@@ -341,6 +341,18 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   sets `touch-action: none` on the canvas. A swipe's axis is the one it moved most along when it
   became a drag, and it keeps it: a vertical swipe on a rail scrolls the page
   (`packages/adapter-solidtv/src/touch.ts`).
+- Links are opt-in: a focusable with `href` (a `Link`, a card given one) is a link to the adapter's
+  `links` extension (`@tv-ui/adapter-<name>/links`; `createLinks({ windows: false })` on a TV). A
+  middle click (its press kept from the browser's scroll mode) and Ctrl/Cmd+click open it in a new
+  tab, Shift+click in a new window, each through `window.open(url, "_blank", "noopener")` inside the
+  event's own handler; a plain click still presses it. Its listeners go on before the pointer's own
+  (adapter-solidtv's `pointerExtension(listen, true)`; adapter-tvstack a layer at order 30, with the
+  keys read from the canvas's `pointerdown` in `hooks.pointer`). OK held on a link with a menu
+  (`href` and `onContextMenu`) is taken from the focus engine (`holdLinkKey` in
+  `packages/base/src/host/dom.ts`): let go before `LINK_LONG_PRESS` (500 ms) it presses on the keyup;
+  held, its menu opens and the repeats choose nothing. The extension applies `rightClick` (once:
+  both mark the adapter `rightClick: true`). The link's menu is the kit's own (`linkMenu()` from
+  `@tv-ui/base/link/menu`, built on `createMenuTrigger().context` and `Menu`), never the browser's.
 - `onPointerDown` / `onPointerMove` / `onPointerUp` are for drags (a slider's thumb, text
   selection). Return `true` from `onPointerDown` to take the press.
 - A disabled focusable ignores the pointer; a non-focusable never receives it.

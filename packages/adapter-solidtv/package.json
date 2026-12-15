@@ -22,6 +22,10 @@
       "types": "./dist/right-click.d.ts",
       "import": "./dist/right-click.js"
     },
+    "./links": {
+      "types": "./dist/links.d.ts",
+      "import": "./dist/links.js"
+    },
     "./hover": {
       "types": "./dist/hover.d.ts",
       "import": "./dist/hover.js"

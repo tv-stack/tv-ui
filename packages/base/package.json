@@ -65,6 +65,18 @@
     "./list/focus-mask": {
       "types": "./dist/list/focus-mask/index.d.ts",
       "import": "./dist/list/focus-mask/index.js"
+    },
+    "./link": {
+      "types": "./dist/link/index.d.ts",
+      "import": "./dist/link/index.js"
+    },
+    "./link/menu": {
+      "types": "./dist/link/menu/index.d.ts",
+      "import": "./dist/link/menu/index.js"
+    },
+    "./link/status": {
+      "types": "./dist/link/status/index.d.ts",
+      "import": "./dist/link/status/index.js"
     }
   },
   "scripts": {

@@ -14,6 +14,7 @@ import { clipboard } from "../src/clipboard";
 import { motion } from "../src/motion";
 import { hover } from "../src/hover";
 import { rightClick } from "../src/right-click";
+import { links } from "../src/links";
 import { pasteFiles } from "../src/paste-files";
 import { scroll, setKeyEntry } from "../src/scroll";
 import { reveal } from "../src/reveal";
@@ -27,9 +28,9 @@ import { scrollMargin } from "../src/scroll-margin";
 import { truncate } from "../src/truncate";
 import { scrolled } from "../src/view";
 
-const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate };
+const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, links, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate };
 
-const CODES: Record<string, number> = { Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 };
+const CODES: Record<string, number> = { Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ContextMenu: 93 };
 
 /** Writes the place a flex layout gives each child of a row or a column, and its length when it has none (the harness lays out without it). */
 function flexLayout(node: ElementNode): void {
@@ -106,6 +107,24 @@ runFeatures("solidtv", {
         Object.defineProperty(e, "isTrusted", { value: true });
         win.dispatchEvent(e);
         if (!e.defaultPrevented) await pointer.key(name, CODES[name] ?? 0);
+        win.dispatchEvent(Object.defineProperty(Object.assign(new Event("keyup"), { key: name, keyCode: CODES[name] ?? 0 }), "isTrusted", { value: true }));
+        await wait(400);
+      },
+      async hold(name, ms) {
+        const down = (repeat: boolean) => {
+          const e = Object.assign(new Event("keydown", { cancelable: true }), { key: name, keyCode: CODES[name] ?? 0, repeat });
+          Object.defineProperty(e, "isTrusted", { value: true });
+          win.dispatchEvent(e);
+          if (!e.defaultPrevented) pointer.document.dispatchEvent(Object.defineProperty(Object.assign(new Event("keydown"), { key: name, keyCode: CODES[name] ?? 0, repeat }), "isTrusted", { value: true }));
+        };
+        down(false);
+        for (let t = 50; t <= ms; t += 50) {
+          await wait(50);
+          down(true);
+        }
+        const up = () => Object.defineProperty(Object.assign(new Event("keyup"), { key: name, keyCode: CODES[name] ?? 0 }), "isTrusted", { value: true });
+        win.dispatchEvent(up());
+        pointer.document.dispatchEvent(up());
         await wait(400);
       },
       async repeat(name, ms = 50) {
@@ -152,6 +171,34 @@ runFeatures("solidtv", {
         await wait(32);
       },
       mouseUp: (x, y) => pointer.mouseUp(x, y),
+      async click(x, y, options = {}) {
+        const button = options.button ?? 0;
+        const mouse = (type: string) =>
+          Object.assign(new Event(type, { cancelable: true }), {
+            clientX: x,
+            clientY: y,
+            pageX: x,
+            pageY: y,
+            button,
+            buttons: type === "mousedown" ? (button === 1 ? 4 : 1) : 0,
+            detail: 1,
+            ctrlKey: !!options.ctrl,
+            metaKey: !!options.meta,
+            shiftKey: !!options.shift,
+          });
+        const down = mouse("mousedown");
+        win.dispatchEvent(down);
+        flush();
+        win.dispatchEvent(mouse("mouseup"));
+        win.dispatchEvent(mouse(button === 0 ? "click" : "auxclick"));
+        await wait(600);
+        return down.defaultPrevented;
+      },
+      async contextMenu(x, y) {
+        const e = pointer.contextMenu(x, y);
+        await wait(0);
+        return e.defaultPrevented;
+      },
       async wheel(x, y, deltaX, deltaY) {
         win.dispatchEvent(Object.assign(new Event("wheel"), { deltaX, deltaY, deltaMode: 0, clientX: x, clientY: y, pageX: x, pageY: y }));
         await wait(600);

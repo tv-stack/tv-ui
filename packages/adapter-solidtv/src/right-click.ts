@@ -5,11 +5,12 @@ import { runWithOwner } from "solid-js";
 import { isFocused } from "@solidtv/solid";
 import { focusableAt, pointerExtension } from "./pointer-extension";
 import { listHooks } from "./list-hooks";
+import type { HostAdapterExtension } from "@tv-ui/base";
 
 /** Mouse events this soon after a touch are the touch's (a phone's long press sends `contextmenu`). */
 const AFTER_TOUCH = 1000;
 
-export const rightClick = pointerExtension((root, options) => {
+const listen = pointerExtension((root, options) => {
   let lastTouch = -Infinity;
   const onTouch = () => void (lastTouch = Date.now());
   const onContextMenu = (e: MouseEvent) => {
@@ -30,3 +31,6 @@ export const rightClick = pointerExtension((root, options) => {
     window.removeEventListener("contextmenu", onContextMenu as EventListener, true);
   };
 });
+
+/** The extension. Applied once: the `links` extension applies it too. */
+export const rightClick: HostAdapterExtension = (adapter) => ((adapter as { rightClick?: true }).rightClick ? adapter : { ...listen(adapter), rightClick: true } as typeof adapter);

@@ -232,10 +232,17 @@ landing between the margins, a click that moves nothing, `fixedFocus` winning, a
 a page with margins), `truncate` (text cut by `maxLines` fits its width while one more
 character would not, no space before `…`, whole words on every line but the last, Vietnamese accents
 precomposed and combining never split, `truncate="word"` left to the renderer; read through the
-probe's `text(node)`), instant focus, `activeNode` after the focused node unmounts). Both browser adapters run it:
+probe's `text(node)`), `links` (a middle click, Ctrl/Cmd+click and Shift+click open a link through
+`window.open` and press nothing; without the extension they do nothing special; a right click, OK held,
+the Menu key and a finger held open the link's own menu and its items open, copy and give the focus
+back; the link under the pointer is `links.hovered()`), instant focus, `activeNode` after the focused node unmounts). Both browser adapters run it:
 `packages/adapter-solidtv/test/features.test.ts` and `packages/adapter-tvstack/test/features.test.ts`.
 The probe mounts a UI with the extensions a spec names, and drives `mouseMove`/`mouseDown`/`mouseUp`,
-`wheel`, `touchStart`/`touchMove`/`touchEnd`, `key` and `repeat(name, ms = 50)` (a held key's repeat:
+`wheel`, `touchStart`/`touchMove`/`touchEnd`, `click(x, y, { button, ctrl, meta, shift })` (a whole
+click with a button and the keys held; resolves to whether the press's default was prevented),
+`contextMenu(x, y)` (a right click; resolves to whether the page's menu was kept away), `key` (the
+keydown and its keyup), `hold(name, ms)` (a key held with its repeats, then let go) and
+`repeat(name, ms = 50)` (a held key's repeat:
 the keydown and `ms`, the scroll still running; a short `ms` is a slow TV whose keys come faster than
 its frames) at stage coordinates, and reads what the renderer draws with `drawn(node)` (where a node
 draws now, an eased scroll's step included; `bounds` may read where it is going), `radius(node)`, `ring(node)` (an outer ring's edge and outer radius, in stage pixels) and `clips(node)` (whether the renderer clips its children: a ring is whole when every clipping ancestor holds it); offsets are compared

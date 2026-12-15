@@ -101,6 +101,20 @@ import { titleMarquee } from "@tv-ui/block/card/marquee";
 
 `titleMarquee({ speed, delay, pause, loop, gap })` takes the timing of the [Marquee](/components/marquee): 60 pixels per second, 1 s before each pass and 1.5 s after it by default, and a copy that follows the title round (`loop: "gap"`), or `loop: "reset"` to show the start again at the end. The title moves as one text node inside a clipping box, so nothing is laid out again while it moves; only the focused or hovered card runs it, and under reduced motion no title moves. An app without it ships none of its code. Hover needs the adapter's `hover` extension (on in `@tv-ui/app`'s starts).
 
+## A card that is a link
+
+Give a card the address it opens as `href` (a [Focusable](/base/host#focusable) prop) and, with the adapter's `links` extension, a middle click or Ctrl/Cmd+click opens it in a new tab, Shift+click in a new window, and the [link chip](/components/link) shows it under the pointer. OK and a plain click still call your `onPress`, which goes there inside the app:
+
+```tsx
+<Card
+  item={poster}
+  href={`/title/${poster.id}`}
+  onPress={() => nav.push(`/title/${poster.id}`)}
+/>;
+```
+
+Without the extension the `href` costs nothing and does nothing. See [Link](/base/link).
+
 ## Helpers
 
 Helpers: `cardSize(variant, width)` returns the artwork size, `cardHeight(theme, variant, width, showText)` the full height with text (rails and grids use it), and `cardLabel(item)` the announcement.
@@ -116,6 +130,7 @@ Helpers: `cardSize(variant, width)` returns the artwork size, `cardHeight(theme,
 ## Focus and remote keys
 
 - **Enter** calls `onPress`.
+- With an `href` and the `links` extension, nothing changes for the remote: OK still calls `onPress`.
 - Put cards in a [List](/components/list) (or use a [ContentRail](/blocks/rail) or [CardGrid](/blocks/grid)) to move between them with the arrows.
 
 ## Mouse and pointer

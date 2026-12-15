@@ -12,6 +12,7 @@ import type {
   HostAdapter,
   HostAdapterExtension,
   HostClipboard,
+  HostLinks,
   HostLayout,
   HostImageProps,
   ListProps,
@@ -187,6 +188,11 @@ export function useHasImages(): boolean {
 /** The adapter's clipboard, or `null` when it has none. Call it during setup. */
 export function useClipboard(): HostClipboard | null {
   return useHost().clipboard ?? null;
+}
+
+/** The adapter's links (the `links` extension's), or `null` when it has none. Call it during setup. */
+export function useLinks(): HostLinks | null {
+  return useHost().links ?? null;
 }
 
 /** `adapter` with `extensions` added, in order: `extendAdapter(solidtv, overlay, clipboard)`. */
