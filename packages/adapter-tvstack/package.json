@@ -89,6 +89,10 @@
     "./truncate": {
       "types": "./dist/truncate.d.ts",
       "import": "./dist/truncate.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "import": "./dist/node.js"
     }
   },
   "scripts": {

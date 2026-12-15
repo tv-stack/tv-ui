@@ -14,7 +14,7 @@ import { createComponent, createRenderEffect, createSignal, flush, mapArray, mer
 import { Node, runLayout, toRgba, type Renderer, type TextLayout } from "@tv-stack/renderer";
 import { createAnimator, type Animator } from "@tv-stack/renderer/animation";
 import { insert, liveRect, renderInto } from "@tv-stack/renderer/solid";
-import { easingToFunction, listStep, nextListIndex, type Direction, type Orientation } from "@tv-ui/core";
+import { easingToFunction, listExtent, listOffset, listStep, nextListIndex, type Direction, type Orientation } from "@tv-ui/core";
 import {
   HostProvider,
   extendAdapter,
@@ -343,11 +343,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     const clip = clipper && clipper !== stage.root ? clipper : null;
     const end = clip ? placeOf(clip, o) + sizeOf(clip, v) : v ? stage.height : stage.width;
     const trail = clip ? 0 : Math.max(0, origin);
-    const own = sizeOf(list, v);
-    const fits = origin + length <= end + 0.5;
-    const cutAt = end - origin - trail;
-    const view = fits ? own : Math.min(own, cutAt);
-    return { start, length, view, max: Math.max(0, length - view), origin, end, trail, cut: !fits && cutAt <= own };
+    return listExtent(sizeOf(list, v), start, length, origin, end, trail);
   }
 
   /** Where `list` scrolls when its arrows move to `child`, as its `scroll` says; null when it does not scroll. */
@@ -356,18 +352,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     if (mode === "none") return null;
     const g = geometry(list);
     if (g.view <= 0) return null;
-    if (g.length <= g.view + 0.5) return 0;
-    const v = m.vertical;
-    const at = startOf(child, v);
-    const size = sizeOf(child, v);
-    let offset = m.offset;
-    if (mode === "edge") {
-      if (at < offset) offset = child === m.content!.children[0] ? 0 : at;
-      else if (at + size > offset + g.view) offset = at + size - g.view;
-      return Math.min(Math.max(0, offset), g.max);
-    }
-    offset = at - g.start;
-    return mode === "auto" ? Math.min(Math.max(0, offset), g.max) : offset;
+    return listOffset(mode, m.offset, startOf(child, m.vertical), sizeOf(child, m.vertical), child === m.content!.children[0], g);
   }
 
   /** Where `list` rests for `child` to show where its keys would put it, or null when it shows in full. */

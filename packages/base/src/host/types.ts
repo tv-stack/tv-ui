@@ -1,5 +1,7 @@
 import type { Accessor, Component, Element } from "solid-js";
-import type { Color, Easing, Orientation, ScrollMargin, TextTruncate } from "@tv-ui/core";
+import type { Color, Easing, HostKeyEvent, ListScroll, Orientation, ScrollMargin, TextTruncate } from "@tv-ui/core";
+
+export type { HostKeyEvent, ListScroll } from "@tv-ui/core";
 
 /**
  * Where an adapter names its node type, through declaration merging:
@@ -159,22 +161,6 @@ export interface TextProps extends TextPropsExtra {
   children?: string | number | Element;
 }
 
-/**
- * A key pressed while a focusable has focus. `key` is the keyboard event's `key`: a printable
- * character (`"a"`, `"é"`, `" "`) or a key name (`"Enter"`, `"Backspace"`, `"Delete"`,
- * `"ArrowLeft"`, `"Home"`, `"Escape"`…). A remote's Back key arrives as `"Back"`, whatever the
- * platform calls it; a key an input method is composing arrives as `"Process"`.
- */
-export interface HostKeyEvent {
-  key: string;
-  shift: boolean;
-  ctrl: boolean;
-  alt: boolean;
-  meta: boolean;
-  /** Sent again because the key is held down. */
-  repeat: boolean;
-}
-
 /** What pressed: a mouse (or a TV remote's pointer), a finger, or a pen. */
 export type HostPointerType = "mouse" | "touch" | "pen";
 
@@ -250,8 +236,6 @@ export interface FocusableProps extends BoxProps {
    */
   href?: string;
 }
-
-export type ListScroll = "auto" | "edge" | "always" | "none";
 
 /** A focus group: the arrow keys along `orientation` move focus between its children. */
 export interface ListProps extends OmitProps<BoxProps, "direction"> {

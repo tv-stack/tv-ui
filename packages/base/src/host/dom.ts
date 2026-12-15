@@ -2,47 +2,10 @@
 // clipboard, the files a paste carries, and the platform's text entry, a hidden DOM input (focusing one is what brings up a TV's or a phone's
 // on-screen keyboard, runs input methods and receives pastes). No renderer: plain DOM.
 import { runWithOwner } from "solid-js";
-import { LINK_LONG_PRESS, openFeatures } from "@tv-ui/core";
-import type { FocusableProps, HostAdapterExtension, HostClipboard, HostFile, HostKeyEvent, HostLinks, TextInputHandle, TextInputSession } from "./types";
+import { LINK_LONG_PRESS, openFeatures, toHostKey, type KeyLike } from "@tv-ui/core";
+import type { FocusableProps, HostAdapterExtension, HostClipboard, HostFile, HostLinks, TextInputHandle, TextInputSession } from "./types";
 
-// What platforms call a remote's Back key: webOS (GoBack, 461), Tizen (XF86Back, 10009), browsers.
-const BACK_NAMES = new Set(["Back", "GoBack", "XF86Back", "BrowserBack"]);
-const BACK_CODES = new Set([461, 10009]);
-// Key names for engines that report only a keyCode (old webOS and Tizen browsers).
-const CODE_NAMES: Record<number, string> = {
-  8: "Backspace",
-  9: "Tab",
-  13: "Enter",
-  27: "Escape",
-  32: " ",
-  35: "End",
-  36: "Home",
-  37: "ArrowLeft",
-  38: "ArrowUp",
-  39: "ArrowRight",
-  40: "ArrowDown",
-  46: "Delete",
-};
-
-/** The fields of a DOM keyboard event the adapter reads; an adapter's key handlers get one. */
-export interface KeyLike {
-  key?: string;
-  keyCode?: number;
-  shiftKey?: boolean;
-  ctrlKey?: boolean;
-  altKey?: boolean;
-  metaKey?: boolean;
-  repeat?: boolean;
-}
-
-/** A keyboard event as a {@link HostKeyEvent}: Back keys as `"Back"`, a key in composition as `"Process"`. */
-export function toHostKey(e: KeyLike): HostKeyEvent {
-  const code = e.keyCode ?? 0;
-  let key = e.key && e.key !== "Unidentified" ? e.key : (CODE_NAMES[code] ?? "Unidentified");
-  if (BACK_NAMES.has(key) || BACK_CODES.has(code)) key = "Back";
-  if (code === 229) key = "Process";
-  return { key, shift: !!e.shiftKey, ctrl: !!e.ctrlKey, alt: !!e.altKey, meta: !!e.metaKey, repeat: !!e.repeat };
-}
+export { toHostKey, type KeyLike } from "@tv-ui/core";
 
 const call = <T>(fn: () => T): T => runWithOwner(null, fn) as T;
 

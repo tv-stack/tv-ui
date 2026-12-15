@@ -3,8 +3,10 @@
 // adapter it is handed. Not a public entry: an app imports the extensions, never this module.
 import { createContext, onCleanup, runWithOwner, type Accessor, type Element } from "solid-js";
 import { Node, type Renderer } from "@tv-stack/renderer";
-import type { BoxProps, BoxStyle, HostAdapter, HostAdapterExtension, HostPointerType, PointerOptions } from "@tv-ui/base";
-import type { Orientation } from "@tv-ui/core";
+import type { BoxProps, HostAdapter, HostAdapterExtension, HostPointerType, PointerOptions } from "@tv-ui/base";
+import type { ListExtent, Orientation } from "@tv-ui/core";
+
+export { KitNode, contains, shown, startOf } from "./node";
 
 /** What the adapter needs of a renderer: a {@link Renderer}, or a stand-in with these (tests run without WebGL). */
 export type Stage = Pick<Renderer, "root" | "width" | "height" | "measureText" | "addTicker" | "onFrame" | "requestFrame"> & {
@@ -96,90 +98,6 @@ export class ListContent extends Node {
     if (!outer || !m) return;
     outer.setSize(m.userW ? outer._w : w, m.userH ? outer._h : h);
     if (changed) m.resized?.();
-  }
-}
-
-/** Where a node starts in its parent's space: where its parent's row or column puts it (`_lx`, `_ly`) plus its own `x`, `y`. */
-export const startOf = (n: Node, vertical: boolean) => (vertical ? n._y + n._ly : n._x + n._lx);
-
-/**
- * A node the kit made. The renderer's row or column puts a child at `_lx`/`_ly` and adds the
- * child's own `x`/`y` to it. The kit's contract keeps a box's own offset across the line only (a box
- * in a column keeps its `x`, one in a row its `y`); along the line the line alone places it. So the
- * kit's `x` and `y` are kept in `kitX`/`kitY`, and the node's own are set from them for its parent.
- */
-export class KitNode extends Node {
-  declare kitX: number;
-  declare kitY: number;
-  /** An outer ring (a border with an `offset`), and the node that draws it outside this one's box. */
-  declare outer: BoxStyle["border"] | null;
-  declare ring: Node | null;
-  constructor() {
-    super();
-    this.kitX = this.kitY = 0;
-    this.outer = this.ring = null;
-  }
-  /**
-   * Draws a border: inside the box (the renderer's own), or outside it as a ring. The renderer
-   * draws borders inside only, so an outer one is a child node outside the layout (`absolute`),
-   * its own border drawn inside its box, which reaches `offset + width` past this node's edge. It is
-   * not one of Solid's children (they are kept in the binding's own list), so JSX never moves it.
-   */
-  setBorder(border: BoxStyle["border"] | null): void {
-    const outer = border?.offset !== undefined;
-    this.border = outer ? null : (border ?? null);
-    this.outer = outer ? border : null;
-    if (outer && !this.ring) {
-      this.ring = new Node();
-      this.ring.absolute = true;
-    }
-    this.syncRing();
-  }
-  syncRing(): void {
-    const ring = this.ring;
-    if (!ring) return;
-    const b = this.outer;
-    ring.hidden = !b || !b.width;
-    if (!b || !b.width) return;
-    if (ring.parent !== this) this.insert(ring, this.children[0]);
-    const out = b.offset! + b.width;
-    ring.x = ring.y = -out;
-    ring.setSize(this._w + 2 * out, this._h + 2 * out);
-    ring.radius = this._radius ? this._radius + out : 0;
-    ring.border = { width: b.width, color: b.color };
-  }
-  override setSize(w: number, h: number): void {
-    super.setSize(w, h);
-    if (this.ring) this.syncRing();
-  }
-  override get radius(): number {
-    return this._radius;
-  }
-  override set radius(v: number) {
-    super.radius = v;
-    if (this.ring) this.syncRing();
-  }
-  // In a row or column the node's own offset is the kit's across the line, none along it; elsewhere
-  // it is the value set (a transition sets each step).
-  override get x(): number {
-    return this._x;
-  }
-  override set x(v: number) {
-    const l = this.parent?._layout;
-    super.x = l === 1 ? 0 : l === 2 ? this.kitX : v;
-  }
-  override get y(): number {
-    return this._y;
-  }
-  override set y(v: number) {
-    const l = this.parent?._layout;
-    super.y = l === 2 ? 0 : l === 1 ? this.kitY : v;
-  }
-  /** A row or column puts the node (or a parent stops being one): its own offset follows (see `x`, `y`). */
-  override place(x: number, y: number): void {
-    super.place(x, y);
-    this.x = this.kitX;
-    this.y = this.kitY;
   }
 }
 
@@ -327,24 +245,8 @@ export interface TvStackInternal {
 
 export type Reveal = "keys" | "show" | "none";
 
-/**
- * Where a list shows along its axis: its children's `start` (the first child's place) and `length`
- * (where the last ends, with the end padding), `view` (how much of it the keys scroll within) and
- * `max` (the furthest it scrolls). `origin` is where the list's box starts on the stage, `end` where
- * the part that shows ends (its clipping parent's end, else the stage's), `trail` the space it keeps
- * after its last child at its end against the stage (its inset from the stage's start).
- */
-export interface ListGeometry {
-  start: number;
-  length: number;
-  view: number;
-  max: number;
-  origin: number;
-  end: number;
-  trail: number;
-  /** The view is cut by the stage or the clipping parent, not the list's own box. */
-  cut: boolean;
-}
+/** Where a list shows along its axis, in stage pixels (@tv-ui/core works it out). */
+export type ListGeometry = ListExtent;
 
 const internals = new WeakMap<object, TvStackInternal>();
 const KEY = "__tvstack";
@@ -373,18 +275,6 @@ export function probeImage(src: string, loaded: (img: HTMLImageElement) => void,
   img.addEventListener("load", () => loaded(img), { once: true });
   img.addEventListener("error", failed, { once: true });
   img.src = src;
-}
-
-/** Whether `outer` is `node` or holds it. */
-export const contains = (outer: Node, node: Node) => {
-  for (let n: Node | null = node; n; n = n.parent) if (n === outer) return true;
-  return false;
-};
-
-/** Drawn: neither it nor a parent is hidden or transparent. */
-export function shown(node: Node): boolean {
-  for (let n: Node | null = node; n; n = n.parent) if (n._hidden || n._alpha === 0) return false;
-  return true;
 }
 
 /**
