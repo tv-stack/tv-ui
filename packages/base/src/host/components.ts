@@ -16,6 +16,7 @@ import type {
   HostLinks,
   HostLayout,
   HostImageProps,
+  HostLiveTextureProps,
   ListProps,
   OverlayProps,
   PointerOptions,
@@ -184,6 +185,20 @@ export function HostImage(props: HostImageProps): Element {
 /** Whether the adapter draws images. Call it during setup. */
 export function useHasImages(): boolean {
   return !!useHost().Image;
+}
+
+/**
+ * Draws a {@link LiveSource}'s pixels in a box (see {@link HostLiveTextureProps}). Nothing when the
+ * adapter has no live textures: check with {@link useHasLiveTexture}.
+ */
+export function HostLiveTexture(props: HostLiveTextureProps): Element {
+  const host = useHost();
+  return host.LiveTexture ? createComponent(host.LiveTexture, props) : null;
+}
+
+/** Whether the adapter draws live textures (its `liveTexture` extension). Call it during setup. */
+export function useHasLiveTexture(): boolean {
+  return !!useHost().LiveTexture;
 }
 
 /** The adapter's clipboard, or `null` when it has none. Call it during setup. */

@@ -27,6 +27,7 @@ export * from "./popover";
 export * from "./tooltip";
 export * from "./notification";
 export * from "./image";
+export * from "./live-texture";
 export * from "./icon";
 export * from "./avatar";
 export * from "./badge";

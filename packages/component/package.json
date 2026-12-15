@@ -74,6 +74,10 @@
       "types": "./dist/link/status/index.d.ts",
       "import": "./dist/link/status/index.js"
     },
+    "./live-texture": {
+      "types": "./dist/live-texture/index.d.ts",
+      "import": "./dist/live-texture/index.js"
+    },
     "./split-pane": {
       "types": "./dist/split-pane/index.d.ts",
       "import": "./dist/split-pane/index.js"

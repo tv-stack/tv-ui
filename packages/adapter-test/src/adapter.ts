@@ -259,6 +259,7 @@ export function createTestHost(): TestHost {
         }),
       ),
     Image: node("image") as HostAdapter["Image"],
+    LiveTexture: node("live") as unknown as HostAdapter["LiveTexture"],
     Focusable: node("focusable"),
     List: node("list"),
     VirtualList: (props) => {

@@ -14,6 +14,7 @@ import { overlay } from "@tv-ui/adapter-tvstack/overlay";
 import { image } from "@tv-ui/adapter-tvstack/image";
 import { clipboard } from "@tv-ui/adapter-tvstack/clipboard";
 import { motion } from "@tv-ui/adapter-tvstack/motion";
+import { liveTexture } from "@tv-ui/adapter-tvstack/live-texture";
 import { rightClick } from "@tv-ui/adapter-tvstack/right-click";
 import { Box, Button, Dialog, Icon, List, Text, darkTheme, useScrollBar, useTheme, type HostNode } from "@tv-ui/component";
 import { scrollBar } from "@tv-ui/component/scroll-bar";
@@ -24,6 +25,7 @@ import { HeroBanner } from "@tv-ui/block/hero";
 import { ContentRail } from "@tv-ui/block/rail";
 import { titleMarquee } from "@tv-ui/block/card/marquee";
 import { SearchPanel } from "@tv-ui/block/search";
+import { Live } from "./live";
 
 const photo = (seed: string, w: number, h: number) => `https://picsum.photos/seed/tvui-${seed}/${w}/${h}`;
 const titles = ["Glass Orchard", "Northern Line", "Harbor Lights", "Quiet Field", "Paper Moons", "Salt and Cedar", "Night Train", "Low Tide", "Copper Sky", "Long Winter"];
@@ -117,8 +119,8 @@ function Grid() {
 
 // The page's, the grid's and the rails' bars: the wheel, a drag and a swipe scroll them (rails draw none).
 const bars = scrollBar({ drag: true });
-const screen = () => (location.hash === "#search" ? <Search /> : location.hash === "#grid" ? <Grid /> : <Home />);
-const { render } = await startTvStack({ theme: darkTheme, add: [overlay, image, clipboard, motion, rightClick] });
+const screen = () => (location.hash === "#search" ? <Search /> : location.hash === "#grid" ? <Grid /> : location.hash === "#live" ? <Live /> : <Home />);
+const { render } = await startTvStack({ theme: darkTheme, add: [overlay, image, clipboard, motion, rightClick, liveTexture] });
 render(() => (
   <AppFrame theme={darkTheme} scrollBar={bars}>
     {screen()}

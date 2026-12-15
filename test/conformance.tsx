@@ -54,6 +54,7 @@ import {
   useOverlay,
   Marquee,
   createMarqueeTrigger,
+  LiveTexture,
   SplitPane,
   Collapsible,
   TreeView,
@@ -1500,6 +1501,25 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
         flush();
         expect(root.style("width")).toBe(1920);
       }
+    });
+
+    spec("LiveTexture draws its source in a box of its size, and its fallback without one", async () => {
+      const picture = { width: 64, height: 36, getContext: () => null } as unknown as HTMLCanvasElement;
+      const [source, setSource] = createSignal<HTMLCanvasElement | null>(null);
+      const { root } = await mount(() => <LiveTexture source={source()} width={320} height={180} radius={12} color="#102030ff" fallback={<Text>No signal</Text>} />);
+      expect(root.children().map((c) => c.text())).toEqual(["No signal"]);
+      expect(root.fill()).toBe("#102030ff");
+      setSource(() => picture);
+      flush();
+      const [box] = root.children();
+      expect(root.children()).toHaveLength(1);
+      expect(box!.text()).toBe("");
+      expect([box!.style("width"), box!.style("height"), box!.style("radius")]).toEqual([320, 180, 12]);
+      // Nothing white before its pixels are in: the box under it shows.
+      expect(box!.fill()).toBe("#00000000");
+      setSource(null);
+      flush();
+      expect(root.children().map((c) => c.text())).toEqual(["No signal"]);
     });
 
     spec("SplitPane, Collapsible, and TreeView work with remote keys on every adapter", async () => {

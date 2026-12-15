@@ -531,6 +531,36 @@ export interface HostImageProps extends BoxProps {
   onError?: (error: Error) => void;
 }
 
+/**
+ * Pixels the page itself draws or decodes: a canvas, a bitmap, a video or a loaded image. What a
+ * `LiveTexture` shows.
+ */
+export type LiveTextureSource = HTMLCanvasElement | OffscreenCanvas | ImageBitmap | HTMLVideoElement | HTMLImageElement;
+
+/**
+ * A pixel source and when it changed: made with `createLiveSource`, drawn by one or more
+ * `LiveTexture` components. It knows nothing of the renderer; the adapter subscribes to it.
+ */
+export interface LiveSource {
+  /** The pixels to draw now; `null` draws nothing and frees the GPU texture. */
+  readonly source: LiveTextureSource | null;
+  /**
+   * Says the pixels changed: every box that shows the source draws them in the next frame. Pass
+   * another source to swap it (the next `ImageBitmap`), or `null` to draw nothing. Several calls
+   * before a frame make one upload.
+   */
+  update(source?: LiveTextureSource | null): void;
+  /** Calls `listener` after each {@link LiveSource.update}; returns what stops it. For adapters. */
+  subscribe(listener: () => void): () => void;
+}
+
+/** Props of the adapter's live texture: a box that draws a {@link LiveSource}, its corners following `radius`. */
+export interface HostLiveTextureProps extends BoxProps {
+  source: LiveSource;
+  /** How the pixels fill the box. Default `"fill"`. */
+  fit?: ImageFit;
+}
+
 /** What the platform's text entry is asked to edit. */
 export interface TextInputSession {
   value: string;
@@ -793,6 +823,13 @@ export interface HostAdapter {
    * their fallback without it.
    */
   Image?: Component<HostImageProps>;
+  /**
+   * Draws live pixels (a canvas, a bitmap, a video) in a box, uploading them again each time their
+   * {@link LiveSource} says they changed, and frees the GPU texture when the last box that shows them
+   * unmounts. Optional, from the adapter's `liveTexture` extension: without it, `LiveTexture` draws
+   * its fallback.
+   */
+  LiveTexture?: Component<HostLiveTextureProps>;
   /**
    * Calls `callback` before every frame the platform draws, with the time in milliseconds, until the
    * returned function is called: the clock of looping animations (a spinner, a shimmer). Optional:

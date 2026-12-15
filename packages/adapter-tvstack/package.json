@@ -90,6 +90,10 @@
       "types": "./dist/truncate.d.ts",
       "import": "./dist/truncate.js"
     },
+    "./live-texture": {
+      "types": "./dist/live-texture.d.ts",
+      "import": "./dist/live-texture.js"
+    },
     "./live-viewport": {
       "types": "./dist/live-viewport.d.ts",
       "import": "./dist/live-viewport.js"

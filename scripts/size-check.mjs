@@ -41,7 +41,7 @@ const write = process.argv.includes("--write");
 // app that does not use one must not ship any of them. So do the navigation components (a folder in
 // base and component, a file in core), and @tv-ui/app (the app setup), which only the app-* apps import.
 const FEATURE =
-  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|number-input\/scrub|number-scrub|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask|marquee|link|split-pane|collapsible|color-picker|tree-view)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|marquee|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|scroll-past-end|scroll-margin|truncate|live-viewport)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/adapter-(solidtv|tvstack)\/dist\/links\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group|split-pane|collapsible|color-picker)\.js|\/(packages|@tv-ui)\/app\/dist\//;
+  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|number-input\/scrub|number-scrub|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask|marquee|link|split-pane|collapsible|color-picker|tree-view|live-texture)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|marquee|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|scroll-past-end|scroll-margin|truncate|live-viewport|live-texture)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/adapter-(solidtv|tvstack)\/dist\/links\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group|split-pane|collapsible|color-picker)\.js|\/(packages|@tv-ui)\/app\/dist\//;
 // Paths of components a plain app does not use: their modules must be shaken out.
 const UNUSED = /\/(radio|slider|rating|select|number-input|otp-input|keyboard)\/|\/core\/dist\/(range|slider|choice|select|number|otp|keyboard)\.js$|\/component\/dist\/theme\/desktop\.js$/;
 // The opt-in keyboard layouts: only an app named keyboard-<something> may hold them (keyboard.tsx,
@@ -82,6 +82,9 @@ const LINK_STATUS = /\/link\/status\//;
 const FPS = /\/app\/dist\/fps\.js$|\/core\/dist\/fps\.js$/;
 // Reactive viewport extension (`live-viewport`): only live-viewport and tvstack-live-viewport may hold it.
 const LIVE_VIEWPORT = /\/adapter-(solidtv|tvstack)\/dist\/live-viewport\.js$/;
+// Live pixels in a box (the LiveTexture component and the adapters' `live-texture`): only live-texture
+// and tvstack-live-texture may hold them.
+const LIVE_TEXTURE = /\/live-texture\/|\/adapter-(solidtv|tvstack)\/dist\/live-texture\.js$/;
 // Reactive viewport tracking (`@tv-ui/app/viewport`): only app-viewport may hold it.
 const APP_VIEWPORT = /\/app\/dist\/viewport\.js$/;
 // NumberInput horizontal drag-to-scrub: only number-input-scrub may hold it; plain number-input must not.
@@ -250,6 +253,10 @@ for (const file of apps) {
   if (feature !== "live-viewport") {
     const held = r.modules.filter((m) => LIVE_VIEWPORT.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains live-viewport code it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (feature !== "live-texture") {
+    const held = r.modules.filter((m) => LIVE_TEXTURE.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains live texture code it does not import:\n    ${held.join("\n    ")}`);
   }
   if (name !== "app-viewport") {
     const held = r.modules.filter((m) => APP_VIEWPORT.test(m.replaceAll("\\", "/")));
