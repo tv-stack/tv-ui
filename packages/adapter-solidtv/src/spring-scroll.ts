@@ -10,12 +10,14 @@
 // write of anyone else to the renderer node (the wheel, a drag) ends it. Opt-in:
 // `createRendererWith([springScroll({ settle: 700 })], options, target)`, from
 // `@tv-ui/adapter-solidtv/spring-scroll`. It applies `reveal`. Without it, `springScroll` on a list is ignored.
-import type { ElementNode } from "@solidtv/solid";
+import { createEffect, createRoot, runWithOwner } from "solid-js";
+import { ElementNode, activeElement } from "@solidtv/solid";
 import type { HostAdapterExtension } from "@tv-ui/base";
-import { springScrollOf, stepSpringScroll, type SpringScrollSettle, type SpringScrollSpring, type SpringScrollState } from "@tv-ui/core";
+import { scrollMarginOf, springScrollOf, stepSpringScroll, type ScrollMargin, type SpringScrollSettle, type SpringScrollSpring, type SpringScrollState } from "@tv-ui/core";
 import { listHooks } from "./list-hooks";
 import { animationFrames, prefersReducedMotion } from "./motion";
-import { reveal } from "./reveal";
+import { restList, reveal } from "./reveal";
+import { isList, orientationOf, placeOf, restingMetrics } from "./view";
 
 /** The app's spring scroll. */
 export interface SpringScrollOptions {
@@ -39,6 +41,72 @@ interface Glide extends SpringScrollState {
 // Settings that place a value at once: one object, so the renderer reuses its controller for it.
 const AT_ONCE = { duration: 0 };
 
+// A list whose child holds rows of its own (a grid in a page) brings the focused row to its margin
+// (`scrollMargin`, else its edge) on the side the focus moves to, as a row that is a child of its own
+// comes in: each key moves the page on by the row's step, so it glides through the grid as from rail
+// to rail, instead of standing still while the focus moves through rows that already show. The reveal
+// and the margins keep the whole child in view; this moves the list on from where they placed it, and
+// a layout that follows (cards made as they come into view) leaves the focus where the key put it.
+let last: ElementNode | undefined;
+let hold: { list: ElementNode; at: number } | null = null;
+
+const inTree = (node: ElementNode) => {
+  let n: ElementNode | undefined = node;
+  while (n?.parent) n = n.parent;
+  return !!n && (n as { lng?: unknown }).lng !== undefined && n !== node;
+};
+
+/** Brings the focused row of a grid in a gliding list to the margin it moves toward. */
+function follow(node: ElementNode, from: ElementNode): void {
+  if (activeElement() !== node || !inTree(from)) return;
+  const down = placeOf(node, "vertical") > placeOf(from, "vertical");
+  let row: ElementNode | undefined;
+  for (let child = node, list = node.parent; list; child = list, list = list.parent) {
+    if (!isList(list) || orientationOf(list) !== "vertical") continue;
+    if (!row) {
+      row = child;
+      continue;
+    }
+    if (!springOf(list)) return;
+    const { start, end } = scrollMarginOf((list as { scrollMargin?: number | ScrollMargin }).scrollMargin);
+    const m = restingMetrics(list, "vertical");
+    const at = placeOf(row, "vertical") - placeOf(list, "vertical");
+    const next = Math.min(Math.max(0, m.content - m.viewport), Math.max(0, down ? at + ((row.height as number) || 0) - m.viewport + end : at - start));
+    if (Math.abs(next - m.offset) >= 0.5) restList(list, "vertical", next);
+    hold = { list, at: placeOf(node, "vertical") };
+    return;
+  }
+}
+
+/** Puts the focus back where the key left it, once the reveal or the margins moved the list. */
+function keepHeld(): void {
+  if (!hold || !last || activeElement() !== last) return;
+  const m = restingMetrics(hold.list, "vertical");
+  const next = Math.min(Math.max(0, m.content - m.viewport), Math.max(0, m.offset + placeOf(last, "vertical") - hold.at));
+  if (Math.abs(next - m.offset) >= 0.5) restList(hold.list, "vertical", next);
+}
+
+let watching = false;
+/** Follows the focus, once for the app: the first List calls it. */
+function watchFocus(): void {
+  if (watching) return;
+  watching = true;
+  // Under no owner: the root outlives the screen whose first List made it.
+  runWithOwner(null, () =>
+    createRoot(() =>
+      createEffect(activeElement, (focused) => {
+        const node = focused instanceof ElementNode ? focused : undefined;
+        const from = last;
+        if (node && node === from && hold) return keepHeld();
+        hold = null;
+        last = node;
+        // Once the margins and the reveal placed the lists for this focus.
+        if (node && from && key) queueMicrotask(() => follow(node, from));
+      }),
+    ),
+  );
+}
+
 /**
  * Turns on the spring scroll for the remote's keys: `springScroll()` for every list at the default
  * settle time, `springScroll({ settle: 450 })` for a firmer glide, `springScroll({ all: false })` for
@@ -55,11 +123,24 @@ const onKey = (e: Event) => {
   clearTimeout(clear);
   clear = setTimeout(() => (key = false), 0);
 };
+/** Hears the window's keys, before the focus manager does (again for a window made since). */
+function listen(): void {
+  const target = (globalThis as { window?: EventTarget }).window;
+  if (!target || heard.has(target)) return;
+  heard.add(target);
+  target.addEventListener("keydown", onKey, true);
+}
+
 // The app's settings, the latest applied.
 let app: SpringScrollSpring = springScrollOf();
 let all = true;
 const glides = new Map<ElementNode, Glide>();
 let stop: (() => void) | undefined;
+
+const contains = (outer: ElementNode, node: ElementNode) => {
+  for (let n: ElementNode | undefined = node; n; n = n.parent) if (n === outer) return true;
+  return false;
+};
 
 const springOf = (list: ElementNode): SpringScrollSpring | null => {
   const own = (list as { springScroll?: boolean | SpringScrollSettle }).springScroll;
@@ -118,13 +199,21 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
     const adapter = reveal(base);
     app = springScrollOf(options.settle);
     all = options.all !== false;
-    listHooks.scrolling = scrolling;
-    // Before the focus manager hears it.
-    const target = (globalThis as { window?: EventTarget }).window;
-    if (target && !heard.has(target)) {
-      heard.add(target);
-      target.addEventListener("keydown", onKey, true);
+    if (listHooks.scrolling !== scrolling) {
+      const { made, laidOut } = listHooks;
+      listHooks.made = () => {
+        made?.();
+        listen();
+        watchFocus();
+      };
+      listHooks.laidOut = (list) => {
+        laidOut?.(list);
+        // A list in it or around it laid out (the reveal may have sent it back to show the whole child).
+        if (hold && last && (contains(list, hold.list) || contains(hold.list, list))) keepHeld();
+      };
     }
+    listHooks.scrolling = scrolling;
+    listen();
     return adapter;
   };
 }

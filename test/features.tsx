@@ -2512,7 +2512,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       const refs = { list: undefined as HostNode | undefined, first: [] as HostNode[] };
       // A row of 6 buttons; `first` keeps each row's first one.
       const row = (i: number, height: number) => (
-        <List orientation="horizontal" gap={24}>
+        <List orientation="horizontal" gap={24} width={1920} height={height}>
           {Array.from({ length: 6 }, (_, j) => (
             <Button ref={(n) => j === 0 && (refs.first[i] = n)} label={`R${i}C${j}`} width={280} height={height} />
           ))}
@@ -2525,7 +2525,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
             {row(1, 400)}
             {row(2, 400)}
             {/* A grid of 3 rows the page scrolls: it does not scroll itself. */}
-            <List orientation="vertical" gap={40} scroll="none">
+            <List orientation="vertical" gap={40} width={1920} height={3 * 237 + 2 * 40} scroll="none">
               {row(3, 237)}
               {row(4, 237)}
               {row(5, 237)}
