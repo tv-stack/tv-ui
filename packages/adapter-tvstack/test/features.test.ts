@@ -107,6 +107,7 @@ runFeatures("tvstack", {
       },
     };
     let host!: HostAdapter;
+    const options = { animate: false, extensions: names.map((n) => extensions[n]) };
     const adapter = render(
       () => {
         host = useHost();
@@ -114,7 +115,7 @@ runFeatures("tvstack", {
         return ui();
       },
       stage,
-      { animate: false, extensions: names.map((n) => extensions[n]) },
+      options,
     );
     const k = internalOf(adapter);
     const wait = async (ms: number) => {
@@ -140,13 +141,17 @@ runFeatures("tvstack", {
         doc.dispatchEvent(e);
         await wait(400);
       },
-      async repeat(name) {
+      async repeat(name, ms = 50) {
         const e = Object.assign(new Event("keydown", { cancelable: true }), { key: name, repeat: true });
         Object.defineProperty(e, "isTrusted", { value: true });
         doc.dispatchEvent(e);
-        await wait(50);
+        await wait(ms);
       },
       radius: (node) => (node as KitNode).radius,
+      // The renderer's nodes hold the eased values: their bounds are where they draw.
+      drawn: (node) => adapter.bounds!(node),
+      // The stage's frames run on the fake clock: the renderer's tweens move with it.
+      ease: () => void (options.animate = true),
       ring(node) {
         // The ring is a node of its own, outside the box (KitNode.setBorder).
         const ring = (node as KitNode).ring;

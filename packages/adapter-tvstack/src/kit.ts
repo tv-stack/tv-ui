@@ -317,6 +317,11 @@ export interface TvStackInternal {
     focused?(node: Node | null, byPointer: boolean, instant?: boolean): void;
     /** The pointer's `usePointer` started, with its options. */
     pointer?(options: PointerOptions): void;
+    /**
+     * A list's content (`content`) is about to ease along `axis` from where it draws to `next`, its
+     * last target `previous`: an extension may move where it starts (the reveal's `catchUp`).
+     */
+    easing?(content: Node, axis: "x" | "y", previous: number, next: number): void;
   };
 }
 

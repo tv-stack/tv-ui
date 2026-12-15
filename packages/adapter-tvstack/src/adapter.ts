@@ -382,8 +382,11 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
 
   function setOffset(list: Node, offset: number, animated = false): void {
     const m = metas.get(list)!;
+    const content = m.content!;
+    const axis = m.vertical ? "y" : "x";
+    if (animated) hooks.easing?.(content, axis, -m.offset, -offset);
     m.offset = offset;
-    animate(m.content!, m.vertical ? "y" : "x", -offset, animated ? (options.scrollDuration ?? 250) : 0);
+    animate(content, axis, -offset, animated ? (options.scrollDuration ?? 250) : 0);
     hooks.scrolled?.(list);
   }
 

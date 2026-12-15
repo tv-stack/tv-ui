@@ -12,12 +12,12 @@
 // padding and its inset from the stage's start (or its clipping parent's edge) left around it; an item
 // that shows in full stays where it is.
 import { createEffect, createRoot, runWithOwner } from "solid-js";
-import { ElementNode, activeElement } from "@solidtv/solid";
+import { Config, ElementNode, activeElement } from "@solidtv/solid";
 import type { HostAdapterExtension, HostListState } from "@tv-ui/base";
 import { listHooks } from "./list-hooks";
 import { withoutAnimation } from "./instant";
 import { absOf, axisOf, isList, listView, onScroll, orientationOf, placeOf, restOf, restingMetrics, scrolled, sizeOf, view, type ListNode } from "./view";
-import type { Orientation } from "@tv-ui/core";
+import { catchUp, type Orientation } from "@tv-ui/core";
 
 /**
  * Where `list` would rest, as an offset from its start, for `child` to sit where the keys put it, or
@@ -43,6 +43,30 @@ export function restingOffset(list: ElementNode, child: ElementNode, o: Orientat
 }
 
 /**
+ * Before a list's eased scroll goes on to `next` along `axis`, brings it within SCROLL_LAG steps of
+ * it (`catchUp`): a held key's scroll, which each new target starts again from where it is, never
+ * falls further behind the focus, and catches up at once when the key is let go. Called before the
+ * new target is written, while the node still holds the last one.
+ */
+export function trailAtMost(list: ElementNode, axis: "x" | "y", next: number): void {
+  const lng = list.lng as unknown as Record<"x" | "y", number> | undefined;
+  if (!lng || !list.rendered || !Config.animationsEnabled) return;
+  const now = lng[axis];
+  const from = catchUp(now, (list[axis] as number) ?? now, next);
+  // The renderer's running ease starts its next leg from where the node is.
+  if (from !== now) lng[axis] = from;
+}
+
+/** @solidtv/solid's own scrolling tells a list where it goes next (`onScrolled`) just before it writes it. */
+const onScrolled = (list: ElementNode, next: number) => trailAtMost(list, list.flexDirection === "column" ? "y" : "x", next);
+
+/** Has a list's own scrolling (@solidtv/solid's) start each leg within the lag too. */
+const trailing = (list: ElementNode) => {
+  const node = list as ElementNode & { onScrolled?: typeof onScrolled };
+  if (!node.onScrolled) node.onScrolled = onScrolled;
+};
+
+/**
  * Puts a list at `offset` from its start, eased by its own transition as a key's scroll is. Before
  * its first scroll, it records what @solidtv/solid's own scrolling records then, so the keys go on
  * from here and can still scroll back to the start.
@@ -55,6 +79,7 @@ export function restList(node: ElementNode, o: Orientation, offset: number): voi
   list.offset ??= rest;
   list._screenOffset ??= absOf(list, o) - ((list.lng[axis] as number) ?? 0);
   const position = rest - offset;
+  trailAtMost(list, axis, position);
   list._targetPosition = position;
   list[axis] = position;
   scrolled(list);
@@ -233,14 +258,19 @@ function watchFocus(): void {
 /**
  * Brings focus into view however it lands (focus memory, `useFocus`, a key into a list the pointer
  * scrolled, a row a grid makes as focus comes to it), and adds the adapter's `view` and `onScroll`,
- * with which a long Card Grid makes only the rows near the view. `scroll` applies it too.
+ * with which a long Card Grid makes only the rows near the view. A held key's eased scroll starts each
+ * new leg no further than SCROLL_LAG steps behind its target (`trailAtMost`). `scroll` applies it too.
  */
 export const reveal: HostAdapterExtension = (adapter) => {
   // Once: `fixedFocus` applies it first and chains its own hooks after these, which stay.
   if (listHooks.made) return { ...adapter, view, onScroll, listState, restoreList };
   listHooks.made = watchFocus;
-  listHooks.selected = scrolled;
+  listHooks.selected = (list) => {
+    trailing(list);
+    scrolled(list);
+  };
   listHooks.laidOut = (list) => {
+    trailing(list);
     revealAfterLayout(list);
     scrolled(list);
   };

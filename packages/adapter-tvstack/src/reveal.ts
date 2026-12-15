@@ -9,11 +9,13 @@
 //   little as it takes for the item to show in full, the list's start padding and its inset from the
 //   stage's start (or its clipping parent's edge) left around it; an item that shows in full stays.
 // Event-driven: it runs once per focus change and per list move, never per frame on its own.
+// A held key's eased scroll starts each new leg no further than SCROLL_LAG steps behind its target
+// (`catchUp`), so on a slow TV the row never falls behind the focus and catches up as the key is let go.
 // Opt-in: `render(app, renderer, { extensions: [reveal] })`, from `@tv-ui/adapter-tvstack/reveal`.
 // The `scroll` extension applies it too.
 import type { Node } from "@tv-stack/renderer";
 import type { HostAdapterExtension, HostListState, HostView } from "@tv-ui/base";
-import type { Orientation } from "@tv-ui/core";
+import { catchUp, type Orientation } from "@tv-ui/core";
 import { contains, internalOf, metas, startOf, type Meta, type TvStackInternal } from "./kit";
 
 const applied = new WeakSet<TvStackInternal>();
@@ -183,6 +185,12 @@ export const reveal: HostAdapterExtension = (adapter) => {
     prevLaidOut?.(list);
     if (fresh && contains(list, fresh)) revealNode(k, fresh, fresh === instant);
     scrolled(list);
+  };
+  // A held key's scroll trails its target by at most SCROLL_LAG steps, so it catches up at once when let go.
+  const prevEasing = k.hooks.easing;
+  k.hooks.easing = (content, axis, previous, next) => {
+    prevEasing?.(content, axis, previous, next);
+    content[axis] = catchUp(content[axis], previous, next);
   };
   k.hooks.focused = (node, byPointer, isInstant) => {
     prevFocused?.(node, byPointer, isInstant);
