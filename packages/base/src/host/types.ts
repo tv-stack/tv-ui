@@ -188,9 +188,41 @@ export interface HostPointerEvent {
   /** 1 for a single click or tap, 2 for a double, 3 for a triple; a move and a release carry the press's. */
   clicks: number;
   shift: boolean;
+  /** Modifier keys held during the pointer event. */
+  ctrl?: boolean;
+  alt?: boolean;
+  meta?: boolean;
+  /** Mouse button that triggered a press or release (0 primary, 1 middle, 2 secondary). */
+  button?: number;
+  /** Bitmask of mouse buttons currently held (1 primary, 2 secondary, 4 middle). */
+  buttons?: number;
   /** Default `"mouse"`: what an adapter that cannot tell reports. */
   pointerType?: HostPointerType;
 }
+
+/**
+ * Extra details carried by a wheel event over a scroll/wheel target: the pointer position in stage
+ * pixels, raw deltas, and modifier keys held (e.g. `ctrl` for pinch/zoom).
+ */
+export interface HostWheelEvent {
+  x: number;
+  y: number;
+  deltaX: number;
+  deltaY: number;
+  ctrl: boolean;
+  alt: boolean;
+  meta: boolean;
+  shift: boolean;
+}
+
+/**
+ * Decides whether a DOM event's target belongs to an external DOM element (such as an embedded
+ * code editor) that the canvas app's global listeners should leave alone: `true` ignores any
+ * element inside `[data-tv-ui-ignore]` or any non-canvas element (other than `body`/`html` and
+ * tv-ui's own hidden text input); a CSS selector string ignores elements matching `closest(selector)`;
+ * a function returns `true` to ignore.
+ */
+export type TargetFilter = boolean | string | ((target: EventTarget | null) => boolean);
 
 /** The end of a press. */
 export interface HostPointerUpEvent extends HostPointerEvent {
@@ -249,6 +281,12 @@ export interface FocusableProps extends BoxProps {
    * `onPress`. A `Link` sets it; a card that is a link may set it too.
    */
   href?: string;
+  /**
+   * CSS mouse cursor shown while the pointer hovers this focusable (e.g. `"pointer"`, `"default"`,
+   * `"text"`, `"col-resize"`, `"row-resize"`, `"ew-resize"`, `"ns-resize"`, `"grab"`, `"grabbing"`,
+   * `"crosshair"`). Default `"pointer"` when unset. Ignored on a TV with no mouse.
+   */
+  cursor?: string;
 }
 
 export type ListScroll = "auto" | "edge" | "always" | "none";
@@ -355,6 +393,11 @@ export interface PointerOptions {
   throttle?: number;
   /** Hit-test children drawn outside their parent's bounds as well; only a clipping box cuts a subtree off. Default `false`. */
   respectClipping?: boolean;
+  /**
+   * Ignores pointer, wheel and key events whose DOM target matches this filter (e.g. an embedded DOM
+   * editor overlaid above the canvas). Default off.
+   */
+  ignoreTarget?: TargetFilter;
 }
 
 /** The font a run of text is measured in. Unset fields take the adapter's defaults, as `Text` does. */
@@ -432,12 +475,30 @@ export interface FocusScopeProps extends BoxProps {
   /** The arrow keys never move focus out of it: past its edges they do nothing. */
   trap?: boolean;
   /**
+   * Also receives keys when nothing in the app has focus (`activeNode() === null`), as a root
+   * keyboard shortcut scope. Skips firing while a text input is active unless `ignoreWhileEditing`
+   * is `false`. Read once. Default `false`.
+   */
+  global?: boolean;
+  /**
+   * When `true` (the default for `global` scopes), skips `onKeyDown` while a platform text input or
+   * DOM text field is actively being edited (`isEditingText()`), so app shortcuts do not hijack
+   * typing.
+   */
+  ignoreWhileEditing?: boolean;
+  /**
    * Called for a key a focused node inside it did not consume (Back, Escape, an arrow at a list's
-   * end), or that it got while focused itself. Return `true` to consume it.
+   * end), or that it got while focused itself (or when nothing is focused with `global`). Return
+   * `true` to consume it.
    */
   onKeyDown?: (event: HostKeyEvent) => boolean | void;
   /** Called with `true` when focus enters it (or a node inside it), `false` when focus leaves it. */
   onFocusWithin?: (focused: boolean) => void;
+  /**
+   * Called with `true` (and the hovered node) when a hovering pointer enters a focusable inside it,
+   * and `false` when the pointer leaves. Needs the adapter's `hover` extension.
+   */
+  onHoverWithin?: (hovered: boolean, target?: HostNode) => void;
 }
 
 /**
@@ -482,6 +543,11 @@ export interface TextInputSession {
   /** The keyboard to show. Default `"text"`. */
   inputMode?: "text" | "numeric" | "decimal" | "email" | "tel" | "url" | "search";
   /**
+   * Active caret or field rectangle in stage pixels, used by browser adapters to position the hidden
+   * DOM input so OS IME candidate windows appear near the field instead of at `(0, 0)`.
+   */
+  rect?: HostLayout;
+  /**
    * The platform changed the text: an on-screen keyboard, an input method, a paste or a cut.
    * `composing` is true while an input method has not committed its text yet.
    */
@@ -498,7 +564,7 @@ export interface TextInputSession {
 /** An open text entry: kept in step with the field, and closed when editing ends. */
 export interface TextInputHandle {
   /** The field changed the text or the selection itself (a key, a click, an undo). */
-  update(value: string, selectionStart: number, selectionEnd: number, options?: { masked?: boolean }): void;
+  update(value: string, selectionStart: number, selectionEnd: number, options?: { masked?: boolean; rect?: HostLayout }): void;
   close(): void;
 }
 
@@ -545,15 +611,21 @@ export interface HostScroll {
   scrollTo(node: HostNode, orientation: Orientation, offset: number, smooth?: boolean): void;
   /**
    * Hands the wheel and the trackpad, while the pointer is over `node`'s viewport, to `onWheel`: a
-   * delta in stage pixels along `orientation` (lines and pages converted), and whether it is a
-   * wheel's notch, to ease towards (`smooth`), rather than a trackpad's delta, to follow as it comes.
-   * Return `true` to take it: lists then do not step through it as through arrow keys. The innermost
-   * container under the pointer hears a gesture first and keeps it to its end; at its own end, the
-   * next gesture goes to the container around it. Returns the function that stops. Works while
-   * `usePointer` is on. When a remote key follows, the adapter first brings the focused item back
-   * into view in the containers the pointer scrolled.
+   * delta in stage pixels along `orientation` (lines and pages converted), whether it is a wheel's
+   * notch to ease towards (`smooth`), and optional wheel details (`event`: stage pointer `(x, y)`,
+   * raw deltas, modifier keys). Pass `{ ctrl: true }` in `options` to also receive `Ctrl+wheel`
+   * (pinch/zoom) gestures. Return `true` to take it: lists then do not step through it as through
+   * arrow keys. The innermost container under the pointer hears a gesture first and keeps it to its
+   * end; at its own end, the next gesture goes to the container around it. Returns the function that
+   * stops. Works while `usePointer` is on. When a remote key follows, the adapter first brings the
+   * focused item back into view in the containers the pointer scrolled.
    */
-  wheel(node: HostNode, orientation: Orientation, onWheel: (delta: number, smooth: boolean) => boolean): () => void;
+  wheel(
+    node: HostNode,
+    orientation: Orientation,
+    onWheel: (delta: number, smooth: boolean, event?: HostWheelEvent) => boolean,
+    options?: { ctrl?: boolean },
+  ): () => void;
   /**
    * Makes `node` a scroll bar for the pointer: hovering it and pressing it reach `input`, and
    * neither moves focus nor presses what is under it. Returns the function that stops. Works while
@@ -686,6 +758,11 @@ export interface HostAdapter {
    */
   viewport?(): { width: number; height: number };
   /**
+   * Updates the reactive stage size reported by {@link viewport} when a desktop app resizes
+   * without reloading the page (paired with `createViewport`). Optional.
+   */
+  setViewport?(width: number, height: number): void;
+  /**
    * The node that has focus now, to give it back when a layer closes; null once the focused node is
    * taken off the stage. Optional: without it, focus is not given back.
    */
@@ -760,6 +837,17 @@ export interface HostAdapter {
    * Optional, with {@link listState}.
    */
   restoreList?(node: HostNode, state: { offset?: number; selected?: number }): boolean;
+  /**
+   * Holds a CSS mouse cursor on the app's canvas over whatever hover asks for (e.g. `"col-resize"`,
+   * `"ew-resize"`, `"grabbing"` during a drag), or releases it back to hover when called with
+   * `undefined`. Optional: ignored on adapters without a pointer cursor.
+   */
+  setCursor?(cursor?: string): void;
+  /**
+   * Whether a platform text input (or an external DOM text control) is currently active for text
+   * editing, so global keyboard shortcuts can avoid hijacking typing. Optional.
+   */
+  isEditingText?(): boolean;
 }
 
 /**

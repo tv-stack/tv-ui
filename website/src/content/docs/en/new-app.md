@@ -114,10 +114,11 @@ Each default, what it does, and how to turn it off. The adapters columns say whe
 | Default | What it does | Where | Turn it off | solidtv | tvstack |
 | --- | --- | --- | --- | --- | --- |
 | Stage | 1920x1080 or more on a TV or a desktop (a wide or tall window grows it), sized for the phone on a phone or a tablet (half a CSS pixel per stage pixel, at least 960x540), with a canvas within a pixel budget there. Read once: a TV does no resize work. | `stage` from `@tv-ui/app` | Pass your own `stage` to the start | yes | yes |
-| Reload on resize | A desktop starts again when the window's size or zoom changes; a phone only when it turns. | `setupBrowser` | `browser: { reloadOnResize: false }` | yes | yes |
+| Reload on resize | A desktop starts again when the window's size or zoom changes; a phone only when it turns. | `setupBrowser` | `browser: { reloadOnResize: false }` (pair with `createViewport` from `@tv-ui/app/viewport` for live resize) | yes | yes |
 | Remote keys | The arrows, Space, Enter and Backspace never scroll the page or go back. | `setupBrowser` | `browser: { remoteKeys: false }` | yes | yes |
-| Input modes | `<html data-input="key">` after a remote key, `pointer` after the mouse; the cursor hides in key mode. | `setupBrowser`, the preset's CSS | `browser: { inputMode: false }` | yes | yes |
-| Wheel | The wheel and the trackpad scroll the canvas, never the page. | `setupBrowser` | `browser: { wheel: false }` | yes | yes |
+| Input modes | `<html data-input="key">` after a remote key, `pointer` after the mouse; the cursor hides in key mode. | `setupBrowser`, the preset's CSS | `browser: { inputMode: false }` (keeps the mouse cursor visible when using arrows/Enter in desktop apps) | yes | yes |
+| Wheel | The wheel and the trackpad scroll the canvas, never the page; `preventZoom: true` also blocks browser zoom on `Ctrl+wheel` for canvas zoom. | `setupBrowser` | `browser: { wheel: false }` | yes | yes |
+| DOM coexistence | Leaves `keydown`, `wheel`, and pointer events alone when their DOM target matches `ignoreTarget` (e.g. an embedded DOM editor inside `[data-tv-ui-ignore]`). | `setupBrowser`, `usePointer`, starts | Off by default; opt in with `ignoreTarget: true` or a CSS selector / predicate | yes | yes |
 | Pointer | The mouse, a pointer remote and a finger: hover, click, wheel. | the start | `pointer: false` | yes | yes |
 | Font | The theme's font (Roboto) loaded before the app draws: an MSDF atlas on WebGL, the web font on Canvas2D. | the start, the preset | `fonts` (or `fontUrl`) for your own; `tvApp({ font: false })` | yes | yes |
 | Centered labels | Each text line's capitals sit in the middle of its line, so a label is centered top to bottom in its button, tag or tab, at every size, on both adapters. | the start (`solidTVRendererOptions`: `textBaselineMode: "cap"`); @tv-stack/renderer draws so itself | Start @solidtv/solid's renderer yourself with another `textBaselineMode` | yes | yes |

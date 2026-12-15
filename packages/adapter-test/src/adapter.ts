@@ -75,6 +75,10 @@ export interface TestHost extends HostAdapter {
   readonly frameListeners: number;
   /** Sets what `reducedMotion` reports, as a platform's accessibility setting would. */
   setReducedMotion(reduced: boolean): void;
+  /** Updates the reactive stage size reported by `viewport()`. */
+  setViewport(width: number, height: number): void;
+  /** The cursor currently held by `setCursor`, or `""`. */
+  cursor: string;
   /** Tells `onScroll` listeners that `list` scrolled or laid out. */
   notifyScroll(list?: HostNode): void;
 }
@@ -118,6 +122,8 @@ export function createTestHost(): TestHost {
   let instantFocus = false;
 
   const [reducedMotion, setReducedMotion] = createSignal(false);
+  const [viewportSignal, setViewportSignal] = createSignal({ width: 1920, height: 1080 });
+  const globalScopes: TestNode[] = [];
   const frameCallbacks = new Set<(time: number) => void>();
   const scrollListeners = new Set<(lists?: readonly TestNode[]) => void>();
   const dirtyLists = new Set<TestNode>();
@@ -153,6 +159,13 @@ export function createTestHost(): TestHost {
         () => {},
       );
     }
+    if (kind === "scope" && props.global) {
+      globalScopes.push(created);
+      onCleanup(() => {
+        const i = globalScopes.indexOf(created);
+        if (i >= 0) globalScopes.splice(i, 1);
+      });
+    }
     if (typeof props.ref === "function") props.ref(created);
     if (props.autofocus) queueMicrotask(() => created.focus());
     // There is no layout pass: a box with onLayout hears its own position and size, once.
@@ -182,7 +195,16 @@ export function createTestHost(): TestHost {
       },
     },
     FocusScope: node("scope") as HostAdapter["FocusScope"],
-    viewport: () => ({ width: 1920, height: 1080 }),
+    viewport: () => viewportSignal(),
+    setViewport(width: number, height: number) {
+      setViewportSignal({ width, height });
+      flush();
+    },
+    cursor: "",
+    setCursor(cursor?: string) {
+      host.cursor = cursor ?? "";
+    },
+    isEditingText: () => !!host.textInput,
     activeNode: () => focused(),
     hasFocusable: (node) => (node as TestNode).hasFocusable(),
     parentNode: (node) => (node as TestNode).parent,
@@ -346,9 +368,21 @@ export function createTestHost(): TestHost {
       return host.keyDown(KEY_NAMES[key]);
     },
     keyDown(key, modifiers = {}) {
-      const current = focused();
-      if (!current) return false;
       const event: HostKeyEvent = { key, shift: false, ctrl: false, alt: false, meta: false, repeat: false, ...modifiers };
+      const current = focused();
+      if (!current) {
+        let handled = false;
+        for (let i = globalScopes.length - 1; i >= 0; i--) {
+          const scope = globalScopes[i]!;
+          if (scope.props.ignoreWhileEditing !== false && host.isEditingText?.()) continue;
+          if (scope.props.onKeyDown?.(event) === true) {
+            handled = true;
+            break;
+          }
+        }
+        flush();
+        return handled;
+      }
       let handled = current.disabled ? false : current.props.onKeyDown?.(event) === true;
       if (!handled && key === "Enter" && current.kind === "focusable") {
         current.press();
@@ -359,7 +393,10 @@ export function createTestHost(): TestHost {
         const direction = DIRECTIONS[key];
         for (let n = current.parent; n && !handled; n = n.parent) {
           if (direction && n.move(direction)) handled = true;
-          else if (n.kind === "scope") handled = n.props.onKeyDown?.(event) === true || (!!direction && !!n.props.trap);
+          else if (n.kind === "scope") {
+            const skip = (n.props.ignoreWhileEditing ?? !!n.props.global) && !!host.isEditingText?.();
+            handled = (!skip && n.props.onKeyDown?.(event) === true) || (!!direction && !!n.props.trap);
+          }
           if (n.kind === "overlay") break;
         }
       }

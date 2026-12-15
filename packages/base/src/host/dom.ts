@@ -3,7 +3,18 @@
 // on-screen keyboard, runs input methods and receives pastes). No renderer: plain DOM.
 import { runWithOwner } from "solid-js";
 import { LINK_LONG_PRESS, openFeatures } from "@tv-ui/core";
-import type { FocusableProps, HostAdapterExtension, HostClipboard, HostFile, HostKeyEvent, HostLinks, TextInputHandle, TextInputSession } from "./types";
+import type {
+  FocusableProps,
+  HostAdapterExtension,
+  HostClipboard,
+  HostFile,
+  HostKeyEvent,
+  HostLayout,
+  HostLinks,
+  TargetFilter,
+  TextInputHandle,
+  TextInputSession,
+} from "./types";
 
 // What platforms call a remote's Back key: webOS (GoBack, 461), Tizen (XF86Back, 10009), browsers.
 const BACK_NAMES = new Set(["Back", "GoBack", "XF86Back", "BrowserBack"]);
@@ -46,13 +57,61 @@ export function toHostKey(e: KeyLike): HostKeyEvent {
 
 const call = <T>(fn: () => T): T => runWithOwner(null, fn) as T;
 
+const TEXT_INPUT_ATTR = "data-tv-ui-text-input";
+let activeTextInputs = 0;
+
+/**
+ * Whether a platform text input (opened by {@link openTextInput}) or a DOM text field (`<input>`,
+ * `<textarea>`, `<select>`, or `contentEditable`) is actively being edited right now, so desktop
+ * shortcuts can avoid hijacking typing.
+ */
+export function isEditingText(): boolean {
+  if (activeTextInputs > 0) return true;
+  if (typeof document === "undefined") return false;
+  const active = document.activeElement as { tagName?: string; isContentEditable?: boolean } | null;
+  if (!active) return false;
+  if (active.isContentEditable) return true;
+  const tag = active.tagName?.toUpperCase();
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+}
+
+/**
+ * Whether a DOM event's `target` belongs to an external DOM element matching `filter` (e.g. an
+ * embedded DOM code editor) that the canvas app's global listeners should leave alone. Never treats
+ * tv-ui's own hidden text input as external.
+ */
+export function isExternalTarget(target: EventTarget | null | undefined, filter?: TargetFilter): boolean {
+  if (!filter || !target) return false;
+  if (typeof filter === "function") return filter(target);
+  const el = target as { tagName?: string; hasAttribute?: (name: string) => boolean; closest?: (sel: string) => unknown };
+  if (el.hasAttribute?.(TEXT_INPUT_ATTR)) return false;
+  if (typeof filter === "string") return !!el.closest?.(filter);
+  if (el.closest?.("[data-tv-ui-ignore]")) return true;
+  const tag = el.tagName?.toUpperCase();
+  return !!tag && tag !== "CANVAS" && tag !== "BODY" && tag !== "HTML";
+}
+
+function placeInput(el: HTMLElement, rect?: HostLayout, toCss?: (r: HostLayout) => HostLayout): void {
+  if (!rect) return;
+  const css = toCss ? toCss(rect) : rect;
+  const maxX = typeof innerWidth === "number" ? Math.max(0, innerWidth - 1) : Infinity;
+  const maxY = typeof innerHeight === "number" ? Math.max(0, innerHeight - 1) : Infinity;
+  const x = Math.max(0, Math.min(maxX, Math.round(css.x)));
+  const y = Math.max(0, Math.min(maxY, Math.round(css.y)));
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+  el.style.height = `${Math.max(1, Math.round(css.height))}px`;
+}
+
 /**
  * Opens a hidden `<input>` (a `<textarea>` for several lines) for a field that starts editing and
- * focuses it, so the platform shows its keyboard and sends composed and pasted text. Keys the field
- * consumes are default-prevented by the adapter, so they never reach the input as well. Returns
- * `null` where there is no DOM.
+ * focuses it, so the platform shows its keyboard and sends composed and pasted text. When
+ * `session.rect` is given (and optional `toCss` maps stage pixels to viewport CSS pixels), the
+ * hidden input is placed at that rect so OS IME candidate windows appear beside the active caret.
+ * Keys the field consumes are default-prevented by the adapter, so they never reach the input as
+ * well. Returns `null` where there is no DOM.
  */
-export function openTextInput(session: TextInputSession): TextInputHandle | null {
+export function openTextInput(session: TextInputSession, toCss?: (rect: HostLayout) => HostLayout): TextInputHandle | null {
   if (typeof document === "undefined" || typeof document.createElement !== "function" || !document.body) return null;
   const el = document.createElement(session.multiline ? "textarea" : "input") as HTMLInputElement & HTMLTextAreaElement;
   // In view (an off-screen input makes some browsers scroll to it) but invisible and click-through.
@@ -74,12 +133,14 @@ export function openTextInput(session: TextInputSession): TextInputHandle | null
     fontSize: "16px",
     resize: "none",
   });
+  placeInput(el, session.rect, toCss);
   for (const [name, value] of [
     ["autocomplete", "off"],
     ["autocorrect", "off"],
     ["autocapitalize", "off"],
     ["spellcheck", "false"],
     ["inputmode", session.inputMode ?? "text"],
+    [TEXT_INPUT_ATTR, ""],
     // The app speaks for itself through its announcer: screen readers skip the stand-in.
     ["aria-hidden", "true"],
   ]) {
@@ -136,7 +197,9 @@ export function openTextInput(session: TextInputSession): TextInputHandle | null
   document.addEventListener("mousedown", onMouseDown, true);
 
   function teardown() {
+    if (closed) return;
     closed = true;
+    activeTextInputs = Math.max(0, activeTextInputs - 1);
     el.removeEventListener("keydown", onKeyDown as EventListener);
     el.removeEventListener("input", onInput);
     el.removeEventListener("compositionstart", onCompositionStart);
@@ -147,6 +210,7 @@ export function openTextInput(session: TextInputSession): TextInputHandle | null
     el.remove();
   }
 
+  activeTextInputs++;
   document.body.appendChild(el);
   try {
     el.focus({ preventScroll: true });
@@ -157,8 +221,10 @@ export function openTextInput(session: TextInputSession): TextInputHandle | null
 
   return {
     update(value, start, end, options) {
+      if (closed) return;
+      if (options?.rect) placeInput(el, options.rect, toCss);
       // Writing to the input mid-composition would cancel what the input method is building.
-      if (closed || composing) return;
+      if (composing) return;
       if (options?.masked !== undefined && options.masked !== masked && !session.multiline) {
         masked = options.masked;
         el.type = masked ? "password" : "text";

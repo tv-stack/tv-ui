@@ -42,6 +42,11 @@ export interface TooltipProps extends DisclosureProps, OmitProps<FocusScopeProps
   announcement?: string | false;
   /** Never shows. */
   disabled?: boolean;
+  /**
+   * Also shows when a mouse pointer hovers over the trigger (requires the adapter's `hover`
+   * extension). Focus trigger continues to work alongside hover. Default `false`.
+   */
+  hover?: boolean;
   /** Its fade in and out. Default: none. */
   motion?: Motion;
   /** Called with where it went: the side (after a flip) and where an arrow would point. */
@@ -67,13 +72,16 @@ export function Tooltip(props: TooltipProps): Element {
   const [anchor, setAnchor] = createSignal<HostLayout>({ x: 0, y: 0, width: 0, height: 0 });
   const [height, setHeight] = createSignal(0);
   let node: HostNode | undefined;
+  let hoverTarget: HostNode | undefined;
+  let focusedWithin = false;
+  let hoveredWithin = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(timer));
 
   const show = () => {
     if (props.disabled) return;
-    // The trigger that has focus, else the whole of what it wraps.
-    const target = activeNode() ?? node;
+    // The hovered or focused trigger, else the whole of what it wraps.
+    const target = (hoveredWithin ? hoverTarget : undefined) ?? activeNode() ?? node;
     if (target) setAnchor(bounds(target) ?? anchor());
     disclosure.set(true);
     const text = props.announcement ?? (typeof props.content === "string" ? props.content : undefined);
@@ -89,15 +97,25 @@ export function Tooltip(props: TooltipProps): Element {
     if (ms <= 0) fn();
     else timer = setTimeout(fn, ms);
   };
-  const onFocusWithin = (on: boolean) => {
-    props.onFocusWithin?.(on);
-    if (on) schedule(show, tooltipDelay(Date.now(), lastClosedAt, props.delay ?? TOOLTIP_DELAY, props.skipDelay ?? TOOLTIP_SKIP_DELAY));
+  const syncOpen = (active: boolean) => {
+    if (active) schedule(show, tooltipDelay(Date.now(), lastClosedAt, props.delay ?? TOOLTIP_DELAY, props.skipDelay ?? TOOLTIP_SKIP_DELAY));
     else if (untrack(disclosure.open)) {
       // Counts as closed from now: the next trigger's shows at once.
       lastClosedAt = Date.now();
       schedule(hide, props.closeDelay ?? TOOLTIP_CLOSE_DELAY);
-    }
-    else clearTimeout(timer);
+    } else clearTimeout(timer);
+  };
+  const onFocusWithin = (on: boolean) => {
+    props.onFocusWithin?.(on);
+    focusedWithin = on;
+    syncOpen(focusedWithin || (!!props.hover && hoveredWithin));
+  };
+  const onHoverWithin = (on: boolean, target?: HostNode) => {
+    props.onHoverWithin?.(on, target);
+    if (!props.hover) return;
+    hoveredWithin = on;
+    hoverTarget = on ? target : undefined;
+    syncOpen(focusedWithin || hoveredWithin);
   };
 
   const placement = createMemo(() => {
@@ -135,9 +153,11 @@ export function Tooltip(props: TooltipProps): Element {
     "bubble",
     "announcement",
     "disabled",
+    "hover",
     "motion",
     "onPlacement",
     "onFocusWithin",
+    "onHoverWithin",
     "ref",
   );
   const motion = () => props.motion ?? { duration: 0 };
@@ -150,6 +170,7 @@ export function Tooltip(props: TooltipProps): Element {
         if (typeof props.ref === "function") (props.ref as (n: HostNode) => void)(n);
       }}
       onFocusWithin={onFocusWithin}
+      onHoverWithin={onHoverWithin}
       onKeyDown={(e) => {
         if (!untrack(disclosure.open) || !isBackKey(e)) return false;
         clearTimeout(timer);

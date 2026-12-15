@@ -85,6 +85,10 @@ export class TestNode {
     return this.props.label;
   }
 
+  get cursor(): string | undefined {
+    return this.props.cursor;
+  }
+
   get disabled(): boolean {
     return !!this.props.disabled || !!this.props.states?.$disabled;
   }
@@ -205,10 +209,13 @@ export class TestNode {
     return taken;
   }
 
-  /** The pointer hovers at (`x`, `y`) without pressing (`onHover`), or leaves (`null`). */
-  hover(at: { x: number; y: number } | null): void {
+  /** The pointer hovers at (`x`, `y`) without pressing (`onHover` and enclosing `FocusScope.onHoverWithin`), or leaves (`null`). */
+  hover(at: ({ x: number; y: number } & Partial<Omit<HostPointerEvent, "x" | "y">>) | null): void {
     if (this.disabled) return;
-    this.props.onHover?.(at ? { ...at, clicks: 0, shift: false, pointerType: "mouse" } : null);
+    this.props.onHover?.(at ? { clicks: 0, shift: false, pointerType: "mouse", ...at } : null);
+    for (let n = this.parent; n; n = n.parent) {
+      if (n.kind === "scope") n.props.onHoverWithin?.(!!at, at ? this : undefined);
+    }
     flush();
   }
 

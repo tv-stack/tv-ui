@@ -166,6 +166,26 @@ const [log, setLog] = createSignal("Nothing yet");
 />;
 ```
 
+### Pointer drag-to-scrub
+
+Import `numberScrub()` from `@tv-ui/component/number-input/scrub` and pass it to `scrub` to scrub the number horizontally from either the label or the non-editing field with an `ew-resize` cursor:
+
+<tv-preview name="component/number-input/scrub"></tv-preview>
+
+```tsx
+import { numberScrub } from "@tv-ui/component/number-input/scrub";
+
+<NumberInput
+  label="Opacity"
+  suffix="%"
+  defaultValue={75}
+  min={0}
+  max={100}
+  scrub={numberScrub()}
+  width={320}
+/>;
+```
+
 ## Props
 
 Every [base Number Input](/base/number-input#props) prop except its look props (`fontSize`, `textColor`, `style`, `padding`, `height`, `stepperStyle`, `stepperSize` and the like), plus:
@@ -189,6 +209,7 @@ Every [base Number Input](/base/number-input#props) prop except its look props (
 | `stepperLabels` | `[string, string]` | `["Decrease", "Increase"]` | The buttons' names, announced. |
 | `width` | `number` | `360` | The frame's width. |
 | `disabled`, `readOnly` | `boolean` | `false` | |
+| `scrub` | `NumberScrubFeature` | | Opt-in horizontal drag-to-scrub (`numberScrub()` from `@tv-ui/component/number-input/scrub`). Read once. |
 
 ## States
 

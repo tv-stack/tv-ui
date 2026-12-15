@@ -118,6 +118,7 @@ export function Focusable(props: FocusableProps): Element {
     "onEnter",
     "onKeyPress",
     "onFocusChanged",
+    "cursor",
     "ref",
   );
   const press = () => {
@@ -182,6 +183,11 @@ export function Focusable(props: FocusableProps): Element {
             y: mouse.clientY / ratio - ((node.lng as { absY?: number }).absY ?? 0),
             clicks: Math.max(1, Math.min(3, mouse.detail || 1)),
             shift: !!mouse.shiftKey,
+            ctrl: !!mouse.ctrlKey,
+            alt: !!mouse.altKey,
+            meta: !!mouse.metaKey,
+            button: mouse.button ?? 0,
+            buttons: mouse.buttons ?? 0,
             pointerType: "mouse" as const,
           };
           if (presses.down(at)) {

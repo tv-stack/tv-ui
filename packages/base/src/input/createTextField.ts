@@ -31,6 +31,7 @@ import {
   useTextInput,
   type FocusableProps,
   type HostKeyEvent,
+  type HostLayout,
   type HostPasteData,
   type HostPointerEvent,
   type HostPointerUpEvent,
@@ -90,6 +91,8 @@ export interface TextFieldProps {
 /** Where the field is drawn, for an extension that draws next to it: the text area's place in the field's focusable. */
 export interface TextFieldPlace {
   origin?: () => { x: number; y: number };
+  /** Active caret rectangle in stage pixels, used to place the platform's IME input near the caret. */
+  imeRect?: () => HostLayout | undefined;
 }
 
 /**
@@ -236,7 +239,7 @@ export function createTextField(
 
   const sync = (state: TextEditState) => {
     const [start, end] = selectionRange(state.selection);
-    handle?.update(state.value, start, end, { masked: !!props.masked });
+    handle?.update(state.value, start, end, { masked: !!props.masked, rect: options.imeRect?.() });
   };
 
   // Caret blink: visible at once after every change, then on and off.
@@ -309,6 +312,7 @@ export function createTextField(
       multiline: !!props.multiline,
       readOnly: !!props.readOnly,
       inputMode: props.inputMode ?? formatInputMode(props.format),
+      rect: options.imeRect?.(),
       onInput(value, selectionStart, selectionEnd, composing) {
         setTouchHandles(false);
         const next = { value, selection: { anchor: selectionStart, focus: selectionEnd } };

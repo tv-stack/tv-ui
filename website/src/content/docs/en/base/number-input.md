@@ -83,6 +83,24 @@ The field shows as many decimals as `step` has (`decimals` sets them), and the o
 />;
 ```
 
+### Pointer drag-to-scrub
+
+Import `numberScrub()` from `@tv-ui/base/number-input/scrub` and pass it to `scrub` for opt-in horizontal pointer scrubbing with an `ew-resize` cursor (hold **Shift** for fine steps, **Alt** for coarse steps; plain clicks still open text editing):
+
+<tv-preview name="base/number-input/scrub"></tv-preview>
+
+```tsx
+import { numberScrub } from "@tv-ui/base/number-input/scrub";
+
+<NumberInput
+  label="Opacity"
+  defaultValue={75}
+  min={0}
+  max={100}
+  scrub={numberScrub()}
+/>;
+```
+
 ### Your own field on `createNumberField`
 
 `createNumberField(props)` holds the value and the text. Spread its `input` on any `Input` and call `step` from your buttons; `holdToRepeat` repeats a held press and `StepIcon` draws a − or + from bars:
@@ -134,6 +152,7 @@ Every [Input](/base/input#props) prop except `value`, `defaultValue`, `onValueCh
 | `stepperLabels` | `[string, string]` | `["Decrease", "Increase"]` | The buttons' names, announced. |
 | `width` | `number` | `360` | The whole row, buttons included. |
 | `gap` | `number` | `8` | Space between the buttons and the field. |
+| `scrub` | `NumberScrubFeature` | | Opt-in horizontal drag-to-scrub (`numberScrub()` from `@tv-ui/base/number-input/scrub`). Read once. |
 
 ### `createNumberField(props)`
 

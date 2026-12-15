@@ -23,7 +23,7 @@ import {
   type DragSample,
   type ScrollMetrics,
 } from "@tv-ui/core/scroll-bar";
-import type { HostAdapterExtension, HostScroll, PointerOptions } from "@tv-ui/base";
+import { isExternalTarget, type HostAdapterExtension, type HostScroll, type PointerOptions, type TargetFilter } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 import { cursorArea, holdCursor } from "./cursor";
 import { animationFrames, prefersReducedMotion } from "./motion";
@@ -105,7 +105,7 @@ const startsOf = (node: ElementNode, o: Orientation) =>
   node.children.filter((c): c is ElementNode => c instanceof ElementNode).map((c) => ((o === "vertical" ? c.y : c.x) as number) || 0);
 
 /** Window listeners for the drag; returns the cleanup. */
-function listen(from: ElementNode): () => void {
+function listen(from: ElementNode, ignoreTarget?: TargetFilter): () => void {
   root = from;
   if (typeof window === "undefined" || typeof window.addEventListener !== "function") return () => {};
   // A press not yet a drag: where it began (client pixels), and whether it caught a glide.
@@ -206,6 +206,7 @@ function listen(from: ElementNode): () => void {
   const stop = (e: Event) => e.stopImmediatePropagation();
 
   const onMouseDown = (e: MouseEvent) => {
+    if (isExternalTarget(e.target, ignoreTarget)) return;
     // Not a field's press (it kept the page from it), a scroll bar's, or the mouse a touch sends.
     if (e.defaultPrevented || (e.button !== undefined && e.button !== 0) || Date.now() - lastTouch < AFTER) return;
     down(e.clientX, e.clientY, e.target);
@@ -229,6 +230,7 @@ function listen(from: ElementNode): () => void {
     stop(e);
   };
   const onTouchStart = (e: TouchEvent) => {
+    if (isExternalTarget(e.target, ignoreTarget)) return;
     lastTouch = Date.now();
     const t = e.touches.length === 1 ? touchOf(e) : undefined;
     if (!t) {
@@ -305,7 +307,7 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
     scroll: adapter.scroll && { ...adapter.scroll, drag },
     usePointer(options: PointerOptions) {
       const enabled = options.enabled ?? true;
-      const start = () => listen((options.root as ElementNode | undefined) ?? rootNode);
+      const start = () => listen((options.root as ElementNode | undefined) ?? rootNode, options.ignoreTarget);
       if (typeof enabled !== "function") {
         if (enabled) onCleanup(start());
       } else {

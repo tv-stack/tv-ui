@@ -41,9 +41,9 @@ const write = process.argv.includes("--write");
 // app that does not use one must not ship any of them. So do the navigation components (a folder in
 // base and component, a file in core), and @tv-ui/app (the app setup), which only the app-* apps import.
 const FEATURE =
-  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask|marquee|link)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|marquee|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|scroll-past-end|scroll-margin|truncate)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/adapter-(solidtv|tvstack)\/dist\/links\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
+  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|number-input\/scrub|number-scrub|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask|marquee|link|split-pane|collapsible|color-picker|tree-view)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|marquee|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|scroll-past-end|scroll-margin|truncate)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/adapter-(solidtv|tvstack)\/dist\/links\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group|split-pane|collapsible|color-picker)\.js|\/(packages|@tv-ui)\/app\/dist\//;
 // Paths of components a plain app does not use: their modules must be shaken out.
-const UNUSED = /\/(radio|slider|rating|select|number-input|otp-input|keyboard)\/|\/core\/dist\/(range|slider|choice|select|number|otp|keyboard)\.js$/;
+const UNUSED = /\/(radio|slider|rating|select|number-input|otp-input|keyboard)\/|\/core\/dist\/(range|slider|choice|select|number|otp|keyboard)\.js$|\/component\/dist\/theme\/desktop\.js$/;
 // The opt-in keyboard layouts: only an app named keyboard-<something> may hold them (keyboard.tsx,
 // with the default layouts only, must not).
 const KEYBOARD_LAYOUTS = /\/(keyboard\/layouts|keyboard-layouts)\//;
@@ -80,6 +80,10 @@ const LINK_STATUS = /\/link\/status\//;
 // The FPS counter (`@tv-ui/app/fps`) and its frame meter in core: only the app named for it (app-fps)
 // may hold them; the app-* defaults must not.
 const FPS = /\/app\/dist\/fps\.js$|\/core\/dist\/fps\.js$/;
+// Reactive viewport tracking (`@tv-ui/app/viewport`): only app-viewport may hold it.
+const APP_VIEWPORT = /\/app\/dist\/viewport\.js$/;
+// NumberInput horizontal drag-to-scrub: only number-input-scrub may hold it; plain number-input must not.
+const NUMBER_SCRUB = /\/number-input\/scrub\/|\/core\/dist\/number-scrub\//;
 // A dialog's drag to close: only the app named for it (dialog-drag) may hold it; a Dialog, an
 // AlertDialog or a Sheet without `drag` must not.
 const DIALOG_DRAG = /\/dialog\/drag\//;
@@ -240,6 +244,14 @@ for (const file of apps) {
   if (name !== "app-fps") {
     const held = r.modules.filter((m) => FPS.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains the FPS counter it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (name !== "app-viewport") {
+    const held = r.modules.filter((m) => APP_VIEWPORT.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains reactive viewport code it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (name !== "number-input-scrub") {
+    const held = r.modules.filter((m) => NUMBER_SCRUB.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains number scrub code it does not import:\n    ${held.join("\n    ")}`);
   }
   if (name !== "dialog-drag") {
     const held = r.modules.filter((m) => DIALOG_DRAG.test(m.replaceAll("\\", "/")));

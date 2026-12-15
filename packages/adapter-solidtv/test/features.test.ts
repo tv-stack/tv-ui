@@ -37,15 +37,19 @@ function flexLayout(node: ElementNode): void {
   if (node.display === "flex") {
     const vertical = node.flexDirection === "column";
     let at = 0;
+    let cross = 0;
     for (const child of node.children) {
       if (!(child instanceof ElementNode)) continue;
       if (vertical ? child.y !== at : child.x !== at) child[vertical ? "y" : "x"] = at;
       if (child[vertical ? "x" : "y"] === undefined) child[vertical ? "x" : "y"] = 0;
       at += (vertical ? child.height : child.width) + (node.gap ?? 0);
+      cross = Math.max(cross, (vertical ? child.width : child.height) || 0);
     }
     // A flex box without a length along its axis takes its children's, as the renderer sizes it.
     const size = vertical ? "height" : "width";
+    const crossKey = vertical ? "width" : "height";
     if (!node[size] && at > 0) node[size] = at - (node.gap ?? 0);
+    if (!node[crossKey] && cross > 0) node[crossKey] = cross;
   }
   for (const child of node.children) if (child instanceof ElementNode) flexLayout(child);
 }
@@ -199,8 +203,22 @@ runFeatures("solidtv", {
         await wait(0);
         return e.defaultPrevented;
       },
-      async wheel(x, y, deltaX, deltaY) {
-        win.dispatchEvent(Object.assign(new Event("wheel"), { deltaX, deltaY, deltaMode: 0, clientX: x, clientY: y, pageX: x, pageY: y }));
+      async wheel(x, y, deltaX, deltaY, options = {}) {
+        win.dispatchEvent(
+          Object.assign(new Event("wheel"), {
+            deltaX,
+            deltaY,
+            deltaMode: 0,
+            clientX: x,
+            clientY: y,
+            pageX: x,
+            pageY: y,
+            ctrlKey: !!options.ctrl,
+            altKey: !!options.alt,
+            metaKey: !!options.meta,
+            shiftKey: !!options.shift,
+          }),
+        );
         await wait(600);
       },
       async touchStart(x, y) {

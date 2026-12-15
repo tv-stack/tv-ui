@@ -2,6 +2,7 @@ import { createComponent, merge, untrack, type Component, type Element } from "s
 import { focusRing, noRing } from "@tv-ui/core";
 import { useProvidedTheme } from "../theme/Theme";
 import { useHost } from "./context";
+import { isEditingText } from "./dom";
 import type {
   AnnounceOptions,
   FocusOptions,
@@ -193,6 +194,24 @@ export function useClipboard(): HostClipboard | null {
 /** The adapter's links (the `links` extension's), or `null` when it has none. Call it during setup. */
 export function useLinks(): HostLinks | null {
   return useHost().links ?? null;
+}
+
+/**
+ * Holds a CSS cursor on the app's canvas over hover's cursor (e.g. `"ew-resize"` while dragging),
+ * or releases it when called with `undefined`. Call it during setup and keep the function.
+ */
+export function useCursor(): (cursor?: string) => void {
+  const host = useHost();
+  return (cursor) => host.setCursor?.(cursor);
+}
+
+/**
+ * Returns `() => boolean`: whether a platform text input (or DOM text field) is actively being
+ * edited, so global shortcuts can avoid hijacking typing. Call it during setup.
+ */
+export function useIsEditingText(): () => boolean {
+  const host = useHost();
+  return () => (host.isEditingText ? host.isEditingText() : isEditingText());
 }
 
 /** `adapter` with `extensions` added, in order: `extendAdapter(solidtv, overlay, clipboard)`. */

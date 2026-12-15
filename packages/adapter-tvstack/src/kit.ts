@@ -3,7 +3,7 @@
 // adapter it is handed. Not a public entry: an app imports the extensions, never this module.
 import { createContext, onCleanup, runWithOwner, type Accessor, type Element } from "solid-js";
 import { Node, type Renderer } from "@tv-stack/renderer";
-import type { BoxProps, BoxStyle, HostAdapter, HostAdapterExtension, HostPointerType, PointerOptions } from "@tv-ui/base";
+import type { BoxProps, BoxStyle, HostAdapter, HostAdapterExtension, HostPointerType, PointerOptions, TargetFilter } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 
 /** What the adapter needs of a renderer: a {@link Renderer}, or a stand-in with these (tests run without WebGL). */
@@ -27,6 +27,11 @@ export interface TvStackOptions {
    * uses none pays for none. Read by {@link render}.
    */
   extensions?: HostAdapterExtension[];
+  /**
+   * Ignores document `keydown` events whose DOM target matches this filter (e.g. an embedded DOM
+   * code editor overlaid on the page). Read by {@link render}. Default off.
+   */
+  ignoreTarget?: TargetFilter;
 }
 
 export type Kind = "box" | "text" | "focusable" | "list" | "scope" | "overlay" | "image";
@@ -192,9 +197,14 @@ export interface StagePoint {
   clientX: number;
   clientY: number;
   type: HostPointerType;
+  /** Mouse button that triggered a press or release (0 primary, 1 middle, 2 secondary). */
+  button?: number;
   /** Buttons held (a move with none is a hover). */
   buttons: number;
   shift: boolean;
+  ctrl?: boolean;
+  alt?: boolean;
+  meta?: boolean;
 }
 
 /**
@@ -220,6 +230,8 @@ export interface WheelLike {
   deltaY: number;
   deltaMode?: number;
   ctrlKey?: boolean;
+  altKey?: boolean;
+  metaKey?: boolean;
   shiftKey?: boolean;
   wheelDeltaX?: number;
   wheelDeltaY?: number;
@@ -238,6 +250,8 @@ export interface TvStackInternal {
   options: TvStackOptions;
   app: Node;
   overlayRoot: Node;
+  /** Reactive stage size reported by `viewport()`. */
+  viewport: Accessor<{ width: number; height: number }>;
   // --- focus ---
   focused(): Node | null;
   /** The focused node, reactive. */

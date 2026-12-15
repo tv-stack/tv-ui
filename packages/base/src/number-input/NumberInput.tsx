@@ -135,6 +135,14 @@ export function createNumberField(props: NumberFieldProps) {
     value,
     step,
     commit,
+    /** Sets the numeric value directly (used by opt-in scrubbers), keeping the draft text in sync. */
+    setValue(next: number | null) {
+      if (props.disabled || props.readOnly) return;
+      const clamped = next === null ? null : clampNumber(next, props);
+      if (editing && field) field.setValue(print(clamped, false));
+      else setDraft(print(clamped));
+      set(clamped);
+    },
     /** Props for the `Input` the field is drawn with. */
     input: {
       get value() {
@@ -175,6 +183,27 @@ export function createNumberField(props: NumberFieldProps) {
 }
 
 export type NumberField = ReturnType<typeof createNumberField>;
+
+/** Live context handed by `NumberInput` to an opt-in {@link NumberScrubFeature}. */
+export interface NumberScrubContext {
+  value: () => number | null;
+  setValue: (value: number | null) => void;
+  range: () => NumberFieldRange;
+  disabled: () => boolean;
+  readOnly: () => boolean;
+  label?: () => string | undefined;
+}
+
+/**
+ * Opt-in pointer horizontal drag-to-scrub feature for `NumberInput`, built by `numberScrub()` from
+ * `@tv-ui/base/number-input/scrub` (or `@tv-ui/component/number-input/scrub`).
+ */
+export interface NumberScrubFeature {
+  /** Wraps a label or prefix element so horizontal dragging scrubs the number with an `ew-resize` cursor. */
+  handle(context: NumberScrubContext, content: Element): Element;
+  /** Input extension that scrubs on horizontal drag when the field is not editing, while clicks still edit. */
+  extension(context: NumberScrubContext): TextFieldExtension;
+}
 
 /** A − or + drawn from bars, for a stepper button. */
 export function StepIcon(props: { plus: boolean; size: number; color: Color }) {
@@ -228,6 +257,8 @@ export interface NumberInputProps
   stepperSize?: number;
   /** The buttons' labels, announced. Default `"Decrease"`, `"Increase"`. */
   stepperLabels?: [decrease: string, increase: string];
+  /** Opt-in horizontal drag-to-scrub feature (`numberScrub()` from `@tv-ui/base/number-input/scrub`). Read once. */
+  scrub?: NumberScrubFeature;
 }
 
 /**
@@ -279,7 +310,21 @@ export function NumberInput(props: NumberInputProps): Element {
     "y",
     "gap",
     "extensions",
+    "scrub",
   );
+  const scrub = untrack(() => props.scrub);
+  const scrubExtensions = scrub
+    ? [
+        scrub.extension({
+          value: number.value,
+          setValue: number.setValue,
+          range: () => ({ min: props.min, max: props.max, step: props.step }),
+          disabled: () => !!props.disabled,
+          readOnly: () => !!props.readOnly,
+          label: () => props.label,
+        }),
+      ]
+    : [];
   const stepper = (dir: 1 | -1) => {
     const hold = holdToRepeat(() => number.step(dir));
     return (
@@ -300,7 +345,7 @@ export function NumberInput(props: NumberInputProps): Element {
   return (
     <HostList x={props.x} y={props.y} width={width()} height={height()} gap={gap()} align="center" scroll="none" selected={steppers() ? 1 : 0}>
       {steppers() ? stepper(-1) : null}
-      <Input {...rest} {...number.input} extensions={[...number.input.extensions, ...(props.extensions ?? [])]} width={fieldWidth()} height={height()} />
+      <Input {...rest} {...number.input} extensions={[...number.input.extensions, ...scrubExtensions, ...(props.extensions ?? [])]} width={fieldWidth()} height={height()} />
       {steppers() ? stepper(1) : null}
     </HostList>
   );

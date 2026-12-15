@@ -70,6 +70,8 @@ function Panel(props: { children: Element }) {
 | --- | --- | --- |
 | `darkTheme` | `ThemeTokens` | Chữ sáng trên stage gần như đen. Là theme mặc định. |
 | `lightTheme` | `ThemeTokens` | Chữ tối trên nền trắng. |
+| `desktopDarkTheme` | `ThemeTokens` | Theme tối mật độ gọn tỉ lệ 1:1 CSS pixel cho ứng dụng biên tập trên máy tính (`sm`/`md`/`lg`: 12/16, 14/20, 18/24; `focus.ringWidth` 2, `scale` 1). |
+| `desktopLightTheme` | `ThemeTokens` | Theme sáng mật độ gọn tỉ lệ 1:1 CSS pixel cho ứng dụng biên tập trên máy tính. |
 | `useTheme` | `() => ThemeTokens` | Theme được cung cấp gần nhất, nếu không có thì là `darkTheme`. |
 | `ThemeProvider` | component | Export lại từ base: props `theme` và `children`. |
 

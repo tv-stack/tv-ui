@@ -66,3 +66,27 @@ test("Back hides it and is consumed; a disabled tooltip never shows", async () =
   await advance(1000);
   expect(host.overlays).toHaveLength(0);
 });
+
+test("hover: shows when the pointer hovers the trigger and hides when it leaves, keeping focus trigger working", async () => {
+  const { root, host } = await mount(() => (
+    <Box width={1920} height={1080}>
+      <Tooltip hover content="Timeline zoom" width={200} height={40} delay={100} closeDelay={50}>
+        <Button label="Zoom" x={300} y={200} width={80} height={40} />
+      </Tooltip>
+    </Box>
+  ));
+  const btn = root.find((n) => n.label === "Zoom")!;
+  // Hover without focus opens the tooltip after delay.
+  btn.hover({ x: 10, y: 10 });
+  await advance(100);
+  expect(host.overlays).toHaveLength(1);
+  expect(host.focused()).toBeNull();
+  // Leaving hover hides it after closeDelay.
+  btn.hover(null);
+  await advance(60);
+  expect(host.overlays).toHaveLength(0);
+  // Focus trigger still works too.
+  btn.focus();
+  await advance(100);
+  expect(host.overlays).toHaveLength(1);
+});

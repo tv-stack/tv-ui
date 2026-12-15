@@ -166,6 +166,26 @@ const [log, setLog] = createSignal("Nothing yet");
 />;
 ```
 
+### Kéo ngang để chỉnh số
+
+Import `numberScrub()` từ `@tv-ui/component/number-input/scrub` và truyền vào `scrub` để kéo ngang thay đổi số từ nhãn hoặc từ ô khi chưa chỉnh sửa, với con trỏ `ew-resize`:
+
+<tv-preview name="component/number-input/scrub"></tv-preview>
+
+```tsx
+import { numberScrub } from "@tv-ui/component/number-input/scrub";
+
+<NumberInput
+  label="Opacity"
+  suffix="%"
+  defaultValue={75}
+  min={0}
+  max={100}
+  scrub={numberScrub()}
+  width={320}
+/>;
+```
+
 ## Props
 
 Mọi prop của [Number Input của base](/base/number-input#props) trừ các prop giao diện (`fontSize`, `textColor`, `style`, `padding`, `height`, `stepperStyle`, `stepperSize` và các prop tương tự), cùng với:
@@ -189,6 +209,7 @@ Mọi prop của [Number Input của base](/base/number-input#props) trừ các 
 | `stepperLabels` | `[string, string]` | `["Decrease", "Increase"]` | Tên các nút, được đọc lên. |
 | `width` | `number` | `360` | Chiều rộng khung. |
 | `disabled`, `readOnly` | `boolean` | `false` | |
+| `scrub` | `NumberScrubFeature` | | Kéo ngang chỉnh số opt-in (`numberScrub()` từ `@tv-ui/component/number-input/scrub`). Đọc một lần. |
 
 ## Trạng thái
 

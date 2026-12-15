@@ -8,7 +8,7 @@
 import { createSignal } from "solid-js";
 import type { Node } from "@tv-stack/renderer";
 import { smoothScrollAt, wheelAlong, wheelKind, wheelPixels } from "@tv-ui/core/scroll-bar";
-import type { HostAdapterExtension, HostScroll, HostScrollBarInput, HostScrollMetrics } from "@tv-ui/base";
+import type { HostAdapterExtension, HostScroll, HostScrollBarInput, HostScrollMetrics, HostWheelEvent } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 import { call, internalOf, metas, shown, type StagePoint, type TvStackInternal, type WheelLike } from "./kit";
 import { reveal } from "./reveal";
@@ -54,7 +54,8 @@ interface Bar {
 export interface WheelArea {
   node: Node;
   o: Orientation;
-  onWheel: (delta: number, smooth: boolean) => boolean;
+  onWheel: (delta: number, smooth: boolean, event?: HostWheelEvent) => boolean;
+  ctrl?: boolean;
 }
 
 const changed = (a: HostScrollMetrics | undefined, b: HostScrollMetrics) =>
@@ -221,7 +222,17 @@ export const scroll: HostAdapterExtension = (base) => {
     wheel(p, e) {
       setPointerOn(true);
       const w = e as WheelLike;
-      if (w.ctrlKey) return; // a pinch: the page's zoom
+      const ctrl = !!w.ctrlKey;
+      const wheelEvent: HostWheelEvent = {
+        x: p.x,
+        y: p.y,
+        deltaX: w.deltaX,
+        deltaY: w.deltaY,
+        ctrl,
+        alt: !!w.altKey,
+        meta: !!w.metaKey,
+        shift: !!w.shiftKey,
+      };
       // Read field by field: a DOM event's fields are getters on its prototype, which a spread drops.
       const input = {
         deltaX: w.deltaX,
@@ -237,27 +248,28 @@ export const scroll: HostAdapterExtension = (base) => {
         const raw = wheelAlong(input, area.o);
         return raw === 0 ? 0 : wheelPixels(raw, input.deltaMode, scrollMetrics(k, area.node).viewport / ratio) * ratio;
       };
-      if (gesture && areas.has(gesture)) {
+      if (!ctrl && gesture && areas.has(gesture)) {
         const area = gesture;
         latch(area);
         const d = delta(area);
-        if (d !== 0) call(() => area.onWheel(d, smooth));
+        if (d !== 0) call(() => area.onWheel(d, smooth, wheelEvent));
         return true;
       }
       latch(undefined);
       let alongAny = false;
       for (const area of areasAt(k, areas, p.x, p.y)) {
+        if (ctrl && !area.ctrl) continue;
         const d = delta(area);
-        if (d === 0) continue;
+        if (d === 0 && !ctrl) continue;
         alongAny = true;
-        if (call(() => area.onWheel(d, smooth)) === true) {
-          latch(area);
+        if (call(() => area.onWheel(d, smooth, wheelEvent)) === true) {
+          if (!ctrl) latch(area);
           return true;
         }
       }
       // Over lists that scroll this way but are all at their end: the wheel does nothing (it does not
       // step their focus either).
-      return alongAny;
+      return !ctrl && alongAny;
     },
   });
 
@@ -306,8 +318,8 @@ export const scroll: HostAdapterExtension = (base) => {
       };
     },
     scrollTo: (node, _o, offset, smooth) => moveList(node as Node, offset, smooth),
-    wheel(node, o, onWheel) {
-      const area: WheelArea = { node: node as Node, o, onWheel };
+    wheel(node, o, onWheel, options) {
+      const area: WheelArea = { node: node as Node, o, onWheel, ctrl: options?.ctrl };
       areas.add(area);
       return () => void areas.delete(area);
     },

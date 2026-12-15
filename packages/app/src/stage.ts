@@ -74,12 +74,24 @@ export function pixelRatioFor(width: number, height: number, dpr: number, touch:
   return Math.max(1, Math.min(dpr, TOUCH_MAX_DPR, Math.sqrt(TOUCH_MAX_PIXELS / (width * height))));
 }
 
+/** Options for {@link createStage}. */
+export interface StageOptions {
+  /**
+   * Uses 1:1 CSS pixels (`ratio: 1`, stage matches `innerWidth x innerHeight`) instead of scaling
+   * against a 1920x1080 TV stage. Intended for desktop editor / productivity apps alongside
+   * `desktopDarkTheme` / `desktopLightTheme`. Default `false`.
+   */
+  desktop?: boolean;
+}
+
 /**
  * The stage for this window, read once: a TV never resizes, so nothing tracks it (a desktop or a
- * phone starts again at a new size, see `setupBrowser`). Outside a browser, 1920x1080 at 1.
+ * phone starts again at a new size, see `setupBrowser`, or tracks live resizes via
+ * `createViewport`). Outside a browser, 1920x1080 at 1.
  */
-export function createStage(): Stage {
+export function createStage(options: StageOptions = {}): Stage {
   if (typeof innerWidth !== "number") return { ...TV_STAGE, ratio: 1, pixelRatio: 1 };
+  if (options.desktop) return { width: innerWidth, height: innerHeight, ratio: 1, pixelRatio: devicePixelRatio || 1 };
   const touch = isTouch();
   return { ...stageFor(innerWidth, innerHeight, touch), pixelRatio: pixelRatioFor(innerWidth, innerHeight, devicePixelRatio || 1, touch) };
 }

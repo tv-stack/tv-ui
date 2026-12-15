@@ -40,3 +40,6 @@ export * from "./scroll-margin";
 export * from "./scroll-lag";
 export * from "./fps";
 export * from "./link";
+export * from "./split-pane";
+export * from "./collapsible";
+export * from "./color-picker";

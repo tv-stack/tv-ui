@@ -88,6 +88,11 @@ Not every app wants these, so they are subpaths an app imports, never defaults:
   in its own settings (a switch, saved locally) and `?fps=1` for developers. Docs page
   `website/src/content/docs/{en,vi}/fps.md`; size app `app-fps`, the only one allowed to hold it (`FPS`
   in `scripts/size-check.mjs`).
+- **Reactive viewport & desktop mode** (`@tv-ui/app/viewport`): `createViewport({ desktop: true, onResize })`
+  and `resizeRenderer(renderer, stage)` track window resizes live when `browser: { reloadOnResize: false }`
+  is set (pair with `createStage({ desktop: true })`, `browser: { inputMode: false, preventZoom: true, ignoreTarget }`,
+  and `desktopDarkTheme` / `desktopLightTheme`). Size app `app-viewport`, the only one allowed to hold it
+  (`APP_VIEWPORT` in `scripts/size-check.mjs`).
 
 ## Turning a default off
 

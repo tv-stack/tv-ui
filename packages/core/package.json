@@ -46,6 +46,10 @@
     "./scroll-bar": {
       "types": "./dist/scroll-bar/index.d.ts",
       "import": "./dist/scroll-bar/index.js"
+    },
+    "./number-scrub": {
+      "types": "./dist/number-scrub/index.d.ts",
+      "import": "./dist/number-scrub/index.js"
     }
   },
   "scripts": {

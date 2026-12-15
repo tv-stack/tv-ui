@@ -163,6 +163,7 @@ Mọi prop của [Tooltip base](/base/tooltip#props) đều được nhận tr�
 | `skipDelay` | `number` | `300` | Sau khi một tooltip đóng, tooltip tiếp theo hiện ngay trong khoảng này. |
 | `announcement` | `string \| false` | văn bản | Điều nó nói với trình đọc màn hình; `false` để không nói gì. |
 | `disabled` | `boolean` | `false` | Không bao giờ hiện. |
+| `hover` | `boolean` | `false` | Cũng hiện khi con trỏ rê lên mục kích hoạt (cần extension `hover` của adapter). Hiện theo focus vẫn hoạt động. |
 | `open`, `defaultOpen`, `onOpenChange` | | | Cho ứng dụng hiện nó, chẳng hạn một gợi ý trong lần đầu ghé thăm. |
 | `onPlacement` | `(placement) => void` | | Nó đã đặt ở đâu: `{ x, y, side, arrow }`. |
 | `animated` | `boolean` | `true` | Mờ dần vào và ra theo chuyển động của theme. |

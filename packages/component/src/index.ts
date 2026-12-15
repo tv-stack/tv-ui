@@ -40,3 +40,7 @@ export * from "./spinner";
 export * from "./skeleton";
 export * from "./shimmer";
 export * from "./marquee";
+export * from "./split-pane";
+export * from "./collapsible";
+export * from "./color-picker";
+export * from "./tree-view";

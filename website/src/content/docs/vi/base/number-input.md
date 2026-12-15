@@ -83,6 +83,24 @@ import {
 />;
 ```
 
+### Kéo ngang để chỉnh số
+
+Import `numberScrub()` từ `@tv-ui/base/number-input/scrub` và truyền vào `scrub` để kéo ngang thay đổi giá trị bằng con trỏ `ew-resize` (giữ **Shift** để chỉnh mịn, **Alt** để bước lớn; click bình thường vẫn mở nhập chữ):
+
+<tv-preview name="base/number-input/scrub"></tv-preview>
+
+```tsx
+import { numberScrub } from "@tv-ui/base/number-input/scrub";
+
+<NumberInput
+  label="Opacity"
+  defaultValue={75}
+  min={0}
+  max={100}
+  scrub={numberScrub()}
+/>;
+```
+
 ### Ô của riêng bạn trên `createNumberField`
 
 `createNumberField(props)` giữ giá trị và văn bản. Trải `input` của nó lên bất kỳ `Input` nào và gọi `step` từ các nút của bạn; `holdToRepeat` lặp lại khi giữ nút và `StepIcon` vẽ dấu − hoặc + bằng các thanh:
@@ -134,6 +152,7 @@ Mọi prop của [Input](/base/input#props) trừ `value`, `defaultValue`, `onVa
 | `stepperLabels` | `[string, string]` | `["Decrease", "Increase"]` | Tên các nút, được đọc lên. |
 | `width` | `number` | `360` | Cả hàng, tính cả các nút. |
 | `gap` | `number` | `8` | Khoảng cách giữa các nút và ô. |
+| `scrub` | `NumberScrubFeature` | | Kéo ngang chỉnh số opt-in (`numberScrub()` từ `@tv-ui/base/number-input/scrub`). Đọc một lần. |
 
 ### `createNumberField(props)`
 

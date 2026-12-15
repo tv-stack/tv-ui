@@ -13,7 +13,7 @@ export const focusScope: HostAdapterExtension = (adapter) => {
   return {
     ...adapter,
     FocusScope: k.boxOf("scope") as HostAdapter["FocusScope"],
-    viewport: () => ({ width: k.stage.width, height: k.stage.height }),
+    viewport: () => k.viewport(),
     activeNode: () => k.active(),
     hasFocusable: (node) => {
       const n = node as Node;

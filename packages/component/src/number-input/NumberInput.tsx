@@ -1,4 +1,4 @@
-import { createSignal, omit, type Element } from "solid-js";
+import { createSignal, omit, untrack, type Element } from "solid-js";
 import { withAlpha, focusRing, noRing } from "@tv-ui/core";
 import {
   Box,
@@ -16,7 +16,7 @@ import {
 } from "@tv-ui/base";
 import { useTheme } from "../theme";
 
-export type { NumberFieldProps, NumberFieldRange, NumberTextOptions } from "@tv-ui/base";
+export type { NumberFieldProps, NumberFieldRange, NumberScrubContext, NumberScrubFeature, NumberTextOptions } from "@tv-ui/base";
 
 type LookProps =
   | "fontFamily"
@@ -146,12 +146,31 @@ export function NumberInput(props: NumberInputProps): Element {
     "x",
     "y",
     "extensions",
+    "scrub",
     "onFocusChange",
   );
 
+  const scrub = untrack(() => props.scrub);
+  const scrubContext = scrub
+    ? {
+        value: number.value,
+        setValue: number.setValue,
+        range: () => ({ min: props.min, max: props.max, step: props.step }),
+        disabled: () => !!props.disabled,
+        readOnly: () => !!props.readOnly,
+        label: () => props.label,
+      }
+    : undefined;
+  const scrubExtensions = scrub && scrubContext ? [scrub.extension(scrubContext)] : [];
+  const labelNode = () => {
+    if (!props.label) return null;
+    const node = text(props.label, c.foreground);
+    return scrub && scrubContext ? scrub.handle(scrubContext, node) : node;
+  };
+
   return (
     <Box direction="column" gap={theme.spacing.xs} x={props.x} y={props.y} width={width()} alpha={props.disabled ? 0.4 : 1}>
-      {props.label ? text(props.label, c.foreground) : null}
+      {labelNode()}
       <List
         width={width()}
         height={type().lineHeight + 2 * padY()}
@@ -171,7 +190,7 @@ export function NumberInput(props: NumberInputProps): Element {
         <BaseInput
           {...rest}
           {...number.input}
-          extensions={[...number.input.extensions, ...(props.extensions ?? [])]}
+          extensions={[...number.input.extensions, ...scrubExtensions, ...(props.extensions ?? [])]}
           onEditingChange={(on) => {
             setEditing(on);
             number.input.onEditingChange(on);

@@ -70,6 +70,8 @@ function Panel(props: { children: Element }) {
 | --- | --- | --- |
 | `darkTheme` | `ThemeTokens` | Light text on a near-black stage. The default. |
 | `lightTheme` | `ThemeTokens` | Dark text on white. |
+| `desktopDarkTheme` | `ThemeTokens` | Compact 1:1 CSS-pixel density dark theme for desktop editor apps (`sm`/`md`/`lg`: 12/16, 14/20, 18/24; `focus.ringWidth` 2, `scale` 1). |
+| `desktopLightTheme` | `ThemeTokens` | Compact 1:1 CSS-pixel density light theme for desktop editor apps. |
 | `useTheme` | `() => ThemeTokens` | The nearest provided theme, else `darkTheme`. |
 | `ThemeProvider` | component | Re-exported from base: `theme` and `children` props. |
 

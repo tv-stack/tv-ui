@@ -218,7 +218,7 @@ export function ScrollBar(props: ScrollBarProps): Element {
   if (untrack(() => props.wheel !== false)) {
     createEffect(node, (target) => {
       if (!target) return;
-      return scroll.wheel(target, orientation, by);
+      return scroll.wheel(target, orientation, (d, s) => by(d, s));
     });
   }
   const drag = untrack(() => props.drag);

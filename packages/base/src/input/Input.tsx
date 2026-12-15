@@ -1,6 +1,6 @@
 import { For, createSignal, omit, untrack, type Element } from "solid-js";
 import { inputLabel, type Color } from "@tv-ui/core";
-import { Box, Focusable, Text, useMeasureText, type FocusableProps, type HostLayout, type OmitProps, type Padding } from "../host";
+import { Box, Focusable, Text, useBounds, useMeasureText, type FocusableProps, type HostLayout, type HostNode, type OmitProps, type Padding } from "../host";
 import { createTextField, type TextField, type TextFieldProps } from "./createTextField";
 
 export interface InputLookProps {
@@ -65,6 +65,8 @@ const sides = (p: Padding | undefined): [number, number, number, number] => {
  */
 export function Input(props: InputProps) {
   const measureText = useMeasureText();
+  const bounds = useBounds();
+  let rootNode: HostNode | undefined;
   // The prefix and suffix fit their content; the adapter reports their widths, and the text gets the rest.
   const [prefixBox, setPrefixBox] = createSignal<HostLayout>({ x: 0, y: 0, width: 0, height: 0 });
   const [suffixBox, setSuffixBox] = createSignal<HostLayout>({ x: 0, y: 0, width: 0, height: 0 });
@@ -92,7 +94,18 @@ export function Input(props: InputProps) {
       maskChar: () => props.maskChar ?? "•",
       margin: () => fontSize(),
     },
-    { caretBlink: () => props.caretBlink, origin: () => ({ x: textLeft(), y: textTop() }) },
+    {
+      caretBlink: () => props.caretBlink,
+      origin: () => ({ x: textLeft(), y: textTop() }),
+      imeRect: () =>
+        untrack(() => {
+          const b = rootNode ? bounds(rootNode) : null;
+          if (!b) return undefined;
+          const c = field.caret();
+          const s = field.scroll();
+          return { x: b.x + textLeft() + c.x - s.x, y: b.y + textTop() + c.y - s.y, width: 2, height: lineHeight() };
+        }),
+    },
   );
   untrack(() => props.fieldRef?.(field));
   /** What extensions add to the node: a plain object, filled before the view draws. */
@@ -156,6 +169,7 @@ export function Input(props: InputProps) {
     "label",
     "onFocusChange",
     "height",
+    "ref",
   );
 
   const text = (content: () => string, color: () => Color | undefined, x: () => number, y: () => number) => (
@@ -168,8 +182,14 @@ export function Input(props: InputProps) {
     <Focusable
       direction="row"
       align={props.multiline ? "start" : "center"}
+      cursor={props.disabled ? undefined : "text"}
       {...rest}
       {...extra}
+      ref={(n: HostNode) => {
+        rootNode = n;
+        if (typeof extra.ref === "function") (extra.ref as (node: HostNode) => void)(n);
+        if (typeof props.ref === "function" && props.ref !== extra.ref) (props.ref as (node: HostNode) => void)(n);
+      }}
       height={height()}
       label={inputLabel(props.label, {
         value: field.value(),

@@ -163,6 +163,7 @@ Every [base Tooltip](/base/tooltip#props) prop is accepted except `bubble` (the 
 | `skipDelay` | `number` | `300` | After one closes, the next shows at once within this. |
 | `announcement` | `string \| false` | the text | What it says to a screen reader; `false` for nothing. |
 | `disabled` | `boolean` | `false` | Never shows. |
+| `hover` | `boolean` | `false` | Also opens when a pointer hovers the trigger (requires the adapter's `hover` extension). Focus triggers still work. |
 | `open`, `defaultOpen`, `onOpenChange` | | | Shows it from the app, such as a hint on the first visit. |
 | `onPlacement` | `(placement) => void` | | Where it went: `{ x, y, side, arrow }`. |
 | `animated` | `boolean` | `true` | Fades in and out with the theme's motion. |

@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { createRoot } from "solid-js";
 import { isEasing } from "@tv-ui/core";
 import { ThemeProvider, darkTheme, lightTheme, useTheme } from "./Theme";
+import { desktopDarkTheme, desktopLightTheme } from "./desktop";
 import { toneColors } from "./tone";
 
 test("useTheme defaults to darkTheme and reads a provided theme", () => {
@@ -77,4 +78,15 @@ test("the focus fill reads: its text at 4.5:1 or more, and it is none of the fil
 
 test("both themes draw the focus ring outside (3 pixels off the edge), fill button-like controls, and never scale", () => {
   for (const theme of [darkTheme, lightTheme]) expect(theme.focus).toEqual({ ringWidth: 4, ring: "outer", ringOffset: 3, buttons: "fill", scale: 1 });
+});
+
+test("desktop themes provide compact 1:1 typography and spacing with no focus scale and WCAG-checked colors", () => {
+  for (const theme of [desktopDarkTheme, desktopLightTheme]) {
+    expect(theme.typography.md.fontSize).toBeLessThan(darkTheme.typography.md.fontSize);
+    expect(theme.spacing.md).toBeLessThan(darkTheme.spacing.md);
+    expect(theme.focus.scale).toBe(1);
+    expect(theme.focus.ring).toBe("outer");
+    expect(theme.focus.buttons).toBe("fill");
+    expect(contrast(theme.colors.foreground, theme.colors.surface)).toBeGreaterThanOrEqual(4.5);
+  }
 });

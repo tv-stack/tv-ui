@@ -34,9 +34,11 @@ const extensions = { overlay, focusScope, image, clipboard, motion, hover, right
 /** A wheel event as a browser makes it: its fields are getters on the prototype, not own fields. */
 class FakeWheel extends Event {
   #d: [number, number, number, number];
-  constructor(x: number, y: number, dx: number, dy: number) {
+  #m: { ctrl?: boolean; alt?: boolean; meta?: boolean; shift?: boolean };
+  constructor(x: number, y: number, dx: number, dy: number, mods: { ctrl?: boolean; alt?: boolean; meta?: boolean; shift?: boolean } = {}) {
     super("wheel", { cancelable: true });
     this.#d = [x, y, dx, dy];
+    this.#m = mods;
   }
   get clientX() {
     return this.#d[0];
@@ -52,6 +54,18 @@ class FakeWheel extends Event {
   }
   get deltaMode() {
     return 0;
+  }
+  get ctrlKey() {
+    return !!this.#m.ctrl;
+  }
+  get altKey() {
+    return !!this.#m.alt;
+  }
+  get metaKey() {
+    return !!this.#m.meta;
+  }
+  get shiftKey() {
+    return !!this.#m.shift;
   }
 }
 
@@ -225,8 +239,8 @@ runFeatures("tvstack", {
         await wait(0);
         return e.defaultPrevented;
       },
-      async wheel(x, y, deltaX, deltaY) {
-        canvas.dispatchEvent(new FakeWheel(x, y, deltaX, deltaY));
+      async wheel(x, y, deltaX, deltaY, options = {}) {
+        canvas.dispatchEvent(new FakeWheel(x, y, deltaX, deltaY, options));
         await wait(600);
       },
       async touchStart(x, y) {
