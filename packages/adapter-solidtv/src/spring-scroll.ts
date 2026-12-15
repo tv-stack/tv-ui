@@ -13,7 +13,7 @@
 import { createEffect, createRoot, runWithOwner } from "solid-js";
 import { ElementNode, activeElement } from "@solidtv/solid";
 import type { HostAdapterExtension } from "@tv-ui/base";
-import { scrollMarginOf, springScrollOf, stepSpringScroll, type ScrollMargin, type SpringScrollSettle, type SpringScrollSpring, type SpringScrollState } from "@tv-ui/core";
+import { springScrollOf, stepSpringScroll, type ScrollMargin, type SpringScrollSettle, type SpringScrollSpring, type SpringScrollState } from "@tv-ui/core";
 import { listHooks } from "./list-hooks";
 import { animationFrames, prefersReducedMotion } from "./motion";
 import { restList, reveal } from "./reveal";
@@ -68,7 +68,10 @@ function follow(node: ElementNode, from: ElementNode): void {
       continue;
     }
     if (!springOf(list)) return;
-    const { start, end } = scrollMarginOf((list as { scrollMargin?: number | ScrollMargin }).scrollMargin);
+    const margin = (list as { scrollMargin?: number | ScrollMargin }).scrollMargin;
+    // The list's margins (a number is both sides), read here: the margins' own module is not needed.
+    const start = typeof margin === "number" ? margin : (margin?.start ?? 0);
+    const end = typeof margin === "number" ? margin : (margin?.end ?? 0);
     const m = restingMetrics(list, "vertical");
     const at = placeOf(row, "vertical") - placeOf(list, "vertical");
     const next = Math.min(Math.max(0, m.content - m.viewport), Math.max(0, down ? at + ((row.height as number) || 0) - m.viewport + end : at - start));

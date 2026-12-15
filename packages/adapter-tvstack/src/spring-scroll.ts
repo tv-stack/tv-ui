@@ -10,7 +10,7 @@
 import type { Node } from "@tv-stack/renderer";
 import type { Animation } from "@tv-stack/renderer/animation";
 import type { HostAdapterExtension } from "@tv-ui/base";
-import { SPRING_SCROLL_MAX_STEP, SPRING_SCROLL_PRECISION, scrollMarginOf, springScrollOf, type ScrollMargin, type SpringScrollSettle, type SpringScrollSpring } from "@tv-ui/core";
+import { SPRING_SCROLL_MAX_STEP, SPRING_SCROLL_PRECISION, springScrollOf, type ScrollMargin, type SpringScrollSettle, type SpringScrollSpring } from "@tv-ui/core";
 import { contains, internalOf, metas, type TvStackInternal } from "./kit";
 
 /** The app's spring scroll. */
@@ -112,7 +112,9 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
           }
           if (!springOf(list)) return;
           const margin = m.props.scrollMargin as number | ScrollMargin | undefined;
-          const { start, end } = scrollMarginOf(margin);
+          // The list's margins (a number is both sides), read here: the margins' own module is not needed.
+          const start = typeof margin === "number" ? margin : (margin?.start ?? 0);
+          const end = typeof margin === "number" ? margin : (margin?.end ?? 0);
           const g = k.geometry(list);
           const at = k.placeOf(row, "vertical") - k.placeOf(m.content, "vertical");
           // Moving down, the row ends `end` before the view's end; up, it starts `start` after its start.

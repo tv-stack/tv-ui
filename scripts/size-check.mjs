@@ -41,7 +41,7 @@ const write = process.argv.includes("--write");
 // app that does not use one must not ship any of them. So do the navigation components (a folder in
 // base and component, a file in core), and @tv-ui/app (the app setup), which only the app-* apps import.
 const FEATURE =
-  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask|marquee|link)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|marquee|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|scroll-past-end|scroll-margin|truncate)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/adapter-(solidtv|tvstack)\/dist\/links\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
+  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask|marquee|link)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|marquee|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|scroll-past-end|scroll-margin|spring-scroll|truncate)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/adapter-(solidtv|tvstack)\/dist\/links\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
 // Paths of components a plain app does not use: their modules must be shaken out.
 const UNUSED = /\/(radio|slider|rating|select|number-input|otp-input|keyboard)\/|\/core\/dist\/(range|slider|choice|select|number|otp|keyboard)\.js$/;
 // The opt-in keyboard layouts: only an app named keyboard-<something> may hold them (keyboard.tsx,
@@ -68,6 +68,8 @@ const SCROLL_PAST_END = /\/adapter-(solidtv|tvstack)\/dist\/scroll-past-end\.js$
 // Scroll margins (a List's `scrollMargin`), with their math in core: only the apps named for them
 // (scroll-margin, tvstack-scroll-margin) may hold them; the app-* defaults must not.
 const SCROLL_MARGIN = /\/adapter-(solidtv|tvstack)\/dist\/scroll-margin\.js$|\/core\/dist\/scroll-margin\.js$/;
+// The adapter's spring scroll and its math: only the apps named for it (spring-scroll, tvstack-spring-scroll) may hold them.
+const SPRING_SCROLL = /\/adapter-(solidtv|tvstack)\/dist\/spring-scroll\.js$|\/core\/dist\/spring-scroll\.js$/;
 // The adapter's truncate extension (text cut after every character that fits before the ellipsis):
 // only the apps named for it (truncate, tvstack-truncate) and the app-* defaults may hold it.
 const TRUNCATE = /\/adapter-(solidtv|tvstack)\/dist\/truncate\.js$/;
@@ -220,6 +222,10 @@ for (const file of apps) {
   if (!name.endsWith("scroll-margin")) {
     const held = r.modules.filter((m) => SCROLL_MARGIN.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains scroll margins it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (!name.endsWith("spring-scroll")) {
+    const held = r.modules.filter((m) => SPRING_SCROLL.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains the spring scroll it does not import:\n    ${held.join("\n    ")}`);
   }
   if (feature !== "truncate" && !DEFAULTS.test(name)) {
     const held = r.modules.filter((m) => TRUNCATE.test(m.replaceAll("\\", "/")));
