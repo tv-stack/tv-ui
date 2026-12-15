@@ -3,6 +3,7 @@
 // adapter it is handed. Not a public entry: an app imports the extensions, never this module.
 import { createContext, onCleanup, runWithOwner, type Accessor, type Element } from "solid-js";
 import { Node, type Renderer } from "@tv-stack/renderer";
+import type { Animator } from "@tv-stack/renderer/animation";
 import type { BoxProps, BoxStyle, HostAdapter, HostAdapterExtension, HostPointerType, PointerOptions } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 
@@ -323,6 +324,12 @@ export interface TvStackInternal {
      * reveal's `catchUp`). Called again, from the same start, when the change sends the list on further.
      */
     easing?(content: Node, axis: "x" | "y", previous: number, next: number): void;
+    /**
+     * An animated scroll of `list` is about to move its `content` along `axis` to `to`; `step` when a
+     * focus change sends it. Returning true takes it over (springScroll runs it on `animator`): the
+     * core then runs no tween of its own. Not called when motion is off.
+     */
+    scroll?(list: Node, content: Node, axis: "x" | "y", to: number, step: boolean, animator: Animator): boolean;
   };
 }
 

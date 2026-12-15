@@ -1,5 +1,5 @@
 import type { Accessor, Component, Element } from "solid-js";
-import type { Color, Easing, Orientation, ScrollMargin, TextTruncate } from "@tv-ui/core";
+import type { Color, Easing, Orientation, ScrollMargin, SpringScrollSettle, TextTruncate } from "@tv-ui/core";
 
 /**
  * Where an adapter names its node type, through declaration merging:
@@ -278,6 +278,15 @@ export interface ListProps extends OmitProps<BoxProps, "direction"> {
    * `scroll` says. Default none.
    */
   scrollMargin?: number | ScrollMargin;
+  /**
+   * How the list scrolls as the remote's keys move the focus, when the app turns on the adapter's
+   * `springScroll` extension (`@tv-ui/adapter-<name>/spring-scroll`): `true` with the app's settle
+   * time, a number (ms a step takes to come to rest) or `"soft"`/`"firm"` for this list's own, `false`
+   * for the default ease. A spring keeps its speed when a held key sends it on, so the list glides
+   * instead of stopping and jumping per key on a slow TV. Without the extension it is ignored.
+   * Default: on when the extension's `all` is on (its default), else off.
+   */
+  springScroll?: boolean | SpringScrollSettle;
   /**
    * Keeps the focus at one place on screen while the list scrolls under it: `true` at the list's
    * first place, a number at the place of the child with that index when the list rests at its start

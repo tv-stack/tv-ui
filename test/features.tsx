@@ -44,6 +44,7 @@ export const FEATURES = [
   "scrollPastEnd",
   "scrollMargin",
   "truncate",
+  "springScroll",
 ] as const;
 export type FeatureName = (typeof FEATURES)[number];
 
@@ -68,6 +69,7 @@ export const FEATURE_MODULES: Record<FeatureName, string> = {
   scrollPastEnd: "scroll-past-end",
   scrollMargin: "scroll-margin",
   truncate: "truncate",
+  springScroll: "spring-scroll",
 };
 
 /** A mounted app, driven as a browser drives it. Points are stage pixels. */
@@ -100,6 +102,11 @@ export interface FeatureApp {
    * once, and the adapter's own unit tests check its eases.
    */
   ease?(): void;
+  /**
+   * The next frame comes `ms` late (a long frame on a slow TV: images decoding), then it runs. Optional,
+   * with `ease`: where the probe's clock runs the eases.
+   */
+  longFrame?(ms: number): Promise<void>;
   /**
    * The outer ring the renderer draws around `node` (a `border` with an `offset`), in stage pixels:
    * its outer edge and its outer corners' radius; `null` when it draws none.
@@ -2388,6 +2395,117 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.focused()).toBe("Row 9");
       expect(m.get().offset).toBeCloseTo(1920, 0);
       cleanup();
+    });
+
+    // A page of 20 rows, 300 tall, whose margins rest each focused row at the top: each key is a 300 px step.
+    const springPage = (springScroll?: boolean | number) => {
+      const refs = { list: undefined as HostNode | undefined, rows: [] as HostNode[] };
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (refs.list = n)} orientation="vertical" gap={0} width={1800} height={6000} scroll="edge" scrollMargin={{ start: 0, end: 780 }} springScroll={springScroll}>
+            {Array.from({ length: 20 }, (_, i) => (
+              <Button ref={(n) => (refs.rows[i] = n)} label={`Row ${i}`} width={1800} height={300} />
+            ))}
+          </List>
+        </Box>
+      );
+      return { refs, ui };
+    };
+
+    spec("springScroll: a held key glides the page: no still frame and no throw per key, and once let go it rests on the focused row without passing it", async () => {
+      for (const ms of [100, 50]) {
+        const { refs, ui } = springPage();
+        const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+        await a.layout();
+        await a.focus(refs.rows[0]!);
+        const eases = !!a.ease;
+        a.ease?.();
+        const shown = () => -a.drawn(refs.rows[0]!).y;
+        const offset = () => a.host().listState!(refs.list!)!.offset;
+        const held: number[] = [];
+        for (let i = 0; i < 8; i++) {
+          await a.repeat("ArrowDown", 0);
+          for (let t = 0; t < ms; t += 16) {
+            await a.wait(16);
+            held.push(shown());
+          }
+        }
+        const target = offset();
+        expect(target).toBeCloseTo(8 * 300, 0);
+        const after: number[] = [];
+        for (let t = 0; t < 2000; t += 16) {
+          await a.wait(16);
+          after.push(shown());
+        }
+        expect(after.at(-1)!).toBeCloseTo(target, 0);
+        if (!eases) {
+          cleanup();
+          continue;
+        }
+        const frames = [...held, ...after];
+        // Every frame while the key is held moves the page on, and none jumps: a 300 px step every
+        // 50 ms is 96 px a frame, at most.
+        for (let i = 1; i < held.length; i++) {
+          expect(held[i]! - held[i - 1]!).toBeGreaterThan(0.5);
+          expect(held[i]! - held[i - 1]!).toBeLessThan(150);
+        }
+        // Let go, it slows down to the focused row and never passes it.
+        for (let i = 1; i < frames.length; i++) expect(frames[i]!).toBeGreaterThanOrEqual(frames[i - 1]! - 0.01);
+        expect(Math.max(...frames)).toBeLessThanOrEqual(target + 0.5);
+        cleanup();
+      }
+    });
+
+    spec("springScroll: a long frame moves the page no further than two frames would", async () => {
+      const { refs, ui } = springPage();
+      const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(refs.rows[0]!);
+      if (!a.ease || !a.longFrame) return void cleanup();
+      a.ease();
+      const shown = () => -a.drawn(refs.rows[0]!).y;
+      await a.repeat("ArrowDown", 0);
+      for (let i = 0; i < 4; i++) await a.wait(16);
+      const before = shown();
+      await a.wait(16);
+      const frame = shown() - before;
+      const from = shown();
+      await a.longFrame(250);
+      const long = shown() - from;
+      // 34 ms of the spring at most, where an uncapped one would move 250 ms of it.
+      expect(frame).toBeGreaterThan(1);
+      expect(long).toBeLessThan(frame * 2.5);
+      await a.wait(1500);
+      expect(shown()).toBeCloseTo(300, 0);
+      cleanup();
+    });
+
+    spec("springScroll: a list's own springScroll overrides the app's, and the wheel's steps keep the default ease", async () => {
+      const run = async (own: boolean | number | undefined, wheel = false) => {
+        const { refs, ui } = springPage(own);
+        const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+        await a.layout();
+        await a.focus(refs.rows[0]!);
+        a.ease?.();
+        const shown = () => -a.drawn(refs.rows[0]!).y;
+        if (wheel) await a.wheel(600, 300, 0, 120);
+        else await a.repeat("ArrowDown", 0);
+        await a.wait(wheel ? 200 : 320);
+        const at = shown();
+        await a.wait(own === 3000 ? 5000 : 1500);
+        expect(shown()).toBeCloseTo(300, 0);
+        cleanup();
+        return { eases: !!a.ease, at };
+      };
+      const app = await run(undefined);
+      const slow = await run(3000);
+      // The default 250 ms ease is there by now; a 700 ms spring is still a few pixels short, a 100 ms one is there.
+      expect((await run(false)).at).toBeCloseTo(300, 0);
+      expect((await run(100)).at).toBeCloseTo(300, 0);
+      // The wheel steps the focus as an arrow does, with the default ease: a 3 s spring would still be on its way.
+      expect((await run(3000, true)).at).toBeCloseTo(300, 0);
+      if (app.eases) expect(app.at).toBeLessThan(299);
+      if (slow.eases) expect(slow.at).toBeLessThan(200);
     });
 
     spec("scrollMargin: a key eases the page all the way to the margin, and so does a row that grows on the way: it never jumps", async () => {

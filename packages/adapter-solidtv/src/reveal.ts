@@ -55,6 +55,7 @@ export function trailAtMost(list: ElementNode, axis: "x" | "y", next: number): v
   const from = catchUp(now, (list[axis] as number) ?? now, next);
   // The renderer's running ease starts its next leg from where the node is.
   if (from !== now) lng[axis] = from;
+  listHooks.scrolling?.(list, axis, next);
 }
 
 /** @solidtv/solid's own scrolling tells a list where it goes next (`onScrolled`) just before it writes it. */

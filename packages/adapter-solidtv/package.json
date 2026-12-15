@@ -86,6 +86,10 @@
       "types": "./dist/scroll-margin.d.ts",
       "import": "./dist/scroll-margin.js"
     },
+    "./spring-scroll": {
+      "types": "./dist/spring-scroll.d.ts",
+      "import": "./dist/spring-scroll.js"
+    },
     "./truncate": {
       "types": "./dist/truncate.d.ts",
       "import": "./dist/truncate.js"

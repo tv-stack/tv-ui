@@ -404,7 +404,8 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       hooks.easing(content, axis, step.target, -offset);
     }
     m.offset = offset;
-    animate(content, axis, -offset, animated ? (options.scrollDuration ?? 250) : 0);
+    if (!(animated && hooks.scroll && moving() && hooks.scroll(list, content, axis, -offset, !!steps, (animator ??= createAnimator(stage as Renderer)))))
+      animate(content, axis, -offset, animated ? (options.scrollDuration ?? 250) : 0);
     hooks.scrolled?.(list);
   }
 

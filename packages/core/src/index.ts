@@ -38,5 +38,6 @@ export * from "./loop";
 export * from "./marquee";
 export * from "./scroll-margin";
 export * from "./scroll-lag";
+export * from "./spring-scroll";
 export * from "./fps";
 export * from "./link";
