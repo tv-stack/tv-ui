@@ -681,6 +681,11 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 - Every adapter offers every feature and extension the others do, with the same API and behavior,
   as the same opt-in subpaths (`@tv-ui/adapter-<name>/<extension>`). An extension added to one
   adapter is added to each browser adapter in the same PR, with a spec in `test/features.tsx`.
+- An adapter's `frames` serves many subscribers at once (tweens, the scroll's ease, a glide, the FPS
+  counter): one that stops inside its own callback leaves every other running (conformance spec
+  "frames: …"). Under adapter-tvstack, stopping only turns the renderer's ticker off and the renderer
+  drops it at its next frame: taking it out of the renderer's array from inside a frame also took
+  out the ticker after it.
 - Each extension gets a size app (`scripts/size/tvstack-<extension>.tsx` for `adapter-tvstack`),
   and the adapter's plain app (`plain-tvstack`) holds none of them and must not grow.
 - The docs page of an adapter keeps its comparison table with `@tv-ui/adapter-solidtv` complete:

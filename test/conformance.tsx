@@ -1354,6 +1354,28 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       });
     });
 
+    spec("frames: a subscriber that stops inside its own callback leaves the others running", async () => {
+      let host: ReturnType<typeof useHost> | undefined;
+      const Probe = () => {
+        host = useHost();
+        return <Box width={10} height={10} />;
+      };
+      const { wait } = await mount(() => <Probe />);
+      if (!host?.frames) return;
+      const frames = host.frames.bind(host);
+      let first = 0;
+      let second = 0;
+      const stopFirst = frames(() => {
+        first++;
+        stopFirst();
+      });
+      const stopSecond = frames(() => void second++);
+      await wait(200);
+      stopSecond();
+      expect(first).toBe(1);
+      expect(second).toBeGreaterThan(3);
+    });
+
     spec("fps: the FPS counter shows a rate from the adapter's frames, above the app, and goes away when turned off", async () => {
       const [enabled, setEnabled] = createSignal(true);
       const { root, overlays, wait, bounds } = await mount(() => (
