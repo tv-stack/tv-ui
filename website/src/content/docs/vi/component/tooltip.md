@@ -67,7 +67,7 @@ Khi đi dọc hàng, tooltip đầu tiên phải chờ, còn các tooltip tiếp
 
 ### Phím tắt
 
-`shortcut` hiện một phím trên remote hoặc phím tắt bàn phím làm cùng việc đó, trong một ô nhỏ sau văn bản:
+Một văn bản vừa một dòng nằm giữa bong bóng. `shortcut` hiện một phím trên remote hoặc phím tắt bàn phím làm cùng việc đó, trong một ô nhỏ ở cuối bong bóng, sau văn bản:
 
 <tv-preview name="component/tooltip/shortcut"></tv-preview>
 

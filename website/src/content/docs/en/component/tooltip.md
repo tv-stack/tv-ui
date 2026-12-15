@@ -67,7 +67,7 @@ Moving along the row, the first tooltip waits, and the next ones show at once: o
 
 ### Shortcut
 
-`shortcut` shows a remote key or a keyboard shortcut that does the same, in a chip after the text:
+A text that fits on one line is centered in the bubble. `shortcut` shows a remote key or a keyboard shortcut that does the same, in a chip at the bubble's end after the text:
 
 <tv-preview name="component/tooltip/shortcut"></tv-preview>
 

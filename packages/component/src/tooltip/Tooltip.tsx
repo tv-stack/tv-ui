@@ -34,8 +34,16 @@ export function Tooltip(props: TooltipProps) {
   const inner = () => width() - 2 * padX;
   const content = (): Element =>
     typeof props.content === "string" ? (
-      <Box direction="row" gap={theme.spacing.sm} align="center" width={inner()}>
-        <Text fontFamily={font.fontFamily} fontSize={type.fontSize} lineHeight={type.lineHeight} color={theme.colors.background} width={inner() - shortcutWidth()}>
+      // Centered in the bubble (the shortcut at the end): a line that fits has no width of its own, so
+      // the row centers it whatever the measure's rounding; only a text that wraps takes the width.
+      <Box direction="row" gap={theme.spacing.sm} align="center" justify={props.shortcut ? "space-between" : "center"} width={inner()}>
+        <Text
+          fontFamily={font.fontFamily}
+          fontSize={type.fontSize}
+          lineHeight={type.lineHeight}
+          color={theme.colors.background}
+          width={textWidth() > inner() - shortcutWidth() ? inner() - shortcutWidth() : undefined}
+        >
           {props.content}
         </Text>
         {props.shortcut && (

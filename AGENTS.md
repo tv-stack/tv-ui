@@ -228,7 +228,7 @@ does not cover it.
   `@tv-ui/core/icons` (`x`, `plus`/`minus`, `chevronRight`/`chevronDown`), never a text character: a
   font's glyph sits on the text's baseline and shows off center, an icon is centered in its box both
   ways. The styled overlays' close button, the Toaster's and Alert's close, Collapsible and Accordion,
-  the Menu's submenu mark and the Tree View and Sidebar branch marks (base `expandMark`) draw one. The
+  the Menu's submenu mark, the Select's chevron (the drawn `Chevron` only without the adapter's images) and the Tree View and Sidebar branch marks (base `expandMark`) draw one. The
   one exception is the Input's clear button: the Input is in the plain apps, which hold no icon code.
 - A text that can outgrow its box gets a `width` and `maxLines`, never a cut of its own (`slice`, a
   character count). Without help each renderer ends the last line after its last whole word, which
