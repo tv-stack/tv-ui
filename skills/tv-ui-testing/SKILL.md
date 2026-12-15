@@ -254,6 +254,13 @@ one failure does not leak a scroll watch into the next spec. The tvstack probe's
 events carry their fields as prototype getters, as a browser's do (a spread of a DOM event copies
 none of them).
 
+How a key scrolls a list is checked frame by frame with the probe's `ease()`, `repeat(name, 17)` and
+`drawn(node)`: spec "scrollMargin: a key eases the page all the way to the margin…" sends one Down and one Up to an edge list with
+a 60 px margin and expects the first frame not to move, the next frames to be short of the target,
+and a row that grows on the way to move the page on from where it draws. It fails if a key's scroll
+measures its catch-up step from a target set earlier in the same key, or applies the catch-up to a
+layout correction. Probes without `ease()` check only where the page ends.
+
 **A new adapter must pass the full shared suite before it ships**: `runConformance` and
 `runFeatures`, from its own `test/`. Skip only a spec its renderer cannot draw (a gap on its docs
 page); a feature missing from an adapter is a failing spec, never a skip. A new extension, or a new
@@ -289,6 +296,31 @@ must hit it.
 preview, that every preview is shown on a page, and that each one renders with the test adapter
 and with the solidtv adapter. A new preview with no page, or a page naming a missing preview,
 fails `pnpm test`.
+
+## Checking scroll motion
+
+Unit specs prove the rules; how a scroll looks is measured in a browser, then on a TV. An FPS counter
+is no help here: it averages over a second, so a page that jumps 300 px at each key still reads 55 or
+60. Log what is drawn instead:
+
+- Wrap `requestAnimationFrame` so each frame's time is known, and on the renderer's `onFrame` record
+  that time, the drawn position of the scrolled list's content (its `y` for a page, its `x` for a
+  rail) and the focused node's position on the stage. Record each key too: its time, how long its
+  handler took, and the content's position before and after it (a change inside the handler is a
+  throw: the list moved before any frame eased it). On @tv-stack/renderer the start exposes
+  `__renderer` and `__active()`; inject the probe through the browser's debugging protocol, so the
+  build under test needs no change.
+- Run four cases from a page that has loaded (on a TV about 30 s after launch), 3 runs each: single
+  presses 1.5 s apart, presses 300 ms apart, and a held key at 100 ms and at 50 ms. Send the keys in
+  the page on a timer, with `repeat` set on the held ones, so the timing does not depend on the debug
+  link.
+- Read, per key: px per frame (a glide falls off evenly, about 60, 52, 45… for a 250 ms ease-out at
+  60 fps), a throw at the key, still frames while the key's scroll should move, and long frames (over
+  34 ms) after the key. Over a run: the largest px per frame, the spread (standard deviation) of px per
+  frame, and frame intervals (median, 95th percentile, longest). Compare before and after a change on
+  the same build and device.
+- Compare with a horizontal rail: it sets its target once per key, so its first frames are its
+  reference glide.
 
 ## Before a PR
 

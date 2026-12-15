@@ -252,6 +252,12 @@ nothing per frame, no extra nodes or larger textures. The only resize handling i
 `setupBrowser` on a desktop or a phone (the renderer fixes its size when it starts). Measure a layout change at
 1920x1080 with the CPU throttled (frame times, node count, texture memory) before and after.
 
+On an old TV engine (Chromium 69 and similar) write code that runs per frame or per key (a ticker, a
+frame walk, a scroll's hooks) with indexed `for` loops over arrays, not `for...of` or array methods
+that make a callback and an iterator each call: the old engine does not optimize those away, and in
+a frame walk they cost more than the drawing. Scroll motion is measured per frame, not with the FPS
+counter (`tv-ui-testing`, Checking scroll motion).
+
 ## Check it
 
 ```bash
