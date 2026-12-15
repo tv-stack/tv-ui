@@ -2,6 +2,7 @@ import { For, Show, createSignal, omit, untrack, type Accessor, type Element } f
 import { Box, Focusable, List, Text, useTheme, type Color, type FocusMaskFeature, type FocusMaskSlot, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
 import { Card, cardHeight, cardRadius, cardSize, type ArtworkLoading, type TitleMarquee, type CardItem, type CardVariant } from "../card";
 import { useRowWindow } from "../shared/row-window";
+import { useRecycler } from "../shared/recycle";
 import { lineOf, textOf } from "../shared/style";
 
 export interface ContentRailProps<T extends CardItem = CardItem> extends OmitProps<ListProps, "children" | "orientation" | "height"> {
@@ -54,7 +55,9 @@ export interface ContentRailProps<T extends CardItem = CardItem> extends OmitPro
  * A titled horizontal row of cards. Left and Right move between cards, and the row scrolls to keep
  * the focused one in view; stack rails in a vertical `List` and Up and Down move between them. A long
  * rail makes only the cards near the view and the focus; the others keep their width, so the row and
- * its bar measure the whole rail, and focus given to a far card makes it and brings it into view.
+ * its bar measure the whole rail, and focus given to a far card makes it and brings it into view. It
+ * reuses its cards: one that leaves the view takes the item of one coming into it, so a held key
+ * moves cards and makes none.
  */
 export function ContentRail<T extends CardItem = CardItem>(props: ContentRailProps<T>) {
   const theme = useTheme();
@@ -67,8 +70,9 @@ export function ContentRail<T extends CardItem = CardItem>(props: ContentRailPro
   // The cards near the view, the focused one and those next to it are made; the others are empty boxes
   // of a card's width, so the row is as long as all its cards. Under an adapter without `view` and
   // `onScroll`, or with `renderItem` (whose width the rail does not know), every card is made.
-  const cards = useRowWindow({ orientation: "horizontal", count: () => props.items.length, sizeOf: cardWidth, buffer: () => 2 * cardWidth() });
-  const windowed = cards.windowed && !untrack(() => props.renderItem);
+  const custom = untrack(() => !!props.renderItem);
+  const cards = useRowWindow({ orientation: "horizontal", count: () => props.items.length, sizeOf: cardWidth, buffer: () => 2 * cardWidth(), reused: !custom });
+  const windowed = cards.windowed && !custom;
   // The row, for a scroll bar to follow.
   const [row, setRow] = createSignal<HostNode | undefined>(undefined, { ownedWrite: true });
   const ref = (node: HostNode) => {
@@ -77,6 +81,28 @@ export function ContentRail<T extends CardItem = CardItem>(props: ContentRailPro
   };
   // With a focus mask, it draws the row (with `fixedFocus` unless the rail has its own) and the cards draw no ring.
   const mask = untrack(() => props.focusMask);
+  const card = (item: Accessor<T>, index: Accessor<number>, autofocus?: boolean) => (
+    <Card
+      item={item()}
+      variant={props.variant}
+      width={props.cardWidth}
+      showText={props.showText}
+      artworkColor={props.artworkColor}
+      artworkLoading={props.artworkLoading}
+      titleMarquee={props.titleMarquee}
+      ring={!mask}
+      autofocus={autofocus}
+      onPress={() => props.onSelect?.(item(), index())}
+      onFocusChange={(focused) => {
+        if (!focused) return;
+        cards.focus(index());
+        props.onFocusItem?.(item(), index());
+      }}
+    />
+  );
+  // A windowed rail reuses its cards: one that leaves the window stays made until a card coming into
+  // it needs one, then takes that card's item and place (a held key moves cards, it does not make them).
+  const recycler = windowed ? useRecycler<{ item: Accessor<T>; index: Accessor<number> }>(cards, (slot, autofocus) => card(() => slot().item(), () => slot().index(), autofocus)) : undefined;
   const list = (fixed?: Parameters<FocusMaskSlot["list"]>[0]) => (
     <List
       height={rowHeight()}
@@ -91,34 +117,17 @@ export function ContentRail<T extends CardItem = CardItem>(props: ContentRailPro
       <For each={props.items} keyed={(item) => item.id}>
         {(item, index) => {
           if (props.renderItem) return props.renderItem(item(), index);
-          const card = (autofocus?: boolean) => (
-            <Card
-              item={item()}
-              variant={props.variant}
-              width={props.cardWidth}
-              showText={props.showText}
-              artworkColor={props.artworkColor}
-              artworkLoading={props.artworkLoading}
-              titleMarquee={props.titleMarquee}
-              ring={!mask}
-              autofocus={autofocus}
-              onPress={() => props.onSelect?.(item(), index())}
-              onFocusChange={(focused) => {
-                if (!focused) return;
-                cards.focus(index());
-                props.onFocusItem?.(item(), index());
-              }}
-            />
-          );
-          if (!windowed) return card();
+          if (!recycler) return card(item, index);
           // A card not made: a stand-in in its box that takes focus given to it (focus given back to
           // a far card lands on it), makes the card, and hands the focus to it. Draws nothing.
           const place = cards.place(index);
+          const made = recycler.slot({ item, index });
           return (
             <Box ref={place} width={cardWidth()} height={rowHeight()}>
-              <Show when={cards.near(index())} fallback={<Focusable width={0} height={0} alpha={0} onFocusChange={(focused) => focused && cards.enter(index())} />}>
-                {card(untrack(() => cards.takesFocus(index())))}
+              <Show when={!made.made()}>
+                <Focusable width={0} height={0} alpha={0} onFocusChange={(focused) => focused && cards.enter(index())} />
               </Show>
+              {made.node()}
             </Box>
           );
         }}

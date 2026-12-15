@@ -15,7 +15,7 @@ import { dragToClose } from "@tv-ui/base/dialog/drag";
 import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
 import { darkTheme } from "@tv-ui/component";
-import { ELLIPSIS, boundaries, type TextTruncate } from "@tv-ui/core";
+import { ELLIPSIS, SCROLL_LAG, boundaries, type TextTruncate } from "@tv-ui/core";
 
 /** The opt-in extensions every adapter offers, by the names they are exported under. */
 export const FEATURES = [
@@ -77,12 +77,21 @@ export interface FeatureApp {
   /** A real remote key (`"ArrowDown"`, `"Enter"`), as the page hears it; then the scrolls it starts end. */
   key(name: string): Promise<void>;
   /**
-   * The key again as the remote repeats it while held: the page hears it and one repeat (50 ms)
-   * passes. The scroll it starts may still be running when the next one comes.
+   * The key again as the remote repeats it while held: the page hears it and one repeat (`ms`,
+   * default 50) passes. The scroll it starts may still be running when the next one comes; a short
+   * `ms` is a slow TV, whose keys come faster than its frames move the scroll.
    */
-  repeat(name: string): Promise<void>;
+  repeat(name: string, ms?: number): Promise<void>;
   /** A node's corner radius, as the renderer draws it. */
   radius(node: HostNode): number;
+  /** Where `node` draws on the stage now, an eased scroll's step included (`bounds` may read where it is going). */
+  drawn(node: HostNode): { x: number; y: number };
+  /**
+   * Turns on the eases of list scrolls for the rest of the spec (they land at once otherwise), where
+   * the probe's renderer can run them on its clock. Optional: a probe without it lands every scroll at
+   * once, and the adapter's own unit tests check its eases.
+   */
+  ease?(): void;
   /**
    * The outer ring the renderer draws around `node` (a `border` with an `offset`), in stage pixels:
    * its outer edge and its outer corners' radius; `null` when it draws none.
@@ -1423,13 +1432,18 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       const step = a.host().bounds!(boxes[1]!).x - start;
       const width = a.host().bounds!(boxes[0]!).width;
       const hold = async (key: string, times: number) => {
-        let lo = a.host().listState!(rail!)!.offset;
-        let hi = lo;
+        const sent = [a.host().listState!(rail!)!.offset];
+        // Where the row's first card draws at the offset it starts from.
+        const origin = a.drawn(boxes[0]!).x + sent[0]!;
         for (let i = 0; i < times; i++) {
           await a.repeat(key);
-          const offset = a.host().listState!(rail!)!.offset;
-          lo = Math.min(lo, offset);
-          hi = Math.max(hi, offset);
+          sent.unshift(a.host().listState!(rail!)!.offset);
+          // The row shows between the last SCROLL_LAG + 1 places it was sent to (the scroll trails by at most SCROLL_LAG steps).
+          const last = sent.slice(0, SCROLL_LAG + 1);
+          const [lo, hi] = [Math.min(...last), Math.max(...last)];
+          const shown = origin - a.drawn(boxes[0]!).x;
+          expect(shown).toBeGreaterThanOrEqual(lo - 0.5);
+          expect(shown).toBeLessThanOrEqual(hi + 0.5);
           const made = new Set(a.labels());
           const missing = items.filter((_, c) => start + c * step - hi < 1920 && start + c * step + width - lo > 0 && !made.has(`S ${c}`));
           expect(missing.map((item) => item.title)).toEqual([]);
@@ -1564,13 +1578,18 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
        * shows at one of them, or between two, must be made.
        */
       const hold = async (key: string, times: number) => {
-        let lo = a.host().listState!(rail!)!.offset;
-        let hi = lo;
+        const sent = [a.host().listState!(rail!)!.offset];
+        // Where the row's first card draws at the offset it starts from.
+        const origin = a.drawn(boxes[0]!).x + sent[0]!;
         for (let i = 0; i < times; i++) {
           await a.repeat(key);
-          const offset = a.host().listState!(rail!)!.offset;
-          lo = Math.min(lo, offset);
-          hi = Math.max(hi, offset);
+          sent.unshift(a.host().listState!(rail!)!.offset);
+          // The row shows between the last SCROLL_LAG + 1 places it was sent to (the scroll trails by at most SCROLL_LAG steps).
+          const last = sent.slice(0, SCROLL_LAG + 1);
+          const [lo, hi] = [Math.min(...last), Math.max(...last)];
+          const shown = origin - a.drawn(boxes[0]!).x;
+          expect(shown).toBeGreaterThanOrEqual(lo - 0.5);
+          expect(shown).toBeLessThanOrEqual(hi + 0.5);
           const made = new Set(a.labels());
           const missing = items.filter((_, c) => start + c * step - hi < 1920 && start + c * step + width - lo > 0 && !made.has(`R ${c}`));
           expect(missing.map((item) => item.title)).toEqual([]);
@@ -1584,8 +1603,73 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await hold("ArrowRight", 50);
       await hold("ArrowLeft", 60);
       expect(a.focused()).toBe("R 0");
-      // Once the focus settles, the cards far from the view go again.
-      expect(a.labels()).not.toContain("R 60");
+      // The rail holds no more cards than its window needed, not every card the focus passed: the
+      // cards it left behind were given to the ones that came into view.
+      expect(a.labels().length).toBeLessThan(30);
+      cleanup();
+    });
+
+    spec("fixedFocus: a held key's scroll trails the focus by at most SCROLL_LAG cards, and catches up at once when let go", async () => {
+      const items = Array.from({ length: 80 }, (_, i) => ({ id: `l${i}`, title: `L ${i}` }));
+      let rail: HostNode | undefined;
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <ContentRail x={64} autofocus items={items} cardWidth={200} fixedFocus focusMask={focusMask()} ref={(n: HostNode) => (rail = n)} />
+        </Box>
+      );
+      const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      await settle(a);
+      a.ease?.();
+      const boxes = a.host().childNodes!(rail!);
+      const step = a.host().bounds!(boxes[1]!).x - a.host().bounds!(boxes[0]!).x;
+      const origin = a.drawn(boxes[0]!).x;
+      const shown = () => origin - a.drawn(boxes[0]!).x;
+      // A slow TV: the keys come faster than its frames move the row.
+      for (let i = 0; i < 30; i++) {
+        await a.repeat("ArrowRight", 5);
+        const target = a.host().listState!(rail!)!.offset;
+        expect(target - shown()).toBeLessThanOrEqual(SCROLL_LAG * step + 0.5);
+        expect(target - shown()).toBeGreaterThanOrEqual(-0.5);
+      }
+      expect(a.focused()).toBe("L 30");
+      // Let go: the row is where the focus is once one scroll has run.
+      await a.wait(300);
+      expect(shown()).toBeCloseTo(a.host().listState!(rail!)!.offset, 0);
+      cleanup();
+    });
+
+    spec("a Content Rail reuses its cards: a held key moves them to the cards coming into view and makes none", async () => {
+      const items = Array.from({ length: 80 }, (_, i) => ({ id: `u${i}`, title: `U ${i}` }));
+      let rail: HostNode | undefined;
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <ContentRail x={64} autofocus items={items} cardWidth={200} fixedFocus focusMask={focusMask()} ref={(n: HostNode) => (rail = n)} />
+        </Box>
+      );
+      const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+      await settle(a);
+      const boxes = a.host().childNodes!(rail!);
+      // The cards made now: each box's child with a size (a box without its card holds a stand-in of none).
+      const cards = () => boxes.flatMap((box) => a.host().childNodes!(box).filter((n) => a.host().bounds!(n).width > 0));
+      const hold = async (times: number) => {
+        for (let i = 0; i < times; i++) await a.repeat("ArrowRight");
+        await settle(a);
+      };
+      // The window takes its size once.
+      await hold(10);
+      const made = new Set(cards());
+      for (let i = 0; i < 40; i++) {
+        await a.repeat("ArrowRight");
+        for (const card of cards()) expect(made.has(card)).toBe(true);
+      }
+      await settle(a);
+      expect(a.focused()).toBe("U 50");
+      // Each card shows its own item where it now is.
+      for (const [c, box] of boxes.entries()) {
+        const card = a.host().childNodes!(box).find((n) => made.has(n));
+        if (card) expect(a.labels()).toContain(`U ${c}`);
+      }
+      expect(cards().length).toBe(made.size);
       cleanup();
     });
 

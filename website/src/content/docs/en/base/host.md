@@ -205,7 +205,7 @@ Two more optional services let a component make only what is near the view, as a
 | `listState(node)` | Reads a list's target scroll offset, maximum scrollable offset and remembered child index (`{ offset, max, selected }`), or `null` when `node` is not a list. |
 | `restoreList(node, state)` | Places a list at `state` (`offset` and `selected`) at once with no scroll animation, clamping `offset` to the current scrollable range and notifying `onScroll` when its offset changed. Returns `true` when the list was long enough to reach `offset` and `selected`, or `false` while awaiting layout or more pages. |
 
-`@tv-ui/adapter-solidtv` and `@tv-ui/adapter-tvstack` add all four with their `reveal` extension (`@tv-ui/adapter-solidtv/reveal` and `@tv-ui/adapter-tvstack/reveal`; `scroll` applies it too), so an app that does not import it ships none of them. An adapter without them still runs every component: a grid then makes all its rows, and focus memory restores only the focused item and its ancestor lists.
+`@tv-ui/adapter-solidtv` and `@tv-ui/adapter-tvstack` add all four with their `reveal` extension (`@tv-ui/adapter-solidtv/reveal` and `@tv-ui/adapter-tvstack/reveal`; `scroll` applies it too), so an app that does not import it ships none of them. The same extension keeps a held key's eased scroll close to where the keys sent it: each new scroll starts no more than `SCROLL_LAG` steps (two items, `catchUp` in `@tv-ui/core`) behind its target, so on a slow TV the row never falls behind the focus and catches up within one scroll when the key is let go. An adapter without them still runs every component: a grid then makes all its rows, and focus memory restores only the focused item and its ancestor lists.
 
 ## Adapter-only props
 

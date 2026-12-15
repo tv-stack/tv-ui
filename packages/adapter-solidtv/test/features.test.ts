@@ -108,16 +108,25 @@ runFeatures("solidtv", {
         if (!e.defaultPrevented) await pointer.key(name, CODES[name] ?? 0);
         await wait(400);
       },
-      async repeat(name) {
+      async repeat(name, ms = 50) {
         const e = Object.assign(new Event("keydown", { cancelable: true }), { key: name, keyCode: CODES[name] ?? 0, repeat: true });
         Object.defineProperty(e, "isTrusted", { value: true });
         win.dispatchEvent(e);
         // A held key repeats its keydown, with no keyup between, and no time for the scroll to end.
         const held = Object.assign(new Event("keydown"), { key: name, keyCode: CODES[name] ?? 0, repeat: true });
         if (!e.defaultPrevented) pointer.document.dispatchEvent(Object.defineProperty(held, "isTrusted", { value: true }));
-        await wait(50);
+        await wait(ms);
       },
       radius: (node) => Number((node as ElementNode).borderRadius ?? 0),
+      drawn(node) {
+        // The renderer's own values, which its eases step: summed up the tree.
+        let [x, y] = [0, 0];
+        for (let n: ElementNode | undefined = node as ElementNode; n; n = n.parent) {
+          x += (n.lng?.x as number) || 0;
+          y += (n.lng?.y as number) || 0;
+        }
+        return { x, y };
+      },
       ring(node) {
         // The rounded shader draws a border with \`align\` 1 outside the box, \`gap\` away, its corners
         // the box's radius plus the gap and the width (concentric).

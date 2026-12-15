@@ -44,10 +44,16 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   adapter's `view` and `onScroll`, which the `reveal` extension adds); a row not made holds a 0x0 stand-in `Focusable` that, given focus,
   makes the row and hands focus to it. The rows next to the focused one are always made, so an arrow
   never lands on an empty row. A long `ContentRail` does the same along its row
-  (`useRowWindow({ orientation: "horizontal" })`): each card in a box of its width, the cards next to
-  the focused one always made. While the focus moves, every row that showed at a place the scroll
-  was sent to stays made until it settles: a held key's scroll trails the focus, so the row draws
-  between where it started and its target, and must never show a dropped row there.
+  (`useRowWindow({ orientation: "horizontal", reused: true })`): each card in a box of its width, the
+  cards next to the focused one always made. While the focus moves, every row that showed at the last
+  `SCROLL_LAG + 1` places the scroll was sent to stays made until it settles: a held key's scroll
+  trails the focus by at most `SCROLL_LAG` steps (`catchUp` in `packages/core/src/scroll-lag.ts`,
+  applied by each adapter's `reveal` extension), so the row draws between those places and must never
+  show a dropped row there. The rail reuses its cards (`useRecycler` in
+  `packages/block/src/shared/recycle.ts`): a card that leaves the window stays made in its box until a
+  box coming in needs one, then takes that box's item and moves there, so a held key mounts no card. A
+  new block that windows heavy items along a row does the same: give `make(slot, autofocus)` the item
+  through `slot()`, never a value read once, and keep every node in the stage tree.
 - New items never drop the focus. A block that draws focusables from an `items` prop keeps the
   focused node when `items` changes (a next page appended, the list fetched again as new objects,
   items put in front): never derive new arrays (rows cut with a `chunk()`) into a `For` keyed by
