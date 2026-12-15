@@ -101,17 +101,24 @@ export function useRowWindow(options: {
 
   // What the last reading saw: the same first and last places, count and buffer read the same rows again.
   let seen = "";
+  // The rows' boxes by place, built again only when a box comes or goes or a row moves.
+  let nodes: (HostNode | undefined)[] = [];
+  let stale = true;
   const measure = () => {
     const count = options.count();
-    const nodes: (HostNode | undefined)[] = Array.from({ length: count });
-    for (const [node, at] of slots) {
-      const r = at();
-      if (r >= 0 && r < count) nodes[r] = node;
-    }
-    // A row with no box yet (a page being added) is read at the next scroll or layout.
     if (!count) return;
-    for (const node of nodes) if (!node) return;
+    if (stale || nodes.length !== count || slots.get(nodes[0]!)?.() !== 0 || slots.get(nodes[count - 1]!)?.() !== count - 1) {
+      nodes = Array.from({ length: count });
+      for (const [node, at] of slots) {
+        const r = at();
+        if (r >= 0 && r < count) nodes[r] = node;
+      }
+      // A row with no box yet (a page being added) is read at the next scroll or layout.
+      for (const node of nodes) if (!node) return;
+      stale = false;
+    }
     const view = (r: number) => host.view!(nodes[r]!, o);
+    // Cheap first: the first and last rows show where they did (another list scrolled), nothing changed.
     const v0 = view(0);
     const vn = view(count - 1);
     // Not laid out yet: the rows all sit at the start.
@@ -172,8 +179,14 @@ export function useRowWindow(options: {
     place: (r) => {
       const at = typeof r === "number" ? () => r : r;
       let box: HostNode | undefined;
-      onCleanup(() => box && slots.delete(box));
-      return (node) => void slots.set((box = node), at);
+      onCleanup(() => {
+        if (box) slots.delete(box);
+        stale = true;
+      });
+      return (node) => {
+        slots.set((box = node), at);
+        stale = true;
+      };
     },
     focus: (r) => {
       if (untrack(focused) === r) return;
