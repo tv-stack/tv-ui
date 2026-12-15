@@ -137,7 +137,7 @@ function redrawSvgs({ textures }: Internals): void {
 function settleLists(node: ElementNode): void {
   for (const child of [...node.children]) {
     if (!(child instanceof ElementNode)) continue;
-    if (child.scroll !== undefined) (child.onLayout as ((node: ElementNode) => void) | undefined)?.call(child, child);
+    if (child.onSelectedChanged) (child.onLayout as ((node: ElementNode) => void) | undefined)?.call(child, child);
     settleLists(child);
   }
 }
