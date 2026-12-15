@@ -42,6 +42,10 @@
       "types": "./dist/right-click.d.ts",
       "import": "./dist/right-click.js"
     },
+    "./links": {
+      "types": "./dist/links.d.ts",
+      "import": "./dist/links.js"
+    },
     "./paste-files": {
       "types": "./dist/paste-files.d.ts",
       "import": "./dist/paste-files.js"

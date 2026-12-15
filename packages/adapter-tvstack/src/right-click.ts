@@ -9,6 +9,8 @@ import { call, internalOf, metas } from "./kit";
 const AFTER_TOUCH = 1000;
 
 export const rightClick: HostAdapterExtension = (adapter) => {
+  // Once: the `links` extension applies it too.
+  if ((adapter as { rightClick?: true }).rightClick) return adapter;
   const k = internalOf(adapter);
   let lastTouch = -Infinity;
   k.addLayer({
@@ -25,5 +27,5 @@ export const rightClick: HostAdapterExtension = (adapter) => {
       return call(() => props.onContextMenu!({ ...k.local(node, p.x, p.y), clicks: 1, shift: p.shift, pointerType: "mouse" })) === true;
     },
   });
-  return adapter;
+  return { ...adapter, rightClick: true } as typeof adapter;
 };

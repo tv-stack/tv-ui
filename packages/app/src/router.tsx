@@ -7,6 +7,7 @@
 import { useLocation, useNavigate, type Navigator } from "@solidjs/router";
 import { runWithOwner, type Element } from "solid-js";
 import type { HostNode } from "@tv-ui/base";
+import { LinkProvider } from "@tv-ui/base/link";
 import { AppFrame, type AppFrameProps } from "./frame";
 import { forgetFocus, useFocusMemory } from "./focus-memory";
 import { appRoot } from "./browser";
@@ -60,6 +61,7 @@ export interface Navigation {
   /**
    * The router's root layout: {@link AppFrame} with Back going {@link back} and the focus given back on
    * every entry shown again. Render it as the router's child: `<Router>{(p) => <nav.Frame>{p.children}</nav.Frame>}</Router>`.
+   * A `Link` below it with a path of the app's own goes there by {@link push}, a screen on the stack.
    */
   Frame(props: Omit<AppFrameProps, "onBack" | "ref">): Element;
 }
@@ -95,7 +97,11 @@ export function createNavigation(options: NavigationOptions): Navigation {
     );
     // Key handlers can run under an owner where Solid refuses signal writes: navigate with none.
     const onBack = () => runWithOwner(null, back) as boolean;
-    return <AppFrame {...props} ref={(n: HostNode) => (frame = n)} onBack={onBack} />;
+    return (
+      <LinkProvider navigate={(to) => runWithOwner(null, () => push(to))}>
+        <AppFrame {...props} ref={(n: HostNode) => (frame = n)} onBack={onBack} />
+      </LinkProvider>
+    );
   }
 
   function back(): boolean {
@@ -110,10 +116,11 @@ export function createNavigation(options: NavigationOptions): Navigation {
     return true;
   }
 
+  const push = (to: string | { toString(): string }) => go(String(to), depth() + 1, false);
   return {
     root,
     depth,
-    push: (to) => go(String(to), depth() + 1, false),
+    push,
     replace,
     reset(to) {
       const steps = depth();

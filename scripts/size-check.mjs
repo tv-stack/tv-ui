@@ -41,7 +41,7 @@ const write = process.argv.includes("--write");
 // app that does not use one must not ship any of them. So do the navigation components (a folder in
 // base and component, a file in core), and @tv-ui/app (the app setup), which only the app-* apps import.
 const FEATURE =
-  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask|marquee)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|marquee|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|scroll-past-end|scroll-margin|truncate)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
+  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask|marquee|link)\/|\/dist\/(icon|avatar|badge|highlight|image|carousel|grid)\.js$|\/(progress|loop|motion|marquee|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|scroll-past-end|scroll-margin|truncate)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/adapter-(solidtv|tvstack)\/dist\/links\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group)\.js|\/(packages|@tv-ui)\/app\/dist\//;
 // Paths of components a plain app does not use: their modules must be shaken out.
 const UNUSED = /\/(radio|slider|rating|select|number-input|otp-input|keyboard)\/|\/core\/dist\/(range|slider|choice|select|number|otp|keyboard)\.js$/;
 // The opt-in keyboard layouts: only an app named keyboard-<something> may hold them (keyboard.tsx,
@@ -71,6 +71,12 @@ const SCROLL_MARGIN = /\/adapter-(solidtv|tvstack)\/dist\/scroll-margin\.js$|\/c
 // The adapter's truncate extension (text cut after every character that fits before the ellipsis):
 // only the apps named for it (truncate, tvstack-truncate) and the app-* defaults may hold it.
 const TRUNCATE = /\/adapter-(solidtv|tvstack)\/dist\/truncate\.js$/;
+// The adapter's links extension: only the apps named for it (links, tvstack-links) and the Link apps
+// built on it (link-menu, link-status) may hold it; a Link without it must not.
+const LINKS = /\/adapter-(solidtv|tvstack)\/dist\/links\.js$/;
+// A Link's menu and the link chip: each only in the app named for it (link-menu, link-status).
+const LINK_MENU = /\/link\/menu\//;
+const LINK_STATUS = /\/link\/status\//;
 // A dialog's drag to close: only the app named for it (dialog-drag) may hold it; a Dialog, an
 // AlertDialog or a Sheet without `drag` must not.
 const DIALOG_DRAG = /\/dialog\/drag\//;
@@ -215,6 +221,18 @@ for (const file of apps) {
   if (feature !== "truncate" && !DEFAULTS.test(name)) {
     const held = r.modules.filter((m) => TRUNCATE.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains the truncate extension it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (!/^(links|tvstack-links|link-menu|link-status)$/.test(name)) {
+    const held = r.modules.filter((m) => LINKS.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains the links extension it does not import:\n    ${held.join("\n    ")}`);
+  }
+  for (const [rule, app] of [
+    [LINK_MENU, "link-menu"],
+    [LINK_STATUS, "link-status"],
+  ]) {
+    if (name === app) continue;
+    const held = r.modules.filter((m) => rule.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains ${app} code it does not import:\n    ${held.join("\n    ")}`);
   }
   if (name !== "dialog-drag") {
     const held = r.modules.filter((m) => DIALOG_DRAG.test(m.replaceAll("\\", "/")));

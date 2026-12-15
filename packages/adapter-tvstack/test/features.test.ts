@@ -15,6 +15,7 @@ import { clipboard } from "../src/clipboard";
 import { motion } from "../src/motion";
 import { hover } from "../src/hover";
 import { rightClick } from "../src/right-click";
+import { links } from "../src/links";
 import { pasteFiles } from "../src/paste-files";
 import { scroll } from "../src/scroll";
 import { reveal } from "../src/reveal";
@@ -28,7 +29,7 @@ import { scrollMargin } from "../src/scroll-margin";
 import { truncate } from "../src/truncate";
 import { headlessStage } from "./harness";
 
-const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate };
+const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, links, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate };
 
 /** A wheel event as a browser makes it: its fields are getters on the prototype, not own fields. */
 class FakeWheel extends Event {
@@ -134,11 +135,23 @@ runFeatures("tvstack", {
       },
       focusLook: (node) => !!metaOf(node as Node)?.focused() && k.focusLook(),
       hovered: (node) => !!metaOf(node as Node)?.hovered(),
-      labels: () => labels(adapter.app),
+      // The app's and the overlays' (a menu draws above the app).
+      labels: () => [...labels(adapter.app), ...labels(k.overlayRoot)],
       async key(name) {
         const e = Object.assign(new Event("keydown", { cancelable: true }), { key: name });
         Object.defineProperty(e, "isTrusted", { value: true });
         doc.dispatchEvent(e);
+        doc.dispatchEvent(Object.defineProperty(Object.assign(new Event("keyup"), { key: name }), "isTrusted", { value: true }));
+        await wait(400);
+      },
+      async hold(name, ms) {
+        const down = (repeat: boolean) => doc.dispatchEvent(Object.defineProperty(Object.assign(new Event("keydown", { cancelable: true }), { key: name, repeat }), "isTrusted", { value: true }));
+        down(false);
+        for (let t = 50; t <= ms; t += 50) {
+          await wait(50);
+          down(true);
+        }
+        doc.dispatchEvent(Object.defineProperty(Object.assign(new Event("keyup"), { key: name }), "isTrusted", { value: true }));
         await wait(400);
       },
       async repeat(name, ms = 50) {
@@ -180,6 +193,37 @@ runFeatures("tvstack", {
       async mouseUp(x, y) {
         pointer("pointerup", x, y, 0);
         await wait(600);
+      },
+      async click(x, y, options = {}) {
+        const button = options.button ?? 0;
+        const event = (type: string, buttons: number) =>
+          Object.assign(new Event(type, { cancelable: true }), {
+            clientX: x,
+            clientY: y,
+            button,
+            buttons,
+            pointerId: 1,
+            pointerType: "mouse",
+            ctrlKey: !!options.ctrl,
+            metaKey: !!options.meta,
+            shiftKey: !!options.shift,
+          });
+        const down = event("pointerdown", button === 1 ? 4 : 1);
+        canvas.dispatchEvent(down);
+        const mouseDown = event("mousedown", button === 1 ? 4 : 1);
+        canvas.dispatchEvent(mouseDown);
+        flush();
+        canvas.dispatchEvent(event("pointerup", 0));
+        canvas.dispatchEvent(event("mouseup", 0));
+        canvas.dispatchEvent(event(button === 0 ? "click" : "auxclick", 0));
+        await wait(600);
+        return down.defaultPrevented || mouseDown.defaultPrevented;
+      },
+      async contextMenu(x, y) {
+        const e = Object.assign(new Event("contextmenu", { cancelable: true }), { clientX: x, clientY: y, button: 2, buttons: 2, pointerType: "mouse" });
+        canvas.dispatchEvent(e);
+        await wait(0);
+        return e.defaultPrevented;
       },
       async wheel(x, y, deltaX, deltaY) {
         canvas.dispatchEvent(new FakeWheel(x, y, deltaX, deltaY));

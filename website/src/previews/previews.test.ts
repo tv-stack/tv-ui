@@ -8,6 +8,7 @@ import { solidtv } from "@tv-ui/adapter-solidtv";
 import { overlay } from "@tv-ui/adapter-solidtv/overlay";
 import { focusScope } from "@tv-ui/adapter-solidtv/focus-scope";
 import { rightClick } from "@tv-ui/adapter-solidtv/right-click";
+import { links } from "@tv-ui/adapter-solidtv/links";
 import { hover } from "@tv-ui/adapter-solidtv/hover";
 import { clipboard } from "@tv-ui/adapter-solidtv/clipboard";
 import { pasteFiles } from "@tv-ui/adapter-solidtv/paste-files";
@@ -37,7 +38,7 @@ test.each(Object.keys(previews))("%s renders with the test adapter", async (name
 });
 
 // The extensions the site's stage installs (./stages/solidtv.tsx), so menus and dialogs draw as they do there.
-const site = extendAdapter(solidtv, overlay, focusScope, rightClick, hover, clipboard, pasteFiles, image, scroll, fixedFocus, scrollPastEnd, scrollMargin);
+const site = extendAdapter(solidtv, overlay, focusScope, rightClick, links, hover, clipboard, pasteFiles, image, scroll, fixedFocus, scrollPastEnd, scrollMargin);
 
 test.each(Object.keys(previews))("%s renders with the solidtv adapter", (name) => {
   const { node, dispose } = hostRoot(() => createComponent(previews[name]!, {}), site);

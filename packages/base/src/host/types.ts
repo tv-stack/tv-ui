@@ -242,6 +242,13 @@ export interface FocusableProps extends BoxProps {
    * with `null` when the pointer leaves it. An adapter without a hovering pointer never calls it.
    */
   onHover?: (event: HostPointerEvent | null) => void;
+  /**
+   * The address it leads to, which makes it a link: the adapter's `links` extension opens it in a new
+   * tab on a middle click or Ctrl/Cmd+click, in a new window on Shift+click, and shows it in the link
+   * chip while the pointer is over it. Nothing else reads it; OK and a plain click still call
+   * `onPress`. A `Link` sets it; a card that is a link may set it too.
+   */
+  href?: string;
 }
 
 export type ListScroll = "auto" | "edge" | "always" | "none";
@@ -596,6 +603,26 @@ export interface AnnounceOptions {
 }
 
 /**
+ * What the platform does with links: opens them in place, in a new tab or in a new window, shares
+ * them, and tells which one the pointer is over. The adapter's `links` extension adds it.
+ */
+export interface HostLinks {
+  /**
+   * Opens `url` (absolute): `"self"` in place of the app, `"tab"` in a new tab, `"window"` in a new
+   * window. Call it from a key or a click: a browser lets a page open a tab only then.
+   */
+  open(url: string, how: "self" | "tab" | "window"): void;
+  /** Whether the platform opens new tabs and windows (a browser on a desktop or a phone; not a TV). */
+  readonly windows: boolean;
+  /** Whether {@link share} has a share sheet to show now (a phone's browser). */
+  canShare(): boolean;
+  /** Shows the platform's share sheet for a link. Resolves when it closes. */
+  share(link: { url: string; title?: string }): Promise<void>;
+  /** The `href` of the link the pointer is over, or `null`. Reactive: what the link chip shows. */
+  hovered(): string | null;
+}
+
+/**
  * The contract between tv-ui and a TV UI library. An adapter supplies these host components
  * and services; every kit component is built from them and from nothing else.
  */
@@ -640,6 +667,12 @@ export interface HostAdapter {
   bounds?(node: HostNode): HostLayout;
   /** The platform clipboard. Optional: without it, menus use the kit's own clipboard. */
   clipboard?: HostClipboard;
+  /**
+   * Links: opening a URL in place, in a new tab or a new window, the share sheet, the link under the
+   * pointer. Optional: without it, a Link navigates inside the app only (or through its provider's
+   * `open`), and its menu offers no new tab, window or share.
+   */
+  links?: HostLinks;
   /**
    * A box that holds focus for a layer: hears the keys left over inside it and keeps the arrows in.
    * Optional (with `Overlay`): dialogs, sheets and popovers close with Back through it; without it

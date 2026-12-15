@@ -70,6 +70,8 @@ No `public/fonts` (the preset serves and copies `packages/app/fonts`), no `deskt
 3. `src/router.tsx`: `export const nav = createNavigation({ match: (path) => Router.match(path) })`,
    `createRouter({ base: nav.root, scrollRestoration: false, routes })`, each route that a deep link
    can open with `info.parent`. Screens call `nav.push`, `nav.replace`, `nav.reset`, `nav.back`.
+   A `Link` (`@tv-ui/component`) with a path of the app's own goes there through `nav.push`:
+   `nav.Frame` puts a `LinkProvider` around the app, so no screen wires links by hand.
 4. Screens lay out to `stage.width` and `stage.height` from `@tv-ui/app`. Never a fixed 1920x1080,
    never a focus scale (`focus.scale` stays the theme's 1).
 5. Add the app to the workspace's `tsconfig` paths (`@tv-ui/app`, `@tv-ui/app/*`) and its

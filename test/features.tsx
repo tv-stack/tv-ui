@@ -11,11 +11,17 @@ import { ScrollBar, scrollBar } from "@tv-ui/base/scroll-bar";
 import { CardGrid } from "@tv-ui/block/grid";
 import { ContentRail } from "@tv-ui/block/rail";
 import { Dialog } from "@tv-ui/base/dialog";
+import { Link } from "@tv-ui/base/link";
+import { linkMenu } from "@tv-ui/base/link/menu";
+import { LinkStatus } from "@tv-ui/base/link/status";
 import { dragToClose } from "@tv-ui/base/dialog/drag";
 import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
 import { darkTheme } from "@tv-ui/component";
 import { ELLIPSIS, SCROLL_LAG, boundaries, type TextTruncate } from "@tv-ui/core";
+
+/** The address the links specs lead to. */
+const LINK_URL = "https://example.test/title/1";
 
 /** The opt-in extensions every adapter offers, by the names they are exported under. */
 export const FEATURES = [
@@ -26,6 +32,7 @@ export const FEATURES = [
   "motion",
   "hover",
   "rightClick",
+  "links",
   "pasteFiles",
   "scroll",
   "reveal",
@@ -49,6 +56,7 @@ export const FEATURE_MODULES: Record<FeatureName, string> = {
   motion: "motion",
   hover: "hover",
   rightClick: "right-click",
+  links: "links",
   pasteFiles: "paste-files",
   scroll: "scroll",
   reveal: "reveal",
@@ -74,7 +82,7 @@ export interface FeatureApp {
   hovered(node: HostNode): boolean;
   /** The labels of every focusable made now. */
   labels(): string[];
-  /** A real remote key (`"ArrowDown"`, `"Enter"`), as the page hears it; then the scrolls it starts end. */
+  /** A real remote key (`"ArrowDown"`, `"Enter"`) pressed and let go, as the page hears it; then the scrolls it starts end. */
   key(name: string): Promise<void>;
   /**
    * The key again as the remote repeats it while held: the page hears it and one repeat (`ms`,
@@ -111,6 +119,16 @@ export interface FeatureApp {
   mouseDrag(x: number, y: number): Promise<void>;
   /** The mouse button goes up at (x, y), and the click that follows. */
   mouseUp(x: number, y: number): Promise<void>;
+  /**
+   * A whole click at (x, y) as a browser sends it: the button goes down and up, then `click` (the main
+   * button, 0) or `auxclick` (the middle one, 1), with the keys held (`ctrl`, `meta` for Cmd, `shift`).
+   * Resolves to whether the press's default was prevented (the middle button's scroll mode).
+   */
+  click(x: number, y: number, options?: { button?: number; ctrl?: boolean; meta?: boolean; shift?: boolean }): Promise<boolean>;
+  /** A right click at (x, y): the `contextmenu` event. Resolves to whether the page's own menu was kept away. */
+  contextMenu(x: number, y: number): Promise<boolean>;
+  /** A remote key held down for `ms` (the page hears its repeats), then let go; then the scrolls it starts end. */
+  hold(name: string, ms: number): Promise<void>;
   /** The wheel turns over (x, y), by pixels. */
   wheel(x: number, y: number, deltaX: number, deltaY: number): Promise<void>;
   /** A finger touches, moves (a frame passes) and lifts, as a phone's browser reports it (a tap's own mouse events too). */
@@ -235,8 +253,9 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         host = useHost();
         return <Box width={10} height={10} />;
       };
-      const { host: get } = await mount(capture, ["overlay", "focusScope", "image", "clipboard", "motion", "scroll", "dragScroll", "focusVisible"]);
+      const { host: get } = await mount(capture, ["overlay", "focusScope", "image", "clipboard", "motion", "scroll", "dragScroll", "focusVisible", "links"]);
       expect(get()).toBe(host);
+      expect(typeof host.links?.open).toBe("function");
       expect(typeof host.Overlay).toBe("function");
       expect(typeof host.bounds).toBe("function");
       expect(typeof host.FocusScope).toBe("function");
@@ -260,10 +279,151 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(host.view).toBeUndefined();
       expect(host.focusVisible).toBeUndefined();
       expect(host.clipboard).toBeUndefined();
+      expect(host.links).toBeUndefined();
       // pasteFiles wraps the text entry.
       const plainInput = host.openTextInput;
       await mount(capture, ["pasteFiles"]);
       expect(host.openTextInput).not.toBe(plainInput);
+      cleanup();
+    });
+
+    /** A link to an address out of the app (400x100 at the top left), a button below it, and the link chip. */
+    const linkPage = (onPress: () => boolean | void = vi.fn(() => true), menu = true) => {
+      const refs = { link: undefined as HostNode | undefined };
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List orientation="vertical" gap={0} width={600} height={300}>
+            <Link ref={(n: HostNode) => (refs.link = n)} href={LINK_URL} label="Title 1" text="Title 1" y={0} width={400} height={100} onPress={onPress} menu={menu ? linkMenu() : undefined} />
+            <Button label="Other" y={100} width={400} height={100} />
+          </List>
+          <LinkStatus />
+        </Box>
+      );
+      return { refs, ui };
+    };
+    const opened = () => {
+      const open = vi.fn();
+      (globalThis.window as unknown as { open: unknown }).open = open;
+      return open;
+    };
+    const menuItems = (a: FeatureApp) => a.labels().filter((l) => /^(Open|Copy|Share)/.test(l));
+
+    spec("links: a middle click opens the link in a new tab, Ctrl or Cmd+click a new tab, Shift+click a new window; none presses it", async () => {
+      const onPress = vi.fn(() => true);
+      const { ui } = linkPage(onPress, false);
+      const a = await mount(ui, ["links"]);
+      const open = opened();
+      // The middle button's press is kept from the browser's scroll mode.
+      expect(await a.click(200, 50, { button: 1 })).toBe(true);
+      expect(open).toHaveBeenLastCalledWith(LINK_URL, "_blank", "noopener");
+      await a.click(200, 50, { ctrl: true });
+      expect(open).toHaveBeenLastCalledWith(LINK_URL, "_blank", "noopener");
+      await a.click(200, 50, { meta: true });
+      expect(open).toHaveBeenLastCalledWith(LINK_URL, "_blank", "noopener");
+      await a.click(200, 50, { shift: true });
+      expect(open).toHaveBeenLastCalledWith(LINK_URL, "_blank", "noopener,popup");
+      expect(open).toHaveBeenCalledTimes(4);
+      expect(onPress).not.toHaveBeenCalled();
+      // A plain click presses it, as OK does; a middle click off a link opens nothing.
+      await a.click(200, 50);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(await a.click(200, 150, { button: 1 })).toBe(false);
+      expect(open).toHaveBeenCalledTimes(4);
+      expect(a.host().links?.windows).toBe(true);
+      cleanup();
+    });
+
+    spec("links: without the extension, a middle click opens nothing and Ctrl+click presses the link", async () => {
+      const onPress = vi.fn(() => true);
+      const { ui } = linkPage(onPress, false);
+      const a = await mount(ui);
+      const open = opened();
+      await a.click(200, 50, { button: 1 });
+      await a.click(200, 50, { ctrl: true });
+      expect(open).not.toHaveBeenCalled();
+      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(a.host().links).toBeUndefined();
+      cleanup();
+    });
+
+    spec("links: a right click opens the link's own menu at the pointer; its items open, copy and give the focus back", async () => {
+      const { ui } = linkPage();
+      const a = await mount(ui, ["overlay", "focusScope", "clipboard", "links"]);
+      const open = opened();
+      const write = vi.spyOn(navigator.clipboard, "writeText");
+      expect(await a.contextMenu(200, 50)).toBe(true);
+      await a.wait(50);
+      expect(menuItems(a)).toEqual(["Open link", "Open in new tab", "Open in new window", "Copy link address", "Copy link text"]);
+      expect(a.focused()).toBe("Open link");
+      await a.key("ArrowDown");
+      await a.key("Enter");
+      expect(open).toHaveBeenLastCalledWith(LINK_URL, "_blank", "noopener");
+      expect(menuItems(a)).toEqual([]);
+      expect(a.focused()).toBe("Title 1, link");
+      await a.contextMenu(200, 50);
+      await a.wait(50);
+      for (let i = 0; i < 3; i++) await a.key("ArrowDown");
+      await a.key("Enter");
+      expect(write).toHaveBeenLastCalledWith(LINK_URL);
+      await a.contextMenu(200, 50);
+      await a.wait(50);
+      await a.key("Escape");
+      expect(menuItems(a)).toEqual([]);
+      expect(a.focused()).toBe("Title 1, link");
+      cleanup();
+    });
+
+    spec("links: OK held on a link opens its menu and presses nothing; a short OK presses it; the Menu key opens the menu", async () => {
+      const onPress = vi.fn(() => true);
+      const { refs, ui } = linkPage(onPress);
+      const a = await mount(ui, ["overlay", "focusScope", "clipboard", "links"]);
+      await a.focus(refs.link!);
+      await a.key("Enter");
+      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(menuItems(a)).toEqual([]);
+      await a.hold("Enter", 700);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(menuItems(a)[0]).toBe("Open link");
+      expect(a.focused()).toBe("Open link");
+      // OK on "Open link" presses the link, as OK on it does.
+      await a.key("Enter");
+      expect(onPress).toHaveBeenCalledTimes(2);
+      expect(a.focused()).toBe("Title 1, link");
+      await a.key("ContextMenu");
+      await a.wait(50);
+      expect(menuItems(a)[0]).toBe("Open link");
+      await a.key("Escape");
+      expect(a.focused()).toBe("Title 1, link");
+      cleanup();
+    });
+
+    spec("links: a finger held on a link opens its menu; a tap presses it", async () => {
+      const onPress = vi.fn(() => true);
+      const { ui } = linkPage(onPress);
+      const a = await mount(ui, ["overlay", "focusScope", "clipboard", "links"]);
+      await a.touchStart(200, 50);
+      await a.wait(600);
+      await a.touchEnd(200, 50);
+      expect(menuItems(a)[0]).toBe("Open link");
+      expect(onPress).not.toHaveBeenCalled();
+      await a.key("Escape");
+      await a.touchStart(200, 50);
+      await a.touchEnd(200, 50);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      cleanup();
+    });
+
+    spec("links: the link under the pointer is the chip's; a key or leaving the link clears it", async () => {
+      const { ui } = linkPage();
+      const a = await mount(ui, ["links"]);
+      expect(a.host().links?.hovered()).toBeNull();
+      await a.mouseMove(200, 50);
+      expect(a.host().links?.hovered()).toBe(LINK_URL);
+      await a.mouseMove(200, 150);
+      expect(a.host().links?.hovered()).toBeNull();
+      await a.mouseMove(200, 50);
+      await a.key("ArrowDown");
+      expect(a.host().links?.hovered()).toBeNull();
       cleanup();
     });
 
