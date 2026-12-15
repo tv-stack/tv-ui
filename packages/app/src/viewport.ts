@@ -1,15 +1,16 @@
-// Reactive viewport resizing for desktop and fluid apps (`reloadOnResize: false`). Opt-in subpath
-// `@tv-ui/app/viewport` (and re-exported from `@tv-ui/app`): an app that reloads on resize pays
-// nothing for it.
+// The stage follows the window with no page reload (`browser: { reloadOnResize: false }`). Opt-in
+// subpath `@tv-ui/app/viewport` (and re-exported from `@tv-ui/app`), with the adapter's
+// `liveViewport` extension: an app that reloads on resize pays nothing for it.
 import { createSignal, onCleanup, type Accessor } from "solid-js";
-import { createStage, type Stage, type StageOptions } from "./stage";
+import { useHost } from "@tv-ui/base";
+import { createStage, isTouch, type Stage, type StageOptions } from "./stage";
 
 export interface ViewportOptions extends StageOptions {
   /** Custom stage computation for the current window. Default: `createStage({ desktop })`. */
   compute?: () => Stage;
-  /** Debounce window resize events in milliseconds. Default `0` (immediate). */
+  /** Waits this many milliseconds after the window's last change before the stage follows. Default `0` (at once). */
   debounce?: number;
-  /** Called whenever the stage size, scale ratio or pixel ratio changes (e.g. to call `renderer.resize`). */
+  /** Called after the stage has a new size, scale or pixel ratio. */
   onResize?: (stage: Stage) => void;
 }
 
@@ -17,56 +18,57 @@ const sameStage = (a: Stage, b: Stage) =>
   a.width === b.width && a.height === b.height && a.ratio === b.ratio && a.pixelRatio === b.pixelRatio;
 
 /**
- * Tracks the window's stage reactively without reloading the page (pair with
- * `browser: { reloadOnResize: false }`). Updates the returned signal and invokes `onResize`
- * whenever the stage dimensions or pixel ratio change. Call inside a reactive owner; cleans up its
- * resize listener automatically.
+ * Makes the stage follow the window: its size, the page's zoom and the screen's `devicePixelRatio`
+ * (the window moved to another screen). The adapter resizes the renderer (`HostAdapter.setViewport`,
+ * from its `liveViewport` extension), everything laid out with `useViewport()` follows, and nothing
+ * reloads. Call it once in the app, under the renderer's `render`, and start with
+ * `browser: { reloadOnResize: false }`. Returns the stage; its listeners go with the owner.
+ *
+ * On a phone or a tablet a change of the height alone leaves the stage as it is, as the browser's
+ * bars and the on-screen keyboard change it (not with `desktop` or `compute`).
  */
 export function createViewport(options: ViewportOptions = {}): Accessor<Stage> {
+  const host = useHost();
   const compute = options.compute ?? (() => createStage({ desktop: options.desktop }));
   let last = compute();
   const [current, setCurrent] = createSignal<Stage>(last, { ownedWrite: true });
+  const apply = () => host.setViewport?.(last.width, last.height, last);
+  // The renderer may have started on another stage, or the window changed while the fonts loaded.
+  apply();
+  if (typeof addEventListener !== "function") return current;
 
-  if (typeof addEventListener === "function") {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const update = () => {
-      const next = compute();
-      if (sameStage(last, next)) return;
-      last = next;
-      setCurrent(next);
-      options.onResize?.(next);
-    };
-    const onResize = () => {
-      const delay = options.debounce ?? 0;
-      if (delay <= 0) return update();
-      clearTimeout(timer);
-      timer = setTimeout(update, delay);
-    };
-    addEventListener("resize", onResize);
-    onCleanup(() => {
-      clearTimeout(timer);
-      removeEventListener("resize", onResize);
-    });
-  }
-
+  const keepsHeight = !options.compute && !options.desktop && isTouch();
+  let width = innerWidth;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let screen: MediaQueryList | undefined;
+  const update = () => {
+    watchScreen();
+    if (keepsHeight && innerWidth === width) return;
+    width = innerWidth;
+    const next = compute();
+    if (sameStage(last, next)) return;
+    last = next;
+    apply();
+    setCurrent(next);
+    options.onResize?.(next);
+  };
+  const changed = () => {
+    if (!options.debounce) return update();
+    clearTimeout(timer);
+    timer = setTimeout(update, options.debounce);
+  };
+  // No event tells of another `devicePixelRatio`: a query for the one now stops matching.
+  const watchScreen = () => {
+    screen?.removeEventListener?.("change", changed);
+    screen = typeof matchMedia === "function" ? matchMedia(`(resolution: ${devicePixelRatio}dppx)`) : undefined;
+    screen?.addEventListener?.("change", changed);
+  };
+  watchScreen();
+  addEventListener("resize", changed);
+  onCleanup(() => {
+    clearTimeout(timer);
+    removeEventListener("resize", changed);
+    screen?.removeEventListener?.("change", changed);
+  });
   return current;
-}
-
-/**
- * Resizes a renderer that exposes a live `resize(width, height, ratio)` method (such as
- * `@tv-stack/renderer` with live resize support) and syncs its canvas CSS size. Returns `true` if
- * the renderer supported `resize`, or `false` otherwise.
- */
-export function resizeRenderer(renderer: unknown, next: Stage): boolean {
-  const r = renderer as {
-    resize?: (width: number, height: number, ratio?: number) => void;
-    canvas?: { style?: { width?: string; height?: string } };
-  } | null;
-  if (typeof r?.resize !== "function") return false;
-  r.resize(next.width, next.height, next.ratio * next.pixelRatio);
-  if (r.canvas?.style) {
-    r.canvas.style.width = `${next.width * next.ratio}px`;
-    r.canvas.style.height = `${next.height * next.ratio}px`;
-  }
-  return true;
 }

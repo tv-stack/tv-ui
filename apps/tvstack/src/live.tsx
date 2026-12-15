@@ -1,7 +1,9 @@
 // `#live`: the page's own pixels in boxes of the kit, with `LiveTexture`: a canvas drawn every frame
 // (one source in three boxes, one GPU texture), a bitmap and a video. Mount and Unmount check
-// that the textures are freed (the renderer's `stats.textureBytes`).
+// that the textures are freed (the renderer's `stats.textureBytes`). The stage follows the window
+// with no reload (`createViewport`).
 import { For, Show, createSignal, onCleanup } from "solid-js";
+import { createViewport } from "@tv-ui/app/viewport";
 import { Box, Button, List, LiveTexture, Text, createLiveSource, useTheme, useViewport, type LiveTextureSource } from "@tv-ui/component";
 
 /** A test picture that moves: `t` seconds in, with its corners marked so a crop shows. */
@@ -24,6 +26,7 @@ const makeCanvas = (w: number, h: number) => Object.assign(document.createElemen
 
 export function Live() {
   const theme = useTheme();
+  createViewport();
   const viewport = useViewport();
   const [on, setOn] = createSignal(true);
   const canvas = makeCanvas(640, 360);

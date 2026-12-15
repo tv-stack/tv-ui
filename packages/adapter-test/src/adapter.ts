@@ -1,6 +1,6 @@
-import { createRenderEffect, createSignal, flush, mapArray, onCleanup, untrack, type Accessor, type Element } from "solid-js";
+import { createRenderEffect, createSignal, flush, mapArray, onCleanup, runWithOwner, untrack, type Accessor, type Element } from "solid-js";
 import { truncateText, type Direction } from "@tv-ui/core";
-import type { HostAdapter, HostFile, HostKeyEvent, HostNode, HostPasteData, PointerOptions, TextFont, TextInputHandle, TextInputSession } from "@tv-ui/base";
+import type { HostAdapter, HostFile, HostKeyEvent, HostNode, HostPasteData, PointerOptions, TextFont, TextInputHandle, TextInputSession, ViewportScale } from "@tv-ui/base";
 import { TestNode, type TestNodeKind } from "./node";
 
 /** A platform text entry the test adapter opened: what a field asked for, and what it holds now. */
@@ -75,8 +75,10 @@ export interface TestHost extends HostAdapter {
   readonly frameListeners: number;
   /** Sets what `reducedMotion` reports, as a platform's accessibility setting would. */
   setReducedMotion(reduced: boolean): void;
-  /** Updates the reactive stage size reported by `viewport()`. */
-  setViewport(width: number, height: number): void;
+  /** Gives the stage another size, which `viewport()` reports; the scale it was given is {@link viewportScale}. */
+  setViewport(width: number, height: number, scale?: ViewportScale): void;
+  /** The scale and pixel ratio last given to `setViewport`. */
+  viewportScale: ViewportScale | undefined;
   /** The cursor currently held by `setCursor`, or `""`. */
   cursor: string;
   /** Tells `onScroll` listeners that `list` scrolled or laid out. */
@@ -196,8 +198,10 @@ export function createTestHost(): TestHost {
     },
     FocusScope: node("scope") as HostAdapter["FocusScope"],
     viewport: () => viewportSignal(),
-    setViewport(width: number, height: number) {
-      setViewportSignal({ width, height });
+    viewportScale: undefined,
+    setViewport(width: number, height: number, scale?: ViewportScale) {
+      host.viewportScale = scale;
+      runWithOwner(null, () => setViewportSignal({ width, height }));
       flush();
     },
     cursor: "",

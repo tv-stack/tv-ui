@@ -250,7 +250,7 @@ for (const file of apps) {
     const held = r.modules.filter((m) => FPS.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains the FPS counter it does not import:\n    ${held.join("\n    ")}`);
   }
-  if (feature !== "live-viewport") {
+  if (feature !== "live-viewport" && name !== "app-viewport") {
     const held = r.modules.filter((m) => LIVE_VIEWPORT.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains live-viewport code it does not import:\n    ${held.join("\n    ")}`);
   }

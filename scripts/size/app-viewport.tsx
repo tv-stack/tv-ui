@@ -1,14 +1,14 @@
 // vs: app-setup
-// @tv-ui/app's reactive viewport hook (`@tv-ui/app/viewport`): what live resize tracking costs
-// when an app disables reload-on-resize. No other app may hold it.
-import { createRenderer } from "@tv-ui/adapter-solidtv";
+// @tv-ui/app's live resize (`@tv-ui/app/viewport`) with the adapter's `liveViewport`: what following
+// the window with no reload costs. No other app may hold it.
+import { createRendererWith } from "@tv-ui/adapter-solidtv";
+import { liveViewport } from "@tv-ui/adapter-solidtv/live-viewport";
 import { setupBrowser } from "@tv-ui/app";
-import { createViewport, resizeRenderer } from "@tv-ui/app/viewport";
+import { createViewport } from "@tv-ui/app/viewport";
 import { Button } from "@tv-ui/component";
 
-setupBrowser({ reloadOnResize: false, inputMode: false });
-const { render, renderer } = createRenderer();
-render(() => {
-  const vp = createViewport({ desktop: true, onResize: (next) => void resizeRenderer(renderer, next) });
-  return <Button width={Math.min(200, vp().width)}>Play</Button>;
+setupBrowser({ reloadOnResize: false });
+createRendererWith([liveViewport]).render(() => {
+  createViewport({ desktop: true });
+  return <Button>Play</Button>;
 });

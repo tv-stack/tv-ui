@@ -1,8 +1,10 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { createRoot, flush } from "solid-js";
+import { createComponent, flush } from "solid-js";
+import { mount } from "@tv-ui/adapter-test";
+import { Box } from "@tv-ui/base";
 import { createStage } from "./stage";
 import { setupBrowser } from "./browser";
-import { createViewport, resizeRenderer } from "./viewport";
+import { createViewport, type ViewportOptions } from "./viewport";
 
 const origAdd = globalThis.addEventListener;
 const origRemove = globalThis.removeEventListener;
@@ -58,33 +60,93 @@ test("createStage({ desktop: true }) returns 1:1 CSS pixels", () => {
   expect(createStage({ desktop: true })).toEqual({ width: 1280, height: 720, ratio: 1, pixelRatio: 2 });
 });
 
-test("createViewport tracks window resizes reactively and cleans up on dispose", () => {
+/** Runs `createViewport` in an app on the test adapter. */
+async function start(options: ViewportOptions) {
+  let vp!: ReturnType<typeof createViewport>;
+  const app = await mount(() => {
+    vp = createViewport(options);
+    return createComponent(Box, {});
+  });
+  return { vp: () => vp(), host: app.host, stop: app.dispose };
+}
+
+const set = (values: Record<string, number>) => {
+  for (const [name, value] of Object.entries(values)) Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+};
+
+test("createViewport resizes the stage with the window and cleans up on dispose", async () => {
   const win = fakeWindow(1200, 800);
   const onResize = vi.fn();
-  let vp!: ReturnType<typeof createViewport>;
-  const stop = createRoot((dispose) => {
-    vp = createViewport({ desktop: true, onResize });
-    return dispose;
-  });
-  expect(vp()).toEqual({ width: 1200, height: 800, ratio: 1, pixelRatio: 2 });
-  Object.defineProperty(globalThis, "innerWidth", { value: 1600, configurable: true, writable: true });
-  Object.defineProperty(globalThis, "innerHeight", { value: 900, configurable: true, writable: true });
+  const { vp, host, stop } = await start({ desktop: true, onResize });
+  // The start's stage may be another one: the app's is given at once.
+  expect(host.viewport!()).toEqual({ width: 1200, height: 800 });
+  expect(onResize).not.toHaveBeenCalled();
+  set({ innerWidth: 1600, innerHeight: 900 });
   win.emit("resize", {});
   flush();
   expect(vp()).toEqual({ width: 1600, height: 900, ratio: 1, pixelRatio: 2 });
+  expect(host.viewport!()).toEqual({ width: 1600, height: 900 });
+  expect(host.viewportScale).toMatchObject({ ratio: 1, pixelRatio: 2 });
   expect(onResize).toHaveBeenCalledWith({ width: 1600, height: 900, ratio: 1, pixelRatio: 2 });
-  expect(win.count("resize")).toBe(1);
+  win.emit("resize", {});
+  expect(onResize).toHaveBeenCalledTimes(1);
   stop();
   expect(win.count("resize")).toBe(0);
 });
 
-test("resizeRenderer updates renderer dimensions and canvas CSS size when supported", () => {
-  const resize = vi.fn();
-  const style = { width: "", height: "" };
-  expect(resizeRenderer({ resize, canvas: { style } }, { width: 1440, height: 900, ratio: 1, pixelRatio: 2 })).toBe(true);
-  expect(resize).toHaveBeenCalledWith(1440, 900, 2);
-  expect(style).toEqual({ width: "1440px", height: "900px" });
-  expect(resizeRenderer({}, { width: 1440, height: 900, ratio: 1, pixelRatio: 2 })).toBe(false);
+test("createViewport follows another devicePixelRatio, which has no resize event", async () => {
+  fakeWindow(1200, 800);
+  const queries: { query: string; listeners: Set<() => void> }[] = [];
+  vi.stubGlobal("matchMedia", (query: string) => {
+    const listeners = new Set<() => void>();
+    if (query.includes("dppx")) queries.push({ query, listeners });
+    return { matches: false, addEventListener: (_: string, fn: () => void) => listeners.add(fn), removeEventListener: (_: string, fn: () => void) => listeners.delete(fn) };
+  });
+  const { vp, host, stop } = await start({ desktop: true });
+  for (const ratio of [1, 3]) {
+    set({ devicePixelRatio: ratio });
+    for (const fn of [...queries.at(-1)!.listeners]) fn();
+    flush();
+    expect(vp().pixelRatio).toBe(ratio);
+    expect(host.viewportScale).toMatchObject({ pixelRatio: ratio });
+    expect(queries.at(-1)!.query).toContain(`${ratio}dppx`);
+  }
+  stop();
+  expect(queries.every((q) => q.listeners.size === 0)).toBe(true);
+  vi.unstubAllGlobals();
+});
+
+test("on a touch screen a new height alone keeps the stage; debounce waits for the last change", async () => {
+  const win = fakeWindow(400, 800);
+  vi.stubGlobal("navigator", { userAgent: "" });
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(pointer: coarse)" }));
+  const { vp, stop } = await start({});
+  const before = vp();
+  set({ innerHeight: 500 });
+  win.emit("resize", {});
+  expect(vp()).toBe(before);
+  set({ innerWidth: 800, innerHeight: 400 });
+  win.emit("resize", {});
+  flush();
+  expect(vp().width / vp().height).toBeCloseTo(2);
+  stop();
+  vi.unstubAllGlobals();
+
+  vi.useFakeTimers();
+  const later = fakeWindow(1200, 800);
+  const onResize = vi.fn();
+  const debounced = await start({ desktop: true, debounce: 100, onResize });
+  for (const innerWidth of [1300, 1400]) {
+    set({ innerWidth });
+    later.emit("resize", {});
+    vi.advanceTimersByTime(60);
+  }
+  expect(onResize).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(60);
+  expect(onResize).toHaveBeenCalledTimes(1);
+  expect(onResize.mock.calls[0]![0].width).toBe(1400);
+  debounced.stop();
+  vi.useRealTimers();
 });
 
 test("setupBrowser supports inputMode: false, preventZoom, and ignoreTarget", () => {

@@ -14,6 +14,8 @@ export interface FakeGl {
   viewport: number[];
   /** The shader sources of the programs that exist now. */
   sources(): string[];
+  /** Programs made so far. */
+  programs: number;
   draws: number;
 }
 
@@ -21,7 +23,8 @@ export interface FakeGl {
 export const fakePixels = (width: number, height: number) => ({ width, height, getContext: () => ({ drawImage() {} }), style: {} }) as unknown as HTMLCanvasElement;
 
 export function fakeGl(): FakeGl {
-  const ids = new Map<string, number>();
+  // The renderers may use the numbers themselves.
+  const ids = new Map<string, number>([["FRAGMENT_SHADER", 0x8b30], ["VERTEX_SHADER", 0x8b31], ["SHADER_TYPE", 0x8b4f]]);
   const live = new Set<{ shaders: { source: string }[] }>();
   const fake: FakeGl = {
     canvas: undefined as never,
@@ -31,13 +34,14 @@ export function fakeGl(): FakeGl {
     inPlace: [],
     viewport: [],
     sources: () => [...live].flatMap((p) => p.shaders.map((s) => s.source)),
+    programs: 0,
     draws: 0,
   };
   const isPixels = (v: unknown) => !!v && typeof v === "object" && !ArrayBuffer.isView(v);
   const calls: Record<string, (...args: any[]) => unknown> = {
     getParameter: () => 4096,
     getExtension: () => null,
-    getShaderParameter: () => true,
+    getShaderParameter: (s, name) => (name === gl.SHADER_TYPE ? s.type : true),
     getProgramParameter: () => true,
     getError: () => 0,
     isContextLost: () => false,
@@ -53,12 +57,13 @@ export function fakeGl(): FakeGl {
     deleteTexture: (t) => void (fake.textures.delete(t) && fake.deleted++),
     texImage2D: (...a) => void (isPixels(a.at(-1)) && fake.whole.push(a.at(-1))),
     texSubImage2D: (...a) => void (isPixels(a.at(-1)) && fake.inPlace.push(a.at(-1))),
-    createShader: () => ({ source: "" }),
+    createShader: (type) => ({ source: "", type }),
     shaderSource: (s, source) => void (s.source = source),
     getShaderSource: (s) => s.source,
     createProgram() {
       const p = { shaders: [] };
       live.add(p);
+      fake.programs++;
       return p;
     },
     deleteProgram: (p) => void live.delete(p),
@@ -66,7 +71,7 @@ export function fakeGl(): FakeGl {
     getAttachedShaders: (p) => p.shaders,
     drawElements: () => void fake.draws++,
   };
-  const gl = new Proxy(
+  const gl: any = new Proxy(
     {},
     {
       get(_, name: string) {

@@ -724,6 +724,14 @@ export interface HostLinks {
   hovered(): string | null;
 }
 
+/** How a stage is drawn in the window, as {@link HostAdapter.setViewport} takes it. What is left out stays as it is. */
+export interface ViewportScale {
+  /** CSS pixels per stage pixel. */
+  ratio?: number;
+  /** Device pixels per CSS pixel the canvas draws at. */
+  pixelRatio?: number;
+}
+
 /**
  * The contract between tv-ui and a TV UI library. An adapter supplies these host components
  * and services; every kit component is built from them and from nothing else.
@@ -788,10 +796,12 @@ export interface HostAdapter {
    */
   viewport?(): { width: number; height: number };
   /**
-   * Updates the reactive stage size reported by {@link viewport} when a desktop app resizes
-   * without reloading the page (paired with `createViewport`). Optional.
+   * Gives the stage another size, and with `scale` another scale and pixel ratio, with no page
+   * reload: the canvas, its drawing buffer and {@link viewport} follow; textures, nodes and the focus
+   * stay. The adapters' opt-in `liveViewport` extension adds it, and `createViewport`
+   * (`@tv-ui/app/viewport`) calls it as the window changes. Absent without the extension.
    */
-  setViewport?(width: number, height: number): void;
+  setViewport?(width: number, height: number, scale?: ViewportScale): void;
   /**
    * The node that has focus now, to give it back when a layer closes; null once the focused node is
    * taken off the stage. Optional: without it, focus is not given back.

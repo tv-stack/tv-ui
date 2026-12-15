@@ -3,11 +3,11 @@
 // ./features) have no GPU to look at.
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { Show, createSignal, flush, type Element } from "solid-js";
-import { Box, LiveTexture, createLiveSource, type LiveTextureSource } from "@tv-ui/base";
+import { Box, List, LiveTexture, createLiveSource, useHost, useViewport, type HostAdapter, type LiveTextureSource } from "@tv-ui/base";
 import { fakeGl, fakePixels, type FakeGl } from "./fake-gl";
 
 export interface LiveProbe {
-  /** Starts the adapter's renderer on `canvas` with its `liveTexture` and `liveViewport` and renders `ui`. */
+  /** Starts the adapter's renderer on `canvas` with its `liveTexture`, `liveViewport` and `reveal` and renders `ui`. */
   mount(ui: () => Element, canvas: HTMLCanvasElement): { dispose(): void };
 }
 
@@ -156,6 +156,92 @@ export function runLive(name: string, probe: LiveProbe): void {
       await frames(100);
       expect(gl.whole).toHaveLength(1);
       expect(gl.inPlace.length).toBeGreaterThan(3);
+    });
+
+    /** An app on the stage's size, with a rounded box (a program of its own) and a live texture. */
+    async function resizable() {
+      let host!: HostAdapter;
+      let size!: () => { width: number; height: number };
+      const live = createLiveSource(fakePixels(64, 64));
+      const [late, setLate] = createSignal(false);
+      const app = await mount(() => {
+        host = useHost();
+        size = useViewport();
+        return (
+          <Box width={size().width} height={size().height} color="#101010ff">
+            <Box width={200} height={100} radius={20} color="#2060ffff" border={{ width: 4, color: "#ffffffff" }} />
+            <LiveTexture source={live} y={200} width={100} height={100} />
+            <Show when={late()}>
+              <Box y={400} width={200} height={100} radius={20} color="#ff6020ff" />
+            </Show>
+          </Box>
+        );
+      });
+      return { ...app, host, size, live, setLate };
+    }
+
+    test("setViewport resizes the canvas and what is drawn on it, and loses no texture", async () => {
+      const { gl, frames, host, size, live, setLate } = await resizable();
+      const { canvas } = gl;
+      expect([canvas.width, canvas.height]).toEqual([1920, 1080]);
+      const textures = [...gl.textures];
+      const draws = gl.draws;
+      host.setViewport!(1280, 720, { ratio: 1, pixelRatio: 2 });
+      await frames();
+      expect(size()).toEqual({ width: 1280, height: 720 });
+      expect([canvas.width, canvas.height]).toEqual([2560, 1440]);
+      expect([canvas.style.width, canvas.style.height]).toEqual(["1280px", "720px"]);
+      expect(gl.viewport).toEqual([0, 0, 2560, 1440]);
+      expect(gl.draws).toBeGreaterThan(draws);
+      for (const t of textures) expect(gl.textures.has(t)).toBe(true);
+      expect(uploads(gl)).toBe(1);
+      live.update();
+      await frames();
+      expect(gl.inPlace).toHaveLength(1);
+      // No program still draws for the old size, nor one first used now.
+      setLate(true);
+      await frames();
+      expect(gl.sources().filter((s) => /\b(1920|1080)\b/.test(s))).toEqual([]);
+    });
+
+    test("later resizes make no program; the scale left out stays; the same size does nothing", async () => {
+      const { gl, frames, host } = await resizable();
+      host.setViewport!(1600, 900, { ratio: 0.5, pixelRatio: 2 });
+      await frames();
+      const programs = gl.programs;
+      for (let w = 1000; w < 1010; w++) host.setViewport!(w, 500);
+      await frames();
+      expect(gl.programs).toBe(programs);
+      expect([gl.canvas.width, gl.canvas.height]).toEqual([1009, 500]);
+      expect(gl.canvas.style.width).toBe("504.5px");
+      // Another pixel ratio alone: the stage keeps its size.
+      host.setViewport!(1009, 500, { pixelRatio: 4 });
+      await frames();
+      expect([gl.canvas.width, gl.canvas.height]).toEqual([2018, 1000]);
+      expect(gl.canvas.style.width).toBe("504.5px");
+      expect(gl.programs).toBe(programs);
+      const draws = gl.draws;
+      host.setViewport!(1009, 500, { ratio: 0.5, pixelRatio: 4 });
+      await frames();
+      expect(gl.draws).toBe(draws);
+    });
+
+    test("a list that keeps its size in a stage that grows tells what reads its view", async () => {
+      let host!: HostAdapter;
+      const { frames } = await mount(() => {
+        host = useHost();
+        return (
+          <List orientation="vertical" width={200} height={4000} gap={0}>
+            <Box width={200} height={4000} />
+          </List>
+        );
+      });
+      const seen = vi.fn();
+      const off = host.onScroll!(seen);
+      host.setViewport!(1920, 2000);
+      await frames();
+      expect(seen).toHaveBeenCalled();
+      off();
     });
   });
 }
