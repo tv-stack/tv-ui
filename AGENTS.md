@@ -228,7 +228,7 @@ does not cover it.
   `@tv-ui/core/icons` (`x`, `plus`/`minus`, `chevronRight`/`chevronDown`), never a text character: a
   font's glyph sits on the text's baseline and shows off center, an icon is centered in its box both
   ways. The styled overlays' close button, the Toaster's and Alert's close, Collapsible and Accordion,
-  the Menu's submenu mark, the Select's chevron (the drawn `Chevron` only without the adapter's images) and the Tree View and Sidebar branch marks (base `expandMark`) draw one. The
+  the Menu's submenu mark, the Select's chevron (the drawn `Chevron` only without the adapter's images), the Number Input's − and + (`StepIcon`: `minus`/`plus`, bars only without images) and the Tree View and Sidebar branch marks (base `expandMark`) draw one. The
   one exception is the Input's clear button: the Input is in the plain apps, which hold no icon code.
 - A text that can outgrow its box gets a `width` and `maxLines`, never a cut of its own (`slice`, a
   character count). Without help each renderer ends the last line after its last whole word, which
@@ -596,6 +596,9 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `fieldFocusWidth(theme)`: the focus ring without a `borderWidth`, else its own border recolored
   `colors.ring` at that width, so a hairline theme (the desktop themes set 1) never thickens a
   border or draws a second one on focus or hover.
+- A Number Input centers its number between its buttons through the Input's `textAlign: "center"`
+  (a one-line text only, and only while it fits): the Input shifts its text, caret, selection, handles
+  and `origin` together and takes the shift off pointer points, so `indexAt` stays exact.
 - An Input's and a Number Input's caret reads the optional `caret` token: `blink`, `width` (3) and
   `color` (`colors.ring`); the desktop themes set a 1-pixel caret in `colors.foreground`. The base
   Input centers it on the boundary between two characters (`x - floor(width / 2)`); its place comes

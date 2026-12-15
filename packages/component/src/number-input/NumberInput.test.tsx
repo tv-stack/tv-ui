@@ -70,3 +70,14 @@ test("styled NumberInput with scrub keeps the field and steppers reachable from 
   expect(host.key("right")).toBe(true);
   expect(onValueChange).toHaveBeenLastCalledWith(51);
 });
+
+test("the buttons draw the minus and plus icons, and the number sits centered between them", async () => {
+  const { root, host } = await mount(() => <NumberInput label="Copies" defaultValue={12} />);
+  await Promise.resolve();
+  const [minus, field, plus] = root.children[1]!.children as [TestNode, TestNode, TestNode];
+  expect(host.images.length).toBe(2);
+  expect([...minus.walk()].some((n) => n.kind === "image")).toBe(true);
+  expect([...plus.walk()].some((n) => n.kind === "image")).toBe(true);
+  const line = [...field.walk()].find((n) => n.kind === "text" && n.text === "12")!;
+  expect(line.get("x") as number).toBeGreaterThan(0);
+});

@@ -413,6 +413,7 @@ function Pin(props: TextFieldProps & { label: string }) {
 | `selectionColor` | `Color` | | Màu tô vùng chọn, phía sau văn bản. |
 | `handleColor` | `Color` | `caretColor` | Màu các tay nắm vùng chọn mà một lần chọn bằng cảm ứng hiện ra dưới văn bản. |
 | `caretWidth` | `number` | `3` | Độ rộng của caret, nằm giữa ranh giới giữa hai ký tự. |
+| `textAlign` | `"start" \| "center"` | `"start"` | Vị trí của văn bản một dòng trong vùng của nó. Khi căn giữa, caret, vùng chọn và chỗ một cú nhấp hay chạm rơi vào đều dời theo; dòng dài hơn vùng thì bắt đầu ở đầu vùng và cuộn. Ô nhiều dòng luôn bắt đầu ở đầu vùng. |
 | `caretBlink` | `number \| false` | `500` | Số mili giây mỗi pha nhấp nháy, hoặc `false` để caret đứng yên. |
 | `maskChar` | `string` | `"•"` | Ký tự dùng để vẽ giá trị bị che. |
 | `rows` | `number` | `3` | Số dòng một ô nhiều dòng hiện. |

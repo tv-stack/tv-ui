@@ -1,5 +1,5 @@
 import { expect, test, vi } from "vitest";
-import { mount, type TestNode } from "@tv-ui/adapter-test";
+import { createTestHost, mount, type TestNode } from "@tv-ui/adapter-test";
 import { NumberInput, type NumberInputProps } from "./NumberInput";
 
 const texts = (node: TestNode) => [...node.walk()].filter((n) => n.kind === "text").map((n) => n.text);
@@ -119,4 +119,31 @@ test("a held button repeats", async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+test("the buttons draw the minus and plus icons, and the number sits centered between them", async () => {
+  const { host, minus, field, plus } = await setup({ defaultValue: 12, width: 360 });
+  expect(host.images.length).toBe(2);
+  expect([...minus.walk()].some((n) => n.kind === "image")).toBe(true);
+  expect([...plus.walk()].some((n) => n.kind === "image")).toBe(true);
+  // The field is 360 - 2 * (buttons 43 + gap 8) = 258 wide; "12" is 20 pixels: (258 - 20 - 2) / 2.
+  const line = [...field.walk()].find((n) => n.kind === "text" && n.text === "12")!;
+  expect(line.get("x")).toBe(118);
+});
+
+test('textAlign="start" keeps the number at the field\'s start', async () => {
+  const { field } = await setup({ defaultValue: 12, textAlign: "start" });
+  const line = [...field.walk()].find((n) => n.kind === "text" && n.text === "12")!;
+  expect(Math.abs(line.get("x") as number)).toBe(0);
+});
+
+test("without the adapter's images the buttons draw their − and + from bars", async () => {
+  const host = createTestHost();
+  Object.assign(host, { Image: undefined });
+  const mounted = await mount(() => <NumberInput label="Copies" fontSize={20} defaultValue={1} />, host);
+  const [minus, , plus] = mounted.root.children as [TestNode, TestNode, TestNode];
+  expect([...minus.walk(), ...plus.walk()].some((n) => n.kind === "image")).toBe(false);
+  // − is one bar, + two.
+  expect([...minus.walk()].filter((n) => n.kind === "box" && n.get("color") === "#fafafaff").length).toBe(1);
+  expect([...plus.walk()].filter((n) => n.kind === "box" && n.get("color") === "#fafafaff").length).toBe(2);
 });

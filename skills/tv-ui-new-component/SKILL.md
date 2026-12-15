@@ -99,6 +99,10 @@ Rules (see `packages/component/src/tag/Tag.tsx`):
 - A glyph on a button or a trigger (close, expand, submenu) is an `Icon` from `@tv-ui/core/icons`
   (`x`, `plus`/`minus`, `chevronRight`/`chevronDown`), never a text character, which sits on the
   baseline off center. Not in a component the plain apps hold (the Input): they carry no icon code.
+  A glyph drawn from boxes stays only as the fallback without the adapter's images (`useHasImages()`:
+  the Select's `Chevron`, the Number Input's `StepIcon`).
+- A one-line value that belongs in the middle of its field (a number between steppers) uses the
+  Input's `textAlign="center"`, never an `x` of its own: the caret, the selection and clicks follow it.
 - A text that can outgrow its box (a title, a synopsis) gets a `width` and `maxLines`; never cut it
   yourself (`slice`, a character count). With the adapter's `truncate` extension (on in `@tv-ui/app`)
   the last line keeps every character that fits before `…`; `truncate="word"` on the `Text` keeps the

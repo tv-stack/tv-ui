@@ -413,6 +413,7 @@ function Pin(props: TextFieldProps & { label: string }) {
 | `selectionColor` | `Color` | | The selection's highlight, behind the text. |
 | `handleColor` | `Color` | `caretColor` | The selection handles a touch selection shows below the text. |
 | `caretWidth` | `number` | `3` | The caret's width, centered on the boundary between two characters. |
+| `textAlign` | `"start" \| "center"` | `"start"` | Where a one-line text sits in its area. Centered, the caret, the selection and where a click or a tap lands move with it; a line longer than the area starts at its start and scrolls. A multi-line field always starts at its start. |
 | `caretBlink` | `number \| false` | `500` | Milliseconds per blink phase, or `false` for a steady caret. |
 | `maskChar` | `string` | `"•"` | What a masked value is drawn with. |
 | `rows` | `number` | `3` | Lines a multi-line field shows. |

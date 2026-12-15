@@ -205,7 +205,8 @@ Every [base Number Input](/base/number-input#props) prop except its look props (
 | `decimals` | `number` | `step`'s | Digits after the decimal mark. |
 | `decimal`, `separator` | `string` | `"."`, none | The decimal mark; the thousands separator shown while not editing. |
 | `arrowKeys` | `"editing" \| "always"` | `"editing"` | When Up and Down step. |
-| `steppers` | `boolean` | `true` | The − and + buttons. |
+| `steppers` | `boolean` | `true` | The − and + buttons, drawn with the icon set's `minus` and `plus`. |
+| `textAlign` | `"start" \| "center"` | `"center"` | Where the number sits between the buttons. |
 | `stepperLabels` | `[string, string]` | `["Decrease", "Increase"]` | The buttons' names, announced. |
 | `width` | `number` | `360` | The frame's width. |
 | `disabled`, `readOnly` | `boolean` | `false` | |

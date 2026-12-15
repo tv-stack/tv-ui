@@ -221,6 +221,7 @@ export function NumberInput(props: NumberInputProps): Element {
           selectionColor={withAlpha(c.ring, 0.4)}
           caretWidth={theme.caret?.width ?? 3}
           caretBlink={props.caretBlink ?? theme.caret?.blink}
+          textAlign={props.textAlign ?? "center"}
           prefix={adorn(props.prefix)}
           suffix={adorn(props.suffix)}
         />

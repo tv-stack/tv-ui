@@ -37,6 +37,12 @@ export interface InputLookProps {
   description?: string;
   /** Receives the field's state, for controls around it (select all, move the caret). */
   fieldRef?: (field: TextField) => void;
+  /**
+   * Where a one-line text sits in its area: `"start"` (default) or `"center"` (a number between
+   * steppers). Text longer than the area starts at its start and scrolls as usual. The caret, the
+   * selection and where a click or a tap lands follow it. A multi-line field always starts at its start.
+   */
+  textAlign?: "start" | "center";
 }
 
 // The field's own props win over a Focusable's, including props an adapter adds to every box.
@@ -92,7 +98,7 @@ export function Input(props: InputProps) {
       maskChar: () => props.maskChar ?? "•",
       margin: () => fontSize(),
     },
-    { caretBlink: () => props.caretBlink, origin: () => ({ x: textLeft(), y: textTop() }) },
+    { caretBlink: () => props.caretBlink, origin: () => ({ x: textLeft() + shift(), y: textTop() }) },
   );
   untrack(() => props.fieldRef?.(field));
   /** What extensions add to the node: a plain object, filled before the view draws. */
@@ -104,8 +110,19 @@ export function Input(props: InputProps) {
   // One line sits in the middle of the field's height, several lines at its top.
   const textTop = () => (props.multiline ? padding()[0] : padding()[0] + Math.max(0, (height() - padding()[0] - padding()[2] - viewportHeight()) / 2));
   const empty = () => field.value() === "";
+  /**
+   * How far a centered line moves right in its area: half the room its text leaves (the placeholder's
+   * while empty), measured as the field's scroll measures it; 0 once the text no longer fits.
+   */
+  const shift = () => {
+    if (props.textAlign !== "center" || props.multiline) return 0;
+    const shown = empty() && props.placeholder ? props.placeholder : (field.lines()[0]?.text ?? "");
+    return Math.max(0, Math.floor((width() - measure(shown) - 2) / 2));
+  };
+  /** How far the text is drawn left of the area's start: the field's scroll, less a centered line's shift. */
+  const scrollX = () => field.scroll().x - shift();
   /** A point of the node in the text area's coordinates. */
-  const local = <E extends { x: number; y: number }>(e: E): E => ({ ...e, x: e.x - textLeft(), y: e.y - textTop() });
+  const local = <E extends { x: number; y: number }>(e: E): E => ({ ...e, x: e.x - textLeft() - shift(), y: e.y - textTop() });
   /** The radius of a selection handle's knob. */
   const knob = () => Math.max(6, Math.round(lineHeight() / 4));
   /** The handles in the text area's coordinates, leaving out an end scrolled out of view. */
@@ -153,6 +170,7 @@ export function Input(props: InputProps) {
     "invalid",
     "description",
     "fieldRef",
+    "textAlign",
     "label",
     "onFocusChange",
     "height",
@@ -202,7 +220,7 @@ export function Input(props: InputProps) {
           <For each={field.selectionRects()}>
             {(rect) => (
               <Box
-                x={rect.x - field.scroll().x}
+                x={rect.x - scrollX()}
                 y={rect.y - field.scroll().y}
                 width={rect.width}
                 height={rect.height}
@@ -214,7 +232,7 @@ export function Input(props: InputProps) {
             ? text(
                 () => props.placeholder!,
                 () => props.placeholderColor ?? "#a3a3a3ff",
-                () => 0,
+                () => shift(),
                 () => 0,
               )
             : null}
@@ -223,16 +241,17 @@ export function Input(props: InputProps) {
               text(
                 () => line().text,
                 () => props.textColor,
-                () => -field.scroll().x,
+                () => -scrollX(),
                 () => row * lineHeight() - field.scroll().y,
               )
             }
           </For>
-          {field.layer}
+          {/* An extension's layer draws at the field's scroll; a centered line moves it with the text. */}
+          {field.layer && props.textAlign === "center" ? <Box x={shift()}>{field.layer}</Box> : field.layer}
           <Box
             // Centered on the boundary between two characters (a whole pixel to its left for an even
             // width), so it covers neither character more than the other.
-            x={field.caret().x - field.scroll().x - Math.floor((props.caretWidth ?? 3) / 2)}
+            x={field.caret().x - scrollX() - Math.floor((props.caretWidth ?? 3) / 2)}
             y={field.caret().y - field.scroll().y}
             width={props.caretWidth ?? 3}
             height={lineHeight()}
@@ -243,7 +262,7 @@ export function Input(props: InputProps) {
         <For each={handleRects()}>
           {(rect) => (
             <Box
-              x={rect.x - knob()}
+              x={rect.x + shift() - knob()}
               y={rect.y + lineHeight()}
               width={knob() * 2}
               height={knob() * 2}

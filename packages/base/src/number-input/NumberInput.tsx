@@ -12,7 +12,9 @@ import {
   type NumberFieldRange,
   type NumberTextOptions,
 } from "@tv-ui/core";
-import { Box, Focusable, HostList, useAnnounce, type BoxStyleSheet, type HostKeyEvent, type OmitProps } from "../host";
+import { minus, plus } from "@tv-ui/core/icons";
+import { Box, Focusable, HostList, useAnnounce, useHasImages, type BoxStyleSheet, type HostKeyEvent, type OmitProps } from "../host";
+import { Icon } from "../icon";
 import { Input, type InputProps } from "../input/Input";
 import type { TextField, TextFieldExtension } from "../input/createTextField";
 
@@ -209,8 +211,13 @@ export interface NumberScrubFeature {
   extension(context: NumberScrubContext): TextFieldExtension;
 }
 
-/** A − or + drawn from bars, for a stepper button. */
+/**
+ * A − or + for a stepper button, `size` pixels across: the icon set's `minus` or `plus` when the
+ * adapter draws images (in a box 24/14 as large, the icons' strokes spanning 14 of their 24 units),
+ * else drawn from bars.
+ */
 export function StepIcon(props: { plus: boolean; size: number; color: Color }) {
+  if (useHasImages()) return <Icon icon={props.plus ? plus : minus} size={Math.round((props.size * 24) / 14)} color={props.color} strokeWidth={2.5} />;
   const bar = () => Math.max(2, Math.round(props.size / 7));
   const mid = () => Math.round((props.size - bar()) / 2);
   return (
@@ -263,6 +270,8 @@ export interface NumberInputProps
   stepperLabels?: [decrease: string, increase: string];
   /** Opt-in horizontal drag-to-scrub feature (`numberScrub()` from `@tv-ui/base/number-input/scrub`). Read once. */
   scrub?: NumberScrubFeature;
+  /** Where the number sits between the buttons. Default `"center"`. */
+  textAlign?: "start" | "center";
 }
 
 /**
@@ -349,7 +358,14 @@ export function NumberInput(props: NumberInputProps): Element {
   return (
     <HostList x={props.x} y={props.y} width={width()} height={height()} gap={gap()} align="center" scroll="none" selected={steppers() ? 1 : 0}>
       {steppers() ? stepper(-1) : null}
-      <Input {...rest} {...number.input} extensions={[...number.input.extensions, ...scrubExtensions, ...(props.extensions ?? [])]} width={fieldWidth()} height={height()} />
+      <Input
+        {...rest}
+        {...number.input}
+        textAlign={props.textAlign ?? "center"}
+        extensions={[...number.input.extensions, ...scrubExtensions, ...(props.extensions ?? [])]}
+        width={fieldWidth()}
+        height={height()}
+      />
       {steppers() ? stepper(1) : null}
     </HostList>
   );

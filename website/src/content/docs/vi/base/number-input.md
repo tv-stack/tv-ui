@@ -103,7 +103,7 @@ import { numberScrub } from "@tv-ui/base/number-input/scrub";
 
 ### Ô của riêng bạn trên `createNumberField`
 
-`createNumberField(props)` giữ giá trị và văn bản. Trải `input` của nó lên bất kỳ `Input` nào và gọi `step` từ các nút của bạn; `holdToRepeat` lặp lại khi giữ nút và `StepIcon` vẽ dấu − hoặc + bằng các thanh:
+`createNumberField(props)` giữ giá trị và văn bản. Trải `input` của nó lên bất kỳ `Input` nào và gọi `step` từ các nút của bạn; `holdToRepeat` lặp lại khi giữ nút và `StepIcon` vẽ dấu − hoặc + (biểu tượng `minus` và `plus` của bộ icon khi adapter vẽ được ảnh, nếu không thì bằng các thanh):
 
 ```tsx
 function Quantity(props: NumberFieldProps) {
@@ -147,6 +147,7 @@ Mọi prop của [Input](/base/input#props) trừ `value`, `defaultValue`, `onVa
 | `announceSteps` | `boolean` | `true` | Đọc giá trị sau mỗi bước. |
 | `disabled`, `readOnly` | `boolean` | `false` | Không sửa và không bước; `disabled` cũng không nhận focus. |
 | `steppers` | `boolean` | `true` | Các nút − và +. |
+| `textAlign` | `"start" \| "center"` | `"center"` | Vị trí của con số giữa hai nút. |
 | `stepperStyle` | `BoxStyleSheet` | ô vuông tối, xanh khi có focus | Giao diện các nút. |
 | `stepperSize` | `number` | chiều cao của ô | Cỡ các nút. |
 | `stepperLabels` | `[string, string]` | `["Decrease", "Increase"]` | Tên các nút, được đọc lên. |
@@ -167,7 +168,7 @@ Nhận các prop ở trên từ `value` tới `readOnly` và trả về:
 | `input` | `InputProps` | `value`, `onValueChange`, `onEditingChange`, `allow`, `onPaste`, `inputMode` và `extensions` cho một `Input`. |
 | `canStep` | `(dir: 1 \| -1) => boolean` | Một bước theo hướng đó có đổi giá trị không; dùng để vô hiệu hóa nút. |
 
-`holdToRepeat(run)` trả về `onPointerDown` và `onPointerUp`: chạy `run` ngay, rồi sau 400 ms cứ 80 ms một lần cho tới khi thả. `StepIcon` nhận `plus`, `size` và `color`.
+`holdToRepeat(run)` trả về `onPointerDown` và `onPointerUp`: chạy `run` ngay, rồi sau 400 ms cứ 80 ms một lần cho tới khi thả. `StepIcon` nhận `plus`, `size` (độ rộng của dấu) và `color`; nó vẽ biểu tượng `minus` hoặc `plus` khi adapter vẽ được ảnh, nếu không thì vẽ bằng các thanh.
 
 Logic văn bản nằm trong `@tv-ui/core`, không có Solid: `parseNumberText`, `formatNumberText`, `isNumberDraft`, `normalizeDigits`, `clampNumber` và `stepNumber`.
 

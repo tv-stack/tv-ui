@@ -205,7 +205,8 @@ Mọi prop của [Number Input của base](/base/number-input#props) trừ các 
 | `decimals` | `number` | theo `step` | Số chữ số sau dấu thập phân. |
 | `decimal`, `separator` | `string` | `"."`, không có | Dấu thập phân; dấu nhóm hàng nghìn hiện khi không sửa. |
 | `arrowKeys` | `"editing" \| "always"` | `"editing"` | Khi nào Up và Down đổi giá trị. |
-| `steppers` | `boolean` | `true` | Các nút − và +. |
+| `steppers` | `boolean` | `true` | Các nút − và +, vẽ bằng biểu tượng `minus` và `plus` của bộ icon. |
+| `textAlign` | `"start" \| "center"` | `"center"` | Vị trí của con số giữa hai nút. |
 | `stepperLabels` | `[string, string]` | `["Decrease", "Increase"]` | Tên các nút, được đọc lên. |
 | `width` | `number` | `360` | Chiều rộng khung. |
 | `disabled`, `readOnly` | `boolean` | `false` | |
