@@ -104,7 +104,9 @@ export function useRowWindow(options: {
   // The rows' boxes by place, built again only when a box comes or goes or a row moves.
   let nodes: (HostNode | undefined)[] = [];
   let stale = true;
-  const measure = () => {
+  // The lists around a rail's boxes: along its row, only their scroll or layout moves its cards.
+  let around: Set<HostNode> | undefined;
+  const measure = (lists?: readonly HostNode[]) => {
     const count = options.count();
     if (!count) return;
     if (stale || nodes.length !== count || slots.get(nodes[0]!)?.() !== 0 || slots.get(nodes[count - 1]!)?.() !== count - 1) {
@@ -116,6 +118,16 @@ export function useRowWindow(options: {
       // A row with no box yet (a page being added) is read at the next scroll or layout.
       for (const node of nodes) if (!node) return;
       stale = false;
+      around = undefined;
+    }
+    // Another rail scrolled (a held Left or Right): this one reads nothing. Up and Down scroll the page
+    // around every rail, so each reads its cards again.
+    if (lists && o === "horizontal" && host.parentNode) {
+      if (!around) {
+        around = new Set();
+        for (let n = host.parentNode(nodes[0]!); n; n = host.parentNode(n)) around.add(n);
+      }
+      if (!lists.some((list) => around!.has(list))) return;
     }
     const view = (r: number) => host.view!(nodes[r]!, o);
     // Cheap first: the first and last rows show where they did (another list scrolled), nothing changed.

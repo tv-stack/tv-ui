@@ -38,6 +38,13 @@ export const TOUCH_SCALE = 0.5;
 export const TOUCH_MAX_DPR = 2;
 /** The most device pixels the canvas holds on a phone or a tablet (2560x1440). */
 export const TOUCH_MAX_PIXELS = 2560 * 1440;
+/**
+ * The most device pixels the canvas holds on a TV (1920x1080). A TV shows its web page on a 1080p
+ * plane, even on a 4K panel: an LG webOS 4.5 TV says 2 device pixels per CSS pixel, yet a screenshot
+ * of its page comes back 1920x1080. A larger canvas is scaled down there, for four times the pixels to
+ * fill and the image bytes to decode and upload.
+ */
+export const TV_MAX_PIXELS = 1920 * 1080;
 
 /** The stage: what the screens lay out to, and how it is drawn in the window. */
 export interface Stage {
@@ -65,11 +72,13 @@ export function stageFor(width: number, height: number, touch: boolean): { ratio
 }
 
 /**
- * The canvas's device pixels per CSS pixel: the screen's (`dpr`), and on a phone or a tablet at most
- * {@link TOUCH_MAX_DPR} and within {@link TOUCH_MAX_PIXELS}, so a 3x phone does not hold a canvas of
- * nine pixels per CSS pixel (its text still reads sharp at 2x).
+ * The canvas's device pixels per CSS pixel: the screen's (`dpr`); on a TV (`tv`) within
+ * {@link TV_MAX_PIXELS}, never under 1; on a phone or a tablet at most {@link TOUCH_MAX_DPR} and
+ * within {@link TOUCH_MAX_PIXELS}, so a 3x phone does not hold a canvas of nine pixels per CSS pixel
+ * (its text still reads sharp at 2x).
  */
-export function pixelRatioFor(width: number, height: number, dpr: number, touch: boolean): number {
+export function pixelRatioFor(width: number, height: number, dpr: number, touch: boolean, tv = false): number {
+  if (tv) return Math.max(1, Math.min(dpr, Math.sqrt(TV_MAX_PIXELS / (width * height))));
   if (!touch) return dpr;
   return Math.max(1, Math.min(dpr, TOUCH_MAX_DPR, Math.sqrt(TOUCH_MAX_PIXELS / (width * height))));
 }
@@ -81,7 +90,7 @@ export function pixelRatioFor(width: number, height: number, dpr: number, touch:
 export function createStage(): Stage {
   if (typeof innerWidth !== "number") return { ...TV_STAGE, ratio: 1, pixelRatio: 1 };
   const touch = isTouch();
-  return { ...stageFor(innerWidth, innerHeight, touch), pixelRatio: pixelRatioFor(innerWidth, innerHeight, devicePixelRatio || 1, touch) };
+  return { ...stageFor(innerWidth, innerHeight, touch), pixelRatio: pixelRatioFor(innerWidth, innerHeight, devicePixelRatio || 1, touch, isTV()) };
 }
 
 /**

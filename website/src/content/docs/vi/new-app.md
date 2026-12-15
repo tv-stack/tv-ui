@@ -113,7 +113,7 @@ Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho bi
 
 | Mặc định | Việc nó làm | Ở đâu | Tắt | solidtv | tvstack |
 | --- | --- | --- | --- | --- | --- |
-| Stage | 1920x1080 trở lên trên TV hoặc máy tính (cửa sổ rộng hay cao thì stage lớn theo), vừa với điện thoại trên điện thoại hoặc máy tính bảng (nửa pixel CSS cho mỗi pixel stage, tối thiểu 960x540), kèm giới hạn số pixel của canvas ở đó. Đọc một lần: TV không làm gì khi đổi kích thước. | `stage` từ `@tv-ui/app` | Truyền `stage` của bạn cho hàm khởi động | có | có |
+| Stage | 1920x1080 trở lên trên TV hoặc máy tính (cửa sổ rộng hay cao thì stage lớn theo), vừa với điện thoại trên điện thoại hoặc máy tính bảng (nửa pixel CSS cho mỗi pixel stage, tối thiểu 960x540), kèm giới hạn số pixel của canvas ở đó; trên TV canvas tối đa 1920x1080 pixel thiết bị, dù TV báo tỉ lệ pixel nào. Đọc một lần: TV không làm gì khi đổi kích thước. | `stage` từ `@tv-ui/app` | Truyền `stage` của bạn cho hàm khởi động | có | có |
 | Tải lại khi đổi kích thước | Trên máy tính, ứng dụng khởi động lại khi cửa sổ đổi kích thước hoặc mức zoom; trên điện thoại chỉ khi xoay máy. | `setupBrowser` | `browser: { reloadOnResize: false }` | có | có |
 | Phím remote | Mũi tên, Space, Enter và Backspace không bao giờ cuộn trang hay quay lại trang trước. | `setupBrowser` | `browser: { remoteKeys: false }` | có | có |
 | Chế độ nhập | `<html data-input="key">` sau một phím remote, `pointer` sau khi dùng chuột; con trỏ ẩn ở chế độ phím. | `setupBrowser`, CSS của preset | `browser: { inputMode: false }` | có | có |

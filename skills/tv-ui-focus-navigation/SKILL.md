@@ -16,7 +16,8 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
 - Only a `Focusable` (from `packages/base/src/host`) takes focus. A `Box` never does. A
   component that is sometimes a control decides once, at setup: `packages/base/src/tag/Tag.tsx`
   returns a `Box` for a plain tag and a `Focusable` when it is selectable, pressable or removable.
-- `disabled` on a `Focusable`: OK, hover and click do nothing, list navigation skips it, and it gets
+- `disabled` on a `Focusable`: OK, hover and click do nothing, list navigation skips it (so does an arrow into a box
+  that holds it: focus lands on the box's next focusable), and it gets
   the `$disabled` state. Do not remove a disabled item from the list; it stays visible and dimmed.
 - `autofocus` takes focus on mount. A screen's first `List` usually has it.
 - A slot in a focus list that must never take focus (a heading, a gap, a divider) is an `Inert`

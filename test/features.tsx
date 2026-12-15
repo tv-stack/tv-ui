@@ -641,6 +641,43 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    spec("reveal: Right in one Content Rail reads nothing of the others; a page scroll still moves their window", async () => {
+      const make = (prefix: string) => Array.from({ length: 40 }, (_, i) => ({ id: `${prefix}${i}`, title: `${prefix} ${i}` }));
+      const refs = { rails: [] as HostNode[] };
+      const ui = () => (
+        <List orientation="vertical" width={1920} height={1080} gap={40} scroll="edge">
+          <Box width={1920} height={700} />
+          <ContentRail x={64} width={1856} title="Rail A" autofocus items={make("A")} cardWidth={200} ref={(n: HostNode) => (refs.rails[0] = n)} />
+          <ContentRail x={64} width={1856} title="Rail B" items={make("B")} cardWidth={200} ref={(n: HostNode) => (refs.rails[1] = n)} />
+        </List>
+      );
+      const a = await mount(ui, ["reveal", "focusScope"]);
+      await settle(a);
+      const host = a.host();
+      const view = host.view!;
+      const inB = (node: HostNode) => {
+        for (let n: HostNode | null = node; n; n = host.parentNode!(n)) if (n === refs.rails[1]) return true;
+        return false;
+      };
+      let readB = 0;
+      host.view = (node, o) => {
+        if (inB(node)) readB++;
+        return view(node, o);
+      };
+      for (let i = 0; i < 10; i++) await a.key("ArrowRight");
+      await settle(a);
+      expect(a.focused()).toBe("A 10");
+      // A layout of the page around them may read them (two rows each time), the keys do not.
+      expect(readB).toBeLessThan(10);
+      const before = readB;
+      await a.key("ArrowDown");
+      await settle(a);
+      expect(readB).toBeGreaterThan(before);
+      expect(a.labels()).toContain("B 0");
+      host.view = view;
+      cleanup();
+    });
+
     spec("reveal: items appended to a Content Rail keep the focused card where it is", async () => {
       const { ui, more } = rail(20);
       const a = await mount(ui, ["reveal", "focusScope"]);
