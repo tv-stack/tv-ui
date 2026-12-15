@@ -2524,7 +2524,8 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
             {row(0, 400)}
             {row(1, 400)}
             {row(2, 400)}
-            <List orientation="vertical" gap={40}>
+            {/* A grid of 3 rows the page scrolls: it does not scroll itself. */}
+            <List orientation="vertical" gap={40} scroll="none">
               {row(3, 237)}
               {row(4, 237)}
               {row(5, 237)}
@@ -2539,7 +2540,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.layout();
       await a.focus(refs.first[0]!);
       const offset = () => a.host().listState!(refs.list!)!.offset;
-      // One key at a time: each one moves the page's target on, in the grid too.
+      // One key at a time: each one moves the page's target on, into, through and out of the grid.
       const steps: number[] = [];
       for (let i = 1; i <= 7; i++) {
         const from = offset();
@@ -2552,7 +2553,8 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         const from = offset();
         await a.key("ArrowUp");
         expect(a.focused()).toBe(`R${i}C0`);
-        if (i <= 6 && i >= 2) expect(from - offset()).toBeGreaterThan(50);
+        // The first Up turns back: the margins move the page only once the focus reaches the top one.
+        if (i <= 5) expect(from - offset()).toBeGreaterThan(50);
       }
       await a.key("ArrowUp");
       // Held: every frame moves on, none jumps, and it rests where the focus is, never past it.

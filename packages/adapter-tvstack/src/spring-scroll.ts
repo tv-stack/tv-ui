@@ -10,7 +10,7 @@
 import type { Node } from "@tv-stack/renderer";
 import type { Animation } from "@tv-stack/renderer/animation";
 import type { HostAdapterExtension } from "@tv-ui/base";
-import { SPRING_SCROLL_MAX_STEP, SPRING_SCROLL_PRECISION, springScrollOf, type SpringScrollSettle, type SpringScrollSpring } from "@tv-ui/core";
+import { SPRING_SCROLL_MAX_STEP, SPRING_SCROLL_PRECISION, scrollMarginOf, springScrollOf, type ScrollMargin, type SpringScrollSettle, type SpringScrollSpring } from "@tv-ui/core";
 import { contains, internalOf, metas, type TvStackInternal } from "./kit";
 
 /** The app's spring scroll. */
@@ -37,12 +37,9 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
     // Whether the focus change running now comes from a remote key (not the wheel's arrows): a key
     // layer hears each real key just before the focus engine moves the focus for it.
     let key = false;
-    // The focus the last key left, and where it showed as this key came.
+    // The focus the last key gave.
     let last: Node | null = null;
-    let lastAt = 0;
     k.addKeyLayer(() => {
-      // Where the focus shows as the key comes, before it moves anything.
-      if (last && contains(k.app, last)) lastAt = k.placeOf(last, "vertical");
       if (key) return;
       key = true;
       queueMicrotask(() => (key = false));
@@ -54,34 +51,37 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
       if (own === undefined || own === true) return own || all ? app : null;
       return own === false ? null : springScrollOf(own);
     };
-    // A key that moves the focus within one child of a gliding list (a grid's next row, inside a page)
-    // moves the list on by the focus's own step, so the focus keeps its place on screen and the list
-    // glides through that child as it does from child to child, instead of stopping while the focus
-    // moves in the child.
-    // The list the last key moved on so, and where it keeps the focus: a layout that follows (cards
-    // made as they come into view, which the reveal and the margins answer) leaves the focus there.
-    let hold: { list: Node; at: number; inside: boolean } | null = null;
+    // A list whose child holds rows of its own (a grid in a page) brings the focused row to its margin
+    // (`scrollMargin`, else its edge) on the side the focus moves to, as a row that is a child of its
+    // own comes in: each key moves the page on by the row's step, so it glides through the grid as
+    // from rail to rail, instead of standing still while the focus moves through rows that already
+    // show. The reveal and the margins keep the whole child in view; this moves the list on from where
+    // they placed it.
+    // The list a key moved on so, and where it keeps the focus: a layout that follows (cards made as
+    // they come into view, which the reveal and the margins answer) leaves the focus there.
+    let hold: { list: Node; at: number } | null = null;
     // While this extension moves a list itself: a key's glide, though the key's task is over.
     let following = false;
+    const move = (list: Node, next: number) => {
+      following = true;
+      try {
+        k.setOffset(list, next, true);
+      } finally {
+        following = false;
+      }
+    };
     const { focused: prevFocused, laidOut: prevLaidOut } = k.hooks;
     const prevSettle = k.settle;
     k.settle = () => {
       prevSettle?.();
       hold = null;
     };
-    /** Puts the focus back where the last key left it, once the reveal or the margins moved the list. */
+    /** Puts the focus back where the key left it, once the reveal or the margins moved the list. */
     const keep = () => {
       if (!hold || !last || k.focused() !== last) return;
-      const off = k.placeOf(last, "vertical") - hold.at;
       const m = metas.get(hold.list)!;
-      const next = Math.min(k.geometry(hold.list).max, Math.max(0, m.offset + off));
-      if (Math.abs(next - m.offset) < 0.5) return;
-      following = true;
-      try {
-        k.setOffset(hold.list, next, true);
-      } finally {
-        following = false;
-      }
+      const next = Math.min(k.geometry(hold.list).max, Math.max(0, m.offset + k.placeOf(last, "vertical") - hold.at));
+      if (Math.abs(next - m.offset) >= 0.5) move(hold.list, next);
     };
     k.hooks.laidOut = (list) => {
       prevLaidOut?.(list);
@@ -92,34 +92,35 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
       prevFocused?.(node, byPointer, instant);
       // The same focus given again (as a row lays out): it stays where the key left it.
       if (node && node === last && hold) return keep();
-      // The list the last key moved on with the focus inside a child: the key that leaves the child goes
-      // on so too (once: the keys after it are the margins' again).
-      const held = hold?.inside ? hold.list : undefined;
       hold = null;
       const from = last;
       last = node;
-      if (!node || !from || !key || byPointer || instant || !contains(k.app, from)) return;
+      if (!node || !from || !key || byPointer || instant) return;
       // Once every other extension placed the lists for this focus (the margins, the reveal), in
       // whatever order they were applied.
       queueMicrotask(() => {
         if (k.focused() !== node || !contains(k.app, from)) return;
+        const down = k.placeOf(node, "vertical") > k.placeOf(from, "vertical");
+        // The row: the child, nearest the focus, of a vertical list inside the gliding one.
+        let row: Node | null = null;
         for (let child = node, list = k.kitParent(node); list; child = list, list = k.kitParent(list)) {
           const m = metas.get(list);
-          if (!m?.content || m.virtual || !m.vertical || child === node || !m.content.children.includes(child) || !(contains(child, from) || list === held) || !springOf(list)) continue;
-          // How far the focus moved down (up: less than 0) in the child, and how far from where it
-          // showed as the key came, after the list's own scroll and margins: the list moves that far.
-          const step = k.placeOf(node, "vertical") - k.placeOf(from, "vertical");
-          const off = k.placeOf(node, "vertical") - lastAt;
-          if (step * off <= 0) break;
-          const next = Math.min(k.geometry(list).max, Math.max(0, m.offset + off));
-          following = true;
-          try {
-            if (Math.abs(next - m.offset) >= 0.5) k.setOffset(list, next, true);
-          } finally {
-            following = false;
+          if (!m?.content || m.virtual || !m.vertical || !m.content.children.includes(child)) continue;
+          if (!row) {
+            row = child;
+            continue;
           }
-          hold = { list, at: k.placeOf(node, "vertical"), inside: contains(child, from) };
-          break;
+          if (!springOf(list)) return;
+          const margin = m.props.scrollMargin as number | ScrollMargin | undefined;
+          const { start, end } = scrollMarginOf(margin);
+          const g = k.geometry(list);
+          const at = k.placeOf(row, "vertical") - k.placeOf(m.content, "vertical");
+          // Moving down, the row ends `end` before the view's end; up, it starts `start` after its start.
+          const view = g.cut ? g.end - g.origin : g.view;
+          const next = Math.min(g.max, Math.max(0, down ? at + row._h - view + end : at - start));
+          if (Math.abs(next - m.offset) >= 0.5) move(list, next);
+          hold = { list, at: k.placeOf(node, "vertical") };
+          return;
         }
       });
     };
