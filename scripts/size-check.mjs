@@ -77,6 +77,9 @@ const LINKS = /\/adapter-(solidtv|tvstack)\/dist\/links\.js$/;
 // A Link's menu and the link chip: each only in the app named for it (link-menu, link-status).
 const LINK_MENU = /\/link\/menu\//;
 const LINK_STATUS = /\/link\/status\//;
+// The FPS counter (`@tv-ui/app/fps`) and its frame meter in core: only the app named for it (app-fps)
+// may hold them; the app-* defaults must not.
+const FPS = /\/app\/dist\/fps\.js$|\/core\/dist\/fps\.js$/;
 // A dialog's drag to close: only the app named for it (dialog-drag) may hold it; a Dialog, an
 // AlertDialog or a Sheet without `drag` must not.
 const DIALOG_DRAG = /\/dialog\/drag\//;
@@ -233,6 +236,10 @@ for (const file of apps) {
     if (name === app) continue;
     const held = r.modules.filter((m) => rule.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains ${app} code it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (name !== "app-fps") {
+    const held = r.modules.filter((m) => FPS.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains the FPS counter it does not import:\n    ${held.join("\n    ")}`);
   }
   if (name !== "dialog-drag") {
     const held = r.modules.filter((m) => DIALOG_DRAG.test(m.replaceAll("\\", "/")));

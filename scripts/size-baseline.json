@@ -12,8 +12,12 @@
     "gzip": 15576
   },
   "plain-tvstack": {
-    "min": 48460,
+    "min": 48458,
     "gzip": 18477
+  },
+  "app-fps": {
+    "min": 28985,
+    "gzip": 11160
   },
   "app-frame": {
     "min": 26333,
@@ -32,8 +36,8 @@
     "gzip": 18820
   },
   "app-tvstack": {
-    "min": 72747,
-    "gzip": 27163
+    "min": 72745,
+    "gzip": 27167
   },
   "block-search": {
     "min": 32539,

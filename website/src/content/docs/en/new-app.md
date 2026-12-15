@@ -153,6 +153,7 @@ From the [size check](https://github.com/tv-stack/tv-ui/blob/main/scripts/size-c
 | `@tv-ui/app/router` (`createNavigation`, the frame, the focus memory) | about 4.2 KB |
 | `@tv-ui/app/solidtv` (every default extension) and the frame | about 9.5 KB |
 | `@tv-ui/app/tvstack` (every default extension) and the frame, over an app with one styled Input on `@tv-ui/adapter-tvstack` | about 7.4 KB |
+| `@tv-ui/app/fps` (the opt-in [FPS counter](/docs/fps), with its graph), over the frame | about 1.1 KB |
 
 An app that imports none of `@tv-ui/app` pays nothing: the kit's plain apps hold none of its code, which the size check enforces.
 

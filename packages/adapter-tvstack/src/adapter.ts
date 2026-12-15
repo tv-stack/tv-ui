@@ -148,17 +148,18 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
   reducedQuery?.addEventListener?.("change", (e) => setReduced(e.matches));
   const [focusLook, setFocusLook] = createSignal(true, { ownedWrite: true });
 
+  // Stopping only turns the ticker off: the renderer takes it out when it returns `false`, at its next
+  // frame. Taking it out of the renderer's array as well, from inside a frame (a tween that ends),
+  // made the renderer's loop take out the ticker after it too (the next animation, an FPS counter),
+  // which then never ran again.
   const frames = (callback: (time: number) => void) => {
     let on = true;
-    const stop = stage.addTicker((time) => {
+    stage.addTicker((time) => {
       if (on) callback(time);
       return on;
     });
     stage.requestFrame();
-    return () => {
-      on = false;
-      stop();
-    };
+    return () => void (on = false);
   };
 
   // An instant focus (focus given back on Back) runs no animation: its lists and its focus look land at once.
