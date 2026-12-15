@@ -110,6 +110,7 @@ By default a page scrolls only as far as it takes to show the focused row, so th
 - **On top of `scroll`**: with `edge` the list moves only as the margins ask; with `auto` or `always` the focused item rests `start` after the view's start. Near the list's ends the ends win: the first item stays where the list starts, the last where it ends.
 - **Focus that arrives from elsewhere** (a `useFocus`, focus given back on Back, a row a grid makes) keeps the room too, at once on Back. After the pointer scrolled the page, the next arrow lands on the row that shows in full between the margins, so the page does not move (with the `nearestVisible` extension).
 - **The wheel, a drag and a Scroll Bar** scroll by pixels as always, and a click moves the list only when it cuts the item it focused, as without margins.
+- **One key, one eased step**: the margin is part of the key's scroll, so the list eases the whole way from where it was, and a held key never throws it ahead of the focus. A row that changes size on the way moves the list on from where it draws.
 - **An item longer than the room between the margins** (a section with several rows of cards) is held by its focused node: the card that has the focus keeps the room.
 
 The view is the part of the list that shows: from where the list rests to the end of its clipping parent, else of the stage. A number sets both ends; `{ start, end }` sets them apart. A list with `fixedFocus` keeps its place instead and ignores the margins.

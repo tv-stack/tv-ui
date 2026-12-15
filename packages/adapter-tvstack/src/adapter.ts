@@ -212,6 +212,9 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
   let focused: Node | null = null;
   const [active, setActive] = createSignal<Node | null>(null, { ownedWrite: true });
   const hooks: TvStackInternal["hooks"] = {};
+  // While a focus change moves its lists: where each was sent to, and where it drew, before it. One
+  // change may send a list on twice (its own `scroll`, then its margins), which is still one step.
+  let steps: Map<Node, { target: number; drawn: number }> | undefined;
 
   /** The nearest node above `node` the kit made (a list's content and an image's picture are not). */
   const kitParent = (node: Node): Node | null => {
@@ -258,27 +261,33 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     setActive(() => node);
     if (previous) metas.get(previous)?.setFocused(false);
     if (node) metas.get(node)?.setFocused(true);
-    // Each list around the focus selects the child that holds it, so the next arrow goes on from there.
-    if (node) {
-      let child = node;
-      for (let p = kitParent(node); p; child = p, p = kitParent(p)) {
-        const m = metas.get(p)!;
-        if (!m.content) continue;
-        const index = m.content.children.indexOf(child);
-        if (index < 0) continue;
-        const changed = index !== m.selected;
-        if (changed) {
-          m.selected = index;
-          call(() => m.props.onSelectedChange?.(reported(m, index)));
+    const outer = steps;
+    steps ??= new Map();
+    try {
+      // Each list around the focus selects the child that holds it, so the next arrow goes on from there.
+      if (node) {
+        let child = node;
+        for (let p = kitParent(node); p; child = p, p = kitParent(p)) {
+          const m = metas.get(p)!;
+          if (!m.content) continue;
+          const index = m.content.children.indexOf(child);
+          if (index < 0) continue;
+          const changed = index !== m.selected;
+          if (changed) {
+            m.selected = index;
+            call(() => m.props.onSelectedChange?.(reported(m, index)));
+          }
+          // A key that moved the selection scrolls as the list's arrows do; focus that entered a list
+          // on the child it remembered, or came from outside, moves it only when that child is hidden.
+          if (reveal === "none") continue;
+          const offset = reveal === "keys" && changed ? offsetFor(p, m, child) : restingOffset(p, child);
+          if (offset !== null && offset !== m.offset) setOffset(p, offset, !instant);
         }
-        // A key that moved the selection scrolls as the list's arrows do; focus that entered a list
-        // on the child it remembered, or came from outside, moves it only when that child is hidden.
-        if (reveal === "none") continue;
-        const offset = reveal === "keys" && changed ? offsetFor(p, m, child) : restingOffset(p, child);
-        if (offset !== null && offset !== m.offset) setOffset(p, offset, !instant);
       }
+      hooks.focused?.(node, reveal === "none", instant);
+    } finally {
+      steps = outer;
     }
-    hooks.focused?.(node, reveal === "none", instant);
     if (previous) call(() => metas.get(previous)?.props.onFocusChange?.(false));
     if (node) {
       const m = metas.get(node)!;
@@ -392,7 +401,14 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     const m = metas.get(list)!;
     const content = m.content!;
     const axis = m.vertical ? "y" : "x";
-    if (animated) hooks.easing?.(content, axis, -m.offset, -offset);
+    // Only a focus change's scroll is a step its ease may start nearer for: a list sent on because it
+    // laid out again goes on from where it draws.
+    if (animated && steps && hooks.easing) {
+      let step = steps.get(list);
+      if (!step) steps.set(list, (step = { target: -m.offset, drawn: content[axis] }));
+      content[axis] = step.drawn;
+      hooks.easing(content, axis, step.target, -offset);
+    }
     m.offset = offset;
     animate(content, axis, -offset, animated ? (options.scrollDuration ?? 250) : 0);
     hooks.scrolled?.(list);

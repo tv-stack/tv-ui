@@ -253,6 +253,31 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   and moves it with `restList`; adapter-tvstack moves it on from the core's offset in `hooks.focused`
   and `hooks.laidOut`. `NavLayout` and `TitleDetail` pass `scrollMargin` to their page list, and
   `CardGrid` (it takes List props) to its rows. Specs `scrollMargin:` in `test/features.tsx`.
+- One key is one eased step. A focus change gives each list around the focus one target, its
+  scroll margin included, and the list eases there from where it draws (250 ms ease-out on
+  adapter-tvstack). The held-key catch-up (`catchUp`, at most `SCROLL_LAG` steps behind) measures the
+  step from where the list was before the change, never from a target set a moment earlier in the
+  same change, and never for a layout correction (a row that grew): a list that only laid out again
+  goes on from where it draws. adapter-tvstack keeps this in `setFocus`/`setOffset`
+  (`packages/adapter-tvstack/src/adapter.ts`); adapter-solidtv sets an edge page's target once,
+  margins included (`keep` in its `scroll-margin.ts`). For anyone touching adapter scroll code or
+  adding a scroll extension:
+  - Set a list's target once per key. If an extension must send it on again in the same focus change
+    (as `scrollMargin` does after the core's `scroll`), that second target is not a step: it goes
+    through `setOffset` inside the focus change, which counts it against the first.
+  - Never measure the catch-up step from a target set a moment before (a second target for the same
+    key, or one a layout set). Measured that way, a 160 px margin counts as a whole step and throws
+    the page 320 px before it eases: a 612 px row step drew as 292, 60, 52, 45 px per frame.
+  - The guard is spec "scrollMargin: a key eases the page all the way to the margin…" in `test/features.tsx` (an edge list with a margin, one Down
+    and one Up: the first frame must not move, and a row that grows on the way moves the page on from
+    where it draws). Every adapter runs it.
+- Known limits of held keys, measured on a TV and kept for now: each key restarts the ease, so its
+  first frame does not move and the next is its fastest (a horizontal rail shows one still frame per
+  key); a long frame after a key lets the ease jump, since it runs on the clock; at 20 keys a second
+  the catch-up still moves the page forward at most keys, by design. A clock cap (a frame advances an
+  ease by at most 34 ms) and a speed-keeping spring for list scrolls halved the per-frame spread of a
+  held Down on a TV together, but a step then takes about 0.7 s to rest; neither is adopted. Measure
+  a change here as the `tv-ui-testing` skill says (Checking scroll motion).
 - The hover look: under a theme and once `usePointer` runs (it sets the look, so an app without a
   pointer carries none of its code), base `Focusable` adds to a style sheet without its own `$hover`
   a color change, never a ring (the ring is the focus's alone): a control with its own inner border
