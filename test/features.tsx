@@ -2390,6 +2390,56 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    spec("scrollMargin: a key eases the page all the way to the margin, and so does a row that grows on the way: it never jumps", async () => {
+      let list: HostNode | undefined;
+      const rows: HostNode[] = [];
+      const [grown, setGrown] = createSignal(0);
+      // A margin much smaller than a row: the margin's own part of the scroll is not a step of its own.
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (list = n)} orientation="vertical" gap={0} width={1800} scroll="edge" scrollMargin={60}>
+            {Array.from({ length: 10 }, (_, i) => (
+              <Button ref={(n) => (rows[i] = n)} label={`Row ${i}`} width={1800} height={i === 5 ? 300 + grown() : 300} />
+            ))}
+          </List>
+        </Box>
+      );
+      const a = await mount(ui, ["scrollMargin", "reveal", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(rows[0]!);
+      for (let i = 1; i <= 3; i++) await a.key("ArrowDown");
+      const eases = !!a.ease;
+      a.ease?.();
+      const shown = () => -a.drawn(rows[0]!).y;
+      const offset = () => a.host().listState!(list!)!.offset;
+      const press = async (key: string, to: number) => {
+        const from = shown();
+        await a.repeat(key, 17);
+        expect(offset()).toBeCloseTo(to, 0);
+        // Where no clock runs the eases, the page is there at once.
+        if (eases) expect(shown()).toBeCloseTo(from, 0);
+        await a.wait(48);
+        if (eases) expect(Math.abs(shown() - to)).toBeGreaterThan(20);
+      };
+      await press("ArrowDown", 480);
+      await a.wait(400);
+      expect(shown()).toBeCloseTo(480, 0);
+      await press("ArrowDown", 780);
+      // Row 5 grows on the way: the page goes on to its new end from where it draws.
+      const from = shown();
+      setGrown(20);
+      await a.wait(33);
+      expect(offset()).toBeCloseTo(800, 0);
+      if (eases) expect(shown() - from).toBeLessThan(120);
+      await a.wait(400);
+      expect(shown()).toBeCloseTo(800, 0);
+      for (let i = 4; i >= 3; i--) await a.key("ArrowUp");
+      await press("ArrowUp", 540);
+      await a.wait(400);
+      expect(shown()).toBeCloseTo(540, 0);
+      cleanup();
+    });
+
     spec("scrollMargin: a number keeps the same room at both ends, and with scroll auto the focused row rests `start` below the top", async () => {
       const { refs, ui } = marginPage("auto", 120);
       const a = await mount(ui, ["scrollMargin", "scroll"]);

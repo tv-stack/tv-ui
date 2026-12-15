@@ -425,7 +425,11 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   so on a slow TV, whose keys come faster than its frames move the row, the row never falls behind the
   focus (a fixed focus ring between cards) and catches up within one scroll when the key is let go. It
   is part of the `reveal` extension on both adapters, so a plain app carries none of it:
-  adapter-tvstack moves the content's start in `k.hooks.easing` (called by `setOffset` before it eases);
+  adapter-tvstack moves the content's start in `k.hooks.easing` (called by `setOffset` before it eases
+  for a focus change). One focus change is one step, measured from where the list was before it, even
+  when it sends the list on twice (its `scroll`, then its `scrollMargin`), and a list that only laid out
+  again goes on from where it draws: never measure a step from the target set a moment before, or a key
+  throws the page forward (spec "scrollMargin: a key eases the page all the way to the margin…");
   adapter-solidtv in `trailAtMost` (`src/reveal.ts`), from `restList` and from @solidtv/solid's own
   scrolling through the list's `onScrolled`, set on the list by the reveal's hooks. Spec "fixedFocus:
   a held key's scroll trails the focus by at most SCROLL_LAG cards…" (with the probe's `ease()`, which

@@ -318,8 +318,9 @@ export interface TvStackInternal {
     /** The pointer's `usePointer` started, with its options. */
     pointer?(options: PointerOptions): void;
     /**
-     * A list's content (`content`) is about to ease along `axis` from where it draws to `next`, its
-     * last target `previous`: an extension may move where it starts (the reveal's `catchUp`).
+     * A focus change is about to ease a list's content (`content`) along `axis` from where it draws to
+     * `next`; `previous` is its target before the change. An extension may move where it starts (the
+     * reveal's `catchUp`). Called again, from the same start, when the change sends the list on further.
      */
     easing?(content: Node, axis: "x" | "y", previous: number, next: number): void;
   };
