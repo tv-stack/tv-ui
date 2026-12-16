@@ -273,7 +273,11 @@ export interface ListProps extends OmitProps<BoxProps, "direction"> {
    * Focus that lands without a key (Back, `useFocus`, an arrow after the pointer scrolled) keeps the
    * room too; the wheel, a drag and a scroll bar scroll as they always do, and a click moves the list
    * only when it cuts the clicked child. A child longer than the room between the margins is held by
-   * its focused node. Ignored with `fixedFocus`, whose place is the margin. Needs the adapter's
+   * its focused node. With `align: "center"` each key puts the focused row (a rail, or a grid's row:
+   * the innermost child of a list along the same axis) at the middle of the view instead, so Left and
+   * Right in a row never move the page; it never scrolls before the list's start, nor further than the
+   * margins would rest its last child, which keeps the room `end` asks for. A grid in it whose rows
+   * all fit its own box does not scroll itself. Ignored with `fixedFocus`, whose place is the margin. Needs the adapter's
    * `scrollMargin` extension (`@tv-ui/adapter-<name>/scroll-margin`); without it the list scrolls as
    * `scroll` says. Default none.
    */

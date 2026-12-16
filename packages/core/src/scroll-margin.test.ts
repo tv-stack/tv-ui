@@ -1,12 +1,42 @@
 import { describe, expect, it } from "vitest";
-import { keepInMargin, scrollMarginOf } from "./scroll-margin";
+import { centerInMargin, keepInMargin, scrollMarginOf } from "./scroll-margin";
 
 describe("scrollMarginOf", () => {
   it("reads a number as both sides and a side left out as 0", () => {
-    expect(scrollMarginOf(undefined)).toEqual({ start: 0, end: 0 });
-    expect(scrollMarginOf(80)).toEqual({ start: 80, end: 80 });
-    expect(scrollMarginOf({ end: 120 })).toEqual({ start: 0, end: 120 });
-    expect(scrollMarginOf({ start: -5, end: 40 })).toEqual({ start: 0, end: 40 });
+    expect(scrollMarginOf(undefined)).toEqual({ start: 0, end: 0, center: false });
+    expect(scrollMarginOf(80)).toEqual({ start: 80, end: 80, center: false });
+    expect(scrollMarginOf({ end: 120 })).toEqual({ start: 0, end: 120, center: false });
+    expect(scrollMarginOf({ start: -5, end: 40 })).toEqual({ start: 0, end: 40, center: false });
+    expect(scrollMarginOf({ start: 96, end: 160, align: "center" })).toEqual({ start: 96, end: 160, center: true });
+  });
+});
+
+describe("centerInMargin", () => {
+  // A 1080 view over a list whose last row ends at 3000 (2000 to scroll with a 80 end padding), margins 96 and 160.
+  const center = (at: number, size: number) => centerInMargin(at, size, 1080, 2000, 96, 160, 3000 - 80);
+
+  it("puts the focused row's middle at the view's middle, whatever its height", () => {
+    expect(center(1000, 400)).toBe(1000 + 200 - 540);
+    expect(center(1000, 237)).toBeCloseTo(1000 + 118.5 - 540);
+    // One row and its gap further on, one step further.
+    expect(center(1277, 237) - center(1000, 237)).toBeCloseTo(277);
+  });
+
+  it("never scrolls before the list's start", () => {
+    expect(center(0, 400)).toBe(0);
+    expect(center(300, 400)).toBe(0);
+  });
+
+  it("stops where the margins rest the last row: it keeps the room after it, not pulled to the middle", () => {
+    // The last row ends at 2920: it rests 160 before the view's end, at 2920 + 160 - 1080.
+    expect(center(2520, 400)).toBe(2000);
+    expect(center(2300, 400)).toBe(1960);
+    expect(center(2400, 400)).toBe(2000);
+    expect(centerInMargin(2520, 400, 1080, 3000, 96, 160, 2920)).toBe(2000);
+  });
+
+  it("keeps the start of a row longer than the room between the margins in", () => {
+    expect(center(1000, 900)).toBe(1000 - 96);
   });
 });
 

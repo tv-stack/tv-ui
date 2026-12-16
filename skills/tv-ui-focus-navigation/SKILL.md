@@ -253,6 +253,18 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   and moves it with `restList`; adapter-tvstack moves it on from the core's offset in `hooks.focused`
   and `hooks.laidOut`. `NavLayout` and `TitleDetail` pass `scrollMargin` to their page list, and
   `CardGrid` (it takes List props) to its rows. Specs `scrollMargin:` in `test/features.tsx`.
+  With `align: "center"` (`scrollMargin={{ start, end, align: "center" }}`; core's `centerInMargin`)
+  each key puts the focused row at the view's middle instead: the row is the innermost child of a
+  list along the same axis around the focus (a rail, a grid's row), so Left and Right in a row and a
+  turn back keep to one row's step; it never scrolls before 0 nor past where the margins rest the last
+  child (`last - view + end`, or the list's max), so the end is as without it. A list inside it along
+  the same axis whose own box holds all its rows (a grid) does not scroll itself (adapter-tvstack:
+  `hooks.geometry`; adapter-solidtv: `scroll="none"` in `listHooks.selected`), and springScroll's grid
+  follow steps aside for it. When a list around the focus lays out, every list with margins around the
+  focus that was still where the extension placed it is put back after the other hooks (the reveal
+  may have moved the page to show a whole grid). Specs `scrollMargin: align "center"…` (with and
+  without springScroll, `centreMoves`, a grid that lays out after the key) and `springScroll: with
+  align "center"…` (300 ms keys, 100 ms frames held).
 - One key is one eased step. A focus change gives each list around the focus one target, its
   scroll margin included, and the list eases there from where it draws (250 ms ease-out on
   adapter-tvstack). The held-key catch-up (`catchUp`, at most `SCROLL_LAG` steps behind) measures the

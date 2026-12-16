@@ -131,7 +131,9 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
           }
           if (!springOf(list)) return;
           // The list's margins, read here: the margins' own module is not needed.
-          const { start, end } = scrollMarginOf(m.props.scrollMargin as number | ScrollMargin | undefined);
+          const { start, end, center } = scrollMarginOf(m.props.scrollMargin as number | ScrollMargin | undefined);
+          // A centred list centres the grid's row itself (the margins' extension).
+          if (center) return;
           const g = k.geometry(list);
           const at = k.placeOf(row, "vertical") - k.placeOf(m.content, "vertical");
           const view = g.cut ? g.end - g.origin : g.view;

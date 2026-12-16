@@ -529,6 +529,11 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `packages/adapter-solidtv/src/view.ts`, `k.zone` in `packages/adapter-tvstack/src/kit.ts`, set by the
   extension), so the arrow after a pointer scroll lands clear of them and nothing moves. The wheel, a
   drag and a bar scroll as always; a click follows the reveal (only a list that cuts the child moves).
+  With `align: "center"` (core's `centerInMargin`) each key puts the focused row (the innermost child
+  of a list along the same axis: a rail, a grid's row) at the view's middle instead, never before the
+  list's start nor past where the margins rest its last child; a grid in it whose rows fit its box does
+  not scroll itself, and a list around the focus that lays out puts every margin list around the focus
+  back where the extension placed it (the reveal may have moved the page to show a whole grid).
   With `fixedFocus` the margins are ignored. It is the adapter's `scrollMargin` extension
   (`@tv-ui/adapter-<name>/scroll-margin`, applying `reveal`): adapter-solidtv keeps @solidtv/solid's
   scrolling off for the list (`scroll="none"`, its mode kept apart) and moves it through `listHooks`

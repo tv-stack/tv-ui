@@ -56,7 +56,7 @@ Một danh sách ảo trên một kho nội dung lớn:
 | `selected` | `number` | `0` | Chỉ số của phần tử con được chọn đầu tiên. |
 | `scroll` | `"auto" \| "edge" \| "always" \| "none"` | `"auto"` | Khi nào danh sách dịch các mục để giữ mục đang chọn trên màn hình. |
 | `wrap` | `boolean` | | Đi quá mục cuối sẽ quay về mục đầu. |
-| `scrollMargin` | `number \| { start?: number; end?: number }` | | Khoảng trống danh sách chừa giữa mục có focus và hai đầu phần đang hiện của nó, khi remote dời focus: một số cho cả hai đầu, hoặc `start` (trên, hay trái) và `end` (dưới, hay phải) riêng. Xem [Khoảng chừa khi cuộn](#khoảng-chừa-khi-cuộn). Bị bỏ qua khi có `fixedFocus`. |
+| `scrollMargin` | `number \| { start?: number; end?: number; align?: "margin" \| "center" }` | | Khoảng trống danh sách chừa giữa mục có focus và hai đầu phần đang hiện của nó, khi remote dời focus: một số cho cả hai đầu, hoặc `start` (trên, hay trái) và `end` (dưới, hay phải) riêng; `align: "center"` thay vào đó đặt hàng có focus ở giữa vùng nhìn. Xem [Khoảng chừa khi cuộn](#khoảng-chừa-khi-cuộn). Bị bỏ qua khi có `fixedFocus`. |
 | `springScroll` | `boolean \| number \| "soft" \| "firm"` | | Cách phím remote cuộn danh sách khi ứng dụng thêm extension `springScroll`: bằng một lò xo giữ tốc độ, nên phím giữ lướt đều trên TV chậm. `true` theo thời gian dừng của ứng dụng, một số ms hoặc `"soft"`/`"firm"` cho riêng danh sách này, `false` để giữ ease mặc định. Xem [Cuộn bằng lò xo](/docs/spring-scroll). Bị bỏ qua khi không có extension. |
 | `fixedFocus` | `boolean \| number` | | Giữ focus ở một chỗ cố định trong khi danh sách cuộn bên dưới: `true` ở chỗ đầu tiên, một số là chỗ của mục có chỉ số đó khi danh sách nằm ở đầu. Xem [Focus cố định](#focus-cố-định). Được ưu tiên hơn `scroll`. Chỉ đọc một lần. |
 | `scrollPastEnd` | `boolean` | | Với `fixedFocus`: danh sách cuộn qua khỏi mục cuối, để focus giữ nguyên chỗ đến tận cuối và các mục cuối cũng về đúng chỗ đó. Con lăn chuột, kéo và thanh cuộn đi xa đến đó. Xem [Đến tận cuối](#đến-tận-cuối). Chỉ đọc một lần. |
@@ -115,6 +115,16 @@ Mặc định một trang chỉ cuộn vừa đủ để hiện hàng có focus,
 - **Một mục dài hơn khoảng giữa hai khoảng chừa** (một mục có nhiều hàng thẻ) được giữ theo node có focus: chính thẻ có focus giữ khoảng chừa.
 
 Vùng nhìn là phần danh sách đang hiện: từ chỗ danh sách nằm yên tới cuối parent có clip của nó, nếu không thì tới cuối stage. Một số đặt cả hai đầu; `{ start, end }` đặt riêng từng đầu. Danh sách có `fixedFocus` giữ chỗ cố định của nó và bỏ qua các khoảng chừa.
+
+#### Hàng có focus ở giữa
+
+Với `align: "center"` (`scrollMargin={{ start: 96, end: 160, align: "center" }}`) mỗi phím đặt hàng có focus vào giữa vùng nhìn, thay vì dời danh sách ít nhất có thể:
+
+- **Hàng là hàng trong cùng theo trục của danh sách**: một rail, hoặc một hàng của lưới khi focus nằm trong lưới. Các hàng cao khác nhau thì mỗi hàng đặt chính giữa của nó vào giữa vùng nhìn, nên mỗi bước bằng nửa mỗi hàng cộng khoảng cách giữa chúng.
+- **Trái và Phải trong một hàng** không làm trang di chuyển, và quay lại (Xuống, Lên, Xuống) dời trang đúng một hàng mỗi chiều.
+- **Ở đầu** danh sách không cuộn lên trước hàng đầu tiên. **Ở cuối** nó không cuộn xa hơn chỗ các khoảng chừa đặt hàng cuối, nên hàng cuối giữ khoảng mà `end` yêu cầu (hoặc chính cuối danh sách, nếu tới trước), như khi không có `align`.
+- **Một lưới trong danh sách có mọi hàng vừa trong khung của nó** (vài hàng của một `CardGrid`) không tự cuộn: danh sách căn giữa các hàng của nó. Khi lưới dàn lại sau phím (hàng được tạo hay cao lên), hàng lại về giữa.
+- **Với [Cuộn bằng lò xo](/spring-scroll)** danh sách lướt tới mỗi vị trí giữa trên lò xo, và giữ phím thì trang vẫn theo kịp focus như khi không có `align`.
 
 <tv-preview name="base/list/scrollMargin"></tv-preview>
 

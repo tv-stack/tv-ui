@@ -78,7 +78,9 @@ function follow(node: ElementNode, from: ElementNode): void {
     }
     if (!springOf(list)) return;
     // The list's margins, read here: the margins' own module is not needed.
-    const { start, end } = scrollMarginOf((list as { scrollMargin?: number | ScrollMargin }).scrollMargin);
+    const { start, end, center } = scrollMarginOf((list as { scrollMargin?: number | ScrollMargin }).scrollMargin);
+    // A centred list centres the grid's row itself (the margins' extension).
+    if (center) return;
     const m = restingMetrics(list, "vertical");
     const at = placeOf(row, "vertical") - placeOf(list, "vertical");
     const next = keepInMargin(before.get(list) ?? m.offset, at, (row.height as number) || 0, m.viewport, Math.max(0, m.content - m.viewport), start, end);

@@ -56,7 +56,7 @@ A virtual list over a large catalogue:
 | `selected` | `number` | `0` | Index of the child that is selected first. |
 | `scroll` | `"auto" \| "edge" \| "always" \| "none"` | `"auto"` | When the list shifts its items to keep the selection on screen. |
 | `wrap` | `boolean` | | Moving past the last item returns to the first. |
-| `scrollMargin` | `number \| { start?: number; end?: number }` | | The room the list keeps between the focused item and the ends of the part of it that shows, as the remote moves the focus: a number for both ends, or `start` (top, or left) and `end` (bottom, or right) apart. See [Scroll margins](#scroll-margins). Ignored with `fixedFocus`. |
+| `scrollMargin` | `number \| { start?: number; end?: number; align?: "margin" \| "center" }` | | The room the list keeps between the focused item and the ends of the part of it that shows, as the remote moves the focus: a number for both ends, or `start` (top, or left) and `end` (bottom, or right) apart; `align: "center"` puts the focused row at the middle of the view instead. See [Scroll margins](#scroll-margins). Ignored with `fixedFocus`. |
 | `springScroll` | `boolean \| number \| "soft" \| "firm"` | | How the remote's keys scroll the list when the app adds the `springScroll` extension: on a spring that keeps its speed, so a held key glides on a slow TV. `true` with the app's settle time, a number of ms or `"soft"`/`"firm"` for this list's own, `false` for the default ease. See [Spring scroll](/docs/spring-scroll). Ignored without the extension. |
 | `fixedFocus` | `boolean \| number` | | Keeps the focus at one place while the list scrolls under it: `true` at the first place, a number at the place of that item when the list rests at its start. See [Fixed focus](#fixed-focus). Over `scroll`. Read once. |
 | `scrollPastEnd` | `boolean` | | With `fixedFocus`: the list scrolls past its last item, so the focus keeps its place up to the end and the last items come to the place too. The wheel, a drag and the bar go as far. See [To the very end](#to-the-very-end). Read once. |
@@ -115,6 +115,16 @@ By default a page scrolls only as far as it takes to show the focused row, so th
 - **An item longer than the room between the margins** (a section with several rows of cards) is held by its focused node: the card that has the focus keeps the room.
 
 The view is the part of the list that shows: from where the list rests to the end of its clipping parent, else of the stage. A number sets both ends; `{ start, end }` sets them apart. A list with `fixedFocus` keeps its place instead and ignores the margins.
+
+#### The focused row in the middle
+
+With `align: "center"` (`scrollMargin={{ start: 96, end: 160, align: "center" }}`) each key puts the focused row at the middle of the view instead of moving the list as little as it takes:
+
+- **The row is the innermost one along the list's axis**: a rail, or a grid's row when the focus is in a grid. Rows of different heights each have their own middle at the view's middle, so a step is half of each row plus the gap between them.
+- **Left and Right in a row** do not move the page, and turning back (Down, Up, Down) moves it one row each way.
+- **At the start** the list does not scroll before its first row. **At the end** it scrolls no further than the margins rest its last row, so the last row keeps the room `end` asks for (or the list's own end, when that comes first), as without `align`.
+- **A grid in the list whose rows all fit its own box** (a few rows of a `CardGrid`) does not scroll itself: the list centres its rows. When the grid lays out after the key (its rows made or grown), the row goes back to the middle.
+- **With [Spring scroll](/spring-scroll)** the list glides to each middle on the spring, and a held key keeps up with the focus as it does without `align`.
 
 <tv-preview name="base/list/scrollMargin"></tv-preview>
 

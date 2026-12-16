@@ -229,7 +229,9 @@ stop, a Content Rail's still mask with Back at its last card and held keys both 
 holding its row to the last), `scrollMargin` (Down and Up keeping the room at each end as little as
 it takes, a number with `scroll="auto"`, an instant focus to a far row, the arrow after the wheel
 landing between the margins, a click that moves nothing, `fixedFocus` winning, and rails with masks in
-a page with margins), `springScroll` (a held key at 100 and 50 ms moves the page every frame with no
+a page with margins; `align: "center"`: `centreMoves`, each key's exact target through rails, a grid,
+Left and Right, turns and both ends, with and without `springScroll`, the end read from the same page
+without centring (`lastRest`), and a grid whose rows grow after the key), `springScroll` (a held key at 100 and 50 ms moves the page every frame with no
 throw, and once let go it rests on the focused row without passing it; a long frame moves it no
 further than two frames would; a list's own `springScroll` overrides the app's and the wheel keeps the
 ease; rails, then a grid whose rows fit the view, then rails (`gridPage`): every key down moves the page
