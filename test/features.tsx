@@ -12,7 +12,7 @@ import { CardGrid } from "@tv-ui/block/grid";
 import { HeroBanner } from "@tv-ui/block/hero";
 import { ContentRail } from "@tv-ui/block/rail";
 import { SearchPanel } from "@tv-ui/block/search";
-import { GridSkeleton, HeroSkeleton, RailSkeleton, SearchSkeleton, TitleDetailSkeleton } from "@tv-ui/block/skeleton";
+import { CardPlace, GridSkeleton, HeroSkeleton, RailSkeleton, SearchSkeleton, TitleDetailSkeleton } from "@tv-ui/block/skeleton";
 import { TitleDetail } from "@tv-ui/block/title-detail";
 import { Dialog } from "@tv-ui/base/dialog";
 import { Link } from "@tv-ui/base/link";
@@ -3715,6 +3715,40 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         }
         cleanup();
       }
+    });
+
+    spec("a card's place takes the focus on the way through a row not made yet, exactly where the row's first card will be", async () => {
+      let [row, place]: (HostNode | undefined)[] = [];
+      const items = [{ id: "c", title: "Card" }];
+      const a = await mount(
+        () => (
+          <List orientation="vertical" width={1920} height={1080} scroll="none">
+            <Button label="Before" autofocus width={180} height={56}>
+              <Text>Before</Text>
+            </Button>
+            <Box ref={(n: HostNode) => (place = n)} width={1920} height={360}>
+              <RailSkeleton x={64} width={1856} />
+              <CardPlace x={64} width={240} height={360} label="On its way" />
+            </Box>
+            <Box ref={(n: HostNode) => (row = n)} width={1920} height={360}>
+              <ContentRail x={64} width={1856} items={items} />
+            </Box>
+          </List>
+        ),
+        ["focusScope", "reveal", "overlay"],
+      );
+      await settle(a);
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("On its way");
+      const at = (under: HostNode) => {
+        const focused = a.host().activeNode!()!;
+        const [box, from] = [a.host().bounds!(focused), a.host().bounds!(under)];
+        return [box.x - from.x, box.y - from.y, box.width, box.height].map(Math.round);
+      };
+      const before = at(place!);
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Card");
+      expect(at(row!)).toEqual(before);
     });
 
     spec("fixedFocus: a Card Grid without a height keeps its whole height in its page, and its mask slides from row to row", async () => {

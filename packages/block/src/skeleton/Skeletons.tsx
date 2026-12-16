@@ -3,7 +3,7 @@
 // content takes its place. Still fills in the skeleton color: no timer, no frame, few boxes.
 import { For, Show, untrack, type Element } from "solid-js";
 import { keyboardGeometry, keyboardWidth, withAlpha, type KeyboardLayout } from "@tv-ui/core";
-import { Box, Text, skeletonColor, useTheme, useViewport, type ThemeTokens } from "@tv-ui/component";
+import { Box, Focusable, Text, imageRing, noImageRing, skeletonColor, useTheme, useViewport, type ThemeTokens } from "@tv-ui/component";
 import { cardRadius, cardSize, type CardVariant } from "../card";
 import { lineOf, textOf, type TextSize } from "../shared/style";
 import {
@@ -94,6 +94,41 @@ const Title = (props: { theme: ThemeTokens; children?: string }) => (
     <Text {...textOf(props.theme, "md")}>{props.children}</Text>
   </Show>
 );
+
+export interface CardPlaceProps {
+  x?: number;
+  y?: number;
+  /** The artwork's size (`cardSize`). */
+  width: number;
+  height: number;
+  /** Spoken when it takes the focus: the row's title. */
+  label?: string;
+  /** The focus came to it. */
+  onFocus?: () => void;
+}
+
+/**
+ * The place of one card that takes the focus, with the card's own ring: put it over a skeleton's first
+ * card and the remote can go on through rows still on their way. OK does nothing on it. When the row
+ * comes, give the focus to it (`useFocus`).
+ */
+export function CardPlace(props: CardPlaceProps): Element {
+  const theme = useTheme();
+  const look = { border: noImageRing(theme), $focus: { border: imageRing(theme) } };
+  return (
+    <Focusable
+      style={look}
+      x={props.x}
+      y={props.y}
+      width={props.width}
+      height={props.height}
+      radius={cardRadius(theme)}
+      color={skeletonColor(theme)}
+      label={props.label}
+      onFocusChange={(on) => on && props.onFocus?.()}
+    />
+  );
+}
 
 export interface RailSkeletonProps {
   x?: number;

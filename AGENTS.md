@@ -711,7 +711,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   functions (`packages/block/src/shared/layout.ts`): a change to where a block puts its parts goes
   there, never in the block alone. Spec "a block's skeleton has its cards, keys and buttons exactly
   where the block puts them" in `test/features.tsx`, on every adapter; size app `block-skeleton`.
-  `railHeight` and `gridHeight` size the empty place of a row not made yet.
+  `railHeight` and `gridHeight` size the empty place of a row not made yet; `CardPlace` is one card's
+  place that takes the focus, with the card's ring, so a held arrow goes on through rows not made yet.
 - The fills go one step apart, in this order: `background`, `surface`, `muted`, `secondary`. A
   component that puts one fill on another (a badge on a track, an active item next to a focused
   one) picks two different steps. Every text color reads at 4.5:1 or more on the fills it sits on,

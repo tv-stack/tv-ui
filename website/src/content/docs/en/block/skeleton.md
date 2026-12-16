@@ -57,12 +57,25 @@ The hero's text rests on its buttons, so the buttons, the facts and the descript
 | `SearchResultsSkeleton` | the panel's results | The same, for the panel's `empty` while a search runs. |
 | `ActionsSkeleton` | a row of buttons | `x`, `y`, `widths`: for a hero's or a title page's `actions`. |
 | `TextSkeleton` | lines of text | `x`, `y`, `width`, `size`, `lines`. |
+| `CardPlace` | one card, and it takes the focus | `x`, `y`, `width`, `height` (`cardSize`), `label`, `onFocus`. |
 
 `railHeight(theme, props)` and `gridHeight(theme, props)` give the height a rail or a grid will have: an empty `Box` that tall keeps the place of a row out of view, so a long page has its full length before its rows are made.
 
 ## Focus and remote keys
 
 A skeleton takes no focus. Keep the focus on the screen's navigation while it shows, and give the content `autofocus` when it comes.
+
+On a long page whose rows are made one by one, a held Down can reach a row before its cards. Put a `CardPlace` over the skeleton's first card: the focus goes there, with a card's ring, and the remote goes on. OK does nothing on it. When the row comes, give it the focus with [`useFocus`](/base/host).
+
+```tsx
+<RailSkeleton title="Popular" />
+<CardPlace
+  y={56}
+  {...cardSize("poster")}
+  label="Popular"
+  onFocus={loadNextRows}
+/>
+```
 
 ## Mouse and pointer
 

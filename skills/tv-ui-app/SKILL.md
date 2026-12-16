@@ -120,7 +120,8 @@ Rules the OTT app follows:
   screens.
 - **A page in steps**: while its data is on its way a page shows `@tv-ui/block/skeleton`'s
   placeholders with its blocks' own layout props, so nothing moves when the content comes; rows out
-  of view are an empty `Box` of `railHeight` / `gridHeight` until their turn. An app that keeps
+  of view are an empty `Box` of `railHeight` / `gridHeight` until their turn, and a `CardPlace` over a
+  skeleton's first card takes the focus, so no key waits for a row to be made. An app that keeps
   another screen mounted passes `nav.Frame` a `screen`; one that drops far rows keeps their places
   with `keepLists`.
 - **Focus and scroll given back**: `useFocusMemory` (`packages/app/src/focus-memory.ts`, run by

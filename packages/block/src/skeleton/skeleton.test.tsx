@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { mount } from "@tv-ui/adapter-test";
-import { darkTheme, skeletonColor } from "@tv-ui/component";
-import { ActionsSkeleton, GridSkeleton, HeroSkeleton, RailSkeleton, SearchResultsSkeleton, TextSkeleton, TitleDetailSkeleton, gridHeight, railHeight } from ".";
+import { Box, Button, List, darkTheme, skeletonColor } from "@tv-ui/component";
+import { ActionsSkeleton, CardPlace, GridSkeleton, HeroSkeleton, RailSkeleton, SearchResultsSkeleton, TextSkeleton, TitleDetailSkeleton, gridHeight, railHeight } from ".";
 
 // That each place is where its block puts the content is a shared spec (test/features.tsx), on the
 // adapters that have a layout.
@@ -57,4 +57,27 @@ test("search results: as many rows as show in the panel's height", async () => {
   const count = async (height: number) => places(await nodes(() => <SearchResultsSkeleton width={1792} height={height} showText={false} />)).length;
   expect(await count(300)).toBe(4);
   expect(await count(900)).toBeGreaterThan(4);
+});
+
+test("a card's place takes the focus, with the card's ring, and says whose place it is", async () => {
+  const reached: string[] = [];
+  const { root, host } = await mount(() => (
+    <List orientation="vertical">
+      <Button autofocus>Play</Button>
+      <Box>
+        <RailSkeleton title="Popular" />
+        <CardPlace width={240} height={360} label="Popular" onFocus={() => reached.push("Popular")} />
+      </Box>
+      <Button>More</Button>
+    </List>
+  ));
+  await Promise.resolve();
+  host.key("down");
+  expect(host.focused()?.label).toBe("Popular");
+  expect(reached).toEqual(["Popular"]);
+  const place = [...root.walk()].find((n) => n.kind === "focusable" && n.props.width === 240)!;
+  expect(place.props.color).toBe(fill);
+  host.key("enter");
+  host.key("down");
+  expect(host.focused()?.label).toBe("More");
 });

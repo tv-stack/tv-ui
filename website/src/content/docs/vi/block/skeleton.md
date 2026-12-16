@@ -57,12 +57,25 @@ Chữ của hero tựa trên hàng nút, nên nút, dòng thông tin và mô t�
 | `SearchResultsSkeleton` | phần kết quả của màn hình tìm kiếm | Như trên, đặt vào `empty` trong lúc đang tìm. |
 | `ActionsSkeleton` | một hàng nút | `x`, `y`, `widths`: cho `actions` của hero hoặc trang phim. |
 | `TextSkeleton` | các dòng chữ | `x`, `y`, `width`, `size`, `lines`. |
+| `CardPlace` | một thẻ, và nhận tiêu điểm | `x`, `y`, `width`, `height` (`cardSize`), `label`, `onFocus`. |
 
 `railHeight(theme, props)` và `gridHeight(theme, props)` cho chiều cao mà rail hoặc lưới sẽ có: một `Box` trống cao đúng vậy giữ chỗ cho hàng ngoài tầm nhìn, nên trang dài có đủ chiều dài trước khi các hàng được dựng.
 
 ## Tiêu điểm và phím remote
 
 Khung chờ không nhận tiêu điểm. Giữ tiêu điểm ở menu của màn hình trong lúc nó hiện, rồi đặt `autofocus` cho nội dung khi nội dung về.
+
+Trên một trang dài có các hàng được dựng lần lượt, giữ phím Xuống có thể tới một hàng trước khi có thẻ. Đặt một `CardPlace` lên thẻ đầu của khung chờ: tiêu điểm tới đó, có viền như thẻ thật, và remote đi tiếp được. Bấm OK trên đó không làm gì. Khi hàng về, đưa tiêu điểm cho hàng bằng [`useFocus`](/base/host).
+
+```tsx
+<RailSkeleton title="Popular" />
+<CardPlace
+  y={56}
+  {...cardSize("poster")}
+  label="Popular"
+  onFocus={loadNextRows}
+/>
+```
 
 ## Chuột và con trỏ
 

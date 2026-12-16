@@ -1,5 +1,6 @@
 export {
   ActionsSkeleton,
+  CardPlace,
   GridSkeleton,
   HeroSkeleton,
   RailSkeleton,
@@ -10,6 +11,7 @@ export {
   gridHeight,
   railHeight,
   type ActionsSkeletonProps,
+  type CardPlaceProps,
   type GridSkeletonProps,
   type HeroSkeletonProps,
   type RailSkeletonProps,
