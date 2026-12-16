@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { createSignal, flush, Show } from "solid-js";
+import { createEffect, createSignal, flush, Show } from "solid-js";
 import { mount } from "@tv-ui/adapter-test";
-import { Box, Focusable, List, type HostNode } from "@tv-ui/base";
+import { Box, Focusable, List, useFocus, type HostNode } from "@tv-ui/base";
 import { forgetFocus, keepLists, useFocusMemory } from "./focus-memory";
 
 const tick = async () => {
@@ -210,4 +210,49 @@ test("the root may change with the entry: one of two screens kept mounted has it
   setEntry("a");
   await tick();
   expect(host.focused()?.label).toBe("a 0.3");
+});
+
+test("a focus given in the update that changes the entry is not taken for one kept from before", async () => {
+  for (const name of ["here", "there", "there 28"]) forgetFocus(name);
+  const [entry, setEntry] = createSignal("here", { ownedWrite: true });
+  let frame: HostNode | undefined;
+  const items: HostNode[] = [];
+  function App() {
+    const focus = useFocus();
+    useFocusMemory(() => frame, entry);
+    // A screen that puts the focus in its menu and completes its own address as it is shown.
+    createEffect(entry, (name) => {
+      if (name !== "there") return;
+      focus(items[0]!);
+      setEntry("there 28");
+    });
+    return (
+      <Box ref={(n: HostNode) => (frame = n)}>
+        <List>
+          {["menu", "content"].map((label, i) => (
+            <Focusable label={label} width={100} height={100} ref={(n: HostNode) => (items[i] = n)} />
+          ))}
+        </List>
+      </Box>
+    );
+  }
+  // A browser's window: the memory guards a focus it gave back until a key or a click.
+  const listeners = { addEventListener: () => {}, removeEventListener: () => {} };
+  const had = (globalThis as { window?: unknown }).window;
+  (globalThis as { window?: unknown }).window = listeners;
+  try {
+    const { host } = await mount(() => <App />);
+    await tick();
+    host.focus(items[1]! as never);
+    await tick();
+    setEntry("there");
+    await tick();
+    expect(host.focused()?.label).toBe("menu");
+    // Its content takes the focus later, with no key pressed.
+    host.focus(items[1]! as never);
+    await tick();
+    expect(host.focused()?.label).toBe("content");
+  } finally {
+    (globalThis as { window?: unknown }).window = had;
+  }
 });

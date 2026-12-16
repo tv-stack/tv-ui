@@ -130,6 +130,9 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
   const tree: Tree = { parentNode, childNodes };
   const focusable = (node: HostNode) => host.hasFocusable?.(node) ?? true;
   let pending: Pending | undefined;
+  // The entry whose record was read as it was shown: until then a focus belongs to no record, so that a
+  // focus given in the very update that changed the entry is not taken for one kept from before.
+  let shown: string | undefined;
 
   const slot = (key: string): Kept => {
     let record = kept.get(key);
@@ -219,14 +222,27 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
         if (pathKey(path) !== pending.focusKey) pending.stop();
       }
       const key = untrack(entry);
-      slot(key).focus = path;
-      untrack(() => recordAncestors(key, r!, node!, pending?.lists));
+      if (key === shown) record(key, r!, node!, path);
     },
   );
+
+  const record = (key: string, r: HostNode, node: HostNode, path: number[]) => {
+    slot(key).focus = path;
+    untrack(() => recordAncestors(key, r, node, pending?.lists));
+  };
 
   createEffect(entry, (key) => {
     pending?.stop();
     const saved = kept.get(key);
+    shown = key;
+    // A focus given in the same update is recorded once that update is done.
+    if (!saved?.focus)
+      queueMicrotask(() => {
+        const node = untrack(activeNode);
+        const r = untrack(root);
+        const path = key === shown && !pending && node && r ? untrack(() => pathTo(tree, node, r)) : undefined;
+        if (path) record(key, r!, node!, path);
+      });
     if (!saved || (!saved.focus && (!restoreList || saved.lists.size === 0))) return;
     const focusPath = saved.focus;
     const focusKey = focusPath ? pathKey(focusPath) : undefined;
