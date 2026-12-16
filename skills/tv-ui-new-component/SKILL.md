@@ -87,7 +87,7 @@ Rules (see `packages/component/src/tag/Tag.tsx`):
   literal for focus, and never raise `focus.scale` in a preview or an app. Which focus look
   (owner rule 12): a button-like control (a button, a menu or nav item, a key, a chip, a tab)
   changes its background to the theme's focus fill and draws no ring; a picture (a card, a poster,
-  artwork, an avatar) takes the outer ring right on its edge with no gap (`imageRing(theme)`); any
+  artwork, an avatar) takes the outer ring around it with no gap (`imageRing(theme)`, never an offset of 0 by hand); any
   other focusable takes the outer ring drawn outside it with a small offset, both following its radius, never an inner border (an inner ring is only a theme's opt-in). Until
   the change that implements this lands, draw focus the way the kit's closest component does, so
   that change moves yours too.

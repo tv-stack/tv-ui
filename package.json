@@ -8,6 +8,7 @@
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "size": "node scripts/size-check.mjs",
+    "rings": "node scripts/ring-check.mjs",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix"
   },

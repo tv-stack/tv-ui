@@ -169,7 +169,7 @@ const [place, setPlace] = createSignal<FocusPlace | null>(null);
   </List>
   <FocusMask
     place={place()}
-    border={{ width: 4, color: "#ffffffff", offset: 0 }}
+    border={{ width: 4, color: "#ffffffff", offset: -1 }}
     radius={12}
   />
 </Box>;

@@ -173,8 +173,9 @@ In the styled kit, the focus ring is outer by default: `border: focusRing(theme)
 drawn outside the control, `theme.focus.ringOffset` (3) from its edge, plus `scale: theme.focus.scale`,
 on the `$focus` state of the style sheet, animated with `theme.motion`. Controls that are not
 button-like show it. Pictures (a card's artwork, a poster, a thumbnail, an avatar, a focus mask over
-them) draw `imageRing(theme)` instead (base `noImageRing(theme)`): the same ring right on the
-picture's edge, offset 0, so it hugs the image; a rail, grid or list with `fixedFocus` draws it once
+them) draw `imageRing(theme)` instead (base `noImageRing(theme)`): the same ring around the
+picture, its inner edge 1 pixel over the picture's (`IMAGE_RING_OVERLAP`), so it hugs the image: at offset 0
+both smoothed edges let the page through, a hairline in a light picture's corners; a rail, grid or list with `fixedFocus` draws it once
 with a focus mask (`focusMask()`, an import of its own that every app with fixed focus turns on). Button-like controls (buttons, tabs, keys, chips, nav and menu items, list rows)
 change their fill instead: `focusFill(theme)` (`colors.focus`, text `colors.focusForeground`) when
 `focusFills(theme, props.focusStyle)` (`focus.buttons`, `"fill"` by default). `focus.ring: "inner"`
@@ -186,7 +187,7 @@ anything. Components, blocks, previews and apps never hard-code a focus scale or
 `focus.scale` above 1. Which look shows focus depends on the control (owner rule 12): a
 button-like control (a button, a menu or nav item, a key, a chip, a tab) changes its background to
 the theme's focus fill and draws no ring; a picture (a card, a poster, artwork) takes an outer ring
-right on its edge with no gap, and any other focusable an outer ring outside the element with a
+around it with no gap, and any other focusable an outer ring outside the element with a
 small offset, both following its corner radius,
 never an inner border (an inner ring is only a theme's opt-in).
 Give a base value for every key `$focus` sets (`scale: 1`, `border: { width: 0, … }`), so losing
@@ -216,8 +217,7 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   `@tv-ui/base/list/focus-mask` (styled: `@tv-ui/component/list/focus-mask`) draws the ring once at
   that place, after the List in a box without a `direction`: still while the place is, sliding when it
   changes, at once when `instant`, hidden off the list and under `useFocusVisible()`. The styled mask
-  hugs the item (`maskRing`: the theme's ring at offset 0) with the item's corners plus the ring's
-  width; a block passes its items' radius as the slot's `radius`. A page appended after the focus at
+  hugs the item (`maskRing`: the theme's `imageRing`) with corners concentric with the item's; a block passes its items' radius as the slot's `radius`. A page appended after the focus at
   the row's end moves nothing; the next key moves on. The items draw no
   ring of their own (`Card`'s `ring={false}`); blocks take `focusMask()` as a `FocusMaskFeature`
   (`ContentRail`, `CardGrid` with a `height`). The place is the focused node's own box, so a vertical

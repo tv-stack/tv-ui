@@ -17,7 +17,7 @@ import { LinkStatus } from "@tv-ui/base/link/status";
 import { dragToClose } from "@tv-ui/base/dialog/drag";
 import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
-import { darkTheme } from "@tv-ui/component";
+import { IMAGE_RING_OVERLAP, darkTheme } from "@tv-ui/component";
 import { ELLIPSIS, SCROLL_LAG, boundaries, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 
 /** The address the links specs lead to. */
@@ -1738,7 +1738,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
-    spec("fixedFocus: a Content Rail's focus mask hugs the focused card: its bounds plus the ring, its corners the card's plus the ring", async () => {
+    spec("fixedFocus: a Content Rail's focus mask hugs the focused card: its bounds plus the ring less its overlap, its corners concentric", async () => {
       const items = Array.from({ length: 30 }, (_, i) => ({ id: `h${i}`, title: `H ${i}` }));
       let rail: HostNode | undefined;
       const ui = () => (
@@ -1748,7 +1748,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       );
       const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
       await settle(a);
-      const ring = darkTheme.focus.ringWidth;
+      const ring = darkTheme.focus.ringWidth - IMAGE_RING_OVERLAP;
       const mask = () => a.host().childNodes!(a.host().parentNode!(rail!)!)[1]!;
       for (let i = 0; i < 5; i++) {
         const card = a.host().activeNode!()!;
@@ -1981,9 +1981,9 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       return { refs, places, ui, mask, last: () => places[places.length - 1] };
     };
 
-    /** The mask rings `node` right on its edge: its bounds plus the ring, its corners `radius` plus the ring. */
+    /** The mask rings `node` with no gap: its bounds plus the ring, less what lies over its edge; its corners concentric. */
     const expectRinged = (a: FeatureApp, mask: HostNode, node: HostNode, radius: number) => {
-      const ring = darkTheme.focus.ringWidth;
+      const ring = darkTheme.focus.ringWidth - IMAGE_RING_OVERLAP;
       const b = a.host().bounds!(node);
       const drawn = a.ring(mask)!;
       expect(drawn).not.toBeNull();
@@ -3262,7 +3262,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       const a = await mount(ui, ["scrollMargin", "fixedFocus", "reveal", "focusScope", "overlay"]);
       await settle(a);
       expect(a.focused()).toBe("M 0");
-      const ring = darkTheme.focus.ringWidth;
+      const ring = darkTheme.focus.ringWidth - IMAGE_RING_OVERLAP;
       for (let r = 1; r < 6; r++) {
         await a.key("ArrowDown");
         await settle(a);

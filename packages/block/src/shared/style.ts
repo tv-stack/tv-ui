@@ -7,7 +7,7 @@ import type { BoxProps, BoxStyleSheet, Color, Motion, TextProps, ThemeTokens } f
 export const motionOf = (theme: ThemeTokens): Motion => ({ duration: theme.motion.duration, easing: theme.motion.easing });
 
 /**
- * A focusable picture tile (a profile's avatar): the picture's ring on focus, right on its edge with no
+ * A focusable picture tile (a profile's avatar): the picture's ring on focus, around it with no
  * gap ({@link imageRing}; no scale unless the theme's `focus.scale` is above 1), 40% when disabled.
  * Every key a state sets has a base value, so leaving the state restores it.
  */

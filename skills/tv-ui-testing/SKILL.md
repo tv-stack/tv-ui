@@ -21,6 +21,12 @@ Solid's dev warnings (a prop read outside a tracking scope, a style set twice) a
 `@tv-ui/*` import and subpath to its `src`. Tests are found in
 `packages/*/{src,test}/**/*.test.{ts,tsx}` and `website/src/**/*.test.{ts,tsx}`.
 
+`pnpm rings` (after `pnpm build`; needs Chrome) draws focused white pictures over a dark page with both
+renderers and reads the pixels: no darker line between a picture and its ring, drawn by a Card or a focus
+mask, at 1080p and 720p, at rest, at fractions of a pixel and in every frame of a glide; and the ring as
+wide as the theme says. `--zoom <folder>` saves the corners. Scenes: `scripts/ring/`. Use it for anything
+headless tests cannot see about a ring or a picture's edge.
+
 ## What to test
 
 Test behavior and contracts, not every prop. A component's tests cover:

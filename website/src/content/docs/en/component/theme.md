@@ -113,7 +113,7 @@ Both themes share everything except colors.
 
 The theme handles no keys. It decides how every styled component looks when focused, and nothing changes size, so nothing around the focused control moves:
 
-- **Pictures** (cards, posters, thumbnails, profile avatars, and a focus mask over a row or grid of them) draw a **ring right on the picture's edge**, outside it, with no gap: `focus.ringWidth` wide in `colors.ring`, its corners the picture's radius plus the ring's width, so the curves stay concentric. It hugs the image and covers none of it. The carousel, whose viewport clips its slides, draws it on the slide's edge, inside.
+- **Pictures** (cards, posters, thumbnails, profile avatars, and a focus mask over a row or grid of them) draw a **ring right on the picture's edge**, with no gap: `focus.ringWidth` wide in `colors.ring`, its inner edge 1 pixel over the picture's, so nothing of the page shows between them, and its corners concentric with the picture's. The carousel, whose viewport clips its slides, draws it on the slide's edge, inside.
 - **Other controls** (inputs, sliders, checkboxes, links) draw a **ring outside** their edge: `focus.ringWidth` wide in `colors.ring`, `focus.ringOffset` (3) away from the edge, its corners following the control's radius. Like an outline, it covers nothing and takes no space. Rows and grids that clip leave room around their items for it.
 - **Button-like controls** (Button, Tabs, Pagination, Keyboard keys, Tag, Sidebar items, Switch rows, menu and select options, the blocks' nav items, rows and keys) **change their fill**: `colors.focus` with their text in `colors.focusForeground` (white reads on it at 4.5:1 or more in both themes).
 
@@ -134,7 +134,7 @@ const look: ThemeTokens = {
 </ThemeProvider>;
 ```
 
-A focus look of your own reads the same tokens through `focusRing(theme)` (the ring as a `border`: `{ width, color, offset }`, or `{ width, color }` when inner), `noRing(theme)` (its base value), `focusFill(theme)` and `focusFills(theme, focusStyle)`, all exported from `@tv-ui/component`. `ringReach(theme)` is how far the ring reaches past the edge (7 by default, 0 when inner): leave that much room inside a clipping row. A picture's ring is `imageRing(theme)` (offset 0: no gap, whatever `ringOffset` is), with `noImageRing(theme)` its base value and `imageRingReach(theme)` its reach (`ringWidth`, 0 when inner).
+A focus look of your own reads the same tokens through `focusRing(theme)` (the ring as a `border`: `{ width, color, offset }`, or `{ width, color }` when inner), `noRing(theme)` (its base value), `focusFill(theme)` and `focusFills(theme, focusStyle)`, all exported from `@tv-ui/component`. `ringReach(theme)` is how far the ring reaches past the edge (7 by default, 0 when inner): leave that much room inside a clipping row. A picture's ring is `imageRing(theme)` (1 pixel over its edge, `IMAGE_RING_OVERLAP`: no gap, whatever `ringOffset` is), with `noImageRing(theme)` its base value and `imageRingReach(theme)` the room to leave for it (`ringWidth`, 0 when inner).
 
 `focus.scale` is 1 in both themes, so focused controls do not grow. To make them grow (buttons, tags, tabs, keys, cards, profile tiles and every other styled control), set it above 1 in your theme. A grown tile covers part of its neighbours and the text above it, so leave room around tiles in rows and grids:
 

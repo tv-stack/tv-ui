@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { createSignal } from "solid-js";
 import { mount, type TestNode } from "@tv-ui/adapter-test";
-import { Box, Focusable, List, ThemeProvider, darkTheme, focusRing, lightTheme, type FocusPlace } from "@tv-ui/component";
+import { Box, Focusable, IMAGE_RING_OVERLAP, List, ThemeProvider, darkTheme, focusRing, lightTheme, type FocusPlace } from "@tv-ui/component";
 import { FocusMask, focusMask, maskRing } from ".";
 
 async function row(theme = darkTheme) {
@@ -23,10 +23,10 @@ async function row(theme = darkTheme) {
   return { host, mask };
 }
 
-test("the theme's focus ring right on the item's edge (no gap), its medium radius and its motion; nothing scales", async () => {
+test("the theme's focus ring around the item (no gap), its medium radius and its motion; nothing scales", async () => {
   for (const theme of [darkTheme, lightTheme]) {
     const { mask } = await row(theme);
-    expect(mask.get("border")).toEqual({ ...focusRing(theme), offset: 0 });
+    expect(mask.get("border")).toEqual({ ...focusRing(theme), offset: -IMAGE_RING_OVERLAP });
     expect(mask.get("radius")).toBe(theme.radius.md);
     expect(mask.get("scale") ?? 1).toBe(1);
     expect([mask.get("x"), mask.get("width"), mask.get("height")]).toEqual([0, 200, 300]);

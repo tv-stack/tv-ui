@@ -57,7 +57,7 @@ const [place, setPlace] = createSignal<FocusPlace | null>(null);
 
 - **Vòng focus đứng yên** khi chỗ của focus không đổi, nên nó không trượt hay chớp khi hàng di chuyển. Nó chỉ trượt tới chỗ mới theo `motion` của theme khi chỗ đó đổi: gần đầu hoặc cuối hàng, hoặc khi focus đi vào hàng.
 - **Back** đặt nó vào chỗ ngay lập tức, cùng với hàng, không trượt.
-- **Nó ôm sát mục**: vòng focus của theme (`focus.ringWidth` màu `colors.ring`) được vẽ ngay bên ngoài mép của mục, không có khe hở, và góc của nó là `radius` của mục (mặc định `radius.md`) cộng độ dày vòng, nên các đường cong đồng tâm. Một block tự truyền bán kính của các mục của nó (các thẻ của `ContentRail`); hãy truyền `radius` khi các mục của bạn có góc khác. Với theme có `focus.ring` là `"inner"`, vòng được vẽ bên trong mục.
+- **Nó ôm sát mục**: vòng focus của theme (`focus.ringWidth` màu `colors.ring`) được vẽ quanh mục, không có khe hở, mép trong đè lên mép của mục 1 pixel, và góc của nó theo `radius` của mục (mặc định `radius.md`), nên các đường cong đồng tâm. Một block tự truyền bán kính của các mục của nó (các thẻ của `ContentRail`); hãy truyền `radius` khi các mục của bạn có góc khác. Với theme có `focus.ring` là `"inner"`, vòng được vẽ bên trong mục.
 - Nó ẩn khi focus ở ngoài hàng và khi con trỏ đang được dùng, và không có gì phóng to.
 - Vẽ các mục không có vòng focus riêng (giữ dáng hover của chúng). Đặt mask sau List, trong một box không có `direction`.
 - **Dùng nó ở mọi chỗ focus cố định.** Một rail, một lưới hay một list có `fixedFocus` đều dùng mask trong mọi app: các rail của app OTT dùng nó (`focusMask={focusMask()}`, với extension `fixedFocus` của adapter thêm vào hàm khởi động). Nó vẫn là một import riêng, nên app không có focus cố định không mang theo phần nào của nó.

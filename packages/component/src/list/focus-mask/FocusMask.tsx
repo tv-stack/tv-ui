@@ -10,16 +10,16 @@ export type { FocusPlace } from "@tv-ui/base/list/focus-mask";
 export interface FocusMaskProps extends OmitProps<BaseFocusMaskProps, "border"> {}
 
 /**
- * The theme's focus ring as a mask draws it: `focus.ringWidth` in `colors.ring`, right on the item's
- * edge, outside it (no gap: the mask hugs the picture), or inside it when the theme's `focus.ring` is
- * `"inner"`. Its corners follow the mask's `radius` plus the ring's width, so the curves stay concentric.
+ * The theme's focus ring as a mask draws it: `focus.ringWidth` in `colors.ring`, around the item, its
+ * inner edge just over the item's (no gap: the mask hugs the picture, {@link imageRing}), or inside it when the theme's `focus.ring` is
+ * `"inner"`. Its corners follow the mask's `radius`, so the curves stay concentric.
  */
 export const maskRing = (theme: ThemeTokens) => imageRing(theme);
 
 /**
  * The focus look of a List with `fixedFocus` in the theme's look: the theme's focus ring
- * (`focus.ringWidth` in `colors.ring`) drawn right outside the item, with no gap, its corners the
- * item's `radius` (default `radius.md`) plus the ring's width, sliding over the theme's `motion`. It
+ * (`focus.ringWidth` in `colors.ring`) drawn around the item, with no gap, its corners following the
+ * item's `radius` (default `radius.md`), sliding over the theme's `motion`. It
  * holds still while the list scrolls under the focus and slides only when the focus's place changes
  * (near the list's ends, or as the focus enters it). Nothing scales. Opt-in:
  * `import { FocusMask } from "@tv-ui/component/list/focus-mask"`.

@@ -50,7 +50,7 @@ import { ProfilePicker, initials } from "@tv-ui/block/profile-picker";
 
 | State | Look |
 | --- | --- |
-| `$focus` | The avatar draws the ring, right on its edge with no gap (`imageRing`). No scale: the size stays the same, so nothing around it moves. A theme with `focus.scale` above 1 makes it grow ([Theme](/components/theme)). |
+| `$focus` | The avatar draws the ring, around it with no gap (`imageRing`). No scale: the size stays the same, so nothing around it moves. A theme with `focus.scale` above 1 makes it grow ([Theme](/components/theme)). |
 | No image | Initials on `color` (default `colors.secondary`). |
 
 ## Focus and remote keys

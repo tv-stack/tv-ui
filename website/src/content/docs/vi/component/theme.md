@@ -113,7 +113,7 @@ Hai theme dùng chung mọi thứ trừ màu sắc.
 
 Theme không xử lý phím nào. Nó quyết định giao diện của mọi component có style khi có focus, và không có gì đổi kích thước, nên không có gì quanh control đang focus dịch chuyển:
 
-- **Hình ảnh** (card, poster, thumbnail, ảnh đại diện hồ sơ, và focus mask trên một hàng hay lưới của chúng) vẽ một **vòng viền sát mép ảnh**, bên ngoài, không có khoảng hở: rộng `focus.ringWidth`, màu `colors.ring`, góc bo bằng bán kính của ảnh cộng độ rộng vòng viền, nên các đường cong đồng tâm. Nó ôm sát ảnh và không che phần nào của ảnh. Carousel, có khung nhìn cắt các slide, vẽ nó ngay trên mép slide, ở bên trong.
+- **Hình ảnh** (card, poster, thumbnail, ảnh đại diện hồ sơ, và focus mask trên một hàng hay lưới của chúng) vẽ một **vòng viền sát mép ảnh**, không có khoảng hở: rộng `focus.ringWidth`, màu `colors.ring`, mép trong nằm đè lên mép ảnh 1 pixel nên nền trang không lộ ra ở giữa, góc bo đồng tâm với góc của ảnh. Carousel, có khung nhìn cắt các slide, vẽ nó ngay trên mép slide, ở bên trong.
 - **Các control khác** (input, slider, checkbox, link) vẽ một **vòng viền bên ngoài** mép của chúng: rộng `focus.ringWidth`, màu `colors.ring`, cách mép `focus.ringOffset` (3), góc bo theo bán kính của control. Giống một đường outline, nó không che gì và không chiếm chỗ. Các hàng và lưới có cắt (clip) chừa chỗ quanh item cho nó.
 - **Control dạng nút** (Button, Tabs, Pagination, phím Keyboard, Tag, mục Sidebar, hàng Switch, mục menu và select, mục điều hướng, hàng và phím của các block) **đổi màu nền**: `colors.focus` với chữ màu `colors.focusForeground` (chữ trắng đạt từ 4.5:1 trở lên trên nó ở cả hai theme).
 
@@ -134,7 +134,7 @@ const look: ThemeTokens = {
 </ThemeProvider>;
 ```
 
-Giao diện focus của riêng bạn đọc cùng các token qua `focusRing(theme)` (vòng viền dưới dạng `border`: `{ width, color, offset }`, hoặc `{ width, color }` khi ở bên trong), `noRing(theme)` (giá trị gốc của nó), `focusFill(theme)` và `focusFills(theme, focusStyle)`, đều export từ `@tv-ui/component`. `ringReach(theme)` là khoảng vòng viền vươn ra ngoài mép (mặc định 7, bằng 0 khi ở bên trong): hãy chừa ngần ấy chỗ trong một hàng có cắt. Vòng viền của một hình ảnh là `imageRing(theme)` (offset 0: không có khoảng hở, dù `ringOffset` là bao nhiêu), với `noImageRing(theme)` là giá trị gốc và `imageRingReach(theme)` là khoảng vươn ra của nó (`ringWidth`, bằng 0 khi ở bên trong).
+Giao diện focus của riêng bạn đọc cùng các token qua `focusRing(theme)` (vòng viền dưới dạng `border`: `{ width, color, offset }`, hoặc `{ width, color }` khi ở bên trong), `noRing(theme)` (giá trị gốc của nó), `focusFill(theme)` và `focusFills(theme, focusStyle)`, đều export từ `@tv-ui/component`. `ringReach(theme)` là khoảng vòng viền vươn ra ngoài mép (mặc định 7, bằng 0 khi ở bên trong): hãy chừa ngần ấy chỗ trong một hàng có cắt. Vòng viền của một hình ảnh là `imageRing(theme)` (đè lên mép ảnh 1 pixel, `IMAGE_RING_OVERLAP`: không có khoảng hở, dù `ringOffset` là bao nhiêu), với `noImageRing(theme)` là giá trị gốc và `imageRingReach(theme)` là khoảng cần chừa cho nó (`ringWidth`, bằng 0 khi ở bên trong).
 
 `focus.scale` là 1 trong cả hai theme, nên control có focus không to lên. Để chúng to lên (nút, tag, tab, phím, card, ô hồ sơ và mọi control có style khác), đặt nó lớn hơn 1 trong theme của bạn. Một ô to lên sẽ che một phần các ô bên cạnh và chữ phía trên, nên hãy chừa khoảng trống quanh các ô trong hàng và lưới:
 

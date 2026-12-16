@@ -22,19 +22,28 @@ export function focusRing(theme: ThemeTokens, color: Color = theme.colors.ring, 
 }
 
 /**
+ * How far a picture's ring lies over the picture's edge, in stage pixels. Both edges are smoothed over a
+ * pixel: side by side, each lets some of the page through there, a dark hairline in the corners of a light
+ * picture, and all along it while a page glides between pixels. One pixel over, the ring is solid where
+ * the picture's edge fades.
+ */
+export const IMAGE_RING_OVERLAP = 1;
+
+/**
  * The focus ring of a picture (a card's artwork, a poster, a thumbnail, a profile's avatar, a focus
- * mask over a row of them): the theme's ring right on the picture's edge, outside it, with no gap, so it
- * hugs the image and its corners (the picture's radius plus the ring's width, concentric). Inside the
- * edge when the theme's `focus.ring` is `"inner"`. `ringOffset` is the gap of every other control.
+ * mask over a row of them): the theme's ring around the picture, as wide as any other, its inner edge
+ * {@link IMAGE_RING_OVERLAP} over the picture's so that nothing of the page shows between them. It hugs the
+ * image and its corners (concentric). Inside the edge when the theme's `focus.ring` is `"inner"`.
+ * `ringOffset` is the gap of every other control.
  */
 export function imageRing(theme: ThemeTokens, color: Color = theme.colors.ring, width: number = theme.focus.ringWidth): RingBorder {
-  return theme.focus.ring === "inner" ? { width, color } : { width, color, offset: 0 };
+  return theme.focus.ring === "inner" ? { width, color } : { width, color, offset: width ? -IMAGE_RING_OVERLAP : 0 };
 }
 
 /** No ring, placed as {@link imageRing} places it: the base value a picture's ring goes back to. */
 export const noImageRing = (theme: ThemeTokens, color: Color = theme.colors.ring): RingBorder => imageRing(theme, color, 0);
 
-/** How far a picture's ring ({@link imageRing}) reaches past its edge: `ringWidth` outside, 0 inside. */
+/** The room to leave around a picture for its ring ({@link imageRing}), which reaches a little less far: `ringWidth` outside, 0 inside. */
 export const imageRingReach = (theme: ThemeTokens): number => (theme.focus.ring === "inner" ? 0 : theme.focus.ringWidth);
 
 /** No ring, placed as {@link focusRing} places it: the base value a state's ring goes back to. */

@@ -37,6 +37,7 @@ Other folders:
 - `website/`: the docs site (Astro). Pages are in `website/src/content/docs/{en,vi}/{base,component,block}/*.md`, plus guide pages in `en/` and `vi/`. Live previews are in `website/src/previews/{base,component,block}/<page>.tsx`. The site also has the apps gallery (`/apps`, from `website/src/apps.ts`) and each app's intro page (`website/src/pages/apps/<slug>.astro` and its `vi/` twin); the built app itself is copied in at `/apps/<slug>/preview/`.
 - `apps/ott/`: the OTT app (Vite), built from the blocks on `@tv-ui/app`'s defaults: it holds only its screens, data, state and routes. `src/main.tsx` starts it (`startSolidTV`) and renders the router in `nav.Frame`; `src/router.tsx` has one route per screen over `createNavigation` (`push`/`showSection`/`back`, focus given back on Back by `@tv-ui/app/focus-memory`, at once: the first frame after Back shows the card focused in place); `vite.config.js` is `tvApp({ name: "ott", baseEnv: "OTT_BASE", workspace })`, which builds it for `<BASE_PATH>/apps/ott/preview/` when `BASE_PATH` is set (or `OTT_BASE`), relative otherwise, and swaps the router's server-functions client for a no-op. In a browser the stage covers the window and the document never scrolls (`@tv-ui/app`: `stage`, `setupBrowser`, the preset's CSS): every scroll happens inside the canvas. The stage is 1920x1080 or larger on a TV or a desktop (a wide or tall window grows it); on a phone or a tablet (`isTouch`, a coarse pointer) it is drawn at 0.5 CSS pixels per stage pixel and is at least 960x540 (`stageFor`), so a phone held upright lays out to a stage about 960 wide, and the canvas draws at most 2 device pixels per CSS pixel and 2560x1440 device pixels (`pixelRatioFor`); on a TV (`isTV`) it draws at most 1920x1080 device pixels (`TV_MAX_PIXELS`), whatever device pixel ratio the TV reports. Screens lay out to `stage.width` and `stage.height`, never a fixed 1920x1080 or a TV-only width; it is read once at start (a resize reloads the page on a desktop, a new width does on a phone: the browser bars and the on-screen keyboard change only the height), so a TV does no resize work. On a phone the preset's CSS fixes the body (no pan, bounce or pull to refresh), its meta turns off page zoom and keeps `viewport-fit` at `auto`, so the browser keeps the page out of the notch.
 - `.github/workflows/ci.yml` runs lint, build, typecheck, tests and the size check on every pull request. `.github/workflows/pages.yml` deploys the site, built with `BASE_PATH=/tv-ui`, to this repository's own Pages on every push to `main`: https://tv-stack.github.io/tv-ui/. The org's homepage (https://tv-stack.github.io/) and its apps gallery (`/apps`) live in the `tv-stack/tv-stack.github.io` repository, which this repository does not write to. See the `tv-ui-deploy` skill.
+- `scripts/ring-check.mjs` (`pnpm rings`) and `scripts/ring/`: the pixel check of a picture's focus ring, on both renderers in headless Chrome, with no browser driver (the page posts its result). CI runs it after the build.
 - `scripts/size-check.mjs`, `scripts/size/*.tsx` and `scripts/size-baseline.json`: the bundle-size check. `plain-tvstack` is the plain Input on `@tv-ui/adapter-tvstack`, budgeted like the other plain apps and holding none of its extensions; each `tvstack-<extension>` app measures one extension against it. The `app-*` apps measure `@tv-ui/app` (its start, frame, router, and every default on each adapter: `app-solidtv`, `app-tvstack`; `app-fps` the opt-in FPS counter, which no other app may hold, `FPS`; `app-viewport` the opt-in live resize, `APP_VIEWPORT`) and are held to the baseline; no other app may hold its code.
 - `test/features.tsx`: the shared feature suite, `runFeatures(name, probe, { skip })`: every opt-in extension (overlay, focus scope, image, clipboard, paste files, motion, hover, right click, links (a middle click, Ctrl/Cmd+click and Shift+click open a new tab or window, OK held and a finger held open a link's own menu, the link chip), reveal with `view`/`onScroll` and CardGrid windowing, scroll with the wheel and a bar's thumb, drag scrolling, touch, `nearestVisible`, `focusVisible`, `fixedFocus` with a focus mask, `scrollPastEnd`, `scrollMargin` (room kept around the focused row), `truncate` (text cut after every character that fits), `springScroll` (the remote's scrolls on a spring), `liveViewport` (`setViewport`, reactive `useViewport()`), `desktop` (a held cursor, global scopes, a Tooltip on hover), instant focus, `activeNode` after unmount) driven by pointer, wheel and key events as a browser sends them. Both browser adapters run it (`packages/adapter-solidtv/test/features.test.ts`, `packages/adapter-tvstack/test/features.test.ts`, whose canvas and wheel events carry their fields as prototype getters, as a browser's do).
 - `test/live.tsx`: the shared suite of `liveTexture` and `liveViewport`, `runLive(name, probe)`, on each adapter's real renderer over a stand-in WebGL context that counts textures, uploads and frees (`test/fake-gl.ts`); run by `packages/adapter-solidtv/test/live.test.ts` and `packages/adapter-tvstack/test/live.test.ts`.
@@ -94,8 +95,8 @@ sections below and the skills say how to follow them.
 12. **Fill for controls, outer ring for content.** With rule 3 (no scale anywhere): buttons and
     button-like controls (buttons, menu and nav items, keyboard keys, chips, tabs) show focus by
     changing their background to the theme's focus fill, with no ring. Pictures (cards, posters,
-    thumbnails, artwork, avatars) show an outer ring right on the image's edge, with no gap
-    (`imageRing`), its corners the image's plus the ring's width; every other focusable shows an outer
+    thumbnails, artwork, avatars) show an outer ring around the image with no gap at any pixel
+    (`imageRing`: as wide as any ring, its inner edge 1 pixel over the image's), its corners concentric with the image's; every other focusable shows an outer
     ring drawn outside the element with a small offset, following its corner radius, never an inner
     border. A rail, grid or list with fixed focus draws that ring with a focus mask (opt-in import,
     turned on by every app that uses fixed focus: the OTT app, LinkFim). An inner ring
@@ -140,6 +141,9 @@ pnpm vitest run --reporter=default
 
 # Bundle-size check (run `pnpm build` first: it measures the built dist)
 pnpm size
+
+# Read the pixels between a focused picture and its ring (after `pnpm build`; CHROME_PATH if Chrome is elsewhere; --zoom <folder> saves the corners)
+pnpm rings
 
 # Record the current sizes of the plain apps, block-search and the app-* apps as the new baseline (only when growth is intended; commit scripts/size-baseline.json)
 # CI's gzip (Linux) comes out a little larger than a Mac's for the same bytes (min sizes match): when the gap matters, take the gzip sizes from the CI run's `pnpm size` log
@@ -489,9 +493,9 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   List with fixed focus under @solidtv/solid has no length along its axis (no `height` on a vertical
   one): it moves its own box, which the renderer stops drawing once that box leaves its clipping
   parent; it scrolls against that parent. A `FocusMask` (`@tv-ui/base/list/focus-mask`;
-  styled in `@tv-ui/component/list/focus-mask` with the theme's ring right on the item's edge, no
-  gap: `maskRing(theme)`, offset 0; its corners are the item's `radius`, which a block passes as the
-  slot's `radius` (`ContentRail`: `cardRadius(theme)`, the artwork's), plus the ring's width, so the
+  styled in `@tv-ui/component/list/focus-mask` with the theme's ring around the item, no
+  gap: `maskRing(theme)`, 1 pixel over its edge; its corners follow the item's `radius`, which a block passes as the
+  slot's `radius` (`ContentRail`: `cardRadius(theme)`, the artwork's), so the
   curves stay concentric) draws the focus once for
   the whole list: it holds still while the place does not change (no slide, no flicker), slides over
   `motion` when it does, lands at once when `instant`, hides when the focus leaves and under
@@ -681,8 +685,11 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   Disabled is `alpha: 0.4`. The focused look, plus `scale: theme.focus.scale`, is one of two:
   - **The focus ring is outer by default.** Pictures (a `Card`'s artwork, a profile's avatar through
     `tileStyle`, a `FocusMask` through `maskRing`) draw `border: imageRing(theme)` (base value
-    `noImageRing(theme)`): `focus.ringWidth` in `colors.ring` right on the picture's edge, offset 0
-    whatever `focus.ringOffset` is, so it hugs the image (conformance spec "a focused card's ring hugs
+    `noImageRing(theme)`): `focus.ringWidth` in `colors.ring`, offset `-IMAGE_RING_OVERLAP` (1 pixel
+    over the picture's edge) whatever `focus.ringOffset` is, so it hugs the image. At offset 0 the two
+    smoothed edges let the page through: a dark hairline in a light picture's corners, and all along it as
+    a page glides. `pnpm rings` (`scripts/ring-check.mjs`, in CI after the build) reads the pixels on both
+    renderers in headless Chrome (conformance spec "a focused card's ring hugs
     its picture"; the test adapter forwards a `forwardStates` parent's states to its children, as the
     renderers do). Every other focusable that is not button-like draws `border: focusRing(theme)` (base value
     `noRing(theme)`), from `packages/core/src/focus-look.ts`: `focus.ringWidth` in `colors.ring`,

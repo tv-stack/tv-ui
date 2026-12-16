@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { createSignal, flush } from "solid-js";
 import { mount } from "@tv-ui/adapter-test";
-import { Box, List, darkTheme, type ScrollBarFeature, type ScrollBarSlot } from "@tv-ui/component";
+import { Box, IMAGE_RING_OVERLAP, List, darkTheme, type ScrollBarFeature, type ScrollBarSlot } from "@tv-ui/component";
 import { cardRadius } from "../card";
 import { ContentRail } from ".";
 import { ContinueWatchingRail } from "../continue-watching";
@@ -134,5 +134,5 @@ test("a focus mask follows the cards' corners: their artwork's radius, with the 
   const art = host.focused()!.find((n) => n !== host.focused() && n.get("radius") !== undefined)!;
   expect(mask.get("radius")).toBe(art.get("radius"));
   expect(mask.get("radius")).toBe(cardRadius(darkTheme));
-  expect(mask.get("border")).toMatchObject({ width: darkTheme.focus.ringWidth, offset: 0 });
+  expect(mask.get("border")).toMatchObject({ width: darkTheme.focus.ringWidth, offset: -IMAGE_RING_OVERLAP });
 });

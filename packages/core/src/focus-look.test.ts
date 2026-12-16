@@ -15,8 +15,8 @@ test("the ring is outer by default, ringOffset off the edge (3 without one); inn
 });
 
 test("a picture's ring hugs it: outside with no gap whatever ringOffset is, inside with inner", () => {
-  expect(imageRing(theme({}))).toEqual({ width: 4, color: "#3b82f6ff", offset: 0 });
-  expect(imageRing(theme({ ringOffset: 6 }), "#ffffffff", 2)).toEqual({ width: 2, color: "#ffffffff", offset: 0 });
+  expect(imageRing(theme({}))).toEqual({ width: 4, color: "#3b82f6ff", offset: -1 });
+  expect(imageRing(theme({ ringOffset: 6 }), "#ffffffff", 2)).toEqual({ width: 2, color: "#ffffffff", offset: -1 });
   expect(imageRing(theme({ ring: "inner" }))).toEqual({ width: 4, color: "#3b82f6ff" });
   expect(noImageRing(theme({}))).toEqual({ width: 0, color: "#3b82f6ff", offset: 0 });
   expect(imageRingReach(theme({}))).toBe(4);

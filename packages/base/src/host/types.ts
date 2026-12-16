@@ -42,7 +42,10 @@ export type Padding = number | readonly [vertical: number, horizontal: number] |
 export interface Border {
   width: number;
   color: Color;
-  /** Draws the border outside the box, this many pixels from its edge (0: touching it). */
+  /**
+   * Draws the border outside the box, this many pixels from its edge. 0 touches it, but both edges are
+   * smoothed, so a line of what is behind can show between them; below 0 the border lies that far over the box.
+   */
   offset?: number;
 }
 
