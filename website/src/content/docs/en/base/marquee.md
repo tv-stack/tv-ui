@@ -111,7 +111,7 @@ The text is not announced by itself: the focusable around it carries the `label`
 
 ## Adapters
 
-Works on every adapter: it needs text, a clipping box and the adapter's `measureText`. It moves one text node (and its copy) inside the clipping box by fractions of a pixel, so nothing is laid out again while it moves and the move stays smooth on a TV. It steps on the adapter's frame clock (`frames`, from the `motion` extension); without it, on a 16 ms timer. Hover needs the `hover` extension. Only one marquee runs at a time in practice: the focused or hovered one.
+Works on every adapter: it needs text, a clipping box and the adapter's `measureText`. It moves one box that carries the line (and its copy) inside the clipping box, a [`smooth`](/base/host) one: drawn on every frame, to a fraction of a pixel, so each frame moves it as far as its time asks for, at any canvas size. No text is laid out or drawn again while it moves, and at rest it is on whole pixels, sharp. It steps on the adapter's frame clock (`frames`, from the `motion` extension); without it, on the browser's animation frames. Hover needs the `hover` extension. Only one marquee runs at a time in practice: the focused or hovered one.
 
 ## Theme tokens
 

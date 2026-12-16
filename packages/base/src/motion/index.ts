@@ -1,9 +1,9 @@
 // The clock of looping animations: one per adapter, shared by every spinner, pulse and shimmer on
 // screen, so they run in step and the platform draws them in one frame. Running only while some loop
-// needs it; the adapter's `frames` drives it, or a timer when the adapter has none.
+// needs it; the adapter's `frames` drives it, or the browser's animation frames when the adapter has none.
 import { createEffect, createSignal, type Accessor } from "solid-js";
 import { loopPhase } from "@tv-ui/core";
-import { useHost, type HostAdapter } from "../host";
+import { animationFrames, useHost, type HostAdapter } from "../host";
 import { useProvidedTheme } from "../theme";
 
 type Tick = (time: number) => void;
@@ -14,14 +14,6 @@ interface Clock {
 }
 
 const clocks = new WeakMap<HostAdapter, Clock>();
-/** About one frame at 60 Hz, for adapters without a frame clock. */
-const FALLBACK_STEP = 16;
-
-function timerFrames(callback: Tick): () => void {
-  const timer = setInterval(() => callback(Date.now()), FALLBACK_STEP);
-  return () => clearInterval(timer);
-}
-
 /** Subscribes `tick` to the adapter's shared clock; returns the unsubscribe. */
 function subscribe(host: HostAdapter, tick: Tick): () => void {
   let clock = clocks.get(host);
@@ -29,7 +21,7 @@ function subscribe(host: HostAdapter, tick: Tick): () => void {
   const c = clock;
   c.ticks.add(tick);
   if (!c.stop) {
-    const frames = host.frames ? host.frames.bind(host) : timerFrames;
+    const frames = host.frames ? host.frames.bind(host) : animationFrames;
     c.stop = frames((time) => {
       for (const t of [...c.ticks]) t(time);
     });

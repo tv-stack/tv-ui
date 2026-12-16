@@ -920,6 +920,8 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         const m = made(kind, props, node);
         // Before its style: the first color it gets is already the image's tint.
         if ("src" in props) boxImage(node, m, props);
+        // A translate layer is drawn between pixels while it moves; text anywhere else goes on whole ones.
+        if (props.smooth) node.layer = true;
         styleBox(node, m, props);
         // A focusable's states reach the boxes inside it only with @solidtv/solid's `forwardStates`.
         const forward = kind === "focusable" ? (props.forwardStates ? { focused: () => m.focused() && focusLook(), hovered: m.hovered } : null) : useContext(Forward);

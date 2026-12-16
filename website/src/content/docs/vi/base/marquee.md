@@ -111,7 +111,7 @@ Chữ không tự được đọc: focusable bao quanh mang `label`, nên chứa
 
 ## Adapter
 
-Chạy trên mọi adapter: cần chữ, một khung cắt và `measureText` của adapter. Nó dịch một node chữ (và bản sao) trong khung cắt theo phần lẻ của pixel, nên không có gì được layout lại khi nó chạy và chuyển động vẫn mượt trên TV. Nó chạy theo đồng hồ khung hình của adapter (`frames`, từ extension `motion`); không có thì theo một timer 16 ms. Hover cần extension `hover`. Trên thực tế chỉ một marquee chạy cùng lúc: cái đang focus hoặc đang hover.
+Chạy trên mọi adapter: cần chữ, một khung cắt và `measureText` của adapter. Nó dịch một box mang dòng chữ (và bản sao) trong khung cắt, một box [`smooth`](/base/host): được vẽ ở mỗi khung hình, tới phần lẻ của pixel, nên mỗi khung hình dịch nó đúng bằng quãng thời gian của khung đó, ở mọi cỡ canvas. Không có chữ nào được layout hay vẽ lại khi nó chạy, và khi đứng yên nó nằm trên pixel nguyên, nét. Nó chạy theo đồng hồ khung hình của adapter (`frames`, từ extension `motion`); không có thì theo các animation frame của trình duyệt. Hover cần extension `hover`. Trên thực tế chỉ một marquee chạy cùng lúc: cái đang focus hoặc đang hover.
 
 ## Theme token
 

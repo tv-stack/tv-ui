@@ -103,6 +103,7 @@ Both adapters pass the same shared suites: the [conformance suite](/docs/adapter
 | `VirtualList` | built in: only the items near the selection are made | built in: only the items near the selection are made (the adapter keeps the window) |
 | State styles (`$focus`, `$hover`, `$pressed`, `$disabled`) | built in | built in |
 | Transitions | `x`, `y`, `width`, `height`, `color`, `alpha`, `scale`, `rotation` | `x`, `y`, `width`, `height`, `color`, `alpha`, `scale`; `rotation` is ignored (see the gaps) |
+| `smooth` boxes (what they carry drawn to a fraction of a pixel) | everything is drawn so | a translate layer of the renderer, 63 at most; other text goes on whole pixels |
 | `focus(node, { instant })` | built in | built in |
 | `parentNode`, `childNodes` | built in | built in |
 | `onLayout` | built in | built in, checked after each frame |

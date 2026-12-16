@@ -1,32 +1,11 @@
 // The motion extension: looping animations (spinners, pulses, shimmers) step on the browser's
 // animation frames, and the platform's "reduce motion" setting reaches the kit. Opt-in:
 // `createRendererWith([motion], options, target)`, from `@tv-ui/adapter-solidtv/motion`.
-// Without it, the kit steps its loops on a timer and assumes motion is on.
+// Without it, the kit steps its loops on animation frames of its own and assumes motion is on.
 import { createSignal, runWithOwner } from "solid-js";
-import type { HostAdapterExtension } from "@tv-ui/base";
-import { globalScope } from "@tv-ui/core";
+import { animationFrames, type HostAdapterExtension } from "@tv-ui/base";
 
-type Frame = (callback: (time: number) => void) => unknown;
-type Cancel = (handle: unknown) => void;
-
-/** Calls `callback` on every animation frame, with the frame's time, until the returned function is called. */
-export function animationFrames(callback: (time: number) => void): () => void {
-  const g = globalScope as { requestAnimationFrame?: Frame; cancelAnimationFrame?: Cancel };
-  const request: Frame = g.requestAnimationFrame?.bind(globalScope) ?? ((cb) => setTimeout(() => cb(Date.now()), 16));
-  const cancel: Cancel = g.cancelAnimationFrame?.bind(globalScope) ?? ((h) => clearTimeout(h as ReturnType<typeof setTimeout>));
-  let handle: unknown;
-  let running = true;
-  const step = (time: number) => {
-    if (!running) return;
-    callback(time);
-    handle = request(step);
-  };
-  handle = request(step);
-  return () => {
-    running = false;
-    cancel(handle);
-  };
-}
+export { animationFrames };
 
 let watched: (() => boolean) | undefined;
 

@@ -3,13 +3,15 @@
 // ./features) have no GPU to look at.
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { Show, createSignal, flush, type Element } from "solid-js";
-import { Box, Focusable, List, LiveTexture, createLiveSource, useHost, useViewport, type FocusPlace, type HostAdapter, type HostNode, type LiveTextureSource } from "@tv-ui/base";
+import { Box, Focusable, List, LiveTexture, Marquee, createElapsed, createLiveSource, useHost, useViewport, type Color, type FocusPlace, type HostAdapter, type HostNode, type LiveTextureSource } from "@tv-ui/base";
 import { FocusMask } from "@tv-ui/base/list/focus-mask";
-import { fakeGl, fakePixels, type FakeGl } from "./fake-gl";
+import { fakeGl, fakePixels, fakeTextCanvas, type FakeGl } from "./fake-gl";
 
 export interface LiveProbe {
-  /** Starts the adapter's renderer on `canvas` with its `liveTexture`, `liveViewport`, `reveal`, `fixedFocus`, `scrollMargin`, `springScroll` and `overlay` and renders `ui`. */
-  mount(ui: () => Element, canvas: HTMLCanvasElement): { dispose(): void };
+  /** Starts the adapter's renderer on `canvas` with its `liveTexture`, `liveViewport`, `reveal`, `fixedFocus`, `scrollMargin`, `springScroll`, `overlay` and (unless `motion: false`) `motion`, and renders `ui`. */
+  mount(ui: () => Element, canvas: HTMLCanvasElement, options?: { motion?: boolean }): { dispose(): void };
+  /** Whether text is drawn here: an adapter whose renderer needs a font file first has none to load. */
+  text: boolean;
 }
 
 /** Registers the suite under `describe("live: <name>")`. */
@@ -301,5 +303,81 @@ export function runLive(name: string, probe: LiveProbe): void {
         expect(host.bounds!(refs.rows[5]!).y).toBeCloseTo(390, 0);
       });
     }
+    describe("motion on every frame", () => {
+      const FRAME = 1000 / 60;
+
+      /** Mounts `ui` on animation frames the test steps itself: in the order they were asked for, promises settled after each, as a browser runs them. */
+      async function stepped(ui: () => Element, options?: { motion?: boolean }) {
+        const gl = fakeGl();
+        let queue: [number, (t: number) => void][] = [];
+        let id = 0;
+        let time = 1000;
+        vi.stubGlobal("requestAnimationFrame", (cb: (t: number) => void) => (queue.push([++id, cb]), id));
+        vi.stubGlobal("cancelAnimationFrame", (h: number) => void (queue = queue.filter(([i]) => i !== h)));
+        vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: false, baseURI: "http://localhost/", createElement: () => fakeTextCanvas(), getElementById: () => null }));
+        vi.stubGlobal("window", new EventTarget());
+        const app = probe.mount(ui, gl.canvas, options);
+        stop = () => app.dispose();
+        flush();
+        const frame = async () => {
+          time += FRAME;
+          const now = queue;
+          queue = [];
+          for (const [, cb] of now) {
+            cb(time);
+            await Promise.resolve();
+          }
+        };
+        /** Runs `count` frames: how many of them were drawn, and where the first quad was in each. */
+        const frames = async (count: number) => {
+          const before = gl.frames;
+          const at: number[] = [];
+          for (let i = 0; i < count; i++) {
+            await frame();
+            // Its own vertices, and what a translate layer adds to them.
+            at.push(gl.vertices[0]! + (gl.uniforms.get("u_offset")?.[2] ?? 0));
+          }
+          return { drawn: gl.frames - before, steps: at.slice(1).map((x, i) => at[i]! - x) };
+        };
+        return { gl, frames };
+      }
+
+      // 45 pixels a second at 60 frames: 0.75 a frame, which whole pixels would make 1, 1, 1, 0.
+      const SPEED = 45;
+      const title = () => (
+        <Marquee fontSize={20} lineHeight={30} width={200} x={10.3} speed={SPEED} delay={100}>
+          The Hunger Games: Sunrise on the Reaping
+        </Marquee>
+      );
+
+      for (const motion of [true, false])
+        test(`a running Marquee is drawn on every frame, each ${SPEED / 60} px on${motion ? "" : ", without the motion extension too"}`, async () => {
+          const { gl, frames } = await stepped(title, { motion });
+          await frames(20);
+          const made = gl.textures.size;
+          const { drawn, steps } = await frames(60);
+          expect(drawn).toBe(60);
+          if (probe.text) for (const step of steps) expect(step).toBeCloseTo(SPEED / 60, 2);
+          expect(gl.textures.size).toBe(made);
+        });
+
+      test("a smooth box moves what is in it by even parts of a pixel, on every frame", async () => {
+        function Mover() {
+          const elapsed = createElapsed(() => true);
+          return (
+            <Box width={400} height={60} clip>
+              <Box smooth x={(-elapsed() * SPEED) / 1000} width={900} height={60}>
+                <Box width={300} height={30} color={0xff0000ff as unknown as Color} />
+              </Box>
+            </Box>
+          );
+        }
+        const { frames } = await stepped(() => <Mover />);
+        await frames(10);
+        const { drawn, steps } = await frames(60);
+        expect(drawn).toBe(60);
+        for (const step of steps) expect(step).toBeCloseTo(SPEED / 60, 2);
+      });
+    });
   });
 }
