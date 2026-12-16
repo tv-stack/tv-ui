@@ -13,7 +13,7 @@
 import { createEffect, createRoot, runWithOwner } from "solid-js";
 import { ElementNode, activeElement } from "@solidtv/solid";
 import type { HostAdapterExtension } from "@tv-ui/base";
-import { paceSpringScroll, springScrollChase, springScrollOf, stepSpringScroll, type ScrollMargin, type SpringScrollPace, type SpringScrollSettle, type SpringScrollSpring, type SpringScrollState } from "@tv-ui/core";
+import { keepInMargin, paceSpringScroll, scrollMarginOf, springScrollChase, springScrollOf, stepSpringScroll, type ScrollMargin, type SpringScrollPace, type SpringScrollSettle, type SpringScrollSpring, type SpringScrollState } from "@tv-ui/core";
 import { listHooks } from "./list-hooks";
 import { animationFrames, prefersReducedMotion } from "./motion";
 import { restList, reveal } from "./reveal";
@@ -47,14 +47,18 @@ interface Glide extends SpringScrollState {
 // Settings that place a value at once: one object, so the renderer reuses its controller for it.
 const AT_ONCE = { duration: 0 };
 
-// A list whose child holds rows of its own (a grid in a page) brings the focused row to its margin
-// (`scrollMargin`, else its edge) on the side the focus moves to, as a row that is a child of its own
-// comes in: each key moves the page on by the row's step, so it glides through the grid as from rail
-// to rail, instead of standing still while the focus moves through rows that already show. The reveal
-// and the margins keep the whole child in view; this moves the list on from where they placed it, and
-// a layout that follows (cards made as they come into view) leaves the focus where the key put it.
+// A list whose child holds rows of its own (a grid in a page) keeps the focused row, not only the
+// focused card, between its margins (`scrollMargin`, else its edges), as it keeps a row that is a child
+// of its own: moving as little as it takes, so a key to a row below the view moves the page by that
+// row's step (a row and its gap), as from rail to rail, and a key to a row already in full view (back up
+// the grid, along a row) moves nothing. The reveal and the margins placed the list for the focused card;
+// this moves it on from where they placed it, and a layout that follows (cards made as they come into
+// view) leaves the focus where the key put it.
 let last: ElementNode | undefined;
 let hold: { list: ElementNode; at: number } | null = null;
+// Where each vertical list around the focus rested when the key came: a grid's row is kept in the
+// margins from there (the reveal may since have moved the page to show the whole grid).
+const before = new Map<ElementNode, number>();
 
 const inTree = (node: ElementNode) => {
   let n: ElementNode | undefined = node;
@@ -62,10 +66,9 @@ const inTree = (node: ElementNode) => {
   return !!n && (n as { lng?: unknown }).lng !== undefined && n !== node;
 };
 
-/** Brings the focused row of a grid in a gliding list to the margin it moves toward. */
+/** Keeps the focused row of a grid in a gliding list between the list's margins. */
 function follow(node: ElementNode, from: ElementNode): void {
   if (activeElement() !== node || !inTree(from)) return;
-  const down = placeOf(node, "vertical") > placeOf(from, "vertical");
   let row: ElementNode | undefined;
   for (let child = node, list = node.parent; list; child = list, list = list.parent) {
     if (!isList(list) || orientationOf(list) !== "vertical") continue;
@@ -74,13 +77,11 @@ function follow(node: ElementNode, from: ElementNode): void {
       continue;
     }
     if (!springOf(list)) return;
-    const margin = (list as { scrollMargin?: number | ScrollMargin }).scrollMargin;
-    // The list's margins (a number is both sides), read here: the margins' own module is not needed.
-    const start = typeof margin === "number" ? margin : (margin?.start ?? 0);
-    const end = typeof margin === "number" ? margin : (margin?.end ?? 0);
+    // The list's margins, read here: the margins' own module is not needed.
+    const { start, end } = scrollMarginOf((list as { scrollMargin?: number | ScrollMargin }).scrollMargin);
     const m = restingMetrics(list, "vertical");
     const at = placeOf(row, "vertical") - placeOf(list, "vertical");
-    const next = Math.min(Math.max(0, m.content - m.viewport), Math.max(0, down ? at + ((row.height as number) || 0) - m.viewport + end : at - start));
+    const next = keepInMargin(before.get(list) ?? m.offset, at, (row.height as number) || 0, m.viewport, Math.max(0, m.content - m.viewport), start, end);
     if (Math.abs(next - m.offset) >= 0.5) restList(list, "vertical", next);
     hold = { list, at: placeOf(node, "vertical") };
     return;
@@ -128,6 +129,10 @@ let clear: ReturnType<typeof setTimeout> | undefined;
 const heard = new WeakSet<EventTarget>();
 const onKey = (e: Event) => {
   if (e.isTrusted === false) return;
+  if (!key) {
+    before.clear();
+    for (let list = last?.parent; list; list = list.parent) if (isList(list) && orientationOf(list) === "vertical") before.set(list, restingMetrics(list, "vertical").offset);
+  }
   key = true;
   clearTimeout(clear);
   clear = setTimeout(() => (key = false), 0);

@@ -2555,7 +2555,10 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       if (slow.eases) expect(slow.at).toBeLessThan(200);
     });
 
-    spec("springScroll: rails, then a grid whose rows fit the view, then rails: every key down and up moves the page on, and a held key glides through with no still frame and no throw", async () => {
+    // Rails 400 tall, a grid of 3 rows 237 tall (as tall as its rows: the page scrolls it), rails again;
+    // the page's gap and the grid's are 40, its margins 96 and 160, as on a TV app's Home. Row i's first
+    // button is `R{i}C0`; rows 3 to 5 are the grid's.
+    const gridPage = () => {
       const refs = { list: undefined as HostNode | undefined, first: [] as HostNode[] };
       // A row of 6 buttons; `first` keeps each row's first one.
       const row = (i: number, height: number) => (
@@ -2571,7 +2574,6 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
             {row(0, 400)}
             {row(1, 400)}
             {row(2, 400)}
-            {/* A grid of 3 rows, as tall as its rows: the page scrolls it. */}
             <List orientation="vertical" gap={40} width={1920} height={3 * 237 + 2 * 40}>
               {row(3, 237)}
               {row(4, 237)}
@@ -2583,6 +2585,11 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           </List>
         </Box>
       );
+      return { refs, ui };
+    };
+
+    spec("springScroll: rails, then a grid whose rows fit the view, then rails: every key down moves the page on, and a held key glides through with no still frame and no throw", async () => {
+      const { refs, ui } = gridPage();
       const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
       await a.layout();
       await a.focus(refs.first[0]!);
@@ -2600,8 +2607,8 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         const from = offset();
         await a.key("ArrowUp");
         expect(a.focused()).toBe(`R${i}C0`);
-        // The first Up turns back: the margins move the page only once the focus reaches the top one.
-        if (i <= 5) expect(from - offset()).toBeGreaterThan(50);
+        // Back up, the page moves only for a row above the margin: never the other way.
+        expect(from - offset()).toBeGreaterThanOrEqual(-0.5);
       }
       await a.key("ArrowUp");
       // Held: every frame moves on, none jumps, and it rests where the focus is, never past it.
@@ -2634,6 +2641,82 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         expect(after.at(-1)!).toBeCloseTo(target, 0);
         expect(Math.max(...frames)).toBeLessThanOrEqual(target + 0.5);
       }
+      cleanup();
+    });
+
+    // Rows start at 0, 440 and 880; the grid's at 1320, 1597 and 1874 (277 apart: a row and its gap);
+    // row 6 at 2151. Each key, the row it focuses and where the page goes: a row is kept between 96 from
+    // the view's top and 160 from its bottom, moving as little as it takes, as the rails are.
+    const gridMoves: [string, string, number][] = [
+      ["ArrowDown", "R1C0", 0],
+      ["ArrowDown", "R2C0", 360],
+      // Into the grid and through it: one row's step each.
+      ["ArrowDown", "R3C0", 637],
+      ["ArrowDown", "R4C0", 914],
+      // Down, Up, Down, Up: both rows show in full between the margins, so nothing moves.
+      ["ArrowUp", "R3C0", 914],
+      ["ArrowDown", "R4C0", 914],
+      ["ArrowUp", "R3C0", 914],
+      ["ArrowDown", "R4C0", 914],
+      // Down, Down, then Up: the last grid row, out of the grid, and back up into it in full view.
+      ["ArrowDown", "R5C0", 1191],
+      ["ArrowDown", "R6C0", 1631],
+      ["ArrowUp", "R5C0", 1631],
+      // Up, Up: rows above the margin come in by as little as it takes, then a rail as before.
+      ["ArrowUp", "R4C0", 1501],
+      ["ArrowUp", "R3C0", 1224],
+      ["ArrowUp", "R2C0", 784],
+      ["ArrowDown", "R3C0", 784],
+      // Right, Right, Left, Left in a grid row: the page stays.
+      ["ArrowRight", "R3C1", 784],
+      ["ArrowRight", "R3C2", 784],
+      ["ArrowLeft", "R3C1", 784],
+      ["ArrowLeft", "R3C0", 784],
+      ["ArrowDown", "R4C0", 914],
+    ];
+
+    spec("springScroll: in a grid in a gliding page, keys 1 s apart keep the focused row between the margins as rails do: a row out of them is one row's step, a row in full view moves nothing, a turn never moves the page the wrong way, Left and Right never move it", async () => {
+      const { refs, ui } = gridPage();
+      const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(refs.first[0]!);
+      const offset = () => a.host().listState!(refs.list!)!.offset;
+      for (const [key, focused, to] of gridMoves) {
+        await a.key(key);
+        expect(a.focused()).toBe(focused);
+        expect(offset()).toBeCloseTo(to, 0);
+      }
+      cleanup();
+    });
+
+    spec("springScroll: in a grid in a gliding page, keys 300 ms apart (each sent while the last one's glide runs) go to the same places: no key sends the page against it, Left and Right do not move it, and every frame moves toward the target, never past it", async () => {
+      const { refs, ui } = gridPage();
+      const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(refs.first[0]!);
+      const offset = () => a.host().listState!(refs.list!)!.offset;
+      const eases = !!a.ease;
+      a.ease?.();
+      const shown = () => -a.drawn(refs.first[0]!).y;
+      let target = offset();
+      for (const [key, focused, to] of gridMoves) {
+        const sign = key === "ArrowDown" ? 1 : key === "ArrowUp" ? -1 : 0;
+        await a.repeat(key, 0);
+        expect(a.focused()).toBe(focused);
+        expect(offset()).toBeCloseTo(to, 0);
+        if (sign) expect((to - target) * sign).toBeGreaterThanOrEqual(-0.5);
+        else expect(to).toBeCloseTo(target, 0);
+        target = to;
+        let prev = shown();
+        for (let t = 0; t < 300; t += 16) {
+          await a.wait(16);
+          const now = shown();
+          if (eases) expect(Math.abs(to - now)).toBeLessThanOrEqual(Math.abs(to - prev) + 0.01);
+          prev = now;
+        }
+      }
+      await a.wait(2000);
+      expect(shown()).toBeCloseTo(914, 0);
       cleanup();
     });
 

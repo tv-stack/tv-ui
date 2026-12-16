@@ -555,13 +555,17 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   after the key is let go on a slow TV. It never passes its target (`overshoot: false`) and skips the
   reveal's catch-up; it applies `reveal` first on both adapters, so its hooks wrap the reveal's. The wheel, a drag, touch, a bar, a click, Back
   and `useFocus` scroll as before. A grid whose rows all fit its own box (a few rows of a `CardGrid`)
-  inside a gliding page does not scroll itself; the page brings the focused grid row to its margin on
-  the side the focus moves toward, so rail → grid → rail is one glide. adapter-tvstack takes the scroll
+  inside a gliding page does not scroll itself; the page keeps the focused grid row between its margins
+  (core's `keepInMargin`, from where the page was going when the key came), as little as it takes, as
+  for rails: a row out of them is one row's step, so rail → grid → rail is one glide; a row in full view
+  (a turn back, Left and Right) moves nothing, and no key moves the page against it. The size check lets
+  the spring-scroll apps hold core's `scroll-margin.js` (`SCROLL_MARGIN_MATH`), never the adapter's. adapter-tvstack takes the scroll
   over in `hooks.scroll` (called by `setOffset` before it tweens, on the core's animator) and gives the
   grid its room in `hooks.geometry`; adapter-solidtv runs the spring on its own frames from
   `listHooks.scrolling` (called by `trailAtMost`), listening for trusted keys on the window. Specs
   `springScroll:` in `test/features.tsx` (the probes' `longFrame(ms)` and `frameTime(ms)`, every frame
-  that long: a slow TV) and
+  that long: a slow TV; `gridPage` and `gridMoves`: each key's target in and around a grid, 1 s and
+  300 ms apart) and
   `packages/adapter-solidtv/test/spring-scroll.test.ts`; size apps `spring-scroll` (vs `reveal`) and
   `tvstack-spring-scroll` (vs `tvstack-reveal`), and only they may hold it (`SPRING_SCROLL` in
   `scripts/size-check.mjs`); the app-* starts do not turn it on (an app adds it).

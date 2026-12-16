@@ -66,8 +66,11 @@ const FIXED_FOCUS = /\/adapter-(solidtv|tvstack)\/dist\/fixed-focus\.js$|\/list\
 // tvstack-scroll-past-end) may hold it; an app with fixed focus alone must not.
 const SCROLL_PAST_END = /\/adapter-(solidtv|tvstack)\/dist\/scroll-past-end\.js$/;
 // Scroll margins (a List's `scrollMargin`), with their math in core: only the apps named for them
-// (scroll-margin, tvstack-scroll-margin) may hold them; the app-* defaults must not.
+// (scroll-margin, tvstack-scroll-margin) may hold them; the app-* defaults must not. The spring scroll
+// apps may hold the core's math alone (`keepInMargin`: a grid's row kept in the page's margins), never
+// the adapter's extension.
 const SCROLL_MARGIN = /\/adapter-(solidtv|tvstack)\/dist\/scroll-margin\.js$|\/core\/dist\/scroll-margin\.js$/;
+const SCROLL_MARGIN_MATH = /\/core\/dist\/scroll-margin\.js$/;
 // The adapter's spring scroll and its math: only the apps named for it (spring-scroll, tvstack-spring-scroll) may hold them.
 const SPRING_SCROLL = /\/adapter-(solidtv|tvstack)\/dist\/spring-scroll\.js$|\/core\/dist\/spring-scroll\.js$/;
 // The adapter's truncate extension (text cut after every character that fits before the ellipsis):
@@ -220,7 +223,7 @@ for (const file of apps) {
     if (held.length) errors.push(`${name} contains scrolling past the end it does not import:\n    ${held.join("\n    ")}`);
   }
   if (!name.endsWith("scroll-margin")) {
-    const held = r.modules.filter((m) => SCROLL_MARGIN.test(m.replaceAll("\\", "/")));
+    const held = r.modules.filter((m) => SCROLL_MARGIN.test(m.replaceAll("\\", "/")) && !(name.endsWith("spring-scroll") && SCROLL_MARGIN_MATH.test(m.replaceAll("\\", "/"))));
     if (held.length) errors.push(`${name} contains scroll margins it does not import:\n    ${held.join("\n    ")}`);
   }
   if (!name.endsWith("spring-scroll")) {

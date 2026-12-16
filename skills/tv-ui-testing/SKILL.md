@@ -232,8 +232,11 @@ landing between the margins, a click that moves nothing, `fixedFocus` winning, a
 a page with margins), `springScroll` (a held key at 100 and 50 ms moves the page every frame with no
 throw, and once let go it rests on the focused row without passing it; a long frame moves it no
 further than two frames would; a list's own `springScroll` overrides the app's and the wheel keeps the
-ease; rails, then a grid whose rows fit the view, then rails: every key down and up moves the page on,
-and a held key glides through; on 100 ms frames (the probe's `frameTime(ms)`, adapter-tvstack's
+ease; rails, then a grid whose rows fit the view, then rails (`gridPage`): every key down moves the page
+on, and a held key glides through; the same page with `gridMoves`, the exact target per key for Down
+into and through the grid, Down Up Down Up, Down Down Up, Up Up, Right Right Left Left: keys 1 s apart
+(`key`) and 300 ms apart (`repeat(key, 0)` and 16 ms frames), no target against its key, no frame
+moving away from the target; on 100 ms frames (the probe's `frameTime(ms)`, adapter-tvstack's
 harness also giving `performance.now` its clock) two keys a frame keep the page within `maxLag` and it
 rests within 500 ms; the probe's `longFrame(ms)` makes one frame that long), `truncate` (text cut by `maxLines` fits its width while one more
 character would not, no space before `…`, whole words on every line but the last, Vietnamese accents

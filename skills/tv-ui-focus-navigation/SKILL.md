@@ -297,8 +297,13 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   ease); the wheel, a drag, touch, a bar, a click, Back and `useFocus` scroll as before. In a page
   whose grid holds all its rows in its own box (a few rows of a `CardGrid`), the grid does not scroll
   itself (adapter-tvstack: `hooks.geometry` gives it no room to scroll; adapter-solidtv: its `scroll`
-  set to `"none"` in `listHooks.selected`) and the page brings the focused grid row to the margin on
-  the side the focus moves toward, so rail → grid → rail is one glide with no still frame. Its hooks:
+  set to `"none"` in `listHooks.selected`) and the page keeps the focused grid row (not only the card)
+  between its margins with `keepInMargin`, from where the page was going when the key came (the reveal
+  may since have moved it to show the whole grid), moving as little as it takes: a row out of the
+  margins is one row's step (row and gap), as rail to rail, so rail → grid → rail is one glide with no
+  still frame; a row in full view (a turn back, Left and Right) moves nothing, and the page never moves
+  against the key (v1 and v2 snapped the row to the margin on the key's side, which moved it 310 px the
+  wrong way on a turn and 587 px on Right). Its hooks:
   adapter-tvstack's `hooks.scroll` (called by `setOffset` before it tweens; true takes the scroll over,
   on the core's own animator) and `hooks.geometry`; adapter-solidtv's `listHooks.scrolling` (called
   by `trailAtMost` before its catch-up). Specs `springScroll:` in `test/features.tsx`, and

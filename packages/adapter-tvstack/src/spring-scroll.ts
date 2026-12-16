@@ -10,7 +10,7 @@
 import type { Node } from "@tv-stack/renderer";
 import type { Animation } from "@tv-stack/renderer/animation";
 import type { HostAdapterExtension } from "@tv-ui/base";
-import { SPRING_SCROLL_MAX_STEP, SPRING_SCROLL_PRECISION, paceSpringScroll, springScrollChase, springScrollOf, type ScrollMargin, type SpringScrollPace, type SpringScrollSettle, type SpringScrollSpring } from "@tv-ui/core";
+import { SPRING_SCROLL_MAX_STEP, SPRING_SCROLL_PRECISION, keepInMargin, paceSpringScroll, scrollMarginOf, springScrollChase, springScrollOf, type ScrollMargin, type SpringScrollPace, type SpringScrollSettle, type SpringScrollSpring } from "@tv-ui/core";
 import { contains, internalOf, metas, type TvStackInternal } from "./kit";
 import { reveal } from "./reveal";
 
@@ -50,9 +50,17 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
     let key = false;
     // The focus the last key gave.
     let last: Node | null = null;
+    // Where each vertical list around the focus was going when the key came: a grid's row is kept in
+    // the margins from there (the reveal may since have moved the page to show the whole grid).
+    const before = new Map<Node, number>();
     k.addKeyLayer(() => {
       if (key) return;
       key = true;
+      before.clear();
+      for (let list = last && k.kitParent(last); list; list = k.kitParent(list)) {
+        const m = metas.get(list);
+        if (m?.content && m.vertical) before.set(list, m.offset);
+      }
       queueMicrotask(() => (key = false));
     });
     // The spring each list's content runs now, and how fast keys move its target.
@@ -63,12 +71,12 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
       if (own === undefined || own === true) return own || all ? app : null;
       return own === false ? null : springScrollOf(own);
     };
-    // A list whose child holds rows of its own (a grid in a page) brings the focused row to its margin
-    // (`scrollMargin`, else its edge) on the side the focus moves to, as a row that is a child of its
-    // own comes in: each key moves the page on by the row's step, so it glides through the grid as
-    // from rail to rail, instead of standing still while the focus moves through rows that already
-    // show. The reveal and the margins keep the whole child in view; this moves the list on from where
-    // they placed it.
+    // A list whose child holds rows of its own (a grid in a page) keeps the focused row, not only the
+    // focused card, between its margins (`scrollMargin`, else its edges), as it keeps a row that is a
+    // child of its own: moving as little as it takes, so a key to a row below the view moves the page by
+    // that row's step (a row and its gap), as from rail to rail, and a key to a row already in full view
+    // (back up the grid, along a row) moves nothing. The reveal and the margins placed the list for the
+    // focused card (they may leave the row's title out); this moves it on from where they placed it.
     // The list a key moved on so, and where it keeps the focus: a layout that follows (cards made as
     // they come into view, which the reveal and the margins answer) leaves the focus there.
     let hold: { list: Node; at: number } | null = null;
@@ -112,7 +120,6 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
       // whatever order they were applied.
       queueMicrotask(() => {
         if (k.focused() !== node || !contains(k.app, from)) return;
-        const down = k.placeOf(node, "vertical") > k.placeOf(from, "vertical");
         // The row: the child, nearest the focus, of a vertical list inside the gliding one.
         let row: Node | null = null;
         for (let child = node, list = k.kitParent(node); list; child = list, list = k.kitParent(list)) {
@@ -123,15 +130,12 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
             continue;
           }
           if (!springOf(list)) return;
-          const margin = m.props.scrollMargin as number | ScrollMargin | undefined;
-          // The list's margins (a number is both sides), read here: the margins' own module is not needed.
-          const start = typeof margin === "number" ? margin : (margin?.start ?? 0);
-          const end = typeof margin === "number" ? margin : (margin?.end ?? 0);
+          // The list's margins, read here: the margins' own module is not needed.
+          const { start, end } = scrollMarginOf(m.props.scrollMargin as number | ScrollMargin | undefined);
           const g = k.geometry(list);
           const at = k.placeOf(row, "vertical") - k.placeOf(m.content, "vertical");
-          // Moving down, the row ends `end` before the view's end; up, it starts `start` after its start.
           const view = g.cut ? g.end - g.origin : g.view;
-          const next = Math.min(g.max, Math.max(0, down ? at + row._h - view + end : at - start));
+          const next = keepInMargin(before.get(list) ?? m.offset, at, row._h, view, g.max, start, end);
           if (Math.abs(next - m.offset) >= 0.5) move(list, next);
           hold = { list, at: k.placeOf(node, "vertical") };
           return;
