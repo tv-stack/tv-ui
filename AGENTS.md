@@ -287,18 +287,27 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   jump to the first or last enabled item in a group (`edgeKey`, `packages/core/src/focus-group.ts`).
 - Overlays hold focus in a `FocusScope` (with `trap` for dialogs), and give it back when they
   close: as the exit animation starts (`Layer`'s `active` turns false), so nothing that is leaving
-  keeps the focus or takes a key or a press.
+  keeps the focus or takes a key or a press. When any `Layer` becomes active (`onLayerOpen` in
+  `packages/base/src/overlay/index.tsx`), or when an interactive `Tooltip` trigger (`onPress`) is
+  activated, `Tooltip` cancels any pending delay, hides immediately (no `closeDelay`, fade linger,
+  or `skipDelay` carry-over), and stays suppressed while the same focus/hover persists until a fresh
+  focus-in or hover-in.
 - Overlay motion: Dialog and AlertDialog (styled) fade in growing from 96% and Sheet slides in, over
   the theme's `motion` (200 ms, ease-out), the scrim fading with them, and leave in reverse; under
   reduced motion (`useReducedMotion`) they only fade (`packages/base/src/dialog/Dialog.tsx`,
   `packages/base/src/sheet/Sheet.tsx`). Drag to close is opt-in: `drag={dragToClose()}` from
   `@tv-ui/base/dialog/drag` (styled: `@tv-ui/component/dialog/drag`) docks a Dialog, AlertDialog
   or Sheet at the stage's bottom on a touch screen (`(pointer: coarse)`, never the user agent), and
-  with a mouse (`pointer`: `(any-pointer: fine)`) keeps a Dialog centered with the same pill (a Sheet
+  with a mouse (`pointer`: `(any-pointer: fine)`) keeps a Dialog centered with the pill (a Sheet
   docks), which the mouse drags the same way; a TV with only its remote gets nothing. Docked it is
-  full width; the pill sits centered in a 48-pixel strip that a finger or the mouse drags down: it falls out (220 ms,
-  accelerating) past 240 stage pixels or on a flick (`dragCloses`) and springs back (250 ms,
-  decelerating) otherwise; a docked Sheet runs the theme's 200 ms, like the Dialog. The pill reads
+  full width; the pill scales with `theme.spacing.xs` (`36×4` in compact desktop themes, `72×8` in
+  1080p/phone themes, overridable via `pill`) and sits centered in a top grab strip whose height
+  matches the panel's bottom padding (styled `Dialog`, `AlertDialog` and `Sheet` set top padding to
+  `0` when the pill shows, so top-edge-to-header equals bottom padding). Dragging past `distance`
+  (`30 × spacing.xs`: `120` desktop, `240` TV/phone) or flicking down (`dragCloses`) slides the
+  panel smoothly downward over 220 ms (accelerating, and fading out when centered; clicking/tapping
+  the pill on an animated dialog slides down too; reduced motion disables the slide) and springs
+  back (250 ms, decelerating) otherwise; a docked Sheet runs the theme's 200 ms, like the Dialog. The pill reads
   the finger's stage point as its own point plus `bounds(pill)`, since an adapter reports points relative to the moving panel. A
   value the pill reads from the panel's rect is a memo of that value alone (`width` in Dialog): a
   new measured height must not set it again, or the renderer lays out in a loop. The spec is in

@@ -163,6 +163,22 @@ export interface LayerProps extends OmitProps<FocusScopeProps, "x" | "y" | "widt
   urgent?: boolean;
 }
 
+// Active overlay layers notify passive hints (Tooltip) when a layer opens, so tooltips hide
+// immediately instead of lingering behind or over a dialog, sheet, popover or menu.
+const layerListeners = new Set<() => void>();
+
+/** Subscribes to any modal/overlay {@link Layer} becoming active. Returns the unsubscribe function. */
+export function onLayerOpen(fn: () => void): () => void {
+  layerListeners.add(fn);
+  return () => layerListeners.delete(fn);
+}
+
+const notifyLayerOpen = () => {
+  untrack(() => {
+    for (const fn of [...layerListeners]) fn();
+  });
+};
+
 /**
  * One overlay panel above the app: optionally a scrim under it, then a {@link FocusScope} at stage
  * coordinates holding the content. Dialog, AlertDialog, Sheet and Popover are built on it; build
@@ -188,7 +204,8 @@ export function Layer(props: LayerProps): Element {
     queueMicrotask(() => focus(target));
   };
   createEffect(active, (on, previous) => {
-    if (previous !== undefined && !on) restore();
+    if (on) notifyLayerOpen();
+    else if (previous !== undefined) restore();
   });
   onCleanup(restore);
 
