@@ -149,7 +149,7 @@ const SCROLL_BAR_CODE = /\/scroll-bar\/|\/adapter-solidtv\/dist\/(scroll|motion|
 const SHIMMER_CODE = /\/block\/dist\/card\/shimmer\/|\/base\/dist\/(skeleton|motion)\/|\/core\/dist\/loop\.js$/;
 // What the card's opt-in title marquee brings (the Marquee, its clock, the reduced-motion and
 // focus-visible checks): allowed only in block-card-marquee.
-const MARQUEE_CODE = /\/block\/dist\/card\/marquee\/|\/(base|component)\/dist\/marquee\/|\/base\/dist\/motion\/|\/core\/dist\/(marquee|loop)\.js$/;
+const MARQUEE_CODE = /\/block\/dist\/card\/marquee\/|\/(base|component)\/dist\/marquee\/|\/base\/dist\/motion\/|\/core\/dist\/(marquee|loop|steady-clock)\.js$/;
 const BLOCK_MODULE = /\/block\/dist\/(?:([^/]+)\/)?[^/]+\.js$/;
 
 async function measure(file) {
