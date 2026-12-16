@@ -30,6 +30,7 @@ export * from "./icon";
 export * from "./avatar";
 export * from "./badge";
 export * from "./highlight";
+export * from "./highlight-mark";
 export * from "./carousel";
 export * from "./grid";
 export * from "./feedback";

@@ -34,6 +34,7 @@ export * from "./badge";
 export * from "./tag";
 export * from "./link";
 export * from "./label";
+export * from "./highlight";
 export * from "./carousel";
 export * from "./grid-layout";
 export * from "./empty";
