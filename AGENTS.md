@@ -289,8 +289,9 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   close: as the exit animation starts (`Layer`'s `active` turns false), so nothing that is leaving
   keeps the focus or takes a key or a press. When any `Layer` becomes active (`onLayerOpen` in
   `packages/base/src/overlay/index.tsx`), or when an interactive `Tooltip` trigger (`onPress`) is
-  activated, `Tooltip` cancels any pending delay and hides immediately (no `closeDelay` or fade
-  linger); both adapters' `desktop` extension also clears `hover` on mouse down.
+  activated, `Tooltip` cancels any pending delay, hides immediately (no `closeDelay`, fade linger,
+  or `skipDelay` carry-over), and stays suppressed while the same focus/hover persists until a fresh
+  focus-in or hover-in.
 - Overlay motion: Dialog and AlertDialog (styled) fade in growing from 96% and Sheet slides in, over
   the theme's `motion` (200 ms, ease-out), the scrim fading with them, and leave in reverse; under
   reduced motion (`useReducedMotion`) they only fade (`packages/base/src/dialog/Dialog.tsx`,

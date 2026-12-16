@@ -95,12 +95,14 @@ export function Tooltip(props: TooltipProps): Element {
   let hoverTarget: HostNode | undefined;
   let focusedWithin = false;
   let hoveredWithin = false;
+  let suppressed = false;
+  let ignoreNextFocus = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: "show" | "hide" | null = null;
 
   const show = () => {
     pending = null;
-    if (props.disabled || untrack(disclosure.open)) return;
+    if (props.disabled || suppressed || untrack(disclosure.open)) return;
     instant = false;
     // The hovered or focused trigger, else the whole of what it wraps.
     const target = (hoveredWithin ? hoverTarget : undefined) ?? activeNode() ?? node;
@@ -109,24 +111,30 @@ export function Tooltip(props: TooltipProps): Element {
     const text = props.announcement ?? (typeof props.content === "string" ? props.content : undefined);
     if (text) say(text);
   };
-  const hide = () => {
+  const hide = (recordClose = true) => {
     pending = null;
     if (!untrack(disclosure.open)) return;
-    lastClosedAt = Date.now();
+    if (recordClose) lastClosedAt = Date.now();
     disclosure.set(false, "close");
   };
-  // Cancel any pending show/hide timer and hide at once (no closeDelay or fade-out linger): used
-  // when a trigger is activated, a modal/overlay layer opens, or Back/Escape dismisses the tooltip.
-  const dismiss = () => {
+  // Cancel any pending show/hide timer and hide at once (no closeDelay, no fade-out linger, no
+  // skipDelay carry-over). Keeps the tooltip suppressed while the current focus/hover persists so
+  // clicking a toggle button that keeps focus (including deferred focus callbacks from that click)
+  // does not immediately pop the tooltip back open; a fresh focus-in or hover-in clears suppression.
+  const dismiss = (clearHover = false, fromPress = false) => {
     clearTimeout(timer);
     pending = null;
-    hoveredWithin = false;
-    hoverTarget = undefined;
+    suppressed = true;
+    ignoreNextFocus = fromPress && !focusedWithin;
+    if (clearHover) {
+      hoveredWithin = false;
+      hoverTarget = undefined;
+    }
     if (!untrack(disclosure.open)) return;
     instant = true;
-    hide();
+    hide(false);
   };
-  const stopLayer = onLayerOpen(dismiss);
+  const stopLayer = onLayerOpen(() => dismiss(true));
   onCleanup(() => {
     clearTimeout(timer);
     stopLayer();
@@ -173,7 +181,7 @@ export function Tooltip(props: TooltipProps): Element {
         host.Focusable,
         merge(fProps, {
           onPress() {
-            dismiss();
+            dismiss(false, true);
             fProps.onPress?.();
           },
         }),
@@ -182,15 +190,31 @@ export function Tooltip(props: TooltipProps): Element {
   };
   const onFocusWithin = (on: boolean) => {
     props.onFocusWithin?.(on);
+    const entered = on && !focusedWithin;
     focusedWithin = on;
-    syncOpen(focusedWithin || (!!props.hover && hoveredWithin));
+    if (entered) {
+      // Ignore the deferred focus-in delivered for the same trigger that was just pressed.
+      if (ignoreNextFocus) ignoreNextFocus = false;
+      else suppressed = false;
+    } else if (!on) {
+      ignoreNextFocus = false;
+      if (!hoveredWithin) suppressed = false;
+    }
+    syncOpen(!suppressed && (focusedWithin || (!!props.hover && hoveredWithin)));
   };
   const onHoverWithin = (on: boolean, target?: HostNode) => {
     props.onHoverWithin?.(on, target);
     if (!props.hover) return;
+    const entered = on && !hoveredWithin;
     hoveredWithin = on;
     hoverTarget = on ? target : undefined;
-    syncOpen(focusedWithin || hoveredWithin);
+    if (entered) {
+      suppressed = false;
+      ignoreNextFocus = false;
+    } else if (!focusedWithin && !hoveredWithin) {
+      suppressed = false;
+    }
+    syncOpen(!suppressed && (focusedWithin || hoveredWithin));
   };
 
   const placement = createMemo(() => {

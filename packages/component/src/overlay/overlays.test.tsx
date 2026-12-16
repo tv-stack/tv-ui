@@ -507,6 +507,31 @@ test("styled Tooltip: fits the text, in inverted colors, with a shortcut", async
   expect(host.spoken).toContain("Search");
 });
 
+test("styled Tooltip: clicking a toggle Button hides the tooltip immediately and keeps it suppressed while focus stays", async () => {
+  vi.useFakeTimers();
+  const [open, setOpen] = createSignal(false);
+  const { root, host } = await mount(() => (
+    <ThemeProvider theme={desktopDarkTheme}>
+      <Tooltip hover content={open() ? "Hide list" : "Show list"} delay={100} closeDelay={150}>
+        <Button onPress={() => setOpen((v) => !v)}>Toggle</Button>
+      </Tooltip>
+    </ThemeProvider>
+  ));
+  const btn = root.find((n) => n.label === "Toggle")!;
+  btn.hover({ x: 10, y: 10 });
+  await vi.advanceTimersByTimeAsync(150);
+  flush();
+  expect(host.overlays).toHaveLength(1);
+  btn.click();
+  flush();
+  expect(open()).toBe(true);
+  expect(host.focused()).toBe(btn);
+  expect(host.overlays).toHaveLength(0);
+  await vi.advanceTimersByTimeAsync(600);
+  flush();
+  expect(host.overlays).toHaveLength(0);
+});
+
 test("styled Toaster: a card per toast with the type's color, progress, an action and a close button", async () => {
   const toaster = createToaster({ duration: false });
   const onRetry = vi.fn();

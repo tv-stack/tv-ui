@@ -3306,6 +3306,44 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    spec("tooltip hover: clicking a toggle button that keeps focus hides the Tooltip and keeps it hidden until a fresh hover-in", async () => {
+      const states: boolean[] = [];
+      const [toggled, setToggled] = createSignal(false);
+      const a = await mount(
+        () => (
+          <Box width={1920} height={1080}>
+            <Tooltip hover x={400} y={300} content={toggled() ? "Hide list" : "Show list"} delay={40} closeDelay={200} motion={{ duration: 150 }} width={160} height={40} onOpenChange={(o) => states.push(o)}>
+              <Button label="Toggle list" width={120} height={50} onPress={() => setToggled((v) => !v)} />
+            </Tooltip>
+          </Box>
+        ),
+        ["overlay", "focusScope", "desktop"],
+      );
+      await a.layout();
+      await a.mouseMove(440, 320);
+      await a.wait(80);
+      expect(states).toEqual([true]);
+      // Click toggles the button and keeps focus on it; Tooltip hides immediately.
+      await a.click(440, 320);
+      await a.wait(20);
+      expect(toggled()).toBe(true);
+      expect(a.focused()).toBe("Toggle list");
+      expect(states).toEqual([true, false]);
+      // Small mouse jiggle on the same button does NOT pop the Tooltip back open.
+      await a.mouseMove(442, 321);
+      await a.wait(100);
+      expect(states).toEqual([true, false]);
+      // Moving mouse off while still focused keeps it hidden.
+      await a.mouseMove(10, 10);
+      await a.wait(100);
+      expect(states).toEqual([true, false]);
+      // Fresh hover-in shows it again after delay.
+      await a.mouseMove(440, 320);
+      await a.wait(80);
+      expect(states).toEqual([true, false, true]);
+      cleanup();
+    });
+
     spec("desktop: a global FocusScope hears keys when nothing is focused, and leaves them to a text field", async () => {
       const keys: string[] = [];
       const a = await mount(

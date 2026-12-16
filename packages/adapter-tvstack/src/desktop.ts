@@ -33,10 +33,6 @@ export const desktop: HostAdapterExtension = (base) => {
       // A held button is a drag; a finger does not hover.
       if (!p.buttons && p.type === "mouse") hover(k.pressableAt(p.x, p.y));
     },
-    down(p) {
-      if (p.type === "mouse") hover(null);
-      return false;
-    },
     leave: () => hover(null),
   });
   return adapter;

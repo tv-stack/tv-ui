@@ -203,3 +203,50 @@ test("pressing Enter on a focused trigger with onPress hides the Tooltip immedia
   await advance(150);
   expect(host.overlays).toHaveLength(1);
 });
+
+test("clicking a toggle button that keeps focus hides the Tooltip and keeps it suppressed until a fresh hover-in or focus-in", async () => {
+  const [shown, setShown] = createSignal(false);
+  const { root, host } = await mount(() => (
+    <Box width={1920} height={1080}>
+      <Tooltip hover content={shown() ? "Hide files" : "Show files"} width={200} height={40} delay={100} closeDelay={150} motion={{ duration: 150 }}>
+        <Button label="Toggle files" x={100} y={20} width={40} height={40} onPress={() => setShown((v) => !v)} />
+      </Tooltip>
+      <Button label="Other" x={200} y={20} width={40} height={40} />
+    </Box>
+  ));
+  const toggle = root.find((n) => n.label === "Toggle files")!;
+  const other = root.find((n) => n.label === "Other")!;
+  // Hover opens the tooltip.
+  toggle.hover({ x: 10, y: 10 });
+  await advance(150);
+  expect(host.overlays).toHaveLength(1);
+  // Click toggles state and keeps focus on the button; Tooltip hides immediately.
+  toggle.click();
+  flush();
+  expect(shown()).toBe(true);
+  expect(host.focused()).toBe(toggle);
+  expect(host.overlays).toHaveLength(0);
+  // Waiting past delay while still focused and hovered does NOT reopen it.
+  await advance(600);
+  expect(host.overlays).toHaveLength(0);
+  // Moving mouse off while still focused also does NOT reopen it.
+  toggle.hover(null);
+  await advance(600);
+  expect(host.overlays).toHaveLength(0);
+  // A fresh hover-in re-enables it after the full delay (no skipDelay carry-over from dismiss).
+  toggle.hover({ x: 10, y: 10 });
+  await advance(50);
+  expect(host.overlays).toHaveLength(0);
+  await advance(100);
+  expect(host.overlays).toHaveLength(1);
+  // Click again to hide, move focus away, then focus back: fresh focus-in shows it again after delay.
+  toggle.click();
+  flush();
+  expect(host.overlays).toHaveLength(0);
+  toggle.hover(null);
+  other.focus();
+  await advance(50);
+  toggle.focus();
+  await advance(150);
+  expect(host.overlays).toHaveLength(1);
+});
