@@ -11,8 +11,18 @@ export type SpringScrollSettle = number | "soft" | "firm";
 /** The presets' settle times in ms: `soft` glides, `firm` stops sooner. */
 export const SPRING_SCROLL_PRESETS = { soft: 700, firm: 400 } as const;
 
-/** The most time, in ms, one frame moves a spring scroll on: two frames at 60 Hz. */
+/**
+ * The most time, in ms, one frame moves a spring scroll on: two frames at 60 Hz. It follows the
+ * device: a frame is capped only when it is also longer than twice the recent frames' average, so a
+ * TV whose every frame is long keeps real time instead of gliding in slow motion.
+ */
 export const SPRING_SCROLL_MAX_STEP = 34;
+
+/**
+ * How far, in pixels, a held key's scroll may trail its target by default: about one row of a page.
+ * See {@link springScrollChase}.
+ */
+export const SPRING_SCROLL_MAX_LAG = 400;
 
 /** It stops when it is this many pixels from its target and moves slower than this many pixels a second. */
 export const SPRING_SCROLL_PRECISION = 0.25;
@@ -39,15 +49,59 @@ export function springScrollOf(settle: SpringScrollSettle = "soft"): SpringScrol
 export interface SpringScrollState {
   at: number;
   velocity: number;
+  /** The recent frames' average interval in ms (0 until a frame is seen), for the cap. */
+  pace?: number;
+}
+
+/** How fast a list's target moves while keys come: the last target, when it was set, and its speed in pixels a second. */
+export interface SpringScrollPace {
+  at: number;
+  to: number;
+  speed: number;
 }
 
 /**
- * Moves `state` on toward `to` by `ms` (at most {@link SPRING_SCROLL_MAX_STEP}), as the renderer's
+ * Takes a new target `to` set at `now` (ms) into `pace`, and returns it: the speed of the targets keys
+ * set one after another (0 after a pause of 400 ms or more). Targets set within 25 ms of the last
+ * counted one (one key that sends the list on twice, two keys in one long frame) are counted with the
+ * next: the move to it covers them.
+ */
+export function paceSpringScroll(pace: SpringScrollPace | undefined, to: number, now: number): SpringScrollPace {
+  if (!pace) return { at: now, to, speed: 0 };
+  const dt = now - pace.at;
+  // Within 25 ms of the last counted target (one key sending the list on twice, two keys in one long
+  // frame): counted with the next one, as one move.
+  if (dt < 25) return pace;
+  const step = dt >= 400 ? 0 : (Math.abs(to - pace.to) * 1000) / dt;
+  pace.speed = dt >= 400 ? 0 : pace.speed ? (pace.speed + step) / 2 : step;
+  pace.at = now;
+  pace.to = to;
+  return pace;
+}
+
+/**
+ * The spring a held key's scroll runs, so that it never trails its target by more than `maxLag`
+ * pixels: a critically damped spring that follows a target moving at `speed` trails it by
+ * 2 * speed / w, so it takes w = 2 * speed / maxLag when that is stiffer than `spring` (it stays
+ * critically damped: no bounce). A single key (speed 0) keeps `spring`. A stiffer spring also rests
+ * sooner once the key is let go.
+ */
+export function springScrollChase(spring: SpringScrollSpring, speed: number, maxLag = SPRING_SCROLL_MAX_LAG): SpringScrollSpring {
+  const w = spring.damping / 2;
+  const chase = maxLag > 0 ? (2 * speed) / maxLag : 0;
+  return chase > w ? { stiffness: chase * chase, damping: 2 * chase } : spring;
+}
+
+/**
+ * Moves `state` on toward `to` by `ms` (at most {@link SPRING_SCROLL_MAX_STEP}, or twice the recent frames' average when that is more), as the renderer's
  * spring does: semi-implicit Euler in steps of at most 1/120 s, stopping on `to` rather than passing
  * it. Returns true once it rests on `to`.
  */
 export function stepSpringScroll(state: SpringScrollState, to: number, spring: SpringScrollSpring, ms: number): boolean {
-  let dt = Math.min(SPRING_SCROLL_MAX_STEP, Math.max(0, ms)) / 1000;
+  const pace = state.pace ?? 0;
+  let dt = Math.min(Math.max(SPRING_SCROLL_MAX_STEP, 2 * pace), Math.max(0, ms)) / 1000;
+  // The average follows the frames after this one's cap was read, so a long frame is capped first.
+  if (ms > 0 && ms < 1000) state.pace = pace ? pace + (ms - pace) * 0.2 : ms;
   let x = state.at;
   let v = state.velocity;
   while (dt > 0) {

@@ -10,8 +10,9 @@
 import type { Node } from "@tv-stack/renderer";
 import type { Animation } from "@tv-stack/renderer/animation";
 import type { HostAdapterExtension } from "@tv-ui/base";
-import { SPRING_SCROLL_MAX_STEP, SPRING_SCROLL_PRECISION, springScrollOf, type ScrollMargin, type SpringScrollSettle, type SpringScrollSpring } from "@tv-ui/core";
+import { SPRING_SCROLL_MAX_STEP, SPRING_SCROLL_PRECISION, paceSpringScroll, springScrollChase, springScrollOf, type ScrollMargin, type SpringScrollPace, type SpringScrollSettle, type SpringScrollSpring } from "@tv-ui/core";
 import { contains, internalOf, metas, type TvStackInternal } from "./kit";
+import { reveal } from "./reveal";
 
 /** The app's spring scroll. */
 export interface SpringScrollOptions {
@@ -19,6 +20,12 @@ export interface SpringScrollOptions {
   settle?: SpringScrollSettle;
   /** Every list glides unless it says `springScroll={false}`. With false, only lists that say `springScroll`. Default true. */
   all?: boolean;
+  /**
+   * How far, in pixels, a held key's scroll may trail the focus: the spring stiffens as keys come
+   * faster, so the list stays within this of its target and rests soon after the key is let go.
+   * Default 400 (`SPRING_SCROLL_MAX_LAG`, about a row of a page); `Infinity` for no bound.
+   */
+  maxLag?: number;
 }
 
 /**
@@ -29,8 +36,12 @@ export interface SpringScrollOptions {
 export function springScroll(options: SpringScrollOptions = {}): HostAdapterExtension {
   const all = options.all !== false;
   const app = springScrollOf(options.settle);
+  const maxLag = options.maxLag;
   const applied = new WeakSet<TvStackInternal>();
-  return (adapter) => {
+  return (base) => {
+    // The reveal first, whatever order the app lists them in: the spring's hooks then wrap its own, so
+    // its catch-up is skipped for a gliding list.
+    const adapter = reveal(base);
     const k = internalOf(adapter);
     if (applied.has(k)) return adapter;
     applied.add(k);
@@ -44,8 +55,9 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
       key = true;
       queueMicrotask(() => (key = false));
     });
-    // The spring each list's content runs now.
+    // The spring each list's content runs now, and how fast keys move its target.
     const gliding = new WeakMap<Node, Animation>();
+    const paces = new WeakMap<Node, SpringScrollPace>();
     const springOf = (list: Node): SpringScrollSpring | null => {
       const own = metas.get(list)?.props.springScroll as boolean | SpringScrollSettle | undefined;
       if (own === undefined || own === true) return own || all ? app : null;
@@ -152,8 +164,12 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
       if (prev?.(list, content, axis, to, step, animator)) return true;
       // A key's step starts a spring; a list sent on while it glides (it laid out again) keeps it.
       if (!(following || (step ? key : gliding.has(content)))) return false;
-      const spring = springOf(list);
-      if (!spring) return false;
+      const own = springOf(list);
+      if (!own) return false;
+      // A key's target sets the pace; the spring stiffens with it, so a held key never leaves it far behind.
+      let pace = paces.get(content);
+      if (step && key) paces.set(content, (pace = paceSpringScroll(pace, to, performance.now())));
+      const spring = springScrollChase(own, pace?.speed ?? 0, maxLag);
       const run = animator.spring(content, { [axis]: to }, { ...spring, precision: SPRING_SCROLL_PRECISION, maxStep: SPRING_SCROLL_MAX_STEP, overshoot: false });
       gliding.set(content, run);
       void run.finished.then(() => gliding.get(content) === run && gliding.delete(content));

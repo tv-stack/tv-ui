@@ -83,10 +83,13 @@ runFeatures("tvstack", {
     const listeners: (() => void)[] = [];
     let now = 0;
     let late = 0;
+    let frame = 16;
     let running = true;
+    // The page's clock is the fake one too (what a key's time is read from).
+    vi.spyOn(performance, "now").mockImplementation(() => now);
     const loop = () => {
       if (!running) return;
-      now += 16 + late;
+      now += frame + late;
       late = 0;
       for (let i = 0; i < tickers.length; i++) if (!tickers[i]!(now)) tickers.splice(i--, 1);
       listeners.forEach((fn) => fn());
@@ -169,8 +172,11 @@ runFeatures("tvstack", {
       // The stage's frames run on the fake clock: the renderer's tweens move with it.
       ease: () => void (options.animate = true),
       async longFrame(ms) {
-        late = ms - 16;
+        late = ms - frame;
         await wait(16);
+      },
+      frameTime(ms) {
+        frame = ms;
       },
       ring(node) {
         // The ring is a node of its own, outside the box (KitNode.setBorder).

@@ -13,7 +13,7 @@
 import { createEffect, createRoot, runWithOwner } from "solid-js";
 import { ElementNode, activeElement } from "@solidtv/solid";
 import type { HostAdapterExtension } from "@tv-ui/base";
-import { springScrollOf, stepSpringScroll, type ScrollMargin, type SpringScrollSettle, type SpringScrollSpring, type SpringScrollState } from "@tv-ui/core";
+import { paceSpringScroll, springScrollChase, springScrollOf, stepSpringScroll, type ScrollMargin, type SpringScrollPace, type SpringScrollSettle, type SpringScrollSpring, type SpringScrollState } from "@tv-ui/core";
 import { listHooks } from "./list-hooks";
 import { animationFrames, prefersReducedMotion } from "./motion";
 import { restList, reveal } from "./reveal";
@@ -25,6 +25,12 @@ export interface SpringScrollOptions {
   settle?: SpringScrollSettle;
   /** Every list glides unless it says `springScroll={false}`. With false, only lists that say `springScroll`. Default true. */
   all?: boolean;
+  /**
+   * How far, in pixels, a held key's scroll may trail the focus: the spring stiffens as keys come
+   * faster, so the list stays within this of its target and rests soon after the key is let go.
+   * Default 400 (`SPRING_SCROLL_MAX_LAG`, about a row of a page); `Infinity` for no bound.
+   */
+  maxLag?: number;
 }
 
 type Lng = Record<"x" | "y", number> & { animateProp?: (name: string, value: number, settings: object) => unknown };
@@ -137,6 +143,11 @@ function listen(): void {
 // The app's settings, the latest applied.
 let app: SpringScrollSpring = springScrollOf();
 let all = true;
+let maxLag: number | undefined;
+// How fast keys move each list's target.
+const paces = new WeakMap<ElementNode, SpringScrollPace>();
+// The device's recent frame interval, kept from glide to glide: a new glide starts with it.
+let devicePace = 0;
 const glides = new Map<ElementNode, Glide>();
 let stop: (() => void) | undefined;
 
@@ -161,6 +172,7 @@ function frame(time: number): void {
     }
     const done = stepSpringScroll(g, (g.list[g.axis] as number) ?? g.at, g.spring, g.last < 0 ? 16 : time - g.last);
     g.last = time;
+    devicePace = g.pace ?? devicePace;
     lng[g.axis] = g.written = g.at;
     if (done) glides.delete(g.list);
   }
@@ -170,13 +182,17 @@ function frame(time: number): void {
   }
 }
 
-function scrolling(list: ElementNode, axis: "x" | "y"): boolean {
+function scrolling(list: ElementNode, axis: "x" | "y", next: number): boolean {
   const lng = list.lng as unknown as Lng;
   const running = glides.get(list);
   if (!(key || running) || prefersReducedMotion()) return false;
-  const spring = springOf(list);
-  if (!spring) return false;
-  const glide: Glide = running ?? { list, axis, spring, at: 0, velocity: 0, written: 0, last: -1 };
+  const own = springOf(list);
+  if (!own) return false;
+  // A key's target sets the pace; the spring stiffens with it, so a held key never leaves it far behind.
+  let pace = paces.get(list);
+  if (key) paces.set(list, (pace = paceSpringScroll(pace, next, performance.now())));
+  const spring = springScrollChase(own, pace?.speed ?? 0, maxLag);
+  const glide: Glide = running ?? { list, axis, spring, at: 0, velocity: 0, written: 0, last: -1, pace: devicePace };
   // Sent on while it glides: on from where the glide drew it, with its speed.
   glide.at = glide.written = lng[axis];
   glide.spring = spring;
@@ -202,6 +218,7 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
     const adapter = reveal(base);
     app = springScrollOf(options.settle);
     all = options.all !== false;
+    maxLag = options.maxLag;
     if (listHooks.scrolling !== scrolling) {
       const { made, laidOut, selected } = listHooks;
       // A vertical list inside a gliding one whose own box holds all its rows (a grid in a page, as

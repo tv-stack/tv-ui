@@ -108,6 +108,11 @@ export interface FeatureApp {
    */
   longFrame?(ms: number): Promise<void>;
   /**
+   * Every frame from now on takes `ms` on the probe's clock (a slow TV whose frames all run long; 16 by
+   * default), each still coming 16 ms apart in real time, so `wait(16)` is one frame. Optional, with `ease`.
+   */
+  frameTime?(ms: number): void;
+  /**
    * The outer ring the renderer draws around `node` (a `border` with an `offset`), in stage pixels:
    * its outer edge and its outer corners' radius; `null` when it draws none.
    */
@@ -2477,6 +2482,48 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(long).toBeLessThan(frame * 2.5);
       await a.wait(1500);
       expect(shown()).toBeCloseTo(300, 0);
+      cleanup();
+    });
+
+    spec("springScroll: on a slow TV (100 ms frames) a held key keeps the page within maxLag of the focus, moving every frame with no throw, and it rests soon after the key is let go", async () => {
+      const { refs, ui } = springPage();
+      const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(refs.rows[0]!);
+      if (!a.ease || !a.frameTime) return void cleanup();
+      a.ease();
+      a.frameTime(100);
+      const shown = () => -a.drawn(refs.rows[0]!).y;
+      const offset = () => a.host().listState!(refs.list!)!.offset;
+      const lags: number[] = [];
+      const held: number[] = [];
+      // 16 keys 50 ms apart: two in each 100 ms frame.
+      for (let i = 0; i < 8; i++) {
+        const before = shown();
+        await a.repeat("ArrowDown", 0);
+        await a.repeat("ArrowDown", 0);
+        expect(shown()).toBeCloseTo(before, 1); // no throw: a key moves nothing before a frame
+        await a.wait(16);
+        held.push(shown());
+        lags.push(offset() - shown());
+      }
+      const target = offset();
+      expect(target).toBeCloseTo(16 * 300, 0);
+      // The app's maxLag is the default, 400. The pace of the keys is known from the second frame of
+      // keys on: until then the page trails by at most the bound plus that frame's two keys, then by
+      // no more than the bound.
+      expect(Math.max(...lags)).toBeLessThanOrEqual(400 + 2 * 300);
+      for (const lag of lags.slice(2)) expect(lag).toBeLessThanOrEqual(400);
+      for (let i = 1; i < held.length; i++) expect(held[i]! - held[i - 1]!).toBeGreaterThan(0.5);
+      let frames = 0;
+      while (Math.abs(shown() - target) > 0.5 && frames < 40) {
+        await a.wait(16);
+        frames++;
+      }
+      // Rested within half a second (frames of 100 ms), and never past the focused row.
+      expect(frames).toBeLessThanOrEqual(5);
+      expect(shown()).toBeLessThanOrEqual(target + 0.5);
+      a.frameTime(16);
       cleanup();
     });
 
