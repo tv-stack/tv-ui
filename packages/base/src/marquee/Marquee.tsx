@@ -34,7 +34,8 @@ export interface MarqueeProps extends Pick<TextProps, "fontFamily" | "fontSize" 
 export function Marquee(props: MarqueeProps): Element {
   const measure = useMeasureText();
   const reduced = useReducedMotion();
-  const textWidth = createMemo(() => measure(props.children, { fontFamily: props.fontFamily, fontSize: props.fontSize }));
+  // Measured only while it may move: a row of cards given new titles measures none of them.
+  const textWidth = createMemo(() => (props.active === false ? 0 : measure(props.children, { fontFamily: props.fontFamily, fontSize: props.fontSize })));
   const timing = (): MarqueeTiming => ({
     textWidth: textWidth(),
     width: props.width,

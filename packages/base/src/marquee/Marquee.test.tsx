@@ -101,3 +101,24 @@ test("the trigger is on while focused or hovered, and chains the focusable's own
   expect(seen).toContain("hover true");
   expect(seen).toContain("hover false");
 });
+
+test("a marquee that is not active measures no text, also when its text changes", async () => {
+  const [title, setTitle] = createSignal(TITLE);
+  const [active, setActive] = createSignal(false);
+  const { root, host } = await mount(() => (
+    <Marquee fontSize={20} width={200} delay={100} active={active()}>
+      {title()}
+    </Marquee>
+  ));
+  const measured: string[] = [];
+  const measureText = host.measureText!.bind(host);
+  host.measureText = (text, font) => (measured.push(text), measureText(text, font));
+  setTitle(`${TITLE} again`);
+  flush();
+  expect(measured).toEqual([]);
+  setActive(true);
+  flush();
+  host.advance(1000);
+  expect(measured).toContain(`${TITLE} again`);
+  expect(root.children[0]!.children).toHaveLength(2);
+});
