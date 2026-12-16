@@ -161,6 +161,7 @@ Mọi prop của [Dialog](/components/dialog#props) đều được nhận trừ
 | --- | --- | --- | --- |
 | `title` | `string` | | Bắt buộc: câu hỏi. |
 | `description` | `string` | | Điều sẽ xảy ra, trong một hai câu. |
+| `titleAlign` | `"start" \| "center"` | `"start"` | Vị trí của tiêu đề và mô tả ở phần đầu; `"center"` căn giữa chúng theo toàn bộ chiều rộng phần đầu. |
 | `icon` | `Element` | | Trước tiêu đề. |
 | `children` | `Element` | | Thêm nội dung dưới mô tả. |
 | `confirmLabel` | `string` | `"OK"` | Chữ của hành động chính. |

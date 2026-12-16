@@ -2,7 +2,7 @@
 // description and a close button, a body, a footer of buttons), moving the remote's focus between
 // those parts, and the theme's look for them. Opt-in: imported by the overlay components only.
 import { focusRing, noRing } from "@tv-ui/core";
-import { createSignal, type Element } from "solid-js";
+import { children, createSignal, type Element } from "solid-js";
 import { x } from "@tv-ui/core/icons";
 import { Icon } from "../icon";
 import {
@@ -14,6 +14,7 @@ import {
   Text,
   useFocus,
   useHasFocusable,
+  useMeasureText,
   useOverlay,
   type HostKeyEvent,
   type HostLayout,
@@ -92,6 +93,8 @@ export function CloseButton(props: { label?: string; onPress?: () => void }) {
 export interface PanelProps {
   title?: string;
   description?: string;
+  /** Where the header's title and description sit. Default `"start"`. */
+  titleAlign?: "start" | "center";
   /** Before the title: an icon, a status mark. */
   icon?: Element;
   /** A × button at the header's end. */
@@ -119,23 +122,40 @@ export interface PanelProps {
 /** A panel's content: header, body, footer, in the theme's type and spacing, with Up and Down between them. */
 export function Panel(props: PanelProps) {
   const theme = useTheme();
+  const measure = useMeasureText();
   const sections = createSections(3);
   props.autofocusRef?.(() => sections.focusFirst([1, 2, 0]));
   const type = theme.typography;
-  const hasHeader = () => !!(props.title || props.description || props.icon || props.closeButton);
+  // Resolve `icon` once so checking its presence never re-evaluates the JSX prop outside HostProvider.
+  const icon = children(() => props.icon);
+  const hasHeader = () => !!(props.title || props.description || icon() || props.closeButton);
+  const centered = () => props.titleAlign === "center";
   // The title column gets a set width (what the icon and the × leave): a row of text that only
   // grows is not laid out again once its text is measured.
   const [iconWidth, setIconWidth] = createSignal(0);
-  const closeSize = () => (props.closeButton ? type.md.lineHeight + theme.spacing.xs + theme.spacing.sm : 0);
-  const textWidth = () => props.width - closeSize() - (props.icon ? iconWidth() + theme.spacing.sm : 0);
+  const closeButtonSize = type.md.lineHeight + theme.spacing.xs;
+  const closeSize = () => (props.closeButton ? closeButtonSize + theme.spacing.sm : 0);
+  const balanceClose = () => centered() && !!props.closeButton && !icon();
+  const textWidth = () =>
+    Math.max(0, props.width - closeSize() - (balanceClose() ? closeSize() : icon() ? iconWidth() + theme.spacing.sm : 0));
+  // Centered text that fits on one line takes its own width so the column centers it; longer text wraps.
+  const fit = (text: string, t: { fontSize: number }) =>
+    measure(text, { fontFamily: type.fontFamily, fontSize: t.fontSize }) > textWidth() ? textWidth() : undefined;
   return (
     <FocusScope direction="column" gap={theme.spacing.md} width={props.width} onKeyDown={sections.onKeyDown}>
       {hasHeader() && (
         <FocusScope direction="row" gap={theme.spacing.sm} align="start" width={props.width} {...sections.part(0)}>
-          {props.icon && <Box direction="row" onLayout={(l: HostLayout) => setIconWidth(l.width)}>{props.icon}</Box>}
-          <Box direction="column" gap={theme.spacing.xs} width={textWidth()}>
+          {icon() && <Box direction="row" onLayout={(l: HostLayout) => setIconWidth(l.width)}>{icon()}</Box>}
+          {balanceClose() && <Box width={closeButtonSize} height={closeButtonSize} />}
+          <Box direction="column" gap={theme.spacing.xs} width={textWidth()} align={centered() ? "center" : "start"}>
             {props.title && (
-              <Text fontFamily={type.fontFamily} fontSize={type.lg.fontSize} lineHeight={type.lg.lineHeight} color={theme.colors.surfaceForeground}>
+              <Text
+                fontFamily={type.fontFamily}
+                fontSize={type.lg.fontSize}
+                lineHeight={type.lg.lineHeight}
+                color={theme.colors.surfaceForeground}
+                width={centered() ? fit(props.title, type.lg) : undefined}
+              >
                 {props.title}
               </Text>
             )}
@@ -145,7 +165,7 @@ export function Panel(props: PanelProps) {
                 fontSize={type.sm.fontSize}
                 lineHeight={type.sm.lineHeight}
                 color={theme.colors.mutedForeground}
-                width={textWidth()}
+                width={centered() ? fit(props.description, type.sm) : textWidth()}
               >
                 {props.description}
               </Text>

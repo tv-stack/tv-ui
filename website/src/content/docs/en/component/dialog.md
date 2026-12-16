@@ -328,6 +328,25 @@ With a mouse and no touch screen (`touch: false, pointer: true` here, so it show
 
 The drag is its own module: an app that does not import `@tv-ui/component/dialog/drag` ships none of it. Focus works as without it: it moves into the dialog's content (not the pill) when it opens, and back to the trigger as it starts closing, so nothing that is leaving keeps the focus. Under reduced motion the drag still follows the finger, but the dialog closes and springs back at once.
 
+### Centered title
+
+`titleAlign="center"` centers the title and description across the full header width (when `closeButton` is shown without an `icon`, a matching spacer balances the × button on the left). It pairs naturally with `drag={dragToClose()}`:
+
+<tv-preview name="component/dialog/centeredTitle"></tv-preview>
+
+```tsx
+import { dragToClose } from "@tv-ui/component/dialog/drag";
+
+<Dialog
+  title="Display settings"
+  description="Balanced across the full header width."
+  titleAlign="center"
+  drag={dragToClose()}
+  trigger={(d) => <Button onPress={d.open}>Open</Button>}
+  footer={<Close variant="primary">Done</Close>}
+/>;
+```
+
 ### Styling
 
 Box props on the dialog style its panel: `color`, `radius`, `padding`, `border`:
@@ -354,6 +373,7 @@ Every [base Dialog](/base/dialog#props) prop is accepted (`open`, `defaultOpen`,
 | --- | --- | --- | --- |
 | `title` | `string` | | The heading, in the theme's `lg` type; also announced. |
 | `description` | `string` | | Text under the title, muted; also announced. |
+| `titleAlign` | `"start" \| "center"` | `"start"` | Where the header's title and description sit; `"center"` centers them across the full header width. |
 | `icon` | `Element` | | Before the title. |
 | `children` | `Element` | | The body. |
 | `footer` | `Element` | | Buttons along the bottom, in a row the arrows move through. |

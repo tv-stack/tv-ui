@@ -17,7 +17,8 @@ import { LinkStatus } from "@tv-ui/base/link/status";
 import { dragToClose } from "@tv-ui/base/dialog/drag";
 import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
-import { darkTheme } from "@tv-ui/component";
+import { darkTheme, Dialog as StyledDialog, ThemeProvider } from "@tv-ui/component";
+import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
 import { ELLIPSIS, SCROLL_LAG, boundaries, type TextTruncate } from "@tv-ui/core";
 
 /** The address the links specs lead to. */
@@ -1095,6 +1096,60 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(onOpenChange).toHaveBeenCalledWith(false, "dismiss");
       expect(a.focused()).toBe("Open");
       cleanup();
+    });
+
+    spec("styled Dialog with titleAlign=\"center\" centers the title horizontally across the dialog with and without closeButton, and works with dragToClose under zero-radius theme", async () => {
+      const zeroRadius = { ...darkTheme, radius: { sm: 0, md: 0, lg: 0, full: 0 } };
+      for (const closeButton of [true, false]) {
+        const [open, setOpen] = createSignal(true);
+        let bodyNode: HostNode | undefined;
+        const ui = () => (
+          <ThemeProvider theme={zeroRadius}>
+            <Box width={1920} height={1080}>
+              <StyledDialog
+                open={open()}
+                onOpenChange={setOpen}
+                animated={false}
+                width={800}
+                title="Settings"
+                description="Short note"
+                titleAlign="center"
+                closeButton={closeButton}
+                drag={styledDragToClose({ touch: false, pointer: true })}
+              >
+                <Button ref={(n) => (bodyNode = n)} label="Inside" width={200} height={60} />
+              </StyledDialog>
+            </Box>
+          </ThemeProvider>
+        );
+        const a = await mount(ui, ["overlay", "focusScope"]);
+        await a.wait(50);
+        // Walk up from bodyNode to the Panel's root FocusScope: bodyNode -> bodyScope -> panelScope.
+        const bodyScope = a.host().parentNode!(bodyNode!)!;
+        const panelScope = a.host().parentNode!(bodyScope)!;
+        const headerScope = a.host().childNodes!(panelScope)[0]!;
+        const headerBounds = a.host().bounds!(headerScope);
+        const headerChildren = a.host().childNodes!(headerScope);
+        const titleColumn = closeButton ? headerChildren[1]! : headerChildren[0]!;
+        const [titleNode, descNode] = a.host().childNodes!(titleColumn);
+        const titleBounds = a.host().bounds!(titleNode!);
+        const descBounds = a.host().bounds!(descNode!);
+        const headerCenter = headerBounds.x + headerBounds.width / 2;
+        expect(titleBounds.width).toBeGreaterThan(0);
+        expect(titleBounds.x + titleBounds.width / 2).toBeCloseTo(headerCenter, 0);
+        expect(descBounds.width).toBeGreaterThan(0);
+        expect(descBounds.x + descBounds.width / 2).toBeCloseTo(headerCenter, 0);
+        // Drag the pill above the header down to close the dialog.
+        const pillY = headerBounds.y - 24;
+        await a.mouseMove(headerCenter, pillY);
+        await a.mouseDown(headerCenter, pillY);
+        await a.mouseMove(headerCenter, pillY + 120);
+        await a.mouseMove(headerCenter, pillY + 320);
+        await a.mouseUp(headerCenter, pillY + 320);
+        await a.wait(300);
+        expect(open()).toBe(false);
+        cleanup();
+      }
     });
 
     spec("focus-visible: the mouse hides the focus look and keeps the focus; a key shows it again and moves on", async () => {
