@@ -4,7 +4,7 @@ import type { CardItem, CardVariant, TitleMarquee } from "../card";
 import { CardGrid } from "../grid";
 import { OnScreenKeyboard } from "../keyboard";
 import { textOf } from "../shared/style";
-import { SEARCH_KEY, SEARCH_RESULTS, searchCardWidth, searchFieldHeight, searchKeyboardWidth } from "../shared/layout";
+import { SEARCH_HEIGHT, SEARCH_KEY, SEARCH_RESULTS, searchCardWidth, searchFieldHeight, searchKeyboardWidth } from "../shared/layout";
 
 /**
  * Another keyboard for `SearchPanel`, as `searchKeyboard(layouts)` from
@@ -66,7 +66,7 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
   const theme = useTheme();
   const viewport = useViewport();
   const width = () => props.width ?? viewport().width - 2 * theme.spacing.xl;
-  const height = () => props.height ?? 952;
+  const height = () => props.height ?? SEARCH_HEIGHT;
   const custom = untrack(() => props.keyboard)?.(props, SEARCH_KEY);
   const keyboardWidth = custom?.width ?? searchKeyboardWidth(theme);
   const fieldHeight = searchFieldHeight(theme);

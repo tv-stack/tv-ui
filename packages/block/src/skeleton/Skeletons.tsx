@@ -10,6 +10,7 @@ import {
   DETAIL_LINE,
   HERO_HEIGHT,
   SEARCH_COLUMNS,
+  SEARCH_HEIGHT,
   SEARCH_KEY,
   SEARCH_RESULTS,
   actionsHeight,
@@ -329,7 +330,7 @@ export interface SearchSkeletonProps {
   columns?: number;
   cardWidth?: number;
   showText?: boolean;
-  /** Rows of results drawn. Default 2. */
+  /** Rows of results drawn. Default as many as show in `height`, the one it cuts included. */
   rows?: number;
 }
 
@@ -354,21 +355,22 @@ function keyPlaces(theme: ThemeTokens, layouts?: readonly KeyboardLayout[]): rea
  * A `SearchPanel`'s results on their way: put it in the panel's `empty` while a search runs. Give it
  * the panel's own props.
  */
-export function SearchResultsSkeleton(props: Omit<SearchSkeletonProps, "height" | "placeholder"> & { x?: number }): Element {
+export function SearchResultsSkeleton(props: Omit<SearchSkeletonProps, "placeholder"> & { x?: number }): Element {
   const theme = useTheme();
   const viewport = useViewport();
-  return untrack(() => (
-    <GridSkeleton
-      x={props.x}
-      title={props.resultsTitle}
-      width={(props.width ?? viewport().width - 2 * theme.spacing.xl) - keysWidth(theme, props.layouts) - theme.spacing.xl}
-      variant={props.variant}
-      columns={props.columns ?? SEARCH_RESULTS}
-      cardWidth={props.cardWidth ?? searchCardWidth(props.variant)}
-      showText={props.showText ?? true}
-      rows={props.rows}
-    />
-  ));
+  return untrack(() => {
+    const grid = {
+      title: props.resultsTitle,
+      width: (props.width ?? viewport().width - 2 * theme.spacing.xl) - keysWidth(theme, props.layouts) - theme.spacing.xl,
+      variant: props.variant,
+      columns: props.columns ?? SEARCH_RESULTS,
+      cardWidth: props.cardWidth ?? searchCardWidth(props.variant),
+      showText: props.showText ?? true,
+    };
+    const one = gridHeight(theme, { ...grid, rows: 1 });
+    const step = gridHeight(theme, { ...grid, rows: 2 }) - one;
+    return <GridSkeleton x={props.x} {...grid} rows={props.rows ?? 1 + Math.max(0, Math.ceil(((props.height ?? SEARCH_HEIGHT) - one) / step))} />;
+  });
 }
 
 /** A `SearchPanel` on its way: the query field, the keys and the first rows of results in their places. */
@@ -380,7 +382,7 @@ export function SearchSkeleton(props: SearchSkeletonProps): Element {
     const field = searchFieldHeight(theme);
     const top = field + theme.spacing.md;
     return (
-      <Box width={props.width ?? viewport().width - 2 * theme.spacing.xl} height={props.height ?? 952}>
+      <Box width={props.width ?? viewport().width - 2 * theme.spacing.xl} height={props.height ?? SEARCH_HEIGHT} clip>
         <Box width={keyboard} height={field} padding={[theme.spacing.sm, theme.spacing.md]} radius={theme.radius.md} color={theme.colors.surface} border={{ width: theme.borderWidth ?? 2, color: theme.colors.border }} direction="row" align="center">
           <Show when={props.placeholder}>
             <Text {...textOf(theme, "lg", theme.colors.mutedForeground)} width={keyboard - 2 * theme.spacing.md} maxLines={1}>

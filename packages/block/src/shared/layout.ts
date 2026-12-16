@@ -59,6 +59,8 @@ export const DETAIL_LINE = 1100;
 /** The size of a key of the search screen's keyboard, and the keys to a row of its default one. */
 export const SEARCH_KEY = 72;
 export const SEARCH_COLUMNS = 6;
+/** The height of the search screen when the app gives none. */
+export const SEARCH_HEIGHT = 952;
 /** The search screen's result cards: how many to a row, and their least width. */
 export const SEARCH_RESULTS = 4;
 export const searchCardWidth = (variant?: CardVariant): number => (variant === "landscape" ? 320 : 200);
