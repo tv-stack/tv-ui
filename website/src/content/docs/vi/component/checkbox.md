@@ -76,7 +76,7 @@ Trạng thái được chọn dùng cùng tên với [Toggle](/base/toggle) (`pr
 
 Khi [`usePointer`](/base/pointer) đang chạy:
 
-- **Rê chuột** hiện giao diện hover của checkbox; focus vẫn ở chỗ cũ.
+- **Rê chuột** chỉ đổi sắc nhẹ phần ô vuông (giữ nền của hàng nhãn trong suốt); focus vẫn ở chỗ cũ.
 - **Click** chọn hoặc bỏ chọn và gọi `onPressedChange`, cùng con đường với Enter.
 - **Bị vô hiệu hóa:** checkbox bị vô hiệu hóa bỏ qua hover và click.
 - **Tắt con trỏ:** con trỏ tắt cho tới khi ứng dụng gọi [`usePointer`](/base/pointer); `usePointer({ enabled: false })` hoặc một accessor `enabled` sẽ tắt nó trên toàn ứng dụng. Không có công tắc riêng cho từng component: chỉ component bị vô hiệu hóa mới nằm ngoài tầm với của con trỏ.

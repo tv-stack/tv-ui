@@ -1,7 +1,9 @@
 import { describe, expect, test, vi } from "vitest";
 import { createSignal, flush } from "solid-js";
-import { Box, HostImage, Image, List, Text, Button, Icon, type HostLayout } from "@tv-ui/base";
-import type { Node } from "@tv-stack/renderer";
+import { hoverTint } from "@tv-ui/core";
+import { Box, HOVER_TINT, HostImage, Image, List, Text, Button, Icon, usePointer, type HostLayout } from "@tv-ui/base";
+import { Checkbox, Radio, RadioGroup, Switch, ThemeProvider, darkTheme } from "@tv-ui/component";
+import { toRgba, type Node } from "@tv-stack/renderer";
 import { kitChildren, metaOf } from "../src";
 import { Card } from "@tv-ui/block/card";
 import { mount } from "./harness";
@@ -278,5 +280,53 @@ test("a frame subscriber that stops inside its own callback leaves the next one 
   stopSecond();
   advance(32);
   expect(second).toBe(10);
+  dispose();
+});
+
+test("hovering Switch, Checkbox and Radio keeps the outer row transparent and tints only the control", async () => {
+  const c = darkTheme.colors;
+  const { adapter, root, dispose } = await mount(() => {
+    usePointer();
+    return (
+      <ThemeProvider theme={darkTheme}>
+        <Box width={600} height={300}>
+          <Switch label="Autoplay" width={300} height={60} />
+          <Checkbox label="Subtitles" y={80} width={300} height={60} />
+          <RadioGroup y={160} defaultValue="a">
+            <Radio value="a" label="Auto" width={300} height={60} />
+          </RadioGroup>
+        </Box>
+      </ThemeProvider>
+    );
+  });
+  const [sw, cb, group] = kitChildren(root) as [Node, Node, Node];
+  const swTrack = kitChildren(sw)[1]!;
+  const cbBox = kitChildren(cb)[0]!;
+  const radio = kitChildren(group)[0]!;
+  const radioCircle = kitChildren(kitChildren(radio)[0]!)[0]!;
+
+  // Switch hover: outer row stays transparent, track tints.
+  adapter.pointer.hover(50, 30);
+  flush();
+  expect(sw._color).toBe(toRgba("#00000000"));
+  expect(swTrack._color).toBe(toRgba(hoverTint(c.muted, c.foreground, c.background, HOVER_TINT)));
+
+  // Checkbox hover: outer row stays transparent, square box tints.
+  adapter.pointer.hover(50, 110);
+  flush();
+  expect(swTrack._color).toBe(toRgba(c.muted));
+  expect(cb._color).toBe(toRgba("#00000000"));
+  expect(cbBox._color).toBe(toRgba(hoverTint("#00000000", c.foreground, c.background, HOVER_TINT)));
+
+  // Radio hover: outer row stays transparent, circle tints.
+  adapter.pointer.hover(50, 190);
+  flush();
+  expect(cbBox._color).toBe(toRgba("#00000000"));
+  expect(radio._color).toBe(toRgba("#00000000"));
+  expect(radioCircle._color).toBe(toRgba(hoverTint("#00000000", c.foreground, c.background, HOVER_TINT)));
+
+  adapter.pointer.hover(null);
+  flush();
+  expect(radioCircle._color).toBe(toRgba("#00000000"));
   dispose();
 });

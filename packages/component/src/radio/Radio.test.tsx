@@ -1,8 +1,10 @@
 import { expect, test, vi } from "vitest";
 import { flush } from "solid-js";
+import { hoverTint } from "@tv-ui/core";
+import { HOVER_TINT, usePointer } from "@tv-ui/base";
 import { mount } from "@tv-ui/adapter-test";
 import { Text } from "../host";
-import { darkTheme } from "../theme";
+import { ThemeProvider, darkTheme } from "../theme";
 import { Radio, RadioGroup } from "./Radio";
 
 const c = darkTheme.colors;
@@ -56,4 +58,46 @@ test("radios as children, with extra content, in sizes", async () => {
   expect(premium!.get("width")).toBe(2 * darkTheme.spacing.sm + lg.lineHeight - 4 + darkTheme.spacing.sm + Math.ceil(7 * lg.fontSize * 0.5));
   // The group is as wide as its widest radio.
   expect(root.get("width")).toBe(premium!.get("width"));
+});
+
+test("hover keeps the outer row transparent and tints only the radio circle", async () => {
+  const onHover = vi.fn();
+  const { root } = await mount(() => {
+    usePointer();
+    return (
+      <ThemeProvider theme={darkTheme}>
+        <RadioGroup defaultValue="a">
+          <Radio value="a" label="Auto" onHover={onHover} />
+          <Radio value="b" label="1080p" />
+        </RadioGroup>
+      </ThemeProvider>
+    );
+  });
+  const [checkedRadio, uncheckedRadio] = root.children as [typeof root, typeof root];
+  const circle = (r: typeof root) => r.children[0]!.children[0]!;
+  expect(checkedRadio.props.style.$hover).toEqual({});
+  expect(uncheckedRadio.props.style.$hover).toEqual({});
+
+  // Unchecked radio hovered: outer row stays transparent, circle gets faint tint + mutedForeground border.
+  uncheckedRadio.hover({ x: 10, y: 10 });
+  expect(uncheckedRadio.get("color")).toBe("#00000000");
+  expect(circle(uncheckedRadio).get("color")).toBe(hoverTint("#00000000", c.foreground, c.background, HOVER_TINT));
+  expect(circle(uncheckedRadio).get("border")).toEqual({ width: 3, color: c.mutedForeground });
+  uncheckedRadio.hover(null);
+  expect(circle(uncheckedRadio).get("color")).toBe("#00000000");
+  expect(circle(uncheckedRadio).get("border")).toEqual({ width: 3, color: c.border });
+
+  // Checked radio hovered: outer row stays transparent, circle and dot tint.
+  checkedRadio.hover({ x: 10, y: 10 });
+  expect(onHover).toHaveBeenLastCalledWith(expect.objectContaining({ x: 10, y: 10 }));
+  expect(checkedRadio.get("color")).toBe("#00000000");
+  const tintedPrimary = hoverTint(c.primary, c.foreground, c.background, HOVER_TINT);
+  expect(circle(checkedRadio).get("color")).toBe(hoverTint("#00000000", c.foreground, c.background, HOVER_TINT));
+  expect(circle(checkedRadio).get("border")).toEqual({ width: 3, color: tintedPrimary });
+  expect(circle(checkedRadio).children[0]!.get("color")).toBe(tintedPrimary);
+  checkedRadio.hover(null);
+  expect(onHover).toHaveBeenLastCalledWith(null);
+  expect(circle(checkedRadio).get("color")).toBe("#00000000");
+  expect(circle(checkedRadio).get("border")).toEqual({ width: 3, color: c.primary });
+  expect(circle(checkedRadio).children[0]!.get("color")).toBe(c.primary);
 });

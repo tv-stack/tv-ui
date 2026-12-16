@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { flush } from "solid-js";
 import { View, type ElementNode } from "@solidtv/solid";
+import { hoverTint } from "@tv-ui/core";
+import { HOVER_TINT, extendAdapter } from "@tv-ui/base";
+import { ThemeProvider, darkTheme, Switch } from "@tv-ui/component";
+import { solidtv } from "../src";
+import { hover } from "../src/hover";
 import { host, mountWithPointer } from "./harness";
-import { darkTheme } from "@tv-ui/component";
-import { Switch } from "@tv-ui/component";
 
 const enter = (el: ElementNode) => (el.onEnter as Function).call(el, {}, el, el);
 const c = darkTheme.colors;
@@ -40,21 +43,32 @@ describe("pointer", () => {
 
   const mount = (props: { disabled?: boolean; onPressedChange?: (v: boolean) => void }) => {
     const refs: ElementNode[] = [];
-    pointer = mountWithPointer(() => (
-      <View width={800} height={100}>
-        <Switch ref={(el) => (refs[0] = el)} label="Subtitles" width={300} height={60} />
-        <Switch ref={(el) => (refs[1] = el)} label="HDR" x={400} width={300} height={60} {...props} />
-      </View>
-    ));
+    pointer = mountWithPointer(
+      () => (
+        <ThemeProvider theme={darkTheme}>
+          <View width={800} height={100}>
+            <Switch ref={(el) => (refs[0] = el)} label="Subtitles" width={300} height={60} />
+            <Switch ref={(el) => (refs[1] = el)} label="HDR" x={400} width={300} height={60} {...props} />
+          </View>
+        </ThemeProvider>
+      ),
+      {},
+      extendAdapter(solidtv, hover),
+    );
     return refs as [ElementNode, ElementNode];
   };
 
-  test("hover marks it and leaves the focus where it was", async () => {
+  test("hover marks it, leaves the row transparent, tints only the track, and leaves focus where it was", async () => {
     const [first, second] = mount({});
+    const track = second.children[1] as ElementNode;
     await pointer.focus(first);
     await pointer.move(500, 30);
     expect(pointer.active()).toBe(first);
     expect(second.states.has("$hover")).toBe(true);
+    expect(second.color).toBe("#00000000");
+    expect(track.color).toBe(hoverTint(c.muted, c.foreground, c.background, HOVER_TINT));
+    pointer.mouseOut();
+    expect(track.color).toBe(c.muted);
   });
 
   test("click flips it, as Enter does", async () => {
