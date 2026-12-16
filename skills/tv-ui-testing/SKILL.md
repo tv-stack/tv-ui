@@ -249,7 +249,8 @@ into and through the grid, Down Up Down Up, Down Down Up, Up Up, Right Right Lef
 (`key`) and 300 ms apart (`repeat(key, 0)` and 16 ms frames), no target against its key, no frame
 moving away from the target; on 100 ms frames (the probe's `frameTime(ms)`, adapter-tvstack's
 harness also giving `performance.now` its clock) two keys a frame keep the page within `maxLag` and it
-rests within 500 ms; the probe's `longFrame(ms)` makes one frame that long), `truncate` (text cut by `maxLines` fits its width while one more
+rests within 500 ms; a key held down a long `CardGrid` whose rows are not made yet and which grows
+meanwhile (`longGrid`), centred and between margins, moves the page by no jump and never back; the probe's `longFrame(ms)` makes one frame that long), `truncate` (text cut by `maxLines` fits its width while one more
 character would not, no space before `…`, whole words on every line but the last, Vietnamese accents
 precomposed and combining never split, `truncate="word"` left to the renderer; read through the
 probe's `text(node)`), `links` (a middle click, Ctrl/Cmd+click and Shift+click open a link through

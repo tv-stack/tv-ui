@@ -586,7 +586,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   so a key each frame never runs it in slow motion. While a key is held the spring stiffens with the
   keys' pace (`paceSpringScroll`, `springScrollChase`: w = 2 * speed / maxLag), so the list trails the
   focus by at most `maxLag` (default `SPRING_SCROLL_MAX_LAG`, 400 px) and rests about half a second
-  after the key is let go on a slow TV. It never passes its target (`overshoot: false`) and skips the
+  after the key is let go on a slow TV. One key counts once in that pace, to its last target: a reveal may
+  first send the page to show a whole long grid and then to the focused row. It never passes its target (`overshoot: false`) and skips the
   reveal's catch-up; it applies `reveal` first on both adapters, so its hooks wrap the reveal's. The wheel, a drag, touch, a bar, a click, Back
   and `useFocus` scroll as before. A grid whose rows all fit its own box (a few rows of a `CardGrid`)
   inside a gliding page does not scroll itself; the page keeps the focused grid row between its margins
@@ -601,7 +602,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `springScroll:` in `test/features.tsx` (the probes' `longFrame(ms)` and `frameTime(ms)`, every frame
   that long: a slow TV; `gridPage` and `gridMoves`: each key's target in and around a grid, 1 s and
   300 ms apart; `clippedPage` and `clippedMoves`: a list in a clip box, the page's and the list's target
-  per key, with and without the spring, centred and not) and
+  per key, with and without the spring, centred and not; `longGrid`: a key held down a long `CardGrid`
+  whose rows are made on the way and which grows meanwhile, no frame a jump) and
   `packages/adapter-solidtv/test/spring-scroll.test.ts`; size apps `spring-scroll` (vs `reveal`) and
   `tvstack-spring-scroll` (vs `tvstack-reveal`), and only they may hold it (`SPRING_SCROLL` in
   `scripts/size-check.mjs`); the app-* starts do not turn it on (an app adds it).

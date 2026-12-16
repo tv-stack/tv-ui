@@ -130,10 +130,14 @@ function watchFocus(): void {
 // Whether a real remote key (not the wheel's arrows, which are not trusted) moves the focus now: until
 // the task it came in, and what it queued, is done.
 let key = false;
+// Counts the keys: one key may send a list on twice (the reveal, then its margins).
+let keys = 0;
+const counted = new WeakMap<ElementNode, number>();
 let clear: ReturnType<typeof setTimeout> | undefined;
 const heard = new WeakSet<EventTarget>();
 const onKey = (e: Event) => {
   if (e.isTrusted === false) return;
+  keys++;
   if (!key) {
     before.clear();
     for (let list = last?.parent; list; list = list.parent) if (isList(list) && orientationOf(list) === "vertical") before.set(list, restingMetrics(list, "vertical").offset);
@@ -200,7 +204,10 @@ function scrolling(list: ElementNode, axis: "x" | "y", next: number): boolean {
   if (!own) return false;
   // A key's target sets the pace; the spring stiffens with it, so a held key never leaves it far behind.
   let pace = paces.get(list);
-  if (key) paces.set(list, (pace = paceSpringScroll(pace, next, performance.now())));
+  if (key) {
+    paces.set(list, (pace = paceSpringScroll(pace, next, performance.now(), counted.get(list) === keys)));
+    counted.set(list, keys);
+  }
   const spring = springScrollChase(own, pace?.speed ?? 0, maxLag);
   const glide: Glide = running ?? { list, axis, spring, at: 0, velocity: 0, written: 0, last: -1, pace: devicePace };
   // Sent on while it glides: on from where the glide drew it, with its speed.

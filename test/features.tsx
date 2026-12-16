@@ -2898,6 +2898,66 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       }
     }
 
+    // A page of chips and a long Card Grid, which makes only the rows near the view: a held key reaches rows
+    // not made yet, whose stand-ins take the focus and hand it to the row's card once made.
+    const longGrid = (margin: ScrollMargin) => {
+      const refs = { page: undefined as HostNode | undefined, chip: undefined as HostNode | undefined };
+      const cards = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ id: `t${from + i}`, title: `Title ${from + i}` }));
+      const [items, setItems] = createSignal(cards(0, 160));
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (refs.page = n)} orientation="vertical" gap={24} width={1920} scroll="edge" scrollMargin={margin}>
+            <List orientation="horizontal" height={48}>
+              <Button ref={(n) => (refs.chip = n)} label="Chip" width={200} height={48} />
+            </List>
+            <CardGrid x={64} width={1792} columns={7} items={items()} fixedFocus focusMask={focusMask()} />
+          </List>
+        </Box>
+      );
+      return { refs, ui, more: (n: number) => setItems((all) => [...all, ...cards(all.length, n)]) };
+    };
+
+    for (const center of [true, false]) {
+      for (const pace of [100, 50]) {
+        spec(`springScroll: a key held ${pace} ms apart down a long Card Grid glides over rows not made yet, and as more come, with no jump, and rests on the focused row (${center ? "centred" : "margins"})`, async () => {
+          const { refs, ui, more } = longGrid(center ? centred : { start: 96, end: 160 });
+          const a = await mount(ui, ["fixedFocus", "scrollMargin", "springScroll", "reveal", "focusScope", "overlay"]);
+          await settle(a);
+          await a.focus(refs.chip!);
+          await a.key("ArrowDown");
+          await settle(a);
+          expect(a.focused()).toBe("Title 0");
+          const eases = !!a.ease;
+          a.ease?.();
+          const shown = () => -a.drawn(refs.page!).y - a.drawn(refs.chip!).y;
+          const offset = () => a.host().listState!(refs.page!)!.offset;
+          const start = shown();
+          let prev = start;
+          const steps: number[] = [];
+          const frame = async () => {
+            await a.wait(16);
+            const now = shown();
+            steps.push(now - prev);
+            prev = now;
+          };
+          for (let i = 0; i < 14; i++) {
+            await a.repeat("ArrowDown", 0);
+            if (i === 6) more(40);
+            for (let t = 0; t < pace; t += 16) await frame();
+          }
+          for (let t = 0; t < 2000; t += 16) await frame();
+          expect(a.focused()).toBe("Title 98");
+          expect(shown() - start).toBeCloseTo(offset(), 0);
+          if (eases) {
+            // A held key moves the page about a row per key: far less than a row in any one frame.
+            expect(Math.max(...steps)).toBeLessThan(240);
+            expect(Math.min(...steps)).toBeGreaterThanOrEqual(-0.5);
+          }
+          cleanup();
+        });
+      }
+    }
+
     // Where the margins alone rest the grid page's last row.
     const lastRest = async (extensions: readonly FeatureName[]) => {
       const { refs, ui } = gridPage();

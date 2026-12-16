@@ -48,12 +48,16 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
     // Whether the focus change running now comes from a remote key (not the wheel's arrows): a key
     // layer hears each real key just before the focus engine moves the focus for it.
     let key = false;
+    // Counts the keys: one key may send a list on twice (the reveal, then its margins).
+    let keys = 0;
+    const counted = new WeakMap<Node, number>();
     // The focus the last key gave.
     let last: Node | null = null;
     // Where each vertical list around the focus was going when the key came: a grid's row is kept in
     // the margins from there (the reveal may since have moved the page to show the whole grid).
     const before = new Map<Node, number>();
     k.addKeyLayer(() => {
+      keys++;
       if (key) return;
       key = true;
       before.clear();
@@ -178,7 +182,10 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
       if (!own) return false;
       // A key's target sets the pace; the spring stiffens with it, so a held key never leaves it far behind.
       let pace = paces.get(content);
-      if (step && key) paces.set(content, (pace = paceSpringScroll(pace, to, performance.now())));
+      if (step && key) {
+        paces.set(content, (pace = paceSpringScroll(pace, to, performance.now(), counted.get(content) === keys)));
+        counted.set(content, keys);
+      }
       const spring = springScrollChase(own, pace?.speed ?? 0, maxLag);
       const run = animator.spring(content, { [axis]: to }, { ...spring, precision: SPRING_SCROLL_PRECISION, maxStep: SPRING_SCROLL_MAX_STEP, overshoot: false });
       gliding.set(content, run);

@@ -306,7 +306,9 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   next key sends it on, so a held key glides instead of stopping and jumping per key. A frame moves it
   by at most `SPRING_SCROLL_MAX_STEP` (34 ms) or twice the recent frames' average (so a TV whose every
   frame is long keeps real time), a spring sent on keeps the time of its last frame, it stiffens with a
-  held key's pace so it trails by at most `maxLag` (400 px by default: `springScrollChase`), it never
+  held key's pace so it trails by at most `maxLag` (400 px by default: `springScrollChase`; a key that
+  sends the list on twice, to show a whole long grid and then to its row, counts once, to its last
+  target, or the first presses of a held key snap a row a frame), it never
   passes its target, and it skips the reveal's catch-up (a jump is a throw; the spring bounds its own
   lag). It applies `reveal` first, so its `easing` hook wraps the reveal's whatever the extensions'
   order (the catch-up the reveal's wrapper runs after its own would otherwise jump the page). A List's `springScroll` (`true`, ms, a

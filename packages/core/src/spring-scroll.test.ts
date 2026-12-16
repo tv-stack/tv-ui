@@ -48,11 +48,25 @@ describe("spring scroll", () => {
     p = paceSpringScroll(p, 0, 0);
     p = paceSpringScroll(p, -300, 100);
     expect(p.speed).toBe(3000);
-    p = paceSpringScroll(p, -460, 110); // the same key's margin: counted with the next
+    p = paceSpringScroll(p, -460, 110); // a second key in one long frame: counted with the next
     p = paceSpringScroll(p, -760, 200);
     expect(p.speed).toBe((3000 + 4600) / 2);
     p = paceSpringScroll(p, -1060, 900);
     expect(p.speed).toBe(0);
+  });
+
+  test("a key that sends the list on twice counts once, to its last target", () => {
+    let p: SpringScrollPace | undefined;
+    // To the start of a long grid, then to its focused row: a row of 400 px a key.
+    for (let k = 0; k < 6; k++) {
+      p = paceSpringScroll(p, k ? -72 : -8152, k * 100);
+      p = paceSpringScroll(p, -400 * k, k * 100, true);
+      expect(p.speed).toBe(k ? 4000 : 0);
+    }
+    // One not counted (two keys in one frame) stays so when it sends the list on again.
+    p = paceSpringScroll(p, -72, 510);
+    p = paceSpringScroll(p, -2400, 510, true);
+    expect(p).toMatchObject({ speed: 4000, to: -2000 });
   });
 
   test("a chasing spring trails a held key by no more than maxLag, and rests sooner once let go", () => {

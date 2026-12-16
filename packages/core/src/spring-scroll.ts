@@ -58,23 +58,28 @@ export interface SpringScrollPace {
   at: number;
   to: number;
   speed: number;
+  /** What the last counted target was measured from, for the same key sending the list on again; none after one not counted. */
+  last?: { to: number; speed: number; dt: number };
 }
 
 /**
  * Takes a new target `to` set at `now` (ms) into `pace`, and returns it: the speed of the targets keys
- * set one after another (0 after a pause of 400 ms or more). Targets set within 25 ms of the last
- * counted one (one key that sends the list on twice, two keys in one long frame) are counted with the
- * next: the move to it covers them.
+ * set one after another (0 after a pause of 400 ms or more). A key's target within 25 ms of the last
+ * counted one (two keys in one long frame) is counted with the next: the move to it covers them.
+ * `again`: the key counted last sends the list on again (to show a long grid, then to its row), so this
+ * target takes the place of its first one, which the list never goes to.
  */
-export function paceSpringScroll(pace: SpringScrollPace | undefined, to: number, now: number): SpringScrollPace {
-  if (!pace) return { at: now, to, speed: 0 };
-  const dt = now - pace.at;
-  // Within 25 ms of the last counted target (one key sending the list on twice, two keys in one long
-  // frame): counted with the next one, as one move.
-  if (dt < 25) return pace;
-  const step = dt >= 400 ? 0 : (Math.abs(to - pace.to) * 1000) / dt;
-  pace.speed = dt >= 400 ? 0 : pace.speed ? (pace.speed + step) / 2 : step;
-  pace.at = now;
+export function paceSpringScroll(pace: SpringScrollPace | undefined, to: number, now: number, again = false): SpringScrollPace {
+  if (!pace) return { at: now, to, speed: 0, last: { to, speed: 0, dt: Infinity } };
+  if (!again) {
+    const dt = now - pace.at;
+    pace.last = dt < 25 ? undefined : { to: pace.to, speed: pace.speed, dt };
+    if (pace.last) pace.at = now;
+  }
+  if (!pace.last) return pace;
+  const { to: from, speed, dt } = pace.last;
+  const step = (Math.abs(to - from) * 1000) / dt;
+  pace.speed = dt >= 400 ? 0 : speed ? (speed + step) / 2 : step;
   pace.to = to;
   return pace;
 }
