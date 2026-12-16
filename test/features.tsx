@@ -2900,8 +2900,8 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
 
     // A page of chips and a long Card Grid, which makes only the rows near the view: a held key reaches rows
     // not made yet, whose stand-ins take the focus and hand it to the row's card once made.
-    const longGrid = (margin: ScrollMargin) => {
-      const refs = { page: undefined as HostNode | undefined, chip: undefined as HostNode | undefined };
+    const longGrid = (margin: ScrollMargin, bar = false) => {
+      const refs = { page: undefined as HostNode | undefined, chip: undefined as HostNode | undefined, grid: undefined as HostNode | undefined };
       const cards = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ id: `t${from + i}`, title: `Title ${from + i}` }));
       const [items, setItems] = createSignal(cards(0, 160));
       const ui = () => (
@@ -2910,8 +2910,9 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
             <List orientation="horizontal" height={48}>
               <Button ref={(n) => (refs.chip = n)} label="Chip" width={200} height={48} />
             </List>
-            <CardGrid x={64} width={1792} columns={7} items={items()} fixedFocus focusMask={focusMask()} />
+            <CardGrid ref={(n: HostNode) => (refs.grid = n)} x={64} width={1792} columns={7} items={items()} fixedFocus focusMask={focusMask()} />
           </List>
+          {bar && <ScrollBar target={() => refs.page} x={1904} y={0} height={1080} show="always" />}
         </Box>
       );
       return { refs, ui, more: (n: number) => setItems((all) => [...all, ...cards(all.length, n)]) };
@@ -2929,7 +2930,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           expect(a.focused()).toBe("Title 0");
           const eases = !!a.ease;
           a.ease?.();
-          const shown = () => -a.drawn(refs.page!).y - a.drawn(refs.chip!).y;
+          const shown = () => -a.drawn(refs.chip!).y;
           const offset = () => a.host().listState!(refs.page!)!.offset;
           const start = shown();
           let prev = start;
@@ -2957,6 +2958,156 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         });
       }
     }
+
+    for (const spring of [true, false]) {
+      const extensions: FeatureName[] = ["fixedFocus", "scrollMargin", ...(spring ? (["springScroll"] as const) : []), "reveal", "focusScope", "overlay", "scroll"];
+      const on = spring ? "the spring" : "the default ease";
+
+      spec(`fixedFocus: a page that scrolls a grid under its focus mask keeps the mask still on the stage, and moves it only as far as its place there changes (${on})`, async () => {
+        const { refs, ui } = longGrid(centred);
+        const a = await mount(ui, extensions);
+        await settle(a);
+        await a.focus(refs.chip!);
+        await a.key("ArrowDown");
+        await settle(a);
+        const eases = !!a.ease;
+        a.ease?.();
+        const mask = maskOf(a, refs.grid!);
+        const ring = () => ({ x: a.drawn(mask).x, y: a.drawn(mask).y });
+        const card = () => a.drawn(a.host().activeNode!() as HostNode);
+        const page = () => -a.drawn(refs.chip!).y;
+        let path: { x: number; y: number }[] = [];
+        const frames = async (ms: number) => {
+          for (let t = 0; t < ms; t += 16) {
+            await a.wait(16);
+            path.push(ring());
+          }
+        };
+        /** Presses `key` `times`, `gap` ms apart, then rests: the ring's path, from where it was. */
+        const go = async (key: string, times: number, gap: number) => {
+          path = [ring()];
+          for (let i = 0; i < times; i++) {
+            await a.repeat(key, 0);
+            await frames(gap);
+          }
+          await frames(1500);
+          // At rest it is around the focused card.
+          expect(ring().y).toBeCloseTo(card().y, 0);
+          expect(ring().x).toBeCloseTo(card().x, 0);
+          return path;
+        };
+        const still = (of: { y: number }[]) => Math.max(...of.map((p) => Math.abs(p.y - of[0]!.y)));
+        /** It went from its first place to its last one with no step back and none past it. */
+        const straight = (of: { y: number }[]) => {
+          const way = Math.sign(of.at(-1)!.y - of[0]!.y);
+          for (let i = 1; i < of.length; i++) expect((of[i]!.y - of[i - 1]!.y) * way).toBeGreaterThanOrEqual(-0.01);
+        };
+
+        // Row 1 to row 2 (the page starts to centre): straight to its new place, in more than a frame or two.
+        const second = await go("ArrowDown", 1, 1000);
+        if (eases) {
+          straight(second);
+          expect(Math.max(...second.slice(1).map((p, i) => Math.abs(p.y - second[i]!.y)))).toBeLessThan(Math.max(60, Math.abs(second.at(-1)!.y - second[0]!.y) / 2));
+        }
+        await go("ArrowDown", 3, 100);
+        // In the middle, whatever the pace and however long the frames: not a pixel.
+        for (const [key, times, gap, ms] of [
+          ["ArrowDown", 2, 1000, 16],
+          ["ArrowDown", 3, 300, 16],
+          ["ArrowUp", 3, 300, 16],
+          ["ArrowDown", 6, 100, 16],
+          ["ArrowUp", 6, 50, 16],
+          ["ArrowDown", 5, 48, 70],
+        ] as const) {
+          a.frameTime?.(ms);
+          const from = page();
+          const held = await go(key, times, gap);
+          a.frameTime?.(16);
+          expect(Math.abs(page() - from)).toBeGreaterThan(200);
+          expect(still(held)).toBeLessThan(0.01);
+        }
+        // A turn on the way, and a move along the row: only sideways.
+        path = [ring()];
+        await a.repeat("ArrowDown", 64);
+        await frames(64);
+        await a.repeat("ArrowUp", 0);
+        await frames(80);
+        await a.repeat("ArrowRight", 0);
+        await frames(48);
+        await a.repeat("ArrowDown", 0);
+        await frames(1500);
+        expect(still(path)).toBeLessThan(0.01);
+        expect(path.at(-1)!.x - path[0]!.x).toBeGreaterThan(100);
+        expect(ring().x).toBeCloseTo(card().x, 0);
+
+        // To the grid's end, where the page stops and the ring goes on alone.
+        const end = await go("ArrowDown", 30, 50);
+        if (eases) straight(end);
+        // And back to its start.
+        const back = await go("ArrowUp", 22, 50);
+        if (eases) straight(back);
+        cleanup();
+      });
+
+      spec(`fixedFocus: the wheel takes the focus mask along with its card, at rest and on the way (${on})`, async () => {
+        const { refs, ui } = longGrid(centred, true);
+        const a = await mount(ui, extensions);
+        await settle(a);
+        await a.focus(refs.chip!);
+        for (let i = 0; i < 6; i++) await a.key("ArrowDown");
+        await settle(a);
+        a.ease?.();
+        const mask = maskOf(a, refs.grid!);
+        const off = () => a.drawn(mask).y - a.drawn(a.host().activeNode!() as HostNode).y;
+        await a.mouseMove(900, 500);
+        const at = a.drawn(mask).y;
+        await a.wheel(900, 500, 0, 150);
+        expect(Math.abs(a.drawn(mask).y - at)).toBeGreaterThan(50);
+        expect(off()).toBeCloseTo(0, 0);
+        // A key, then the wheel before its glide is over.
+        await a.repeat("ArrowDown", 64);
+        await a.wheel(900, 500, 0, -120);
+        await a.wait(800);
+        expect(off()).toBeCloseTo(0, 0);
+        cleanup();
+      });
+    }
+
+    spec("fixedFocus: between margins the mask moves on the stage only until its row rests at the margin", async () => {
+      const { refs, ui } = longGrid({ start: 96, end: 160 });
+      const a = await mount(ui, ["fixedFocus", "scrollMargin", "springScroll", "reveal", "focusScope", "overlay"]);
+      await settle(a);
+      await a.focus(refs.chip!);
+      await a.key("ArrowDown");
+      await settle(a);
+      a.ease?.();
+      const mask = maskOf(a, refs.grid!);
+      const run = async (key: string, times: number, gap: number) => {
+        const path = [a.drawn(mask).y];
+        for (let i = 0; i < times; i++) {
+          await a.repeat(key, 0);
+          for (let t = 0; t < gap; t += 16) {
+            await a.wait(16);
+            path.push(a.drawn(mask).y);
+          }
+        }
+        for (let t = 0; t < 1500; t += 16) {
+          await a.wait(16);
+          path.push(a.drawn(mask).y);
+        }
+        expect(a.drawn(mask).y).toBeCloseTo(a.drawn(a.host().activeNode!() as HostNode).y, 0);
+        return path;
+      };
+      await run("ArrowDown", 4, 300);
+      const down = await run("ArrowDown", 5, 100);
+      expect(Math.max(...down) - Math.min(...down)).toBeLessThan(0.01);
+      // Turned back, it first crosses the view, then holds at the other margin.
+      const up = await run("ArrowUp", 4, 300);
+      for (let i = 1; i < up.length; i++) expect(up[i]! - up[i - 1]!).toBeLessThanOrEqual(0.01);
+      const on = await run("ArrowUp", 4, 100);
+      expect(Math.max(...on) - Math.min(...on)).toBeLessThan(0.01);
+      cleanup();
+    });
 
     /** Every card made in the rows of a windowed grid, with its place and the title it draws. */
     const gridCards = (a: FeatureApp, grid: HostNode) => {

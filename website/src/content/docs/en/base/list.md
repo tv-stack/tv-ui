@@ -156,7 +156,7 @@ With `fixedFocus`, the focus stays at one place on the screen and the list scrol
 - **The wheel, a drag and a Scroll Bar** still scroll the list by pixels under the focus; the next arrow goes on from the focused item and brings it back to its place.
 - **Vertical lists and grids** work the same way. In a vertical list, Up and Down move the rows under the focus. In a grid (a vertical list of rows with `fixedFocus`), Left and Right move the focus, and its place, along the row, and Up and Down scroll the rows under it.
 
-`fixedFocus={true}` keeps the focus at the list's first place (the place of its first item); `fixedFocus={1}` at its second, so the item before the focus stays in view. The list reports where the focus shows through `onFocusPlace`; a `FocusMask` follows it and draws the focus once for the whole list:
+`fixedFocus={true}` keeps the focus at the list's first place (the place of its first item); `fixedFocus={1}` at its second, so the item before the focus stays in view. The list reports where the focus shows through `onFocusPlace`; a `FocusMask` follows it and draws the focus once for the whole list. A `FocusMask` in a page that scrolls the list hands its moves to the adapter's `slideMask` (part of `fixedFocus`), so it stays still on the screen while the page moves. For example:
 
 ```tsx
 import { FocusMask } from "@tv-ui/base/list/focus-mask";

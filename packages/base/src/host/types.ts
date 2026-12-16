@@ -899,6 +899,14 @@ export interface HostAdapter {
    */
   restoreList?(node: HostNode, state: { offset?: number; selected?: number }): boolean;
   /**
+   * Moves a focus mask (a node in a list's box, {@link FocusPlace}) to `to`, in its parent: with
+   * `motion`, or, while a list around it scrolls it along that axis, with that scroll's own motion, so
+   * on the stage the mask moves only by the difference between where it was and where it will show: not
+   * at all when that is the same place. A `duration` of 0 puts it there at once. Optional, from the
+   * adapter's `fixedFocus` extension; without it the mask slides in its parent with `motion`.
+   */
+  slideMask?(node: HostNode, to: { x: number; y: number }, motion: Motion): void;
+  /**
    * Holds a CSS mouse cursor on the app's canvas over whatever hover asks for (e.g. `"col-resize"`,
    * `"ew-resize"`, `"grabbing"` during a drag), or releases it back to hover when called with
    * `undefined`. Optional, from the adapter's `desktop` extension.

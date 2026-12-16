@@ -227,6 +227,11 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   with `fixedFocus`) slides the ring along the row and scrolls the rows under it. Give a fixed-focus
   List no length along its axis: it scrolls against its clipping parent (under @solidtv/solid a List
   moves its own box, which stops drawing once it leaves that parent).
+  In a page that scrolls the list (a grid or a list as tall as its rows) the mask holds still on the
+  screen too: the adapter's `slideMask` (in its `fixedFocus` extension, `src/mask-slide.ts`) gives it the
+  page's own motion (spring or ease), so only the difference shows; the pointer's scrolls take it along
+  with its card. Check it by the ring's place on the stage in every frame, not at rest (`fixedFocus:`
+  specs in `test/features.tsx`, `test/live.tsx` on the real renderers).
   `scrollPastEnd` (with `fixedFocus`; `ContentRail` and `CardGrid` pass it through) lets the list
   scroll past its last child, so the focus keeps its place to the end (`fixedFocus scrollPastEnd`:
   every item comes to the start) and the mask never slides there. It is its own extension,

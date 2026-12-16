@@ -61,7 +61,7 @@ const FOCUS_ENTRY = /\/adapter-(solidtv|tvstack)\/dist\/focus-entry\.js$/;
 const FOCUS_VISIBLE = /\/adapter-(solidtv|tvstack)\/dist\/focus-visible\.js$/;
 // The focus mask and the adapter's fixed focus: only the apps named for them (fixed-focus, focus-mask,
 // block-rail-focus-mask) may hold them; a List or a rail without them must not.
-const FIXED_FOCUS = /\/adapter-(solidtv|tvstack)\/dist\/fixed-focus\.js$|\/list\/focus-mask\//;
+const FIXED_FOCUS = /\/adapter-(solidtv|tvstack)\/dist\/(fixed-focus|mask-slide)\.js$|\/list\/focus-mask\//;
 // Scrolling past the end, on top of fixed focus: only the apps named for it (scroll-past-end,
 // tvstack-scroll-past-end) may hold it; an app with fixed focus alone must not.
 const SCROLL_PAST_END = /\/adapter-(solidtv|tvstack)\/dist\/scroll-past-end\.js$/;

@@ -124,7 +124,7 @@ Hai adapter vượt qua cùng các bộ kiểm thử dùng chung: [bộ kiểm t
 | Cảm ứng | `@tv-ui/adapter-solidtv/touch` | `@tv-ui/adapter-tvstack/touch` |
 | `nearestVisible` | `@tv-ui/adapter-solidtv/focus-entry` | `@tv-ui/adapter-tvstack/focus-entry` |
 | `focusVisible` | `@tv-ui/adapter-solidtv/focus-visible` | `@tv-ui/adapter-tvstack/focus-visible` |
-| `fixedFocus`, `onFocusPlace` (một focus mask) | `@tv-ui/adapter-solidtv/fixed-focus` | `@tv-ui/adapter-tvstack/fixed-focus` |
+| `fixedFocus`, `onFocusPlace`, `slideMask` (một focus mask) | `@tv-ui/adapter-solidtv/fixed-focus` | `@tv-ui/adapter-tvstack/fixed-focus` |
 | `truncate` (cắt chữ sau mọi ký tự còn vừa) | `@tv-ui/adapter-solidtv/truncate` | `@tv-ui/adapter-tvstack/truncate` |
 | `scrollPastEnd` (focus cố định đến mục cuối) | `@tv-ui/adapter-solidtv/scroll-past-end` | `@tv-ui/adapter-tvstack/scroll-past-end` |
 | `scrollMargin` (khoảng chừa quanh hàng có focus) | `@tv-ui/adapter-solidtv/scroll-margin` | `@tv-ui/adapter-tvstack/scroll-margin` |

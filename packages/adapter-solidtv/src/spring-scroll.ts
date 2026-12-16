@@ -33,11 +33,13 @@ export interface SpringScrollOptions {
   maxLag?: number;
 }
 
-type Lng = Record<"x" | "y", number> & { animateProp?: (name: string, value: number, settings: object) => unknown };
+type Lng = Record<"x" | "y", number> & { animateProp?: (name: string, value: number, settings: object) => { stop?(): unknown } | void };
 
 interface Glide extends SpringScrollState {
   list: ElementNode;
   axis: "x" | "y";
+  /** Where it goes. The node's own `x` and `y` read where it draws. */
+  to: number;
   spring: SpringScrollSpring;
   /** What the glide last wrote to the renderer node: another value there is someone else's. */
   written: number;
@@ -46,6 +48,15 @@ interface Glide extends SpringScrollState {
 
 // Settings that place a value at once: one object, so the renderer reuses its controller for it.
 const AT_ONCE = { duration: 0 };
+
+/**
+ * Ends the ease `lng` runs along `axis` and holds it at `at`, for the spring to move on from. The
+ * zero-length animation that ends it is stopped too: its first frame would write `at` over the spring's.
+ */
+function holdAt(lng: Lng, axis: "x" | "y", at: number): void {
+  lng.animateProp?.(axis, at, AT_ONCE)?.stop?.();
+  lng[axis] = at;
+}
 
 // A list whose child holds rows of its own (a grid in a page) keeps the focused row, not only the
 // focused card, between its margins (`scrollMargin`, else its edges), as it keeps a row that is a child
@@ -184,7 +195,7 @@ function frame(time: number): void {
       glides.delete(g.list);
       continue;
     }
-    const done = stepSpringScroll(g, (g.list[g.axis] as number) ?? g.at, g.spring, g.last < 0 ? 16 : time - g.last);
+    const done = stepSpringScroll(g, g.to, g.spring, g.last < 0 ? 16 : time - g.last);
     g.last = time;
     devicePace = g.pace ?? devicePace;
     lng[g.axis] = g.written = g.at;
@@ -209,19 +220,35 @@ function scrolling(list: ElementNode, axis: "x" | "y", next: number): boolean {
     counted.set(list, keys);
   }
   const spring = springScrollChase(own, pace?.speed ?? 0, maxLag);
-  const glide: Glide = running ?? { list, axis, spring, at: 0, velocity: 0, written: 0, last: -1, pace: devicePace };
+  const glide: Glide = running ?? { list, axis, to: next, spring, at: 0, velocity: 0, written: 0, last: -1, pace: devicePace };
   // Sent on while it glides: on from where the glide drew it, with its speed.
   glide.at = glide.written = lng[axis];
+  glide.to = next;
   glide.spring = spring;
   glides.set(list, glide);
   // The write that follows starts the list's transition: once it is made, hold the node where it draws
   // (a zero-length animation also ends the transition) for the spring to move on from.
   queueMicrotask(() => {
     if (glides.get(list) !== glide) return;
-    lng.animateProp?.(axis, glide.at, AT_ONCE);
-    lng[axis] = glide.written = glide.at;
+    holdAt(lng, axis, (glide.written = glide.at));
   });
   stop ??= animationFrames(frame);
+  return true;
+}
+
+/** A focus mask in a gliding page goes to its new place on the page's spring (./mask-slide). */
+function glideWith(node: ElementNode, axis: "x" | "y", to: number, like?: ElementNode): boolean {
+  const page = like && glides.get(like);
+  if (!page || page.axis !== axis) {
+    glides.delete(node);
+    return false;
+  }
+  const lng = node.lng as unknown as Lng;
+  const at = lng[axis];
+  // Ends an ease of its own, where it draws.
+  holdAt(lng, axis, at);
+  const own = glides.get(node);
+  glides.set(node, { list: node, axis, to, spring: page.spring, at, velocity: own?.velocity ?? 0, written: at, last: page.last, pace: page.pace });
   return true;
 }
 
@@ -237,19 +264,20 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
     all = options.all !== false;
     maxLag = options.maxLag;
     if (listHooks.scrolling !== scrolling) {
-      const { made, laidOut, selected } = listHooks;
+      const { made, laidOut, selected, held } = listHooks;
       // A vertical list inside a gliding one whose own box holds all its rows (a grid in a page, as
       // tall as its rows) does not scroll itself, even where the stage cuts it: the page scrolls it,
       // row by row. One in a clip box shorter than its rows scrolls itself there. The host sets its
       // scrolling again on each key: it is turned off just before it runs.
+      const own = (list: ElementNode) => {
+        if (orientationOf(list) !== "vertical") return false;
+        for (let p = list.parent; p; p = p.parent) if (isList(p) && orientationOf(p) === "vertical" && springOf(p)) return heldBy(list, p, "vertical");
+        return false;
+      };
+      listHooks.held = (list) => !!held?.(list) || own(list);
       listHooks.selected = (list) => {
         selected?.(list);
-        if (orientationOf(list) !== "vertical" || list.scroll === "none") return;
-        for (let p = list.parent; p; p = p.parent)
-          if (isList(p) && orientationOf(p) === "vertical" && springOf(p)) {
-            if (heldBy(list, p, "vertical")) list.scroll = "none";
-            return;
-          }
+        if (list.scroll !== "none" && own(list)) list.scroll = "none";
       };
       listHooks.made = () => {
         made?.();
@@ -263,6 +291,7 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
       };
     }
     listHooks.scrolling = scrolling;
+    listHooks.glide = glideWith;
     listen();
     return adapter;
   };

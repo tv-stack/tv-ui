@@ -71,7 +71,7 @@ Give the grid the width between the screen's insets, and its columns fill it: th
 
 ### Fixed focus
 
-By default the ring moves with the focus and the rows scroll to keep the focused row in view. With `fixedFocus` and a focus mask, the ring stays on one row of the screen and the rows move under it. The grid's clip box cuts the rows only: the mask is drawn above it, so the ring of a card at the clip's edge shows whole:
+By default the ring moves with the focus and the rows scroll to keep the focused row in view. With `fixedFocus` and a focus mask, the ring stays on one row of the screen and the rows move under it. Without a `height`, in a page that scrolls the grid, it does the same: it stays where it is on the screen while the page scrolls the rows, and moves only where the focused card's place on the screen changes (near the page's start and end). The grid's clip box cuts the rows only: the mask is drawn above it, so the ring of a card at the clip's edge shows whole:
 
 <tv-preview name="block/grid/focusMaskGrid"></tv-preview>
 

@@ -12,6 +12,7 @@ import { ElementNode, activeElement } from "@solidtv/solid";
 import type { FocusPlace, HostAdapterExtension } from "@tv-ui/base";
 import { listHooks } from "./list-hooks";
 import { withoutAnimation } from "./instant";
+import { maskSlides, slideMask } from "./mask-slide";
 import { restList, reveal } from "./reveal";
 import { axisOf, fixedSlot, goingTo, onScroll, orientationOf, restingMetrics, type ListNode } from "./view";
 
@@ -94,7 +95,7 @@ function hold(list: FixedNode, slot: number, child: ElementNode, instant: boolea
   const axis = axisOf(o);
   const at = (child[axis] as number) || 0;
   const from = (kids[Math.min(slot, kids.length - 1)]?.[axis] as number) || 0;
-  const offset = metrics.content <= metrics.viewport + 0.5 ? 0 : Math.min(max, Math.max(0, at - from));
+  const offset = metrics.content <= metrics.viewport + 0.5 || listHooks.held?.(list) ? 0 : Math.min(max, Math.max(0, at - from));
   if (Math.abs(offset - metrics.offset) >= 0.5) {
     holding = true;
     try {
@@ -160,13 +161,16 @@ let hooked = false;
 
 /**
  * Turns on `fixedFocus` and `onFocusPlace` on the adapter's lists: the focus stays at the list's slot
- * while the list scrolls under it, and a focus mask hears where it shows. It applies `reveal` too.
+ * while the list scrolls under it, and a focus mask hears where it shows (and moves with the page around
+ * it: `slideMask`). It applies `reveal` too.
  */
 export const fixedFocus: HostAdapterExtension = (adapter) => {
   // The reveal comes first (its `view`, `onScroll`, `listState` and `restoreList` too), and these hooks after its own.
   adapter = reveal(adapter);
+  adapter = { ...adapter, slideMask };
   if (hooked) return adapter;
   hooked = true;
+  maskSlides();
   const { made, selected, laidOut, instant } = listHooks;
   listHooks.made = () => {
     made?.();

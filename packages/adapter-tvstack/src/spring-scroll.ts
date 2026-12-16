@@ -8,7 +8,7 @@
 // Opt-in: `render(app, renderer, { extensions: [springScroll({ settle: 700 })] })`, from
 // `@tv-ui/adapter-tvstack/spring-scroll`. Without it, `springScroll` on a list is ignored.
 import type { Node } from "@tv-stack/renderer";
-import type { Animation } from "@tv-stack/renderer/animation";
+import type { Animation, SpringOptions } from "@tv-stack/renderer/animation";
 import type { HostAdapterExtension } from "@tv-ui/base";
 import { SPRING_SCROLL_MAX_STEP, SPRING_SCROLL_PRECISION, keepInMargin, paceSpringScroll, scrollMarginOf, springScrollChase, springScrollOf, type ScrollMargin, type SpringScrollPace, type SpringScrollSettle, type SpringScrollSpring } from "@tv-ui/core";
 import { contains, heldBy, internalOf, metas, type TvStackInternal } from "./kit";
@@ -68,7 +68,8 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
       queueMicrotask(() => (key = false));
     });
     // The spring each list's content runs now, and how fast keys move its target.
-    const gliding = new WeakMap<Node, Animation>();
+    const gliding = new WeakMap<Node, { run: Animation; on: SpringOptions }>();
+    k.spring = (content) => gliding.get(content)?.on;
     const paces = new WeakMap<Node, SpringScrollPace>();
     const springOf = (list: Node): SpringScrollSpring | null => {
       const own = metas.get(list)?.props.springScroll as boolean | SpringScrollSettle | undefined;
@@ -187,9 +188,10 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
         counted.set(content, keys);
       }
       const spring = springScrollChase(own, pace?.speed ?? 0, maxLag);
-      const run = animator.spring(content, { [axis]: to }, { ...spring, precision: SPRING_SCROLL_PRECISION, maxStep: SPRING_SCROLL_MAX_STEP, overshoot: false });
-      gliding.set(content, run);
-      void run.finished.then(() => gliding.get(content) === run && gliding.delete(content));
+      const on = { ...spring, precision: SPRING_SCROLL_PRECISION, maxStep: SPRING_SCROLL_MAX_STEP, overshoot: false };
+      const run = animator.spring(content, { [axis]: to }, on);
+      gliding.set(content, { run, on });
+      void run.finished.then(() => gliding.get(content)?.run === run && gliding.delete(content));
       return true;
     };
     return adapter;

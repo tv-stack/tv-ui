@@ -156,7 +156,7 @@ Với `fixedFocus`, focus đứng yên ở một chỗ trên màn hình và danh
 - **Con lăn, kéo và Scroll Bar** vẫn cuộn danh sách theo pixel bên dưới focus; phím mũi tên kế tiếp đi tiếp từ mục đang có focus và đưa nó về lại chỗ của nó.
 - **Danh sách dọc và lưới** cũng làm như vậy. Trong danh sách dọc, Lên và Xuống di chuyển các hàng bên dưới focus. Trong lưới (một danh sách dọc gồm các hàng, có `fixedFocus`), Trái và Phải di chuyển focus và chỗ của nó dọc theo hàng, còn Lên và Xuống cuộn các hàng bên dưới nó.
 
-`fixedFocus={true}` giữ focus ở chỗ đầu tiên của danh sách (chỗ của mục đầu tiên); `fixedFocus={1}` ở chỗ thứ hai, để mục đứng trước focus vẫn còn thấy được. Danh sách báo focus hiện ở đâu qua `onFocusPlace`; một `FocusMask` đi theo nó và vẽ focus một lần cho cả danh sách:
+`fixedFocus={true}` giữ focus ở chỗ đầu tiên của danh sách (chỗ của mục đầu tiên); `fixedFocus={1}` ở chỗ thứ hai, để mục đứng trước focus vẫn còn thấy được. Danh sách báo focus hiện ở đâu qua `onFocusPlace`; một `FocusMask` đi theo nó và vẽ focus một lần cho cả danh sách. Một `FocusMask` trong một trang cuộn danh sách giao việc di chuyển cho `slideMask` của adapter (một phần của `fixedFocus`), nên nó đứng yên trên màn hình khi trang di chuyển. Ví dụ:
 
 ```tsx
 import { FocusMask } from "@tv-ui/base/list/focus-mask";

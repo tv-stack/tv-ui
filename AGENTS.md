@@ -40,7 +40,7 @@ Other folders:
 - `scripts/ring-check.mjs` (`pnpm rings`) and `scripts/ring/`: the pixel check of a picture's focus ring, on both renderers in headless Chrome, with no browser driver (the page posts its result). CI runs it after the build.
 - `scripts/size-check.mjs`, `scripts/size/*.tsx` and `scripts/size-baseline.json`: the bundle-size check. `plain-tvstack` is the plain Input on `@tv-ui/adapter-tvstack`, budgeted like the other plain apps and holding none of its extensions; each `tvstack-<extension>` app measures one extension against it. The `app-*` apps measure `@tv-ui/app` (its start, frame, router, and every default on each adapter: `app-solidtv`, `app-tvstack`; `app-fps` the opt-in FPS counter, which no other app may hold, `FPS`; `app-viewport` the opt-in live resize, `APP_VIEWPORT`) and are held to the baseline; no other app may hold its code.
 - `test/features.tsx`: the shared feature suite, `runFeatures(name, probe, { skip })`: every opt-in extension (overlay, focus scope, image, clipboard, paste files, motion, hover, right click, links (a middle click, Ctrl/Cmd+click and Shift+click open a new tab or window, OK held and a finger held open a link's own menu, the link chip), reveal with `view`/`onScroll` and CardGrid windowing, scroll with the wheel and a bar's thumb, drag scrolling, touch, `nearestVisible`, `focusVisible`, `fixedFocus` with a focus mask, `scrollPastEnd`, `scrollMargin` (room kept around the focused row), `truncate` (text cut after every character that fits), `springScroll` (the remote's scrolls on a spring), `liveViewport` (`setViewport`, reactive `useViewport()`), `desktop` (a held cursor, global scopes, a Tooltip on hover), instant focus, `activeNode` after unmount) driven by pointer, wheel and key events as a browser sends them. Both browser adapters run it (`packages/adapter-solidtv/test/features.test.ts`, `packages/adapter-tvstack/test/features.test.ts`, whose canvas and wheel events carry their fields as prototype getters, as a browser's do).
-- `test/live.tsx`: the shared suite of `liveTexture` and `liveViewport`, `runLive(name, probe)`, on each adapter's real renderer over a stand-in WebGL context that counts textures, uploads and frees (`test/fake-gl.ts`); run by `packages/adapter-solidtv/test/live.test.ts` and `packages/adapter-tvstack/test/live.test.ts`.
+- `test/live.tsx`: the shared suite of `liveTexture` and `liveViewport`, and of what only a real renderer's eases show (a focus mask held still in a gliding page), `runLive(name, probe)`, on each adapter's real renderer over a stand-in WebGL context that counts textures, uploads and frees (`test/fake-gl.ts`); run by `packages/adapter-solidtv/test/live.test.ts` and `packages/adapter-tvstack/test/live.test.ts`.
 - `test/conformance.tsx`: the adapter conformance suite. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`, `packages/adapter-solidtv/test/conformance.test.ts`, `packages/adapter-tvstack/test/conformance.test.ts`); `runConformance(name, probe, { skip })` skips only specs a renderer cannot pass yet (a probe's optional `bounds(node)` reads where a node shows after layout and scroll; the headless test adapter has none), each a gap on the adapter's docs page and a debt to close (owner rule 1): a new feature adds no skip.
 - `tsconfig.base.json` (compiler options), `tsconfig.source.json` (adds `paths` from every
   `@tv-ui/*` import and subpath to its `src`). Each package's `tsconfig.json`, used by
@@ -508,7 +508,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   slot's `radius` (`ContentRail`: `cardRadius(theme)`, the artwork's), so the
   curves stay concentric) draws the focus once for
   the whole list: it holds still while the place does not change (no slide, no flicker), slides over
-  `motion` when it does, lands at once when `instant`, hides when the focus leaves and under
+  `motion` when it does (in a page that scrolls its list, on the page's own motion: below), lands at once when `instant`, hides when the focus leaves and under
   `useFocusVisible()`, and never scales. A block takes it as a feature (`focusMask()`, a
   `FocusMaskFeature` from `packages/base/src/list/List.tsx`): `<ContentRail fixedFocus={1}
   focusMask={focusMask()} />` draws its row through the slot's `list` and its cards with `ring={false}`;
@@ -517,6 +517,24 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   as that box (the List's parent, where its scroll stops); without a `height`, a box as large as every
   row, so the page around the grid measures it whole and scrolls to it. The mask is as tall as the
   artwork (the slot's `height`, without the title).
+  In a page that scrolls the list (a grid as tall as its rows, a list of rows with no height) the mask
+  lies in the page's content, so it would travel with it. `FocusMask` hands its moves to the adapter's
+  optional `slideMask` (`HostAdapter`, part of the `fixedFocus` extension, `src/mask-slide.ts` in each
+  adapter): while a list around the mask is on its way along an axis, the mask goes to its new place with
+  that list's own motion (the same spring, or the same ease started again with it), so the two add up to
+  the difference on the stage alone: 0 px in every frame when the row ends where the last one was, a
+  straight glide in step with the page when it does not (rows 1 and 2, the page's end, a turn between
+  margins). The page at rest (Left and Right) leaves the mask its `motion`; the pointer's scrolls move
+  the page alone, so the ring goes along with its card. Nothing runs per frame for it. The two must start
+  in the same frame: whatever sends the page on later in the key (the margins, the spring's own step) sends
+  the mask on too, from the list hooks (`hooks.scrolled`; `onScroll` and `listHooks.sent`), and the mask
+  takes back the reveal's catch-up jump. Any new motion for a list's scroll must be told to it (`k.spring`,
+  `listHooks.glide`). Specs: `fixedFocus: a page that scrolls a grid under its focus mask…`, `…between
+  margins the mask moves…` and `…the wheel takes the focus mask…` in `test/features.tsx` (the ring's place
+  on every frame), and `a focus mask in a page that scrolls its list…` in `test/live.tsx`, on each
+  adapter's real renderer (the headless tree of adapter-solidtv has no eases). Under @solidtv/solid a
+  node's `x` and `y` read where it draws: keep a target apart (`Glide.to`, `_targetPosition`), never read it back.
+  A fixed-focus list a page scrolls row by row never scrolls itself (`listHooks.held`, as `hooks.geometry`).
   With `scrollPastEnd` (a List prop, with `fixedFocus`; `ContentRail` and `CardGrid` pass it on) the
   list scrolls past its last child, so the focus keeps its place to the very end (`fixedFocus
   scrollPastEnd`: every item comes to the start) and a mask never slides there. It is its own opt-in
