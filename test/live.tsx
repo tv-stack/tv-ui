@@ -400,6 +400,15 @@ export function runLive(name: string, probe: LiveProbe): void {
         for (const step of steps) expect(Math.abs(step - SPEED / 50)).toBeLessThan(0.03);
         expect(steps.reduce((a, b) => a + b) / steps.length).toBeCloseTo(SPEED / 50, 2);
       });
+
+      test("on such a screen a frame told late and a lost picture are drawn in even steps too", async () => {
+        const { frames } = await stepped(() => <Mover />);
+        const told = (i: number) => (i % 5 === 4 ? 2 * FRAME : FRAME);
+        await frames(40, told);
+        // Frame 43 comes 15 ms late (the next one 1.7 ms after it); before frame 82 a picture is lost.
+        const { steps } = await frames(200, (i) => told(i) + (i === 43 ? 15 : i === 44 ? -15 : i === 82 ? 20 : 0));
+        for (const step of steps) expect(Math.abs(step - SPEED / 50)).toBeLessThan(0.05);
+      });
     });
   });
 }

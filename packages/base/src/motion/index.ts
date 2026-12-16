@@ -84,6 +84,9 @@ export function createLoop(options: () => LoopOptions): Accessor<number> {
   return phase;
 }
 
+// One for every marquee of an adapter: what it learned of the screen in one pass is there for the next.
+const steady = new WeakMap<HostAdapter, (time: number) => number>();
+
 /**
  * The time, in milliseconds, since `running` last turned true, on the adapter's shared clock: 0 while
  * it is false, and then counting up every frame the platform draws (a marquee's clock). It counts
@@ -96,7 +99,8 @@ export function createElapsed(running: () => boolean): Accessor<number> {
   createEffect(running, (on) => {
     setElapsed(0);
     if (!on) return;
-    const clock = createSteadyClock();
+    const clock = steady.get(host) ?? createSteadyClock();
+    steady.set(host, clock);
     let start: number | undefined;
     return subscribe(host, (frame) => {
       const time = clock(frame);
