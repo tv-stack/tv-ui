@@ -53,6 +53,8 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   show a dropped row there. The rail reuses its cards (`useRecycler` in
   `packages/block/src/shared/recycle.ts`): a card that leaves the window stays made in its box until a
   box coming in needs one, then takes that box's item and moves there, so a held key mounts no card. A
+  `CardGrid` reuses whole rows the same way, holds at rest the rows a held key needs (`reserve`), and
+  fills a row made out of view a card a frame. A
   new block that windows heavy items along a row does the same: give `make(slot, autofocus)` the item
   through `slot()`, never a value read once, and keep every node in the stage tree.
 - New items never drop the focus. A block that draws focusables from an `items` prop keeps the

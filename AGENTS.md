@@ -443,7 +443,17 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   and the rail holds no more cards than its window ever needed at once (plus 2 for focus given to a far
   card, which gets a new card with `autofocus`, as before). A card's picture changing shows the
   skeleton color until the new one is in (`CardArtwork`'s `useImageState`). Specs: "a Content Rail
-  reuses its cards…" in `test/features.tsx`.
+  reuses its cards…" in `test/features.tsx`, "a card given another item…" in `test/conformance.tsx`.
+- A windowed `CardGrid` (flat or not) reuses whole rows the same way: `rowOf(place)` reads its index
+  through `place()`, and its cards read their item through a memo, so a moved row only changes pictures,
+  texts and handlers. A row reused for a shorter one (the last) keeps its spare cards made, hidden and
+  disabled. `useRecycler`'s `reserve` holds, once the focus rests and not while a screen is being shown,
+  the rows a held key needs at most (those that show `+ 2 * SCROLL_LAG + 1`); a row made out of view is
+  filled a card a frame (`fill`) and at once when it comes to show (`RowWindow.shows`), and until it is
+  whole its stand-in takes the focus given to it. So a held key makes no card. With `renderItem` (which
+  reads its item once) rows are made anew, as before. A value every card reads from its row is a memo of
+  that value alone (`spare`), or an appended page sets every card's style again. Specs: "a long Card
+  Grid reuses its rows…" in `test/features.tsx`, flat and not.
 - A held key's eased scroll trails its target by at most `SCROLL_LAG` steps (2, `catchUp` in
   `packages/core/src/scroll-lag.ts`): each new scroll starts no further back than that from its target,
   so on a slow TV, whose keys come faster than its frames move the row, the row never falls behind the

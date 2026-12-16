@@ -2958,6 +2958,71 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       }
     }
 
+    /** Every card made in the rows of a windowed grid, with its place and the title it draws. */
+    const gridCards = (a: FeatureApp, grid: HostNode) => {
+      const kids = (n: HostNode) => a.host().childNodes!(n);
+      const title = (n: HostNode): string => a.text(n) || kids(n).map(title).find(Boolean) || "";
+      // A row's box holds its stand-in and its row (a flat grid's first one its title too).
+      return kids(grid).flatMap((box, r) => kids(kids(box).at(-1)!).map((card, c) => ({ card, r, c, title: title(card) })));
+    };
+
+    for (const flat of [false, true]) {
+      spec(`a long Card Grid${flat ? " (flat)" : ""} reuses its rows: a held key makes no card, down or up, with a page appended or past a short last row, and every card shows its own title`, async () => {
+        const cards = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ id: `t${from + i}`, title: `Title ${from + i}` }));
+        const [items, setItems] = createSignal(cards(0, 130));
+        let grid: HostNode | undefined;
+        const pressed: string[] = [];
+        const more = { columns: 7, cardWidth: 200, showText: true, autofocus: true, onSelect: (item: { title: string }) => pressed.push(item.title) };
+        const ui = () => (
+          <Box width={1920} height={1080}>
+            {flat ? (
+              <List ref={(n) => (grid = n)} orientation="vertical" width={1920} height={1080} scroll="auto">
+                <CardGrid flat items={items()} {...more} />
+              </List>
+            ) : (
+              <CardGrid x={64} width={1792} height={1000} items={items()} fixedFocus focusMask={focusMask()} ref={(n: HostNode) => (grid = n)} {...more} />
+            )}
+          </Box>
+        );
+        const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+        await settle(a);
+        // At rest the grid makes the rows a held key needs, a card a frame.
+        await a.wait(1500);
+        await a.layout();
+        const made = new Set(gridCards(a, grid!).map((x) => x.card));
+        expect(made.size).toBeGreaterThan(20);
+        expect(made.size).toBeLessThan(80);
+        const check = () => {
+          for (const { card, r, c, title } of gridCards(a, grid!)) {
+            expect(made.has(card)).toBe(true);
+            if (r * 7 + c < items().length) expect(title).toBe(`Title ${r * 7 + c}`);
+          }
+        };
+        for (let i = 0; i < 4; i++) await a.key("ArrowRight");
+        for (let i = 1; i <= 33; i++) {
+          // Then 33 full rows and 3 cards in the last one.
+          if (i === 10) setItems((all) => [...all, ...cards(all.length, 104)]);
+          await a.repeat("ArrowDown");
+          check();
+          expect(a.focused()).toBe(`Title ${i < 33 ? i * 7 + 4 : 233}`);
+        }
+        await settle(a);
+        await a.key("Enter");
+        expect(pressed).toEqual(["Title 233"]);
+        // The short last row: Right goes no further, and Up comes back to full rows.
+        await a.key("ArrowRight");
+        expect(a.focused()).toBe("Title 233");
+        for (let i = 32; i >= 0; i--) {
+          await a.repeat("ArrowUp");
+          check();
+          expect(a.focused()).toBe(`Title ${i * 7 + 2}`);
+        }
+        await settle(a);
+        check();
+        cleanup();
+      });
+    }
+
     // Where the margins alone rest the grid page's last row.
     const lastRest = async (extensions: readonly FeatureName[]) => {
       const { refs, ui } = gridPage();

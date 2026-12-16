@@ -46,10 +46,11 @@ export function Marquee(props: MarqueeProps): Element {
     loop: props.loop,
     gap: props.gap,
   });
-  const travel = createMemo(() => marqueeTravel(timing()));
+  // Measured only while it may move: a row of cards given new titles measures none of them.
+  const travel = createMemo(() => (props.active === false ? 0 : marqueeTravel(timing())));
   // The clock runs only while the text is wider than its box and may move.
   const elapsed = createElapsed(() => props.active !== false && !reduced() && travel() > 0);
-  const started = createMemo(() => marqueeStarted(elapsed(), timing()));
+  const started = createMemo(() => travel() > 0 && marqueeStarted(elapsed(), timing()));
   const offset = createMemo(() => (started() ? marqueeOffset(elapsed(), timing()) : 0));
   const font = () => ({
     fontFamily: props.fontFamily,
