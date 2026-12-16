@@ -546,17 +546,24 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `springScrollOf` (`packages/core/src/spring-scroll.ts`, ω = 14000 / ms); a List's `springScroll`
   (`true`, ms, a preset, `false`) overrides it, and `all: false` leaves every list that does not ask on
   the ease. One key is one step; a frame moves the spring by at most 34 ms (`SPRING_SCROLL_MAX_STEP`,
-  through the renderer animator's `maxStep` under adapter-tvstack); it never passes its target
-  (`overshoot: false`) and skips the reveal's catch-up. The wheel, a drag, touch, a bar, a click, Back
+  through the renderer animator's `maxStep` under adapter-tvstack), or twice the recent frames'
+  average when that is more, so a TV whose every frame is long keeps real time; a spring sent on by
+  the next key keeps the time of its last frame (the renderer's animator) or its glide (adapter-solidtv),
+  so a key each frame never runs it in slow motion. While a key is held the spring stiffens with the
+  keys' pace (`paceSpringScroll`, `springScrollChase`: w = 2 * speed / maxLag), so the list trails the
+  focus by at most `maxLag` (default `SPRING_SCROLL_MAX_LAG`, 400 px) and rests about half a second
+  after the key is let go on a slow TV. It never passes its target (`overshoot: false`) and skips the
+  reveal's catch-up; it applies `reveal` first on both adapters, so its hooks wrap the reveal's. The wheel, a drag, touch, a bar, a click, Back
   and `useFocus` scroll as before. A grid whose rows all fit its own box (a few rows of a `CardGrid`)
   inside a gliding page does not scroll itself; the page brings the focused grid row to its margin on
   the side the focus moves toward, so rail → grid → rail is one glide. adapter-tvstack takes the scroll
   over in `hooks.scroll` (called by `setOffset` before it tweens, on the core's animator) and gives the
   grid its room in `hooks.geometry`; adapter-solidtv runs the spring on its own frames from
   `listHooks.scrolling` (called by `trailAtMost`), listening for trusted keys on the window. Specs
-  `springScroll:` in `test/features.tsx` (the probes' `longFrame(ms)`) and
+  `springScroll:` in `test/features.tsx` (the probes' `longFrame(ms)` and `frameTime(ms)`, every frame
+  that long: a slow TV) and
   `packages/adapter-solidtv/test/spring-scroll.test.ts`; size apps `spring-scroll` (vs `reveal`) and
-  `tvstack-spring-scroll` (vs `plain-tvstack`), and only they may hold it (`SPRING_SCROLL` in
+  `tvstack-spring-scroll` (vs `tvstack-reveal`), and only they may hold it (`SPRING_SCROLL` in
   `scripts/size-check.mjs`); the app-* starts do not turn it on (an app adds it).
 - Press and drag scrolling is opt-in: the adapter's `dragScroll` extension after `scroll`
   (`@tv-ui/adapter-solidtv/drag-scroll`), which `@tv-ui/app` turns on. It drags every list whose

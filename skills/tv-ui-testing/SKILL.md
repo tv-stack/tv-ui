@@ -233,7 +233,9 @@ a page with margins), `springScroll` (a held key at 100 and 50 ms moves the page
 throw, and once let go it rests on the focused row without passing it; a long frame moves it no
 further than two frames would; a list's own `springScroll` overrides the app's and the wheel keeps the
 ease; rails, then a grid whose rows fit the view, then rails: every key down and up moves the page on,
-and a held key glides through; the probe's `longFrame(ms)` makes one frame that long), `truncate` (text cut by `maxLines` fits its width while one more
+and a held key glides through; on 100 ms frames (the probe's `frameTime(ms)`, adapter-tvstack's
+harness also giving `performance.now` its clock) two keys a frame keep the page within `maxLag` and it
+rests within 500 ms; the probe's `longFrame(ms)` makes one frame that long), `truncate` (text cut by `maxLines` fits its width while one more
 character would not, no space before `…`, whole words on every line but the last, Vietnamese accents
 precomposed and combining never split, `truncate="word"` left to the renderer; read through the
 probe's `text(node)`), `links` (a middle click, Ctrl/Cmd+click and Shift+click open a link through

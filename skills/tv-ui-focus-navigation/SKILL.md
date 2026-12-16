@@ -276,14 +276,21 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   still frame per key); a long frame after a key lets the ease jump, since it runs on the clock; at 20
   keys a second the catch-up still moves the page forward at most keys, by design. An app that wants a
   held key to glide adds the opt-in `springScroll` extension (below); the default stays the ease.
+  Measured on a slow TV with frames of 100 ms or more: a spring whose clock is capped at a fixed 34 ms
+  and restarted by each key runs in slow motion and trailed a held key by up to 2700 px, resting 1.3 to
+  2.1 s after it was let go; the frame-pace cap, the kept frame time and `maxLag` are what bound it.
   Measure a change here as the `tv-ui-testing` skill says (Checking scroll motion).
 - A spring for the remote's scrolls is opt-in: the adapter's `springScroll({ settle, all })`
   (`@tv-ui/adapter-<name>/spring-scroll`, applying `reveal`) runs the scroll a real key's focus change
   gives a list on a critically damped spring (`springScrollOf` in `packages/core/src/spring-scroll.ts`:
   ω = 14000 / settle ms; `settle` in ms or `"soft"` 700 / `"firm"` 400), which keeps its speed when the
   next key sends it on, so a held key glides instead of stopping and jumping per key. A frame moves it
-  by at most `SPRING_SCROLL_MAX_STEP` (34 ms), it never passes its target, and it skips the reveal's
-  catch-up (a jump is a throw; the spring bounds its own lag). A List's `springScroll` (`true`, ms, a
+  by at most `SPRING_SCROLL_MAX_STEP` (34 ms) or twice the recent frames' average (so a TV whose every
+  frame is long keeps real time), a spring sent on keeps the time of its last frame, it stiffens with a
+  held key's pace so it trails by at most `maxLag` (400 px by default: `springScrollChase`), it never
+  passes its target, and it skips the reveal's catch-up (a jump is a throw; the spring bounds its own
+  lag). It applies `reveal` first, so its `easing` hook wraps the reveal's whatever the extensions'
+  order (the catch-up the reveal's wrapper runs after its own would otherwise jump the page). A List's `springScroll` (`true`, ms, a
   preset, `false`) overrides the app's; `all: false` leaves every list that does not ask on the ease.
   Only trusted keys glide (adapter-tvstack: a key layer, which hears no wheel; adapter-solidtv: a
   capture `keydown` on the window that skips `isTrusted === false`, so the wheel's synthetic keys

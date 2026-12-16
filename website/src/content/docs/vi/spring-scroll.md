@@ -30,6 +30,7 @@ Với `@tv-ui/adapter-solidtv`, import nó từ `@tv-ui/adapter-solidtv/spring-s
 | -------- | ------------------------------- | -------- | -------- |
 | `settle` | `number \| "soft" \| "firm"` | `"soft"` | Thời gian một bước của phím cần để dừng hẳn, tính bằng ms. `"soft"` là 700 (lướt chậm, mượt), `"firm"` là 400 (dừng nhanh hơn). Dài hơn thì mượt hơn trên TV chậm; ngắn hơn thì bám focus sát hơn. |
 | `all`    | `boolean`                       | `true`   | Mọi danh sách đều lướt, trừ danh sách ghi `springScroll={false}`. Với `false`, chỉ danh sách ghi `springScroll` mới lướt. |
+| `maxLag` | `number`                        | `400`    | Khi giữ phím, danh sách được tụt sau focus tối đa bao nhiêu pixel: phím đến càng nhanh lò xo càng cứng, nên danh sách theo kịp và dừng ngay sau khi thả phím. Khoảng một hàng của trang; `Infinity` để không giới hạn. |
 
 ## Cho từng danh sách
 
@@ -53,7 +54,8 @@ Không có extension thì prop này không làm gì.
 - **Chỉ phím remote.** Lò xo chỉ chạy cho lần cuộn mà focus của một phím thật gây ra: trang, rail và lưới. Con lăn chuột, trackpad, kéo, vuốt, Scroll Bar, click, Back và `useFocus` cuộn như trước. Khi giảm chuyển động, hoặc với danh sách tắt chuyển động, cũng không đổi gì.
 - **Một phím, một bước.** Mỗi phím vẫn dời focus một mục. Lò xo không có cú nhảy bắt kịp: nó tự giới hạn độ trễ, nên phím giữ không bao giờ ném trang vọt lên trước.
 - **Không vượt đích.** Một bước dừng đúng ở đích và không bao giờ vượt qua, nên hàng có focus nằm đúng khoảng chừa của nó.
-- **Khung hình dài.** Mỗi khung hình đẩy lò xo đi tối đa 34 ms, nên sau một khung hình dài (TV chậm đang tải ảnh) danh sách không giật: nó không đi xa hơn hai khung hình.
+- **Khung hình dài.** Một khung hình dài hơn hẳn các khung trước đó (TV chậm đang tải ảnh) đẩy lò xo đi tối đa 34 ms, hoặc gấp đôi độ dài trung bình của các khung gần đây, nên danh sách không giật: nó không đi xa hơn hai khung hình. Trên TV mà khung hình nào cũng dài, lò xo vẫn chạy đúng theo đồng hồ chứ không lướt chậm như quay chậm.
+- **Giữ phím vẫn theo kịp.** Khi giữ phím, danh sách tụt sau focus tối đa `maxLag` (từ khung hình phím thứ ba), nên trên TV chậm nó dừng khoảng nửa giây sau khi thả phím, chứ không phải vài giây.
 - **Khoảng chừa.** [Khoảng chừa khi cuộn](/base/list#khoảng-chừa-khi-cuộn) vẫn như khi không có lò xo. Trong một trang có lưới hiện hết các hàng cùng lúc (vài hàng của một `CardGrid`), trang đi theo focus từ hàng này sang hàng kia, nên lúc vào lưới, đi qua và ra khỏi lưới cũng là một lần lướt, tại khoảng chừa ở phía focus đang đi tới.
 - **Danh sách đổi bố cục.** Khi một hàng lớn lên hoặc lưới tạo hàng trong lúc danh sách đang lướt, cùng lò xo đó đẩy nó đi tiếp tới đích mới.
 

@@ -30,6 +30,7 @@ Under `@tv-ui/adapter-solidtv`, import it from `@tv-ui/adapter-solidtv/spring-sc
 | -------- | ------------------------------- | -------- | ------------ |
 | `settle` | `number \| "soft" \| "firm"` | `"soft"` | How long one key's step takes to come to rest, in ms. `"soft"` is 700 (a slow, smooth glide), `"firm"` is 400 (a quicker stop). Longer is smoother on a slow TV; shorter follows the focus more closely. |
 | `all`    | `boolean`                       | `true`   | Every list glides unless it says `springScroll={false}`. With `false`, only the lists that say `springScroll` glide. |
+| `maxLag` | `number`                        | `400`    | How far, in pixels, a held key's scroll may trail the focus: the spring stiffens as the keys come faster, so the list keeps up and rests soon after the key is let go. About one row of a page; `Infinity` for no bound. |
 
 ## Per list
 
@@ -53,7 +54,8 @@ Without the extension, the prop does nothing.
 - **Only the remote's keys.** The spring runs only for scrolls a real key's focus change sends: pages, rails and grids. The wheel, a trackpad, a drag, a touch swipe, a scroll bar, a click, Back and `useFocus` scroll as before. Under reduced motion, or for a list with motion off, nothing changes either.
 - **One key, one step.** Each key still moves the focus by one item. The spring has no catch-up jump: it bounds its own lag, so a held key never throws the page forward.
 - **No overshoot.** A step comes to rest on its target and never passes it, so the focused row stays at its margin.
-- **Long frames.** Each frame moves the spring on by at most 34 ms, so after a long frame (a slow TV loading images) the list does not jump: it moves no further than two frames would.
+- **Long frames.** A frame much longer than the ones before it (a slow TV loading images) moves the spring on by at most 34 ms, or twice the recent frames' average, so the list does not jump: it moves no further than two frames would. On a TV whose every frame is long, the spring keeps to the clock instead of gliding in slow motion.
+- **Held keys keep up.** While a key is held, the list trails the focus by at most `maxLag` (from the third frame of keys on), so on a slow TV it comes to rest about half a second after the key is let go, not seconds later.
 - **Margins.** [Scroll margins](/base/list#scroll-margins) work as without the spring. In a page whose grid shows all its rows at once (a few rows of a `CardGrid`), the page moves with the focus from row to row, so the move into the grid, through it and out of it is one glide too, at the margin the focus moves toward.
 - **Lists that lay out.** When a row grows or a grid makes its rows while the list glides, the same spring sends it on to the new target.
 
