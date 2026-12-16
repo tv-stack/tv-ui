@@ -328,6 +328,25 @@ Khi có chuột mà không có màn hình cảm ứng (ở đây là `touch: fal
 
 Phần kéo là một module riêng: ứng dụng không import `@tv-ui/component/dialog/drag` thì không mang theo chút nào của nó. Focus vẫn như khi không có nó: khi mở, focus đi vào nội dung của dialog (không phải pill), và quay về trigger ngay khi nó bắt đầu đóng, nên không gì đang rời đi còn giữ focus. Khi giảm chuyển động, phần kéo vẫn theo ngón tay, nhưng dialog đóng và bật về ngay lập tức.
 
+### Tiêu đề căn giữa
+
+`titleAlign="center"` căn giữa tiêu đề và mô tả theo toàn bộ chiều rộng phần đầu (khi có `closeButton` mà không có `icon`, một khoảng đệm tương ứng ở bên trái cân bằng với nút ×). Nó đi cùng `drag={dragToClose()}` rất gọn gàng:
+
+<tv-preview name="component/dialog/centeredTitle"></tv-preview>
+
+```tsx
+import { dragToClose } from "@tv-ui/component/dialog/drag";
+
+<Dialog
+  title="Display settings"
+  description="Balanced across the full header width."
+  titleAlign="center"
+  drag={dragToClose()}
+  trigger={(d) => <Button onPress={d.open}>Open</Button>}
+  footer={<Close variant="primary">Done</Close>}
+/>;
+```
+
 ### Tùy biến giao diện
 
 Các prop Box trên dialog tạo kiểu cho bảng của nó: `color`, `radius`, `padding`, `border`:
@@ -354,6 +373,7 @@ Mọi prop của [Dialog base](/base/dialog#props) đều được nhận (`open
 | --- | --- | --- | --- |
 | `title` | `string` | | Tiêu đề, theo cỡ chữ `lg` của theme; cũng được đọc lên. |
 | `description` | `string` | | Văn bản dưới tiêu đề, màu nhạt; cũng được đọc lên. |
+| `titleAlign` | `"start" \| "center"` | `"start"` | Vị trí của tiêu đề và mô tả ở phần đầu; `"center"` căn giữa chúng theo toàn bộ chiều rộng phần đầu. |
 | `icon` | `Element` | | Trước tiêu đề. |
 | `children` | `Element` | | Phần thân. |
 | `footer` | `Element` | | Các nút ở dưới cùng, trong một hàng mà phím mũi tên đi qua được. |

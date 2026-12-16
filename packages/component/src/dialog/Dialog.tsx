@@ -11,6 +11,8 @@ const WIDTHS: Record<DialogSize, number> = { sm: 640, md: 880, lg: 1200 };
 export interface DialogProps extends OmitProps<BaseDialogProps, "children" | "scrim"> {
   title?: string;
   description?: string;
+  /** Where the header's title and description sit. Default `"start"`. */
+  titleAlign?: "start" | "center";
   /** Before the title: an icon, a status mark. */
   icon?: Element;
   /** The body. */
@@ -49,6 +51,7 @@ export function Dialog(props: DialogProps) {
     props,
     "title",
     "description",
+    "titleAlign",
     "icon",
     "children",
     "footer",
@@ -88,6 +91,7 @@ export function Dialog(props: DialogProps) {
         width={width() - 2 * pad()}
         title={props.title}
         description={props.description}
+        titleAlign={props.titleAlign}
         icon={props.icon}
         closeButton={props.closeButton ?? true}
         closeLabel={props.closeLabel}

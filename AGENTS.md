@@ -303,7 +303,11 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   value the pill reads from the panel's rect is a memo of that value alone (`width` in Dialog): a
   new measured height must not set it again, or the renderer lays out in a loop. The spec is in
   `test/features.tsx`; the size app `scripts/size/dialog-drag.tsx` is the only app allowed to hold it
-  (`DIALOG_DRAG` in `scripts/size-check.mjs`).
+  (`DIALOG_DRAG` in `scripts/size-check.mjs`). Styled overlay panels (`Panel` in
+  `packages/component/src/overlay/index.tsx`, exposed on `Dialog`, `AlertDialog` and `Sheet`) also
+  take `titleAlign?: "start" | "center"` (default `"start"`): `"center"` balances `CloseButton` with
+  a matching left spacer when no `icon` is present and centers single-line title and description
+  across the full header width (wrapping longer lines to the column width).
 - The key focus and the mouse stay apart. Hover only sets the `$hover` state on the focusable
   under the pointer (`packages/adapter-solidtv/src/pointer.ts`); it never moves, steals or clears
   the focus or a list's `selected`, and a real key clears it. A click or a tap focuses what it hits

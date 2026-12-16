@@ -250,6 +250,7 @@ Every [base Sheet](/base/sheet#props) prop is accepted (`side`, `size`, `open`, 
 | `size` | `number` | `640`, `400` | Width (left, right) or height (top, bottom). |
 | `title` | `string` | | The heading; also announced. |
 | `description` | `string` | | Text under the title; also announced. |
+| `titleAlign` | `"start" \| "center"` | `"start"` | Where the header's title and description sit; `"center"` centers them across the full header width. |
 | `icon` | `Element` | | Before the title. |
 | `children` | `Element` | | The body. |
 | `footer` | `Element` | | Buttons along the bottom. |

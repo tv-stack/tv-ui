@@ -8,6 +8,8 @@ import { Panel, scrimColor } from "../overlay";
 export interface AlertDialogProps extends OmitProps<BaseAlertDialogProps, "children" | "scrim" | "title"> {
   title: string;
   description?: string;
+  /** Where the header's title and description sit. Default `"start"`. */
+  titleAlign?: "start" | "center";
   /** Before the title: an icon, a status mark. */
   icon?: Element;
   /** More content under the description. */
@@ -94,6 +96,7 @@ export function AlertDialog(props: AlertDialogProps) {
     props,
     "title",
     "description",
+    "titleAlign",
     "icon",
     "children",
     "confirmLabel",
@@ -142,6 +145,7 @@ export function AlertDialog(props: AlertDialogProps) {
         width={width() - 2 * pad()}
         title={props.title}
         description={props.description}
+        titleAlign={props.titleAlign}
         icon={props.icon}
         closeButton={props.closeButton ?? false}
         footerAlign="center"

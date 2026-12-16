@@ -35,12 +35,33 @@ export function layout(node: ElementNode, absX: number, absY: number): void {
     return true;
   };
   Object.assign(node.lng, { absX, absY, stage, animate: () => ({ start() {}, stop() {} }), insertBefore() {}, destroy() {}, measure });
+  if (typeof node.text === "string" && !node.width) {
+    measure();
+    if (typeof lng.w === "number") {
+      node.width = node.contain === "width" && node.maxWidth ? node.maxWidth : lng.w;
+      node.height = lng.h as number;
+    }
+  }
   const vertical = node.flexDirection === "column";
-  let offset = 0;
+  const pad = node.padding;
+  const padTop = typeof pad === "number" ? pad : Array.isArray(pad) ? (pad[0] ?? 0) : 0;
+  const padRight = typeof pad === "number" ? pad : Array.isArray(pad) ? (pad[1] ?? pad[0] ?? 0) : 0;
+  const padBottom = typeof pad === "number" ? pad : Array.isArray(pad) ? (pad[2] ?? pad[0] ?? 0) : 0;
+  const padLeft = typeof pad === "number" ? pad : Array.isArray(pad) ? (pad[3] ?? pad[1] ?? pad[0] ?? 0) : 0;
+  let offset = vertical ? padTop : padLeft;
+  const crossStart = vertical ? padLeft : padTop;
+  const crossBox = (vertical ? node.width : node.height) - (vertical ? padLeft + padRight : padTop + padBottom);
   for (const child of node.children) {
     if (!(child instanceof ElementNode)) continue;
     if (node.display === "flex") {
-      layout(child, absX + (vertical ? 0 : offset), absY + (vertical ? offset : 0));
+      if (typeof child.text === "string" && !child.width) {
+        const size = Number(child.fontSize ?? 30);
+        child.width = child.contain === "width" && child.maxWidth ? child.maxWidth : [...child.text].length * size * 0.5;
+        child.height = child.lineHeight !== undefined ? Number(child.lineHeight) : Math.round(size * 1.2);
+      }
+      const cross =
+        node.alignItems === "center" && crossBox > 0 ? crossStart + (crossBox - (vertical ? child.width : child.height)) / 2 : crossStart;
+      layout(child, absX + (vertical ? cross : offset), absY + (vertical ? offset : cross));
       offset += (vertical ? child.height : child.width) + (node.gap ?? 0);
     } else layout(child, absX + (child.x ?? 0), absY + (child.y ?? 0));
   }
