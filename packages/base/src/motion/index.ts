@@ -2,7 +2,7 @@
 // screen, so they run in step and the platform draws them in one frame. Running only while some loop
 // needs it; the adapter's `frames` drives it, or the browser's animation frames when the adapter has none.
 import { createEffect, createSignal, type Accessor } from "solid-js";
-import { loopPhase } from "@tv-ui/core";
+import { createSteadyClock, loopPhase } from "@tv-ui/core";
 import { animationFrames, useHost, type HostAdapter } from "../host";
 import { useProvidedTheme } from "../theme";
 
@@ -84,10 +84,10 @@ export function createLoop(options: () => LoopOptions): Accessor<number> {
   return phase;
 }
 
-
 /**
  * The time, in milliseconds, since `running` last turned true, on the adapter's shared clock: 0 while
- * it is false, and then counting up every frame the platform draws (a marquee's clock). A stopped
+ * it is false, and then counting up every frame the platform draws (a marquee's clock). It counts
+ * evenly on a screen of 50 pictures a second whose browser counts 60 (`createSteadyClock`). A stopped
  * clock leaves the frame loop and costs nothing. Call it during setup.
  */
 export function createElapsed(running: () => boolean): Accessor<number> {
@@ -96,8 +96,10 @@ export function createElapsed(running: () => boolean): Accessor<number> {
   createEffect(running, (on) => {
     setElapsed(0);
     if (!on) return;
+    const clock = createSteadyClock();
     let start: number | undefined;
-    return subscribe(host, (time) => {
+    return subscribe(host, (frame) => {
+      const time = clock(frame);
       start ??= time;
       setElapsed(time - start);
     });

@@ -319,8 +319,8 @@ export function runLive(name: string, probe: LiveProbe): void {
         const app = probe.mount(ui, gl.canvas, options);
         stop = () => app.dispose();
         flush();
-        const frame = async () => {
-          time += FRAME;
+        const frame = async (after: number) => {
+          time += after;
           const now = queue;
           queue = [];
           for (const [, cb] of now) {
@@ -328,12 +328,12 @@ export function runLive(name: string, probe: LiveProbe): void {
             await Promise.resolve();
           }
         };
-        /** Runs `count` frames: how many of them were drawn, and where the first quad was in each. */
-        const frames = async (count: number) => {
+        /** Runs `count` frames, `after(i)` ms after the one before: how many of them were drawn, and how far each moved the first quad. */
+        const frames = async (count: number, after: (i: number) => number = () => FRAME) => {
           const before = gl.frames;
           const at: number[] = [];
           for (let i = 0; i < count; i++) {
-            await frame();
+            await frame(after(i));
             // Its own vertices, and what a translate layer adds to them.
             at.push(gl.vertices[0]! + (gl.uniforms.get("u_offset")?.[2] ?? 0));
           }
@@ -361,22 +361,44 @@ export function runLive(name: string, probe: LiveProbe): void {
           expect(gl.textures.size).toBe(made);
         });
 
-      test("a smooth box moves what is in it by even parts of a pixel, on every frame", async () => {
-        function Mover() {
-          const elapsed = createElapsed(() => true);
-          return (
-            <Box width={400} height={60} clip>
-              <Box smooth x={(-elapsed() * SPEED) / 1000} width={900} height={60}>
-                <Box width={300} height={30} color={0xff0000ff as unknown as Color} />
-              </Box>
+      /** What a Marquee does with its line, on a box every adapter draws here. */
+      function Mover() {
+        const elapsed = createElapsed(() => true);
+        return (
+          <Box width={400} height={60} clip>
+            <Box smooth x={(-elapsed() * SPEED) / 1000} width={900} height={60}>
+              <Box width={300} height={30} color={0xff0000ff as unknown as Color} />
             </Box>
-          );
-        }
+          </Box>
+        );
+      }
+
+      test("a smooth box moves what is in it by even parts of a pixel, on every frame", async () => {
         const { frames } = await stepped(() => <Mover />);
         await frames(10);
         const { drawn, steps } = await frames(60);
         expect(drawn).toBe(60);
         for (const step of steps) expect(step).toBeCloseTo(SPEED / 60, 2);
+      });
+
+      test("a frame that comes late is drawn where it belongs at its own time, not one frame later", async () => {
+        const { frames } = await stepped(() => <Mover />);
+        await frames(10);
+        const late = (i: number) => (i % 7 === 3 || i % 11 === 6 ? 2 * FRAME : FRAME);
+        const { drawn, steps } = await frames(60, late);
+        expect(drawn).toBe(60);
+        steps.forEach((step, i) => expect(step, `frame ${i + 1}`).toBeCloseTo((late(i + 1) * SPEED) / 1000, 2));
+      });
+
+      test("a screen of 50 pictures a second, told at 60 (16.7, 16.7, 16.7, 16.7, 33.3 ms), gets even steps", async () => {
+        const { frames } = await stepped(() => <Mover />);
+        const told = (i: number) => (i % 5 === 4 ? 2 * FRAME : FRAME);
+        await frames(20, told);
+        const { drawn, steps } = await frames(250, told);
+        expect(drawn).toBe(250);
+        // 20 ms a picture, and at its own speed on the whole.
+        for (const step of steps) expect(Math.abs(step - SPEED / 50)).toBeLessThan(0.03);
+        expect(steps.reduce((a, b) => a + b) / steps.length).toBeCloseTo(SPEED / 50, 2);
       });
     });
   });

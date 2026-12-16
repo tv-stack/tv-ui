@@ -161,7 +161,12 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
   const frames = (callback: (time: number) => void) => {
     let on = true;
     stage.addTicker((time) => {
-      if (on) callback(time);
+      if (on) {
+        callback(time);
+        // What it set reaches the nodes before this frame is drawn, not after: else every frame shows
+        // the one before, and a frame that comes late shows the wrong place for as long as it stays.
+        flush();
+      }
       return on;
     });
     stage.requestFrame();
