@@ -1,6 +1,6 @@
 import { omit, untrack, type Element } from "solid-js";
 import { borderWidth } from "@tv-ui/core";
-import { type OmitProps, useViewport, Dialog as BaseDialog, type DialogProps as BaseDialogProps, type HostNode } from "@tv-ui/base";
+import { type OmitProps, useViewport, Dialog as BaseDialog, type DialogProps as BaseDialogProps, type HostNode, type Padding } from "@tv-ui/base";
 import { useTheme } from "../theme";
 import { Panel, scrimColor } from "../overlay";
 
@@ -63,14 +63,18 @@ export function Dialog(props: DialogProps) {
     "bodyLabel",
     "scrim",
     "animated",
+    "padding",
   );
-  // With drag to close: docked at the bottom on a touch screen; the pill on top wherever it shows, close under the panel's edge.
+  // With drag to close: docked at the bottom on a touch screen; the pill strip occupies the top
+  // padding band so top-edge-to-header matches the bottom padding.
   const docked = untrack(() => !!props.drag?.touch);
   const handle = untrack(() => docked || !!props.drag?.pointer);
   const viewport = useViewport();
   // Docked, it spans the stage like a phone's bottom sheet.
   const width = () => (docked ? viewport().width : (props.width ?? WIDTHS[props.size ?? "md"]));
   const pad = () => (typeof props.padding === "number" ? props.padding : theme.spacing.lg);
+  const padding = (): Padding =>
+    props.padding !== undefined && typeof props.padding !== "number" ? props.padding : handle ? [0, pad(), pad(), pad()] : pad();
   return (
     <BaseDialog
       motion={props.animated === false ? undefined : { duration: theme.motion.duration, easing: theme.motion.easing }}
@@ -78,7 +82,7 @@ export function Dialog(props: DialogProps) {
       color={theme.colors.surface}
       radius={theme.radius.lg}
       border={{ width: borderWidth(theme), color: theme.colors.border }}
-      padding={handle ? [theme.spacing.sm, pad(), pad(), pad()] : pad()}
+      padding={padding()}
       autofocus={() => first?.() ?? null}
       {...rest}
       width={width()}

@@ -3,7 +3,7 @@ import { createSignal, flush } from "solid-js";
 import { mount, type TestNode } from "@tv-ui/adapter-test";
 import { Box, List, Text } from "@tv-ui/base";
 import { Button } from "../button";
-import { ThemeProvider, darkTheme, lightTheme } from "../theme";
+import { ThemeProvider, darkTheme, desktopDarkTheme, lightTheme } from "../theme";
 import { Dialog } from "../dialog";
 import { dragToClose } from "../dialog/drag";
 import { AlertDialog } from "../alert-dialog";
@@ -202,16 +202,19 @@ describe("styled Dialog", () => {
     const layer = host.overlays[1]!;
     const surface = layer.children[0]!;
     expect(surface.get("radius")).toBe(0);
+    expect(surface.props.padding).toEqual([0, zeroRadiusTheme.spacing.lg, zeroRadiusTheme.spacing.lg, zeroRadiusTheme.spacing.lg]);
     const innerWidth = 800 - 2 * zeroRadiusTheme.spacing.lg;
     // Pill strip is first child of surface; content wrapper with Panel is second.
     const [pillStrip, contentBox] = surface.children;
     expect(pillStrip!.label).toBe("Close");
     expect(pillStrip!.props.width).toBe(innerWidth);
+    expect(pillStrip!.props.height).toBe(zeroRadiusTheme.spacing.lg);
     const pillBar = pillStrip!.children[0]!;
-    expect(pillBar.props.width).toBe(96);
-    expect(pillBar.props.height).toBe(14);
+    expect(pillBar.props.width).toBe(72);
+    expect(pillBar.props.height).toBe(8);
+    expect(pillBar.props.y).toBe(16);
     // Pill retains its rounded capsule radius even when theme.radius.* are 0, and centers on the panel.
-    expect(pillBar.props.radius).toBe(7);
+    expect(pillBar.props.radius).toBe(4);
     expect(pillBar.props.color).toBe(zeroRadiusTheme.colors.border);
     expect(pillBar.props.x + pillBar.props.width / 2).toBe(innerWidth / 2);
     // Title column is balanced and centered on the same centerline alongside CloseButton.
@@ -221,16 +224,76 @@ describe("styled Dialog", () => {
     expect(column!.props.align).toBe("center");
     expect(spacer!.props.width + zeroRadiusTheme.spacing.sm + column!.props.width / 2).toBe(innerWidth / 2);
     expect(close!.label).toBe("Close");
-    // Dragging the pill moves the dialog and closes past the threshold.
+    // Dragging the pill moves the dialog and slides it down while fading out past the threshold.
     expect(pillStrip!.pointerDown(200, 10)).toBe(true);
     pillStrip!.pointerMove(200, 70);
     expect(surface.get("y")).toBe(60);
     pillStrip!.pointerMove(200, 260);
     pillStrip!.pointerUp(200, 260);
     await settle();
+    expect(surface.get("y")).toBeGreaterThan(250);
+    expect(surface.get("alpha")).toBe(0);
+    expect(surface.props.transition?.y).toEqual({ duration: 220, easing: [0.4, 0, 1, 1] });
+    expect(surface.props.transition?.alpha).toEqual({ duration: 220, easing: [0.4, 0, 1, 1] });
     await new Promise((r) => setTimeout(r, 260));
     await settle();
     expect(host.overlays).toHaveLength(0);
+  });
+
+  test("desktopDarkTheme Dialog with dragToClose() uses a slim 36x4 pill, top spacing matching bottom padding, and slides down on close", async () => {
+    const { host } = await mount(() => (
+      <ThemeProvider theme={desktopDarkTheme}>
+        <Dialog
+          defaultOpen
+          width={560}
+          height={280}
+          title="Export settings"
+          drag={dragToClose({ touch: false, pointer: true })}
+          footer={<Button>Export</Button>}
+        >
+          <Text>Format options</Text>
+        </Dialog>
+      </ThemeProvider>
+    ));
+    await settle();
+    const surface = host.overlays[1]!.children[0]!;
+    const pad = desktopDarkTheme.spacing.lg; // 20
+    expect(surface.props.padding).toEqual([0, pad, pad, pad]);
+    const [pillStrip] = surface.children;
+    // Top edge to header equals bottom padding (20px), with the 36x4 pill centered at y=8.
+    expect(pillStrip!.props.height).toBe(pad);
+    const pillBar = pillStrip!.children[0]!;
+    expect([pillBar.props.width, pillBar.props.height, pillBar.props.radius, pillBar.props.y]).toEqual([36, 4, 2, 8]);
+    // Dragging past the compact desktop threshold (120px) slides down and fades out.
+    expect(pillStrip!.pointerDown(200, 10)).toBe(true);
+    pillStrip!.pointerMove(200, 150);
+    expect(surface.get("y")).toBe(140);
+    pillStrip!.pointerUp(200, 150);
+    await settle();
+    expect(surface.get("y")).toBe(140 + 280);
+    expect(surface.get("alpha")).toBe(0);
+    expect(surface.get("scale")).toBe(1);
+    expect(surface.props.transition?.y).toEqual({ duration: 220, easing: [0.4, 0, 1, 1] });
+    expect(surface.props.transition?.alpha).toEqual({ duration: 220, easing: [0.4, 0, 1, 1] });
+    await new Promise((r) => setTimeout(r, 260));
+    await settle();
+    expect(host.overlays).toHaveLength(0);
+  });
+
+  test("desktopDarkTheme Dialog with custom numeric padding matches top pill strip height to bottom padding", async () => {
+    const { host } = await mount(() => (
+      <ThemeProvider theme={desktopDarkTheme}>
+        <Dialog defaultOpen animated={false} width={560} padding={24} title="Custom" drag={dragToClose({ touch: false, pointer: true })}>
+          <Button>OK</Button>
+        </Dialog>
+      </ThemeProvider>
+    ));
+    await settle();
+    const surface = host.overlays[1]!.children[0]!;
+    expect(surface.props.padding).toEqual([0, 24, 24, 24]);
+    const pillStrip = surface.children[0]!;
+    expect(pillStrip.props.height).toBe(24);
+    expect(pillStrip.children[0]!.props.y).toBe(10);
   });
 });
 
@@ -305,6 +368,37 @@ describe("styled AlertDialog", () => {
     expect(column!.children[0]!.props.width).toBeUndefined();
     expect(column!.children[1]!.props.width).toBeUndefined();
   });
+
+  test("desktopDarkTheme AlertDialog with dragToClose() balances top spacing and slides down on pill click", async () => {
+    const onCancel = vi.fn();
+    const { host } = await mount(() => (
+      <ThemeProvider theme={desktopDarkTheme}>
+        <AlertDialog
+          defaultOpen
+          height={220}
+          title="Discard draft?"
+          onCancel={onCancel}
+          drag={dragToClose({ touch: false, pointer: true })}
+        />
+      </ThemeProvider>
+    ));
+    await settle();
+    const surface = host.overlays[1]!.children[0]!;
+    const pad = desktopDarkTheme.spacing.lg;
+    expect(surface.props.padding).toEqual([0, pad, pad, pad]);
+    const pillStrip = surface.children[0]!;
+    expect(pillStrip.props.height).toBe(pad);
+    const pillBar = pillStrip.children[0]!;
+    expect([pillBar.props.width, pillBar.props.height, pillBar.props.radius, pillBar.props.y]).toEqual([36, 4, 2, 8]);
+    pillStrip.click(200, 10);
+    await settle();
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(surface.get("y")).toBe(220);
+    expect(surface.get("alpha")).toBe(0);
+    await new Promise((r) => setTimeout(r, 190));
+    await settle();
+    expect(host.overlays).toHaveLength(0);
+  });
 });
 
 test("styled Sheet: along the right edge in the theme's surface; top and bottom span the stage", async () => {
@@ -343,6 +437,33 @@ test("styled Sheet: titleAlign=\"center\" balances CloseButton and centers the h
   expect(column!.props.align).toBe("center");
   expect(spacer!.props.width + darkTheme.spacing.sm + column!.props.width / 2).toBe(innerWidth / 2);
   expect(close!.label).toBe("Close");
+});
+
+test("styled Sheet: desktopDarkTheme with dragToClose() uses slim pill, balanced top padding, and slides down on drag close", async () => {
+  const { host } = await mount(() => (
+    <ThemeProvider theme={desktopDarkTheme}>
+      <Sheet defaultOpen size={300} title="Filters" drag={dragToClose({ touch: false, pointer: true })}>
+        <Button>Apply</Button>
+      </Sheet>
+    </ThemeProvider>
+  ));
+  await settle();
+  const surface = host.overlays[1]!.children[0]!;
+  const pad = desktopDarkTheme.spacing.lg;
+  expect(surface.props.padding).toEqual([0, pad, pad, pad]);
+  const pillStrip = surface.children[0]!;
+  expect(pillStrip.props.height).toBe(pad);
+  const pillBar = pillStrip.children[0]!;
+  expect([pillBar.props.width, pillBar.props.height, pillBar.props.radius, pillBar.props.y]).toEqual([36, 4, 2, 8]);
+  pillStrip.pointerDown(200, 10);
+  pillStrip.pointerMove(200, 150);
+  pillStrip.pointerUp(200, 150);
+  await settle();
+  expect(surface.get("y")).toBe(140 + 300);
+  expect(surface.props.transition?.y).toEqual({ duration: 220, easing: [0.4, 0, 1, 1] });
+  await new Promise((r) => setTimeout(r, 260));
+  await settle();
+  expect(host.overlays).toHaveLength(0);
 });
 
 test("styled Popover: a title and a close button above its content; focus starts in the content", async () => {

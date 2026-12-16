@@ -1,4 +1,4 @@
-import { createMemo, createSignal, omit, onCleanup, untrack, type Element } from "solid-js";
+import { createComponent, createMemo, createSignal, merge, omit, onCleanup, untrack, type Element } from "solid-js";
 import {
   TOOLTIP_CLOSE_DELAY,
   TOOLTIP_DELAY,
@@ -10,8 +10,26 @@ import {
   type Placement,
   type Side,
 } from "@tv-ui/core/overlay";
-import { type OmitProps, Box, FocusScope, Overlay, useActiveNode, useAnnounce, useBounds, useViewport, type BoxProps, type FocusScopeProps, type HostLayout, type HostNode, type Motion } from "../host";
-import { createDisclosure, createPresence, isBackKey } from "../overlay";
+import {
+  type OmitProps,
+  Box,
+  FocusScope,
+  HostProvider,
+  Overlay,
+  useActiveNode,
+  useAnnounce,
+  useBounds,
+  useHost,
+  useViewport,
+  type BoxProps,
+  type FocusableProps,
+  type FocusScopeProps,
+  type HostAdapter,
+  type HostLayout,
+  type HostNode,
+  type Motion,
+} from "../host";
+import { createDisclosure, createPresence, isBackKey, onLayerOpen } from "../overlay";
 
 export interface TooltipProps extends DisclosureProps, OmitProps<FocusScopeProps, "children" | "trap" | "onKeyDown"> {
   /** What it shows. A string is also spoken when it shows, after the trigger's own label. */
@@ -63,12 +81,14 @@ let lastClosedAt = -Infinity;
  * next trigger soon after shows that one's at once.
  */
 export function Tooltip(props: TooltipProps): Element {
+  const host = useHost();
   const viewport = useViewport();
   const bounds = useBounds();
   const say = useAnnounce();
   const activeNode = useActiveNode();
   const disclosure = createDisclosure(props);
-  const presence = createPresence(disclosure.open, () => props.motion?.duration ?? 0);
+  let instant = false;
+  const presence = createPresence(disclosure.open, () => (instant ? 0 : (props.motion?.duration ?? 0)));
   const [anchor, setAnchor] = createSignal<HostLayout>({ x: 0, y: 0, width: 0, height: 0 });
   const [height, setHeight] = createSignal(0);
   let node: HostNode | undefined;
@@ -77,11 +97,11 @@ export function Tooltip(props: TooltipProps): Element {
   let hoveredWithin = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pending: "show" | "hide" | null = null;
-  onCleanup(() => clearTimeout(timer));
 
   const show = () => {
     pending = null;
     if (props.disabled || untrack(disclosure.open)) return;
+    instant = false;
     // The hovered or focused trigger, else the whole of what it wraps.
     const target = (hoveredWithin ? hoverTarget : undefined) ?? activeNode() ?? node;
     if (target) setAnchor(bounds(target) ?? anchor());
@@ -95,6 +115,22 @@ export function Tooltip(props: TooltipProps): Element {
     lastClosedAt = Date.now();
     disclosure.set(false, "close");
   };
+  // Cancel any pending show/hide timer and hide at once (no closeDelay or fade-out linger): used
+  // when a trigger is activated, a modal/overlay layer opens, or Back/Escape dismisses the tooltip.
+  const dismiss = () => {
+    clearTimeout(timer);
+    pending = null;
+    hoveredWithin = false;
+    hoverTarget = undefined;
+    if (!untrack(disclosure.open)) return;
+    instant = true;
+    hide();
+  };
+  const stopLayer = onLayerOpen(dismiss);
+  onCleanup(() => {
+    clearTimeout(timer);
+    stopLayer();
+  });
   const schedule = (kind: "show" | "hide", fn: () => void, ms: number) => {
     clearTimeout(timer);
     if (ms <= 0) {
@@ -118,6 +154,7 @@ export function Tooltip(props: TooltipProps): Element {
       schedule("show", show, tooltipDelay(Date.now(), lastClosedAt, props.delay ?? TOOLTIP_DELAY, props.skipDelay ?? TOOLTIP_SKIP_DELAY));
     } else if (untrack(disclosure.open)) {
       if (pending === "hide") return;
+      instant = false;
       // Counts as closed from now: the next trigger's shows at once.
       lastClosedAt = Date.now();
       schedule("hide", hide, props.closeDelay ?? TOOLTIP_CLOSE_DELAY);
@@ -125,6 +162,23 @@ export function Tooltip(props: TooltipProps): Element {
       clearTimeout(timer);
       pending = null;
     }
+  };
+  // Wrap interactive triggers (`onPress`) so activating a button dismisses the tooltip immediately;
+  // plain focusables without `onPress` (e.g. touch tap-to-peek) keep showing the tooltip on focus.
+  const triggerHost: HostAdapter = {
+    ...host,
+    Focusable(fProps: FocusableProps): Element {
+      if (!untrack(() => fProps.onPress)) return createComponent(host.Focusable, fProps);
+      return createComponent(
+        host.Focusable,
+        merge(fProps, {
+          onPress() {
+            dismiss();
+            fProps.onPress?.();
+          },
+        }),
+      );
+    },
   };
   const onFocusWithin = (on: boolean) => {
     props.onFocusWithin?.(on);
@@ -194,13 +248,11 @@ export function Tooltip(props: TooltipProps): Element {
       onHoverWithin={onHoverWithin}
       onKeyDown={(e) => {
         if (!untrack(disclosure.open) || !isBackKey(e)) return false;
-        clearTimeout(timer);
-        pending = null;
-        hide();
+        dismiss();
         return true;
       }}
     >
-      {props.children}
+      <HostProvider adapter={triggerHost}>{props.children}</HostProvider>
       {presence.mounted() && (
         <Overlay x={placement().x} y={placement().y} width={placement().width} height={placement().height} layer={10} inert>
           <Box

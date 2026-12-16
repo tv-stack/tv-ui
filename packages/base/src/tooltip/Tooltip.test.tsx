@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { flush } from "solid-js";
+import { createSignal, flush } from "solid-js";
 import { mount } from "@tv-ui/adapter-test";
-import { Box, Button, List } from "../index";
+import { Box, Button, Dialog, List } from "../index";
 import { Tooltip } from "./index";
 
 beforeEach(() => vi.useFakeTimers());
@@ -115,4 +115,91 @@ test("hover + focus overlap does not re-announce or restart delay timer", async 
   btn.hover({ x: 10, y: 10 });
   await advance(300);
   expect(host.spoken.filter((s) => s === "Inspect")).toHaveLength(1);
+});
+
+test("pressing a Tooltip trigger to open a Dialog hides the Tooltip immediately with no closeDelay or motion linger", async () => {
+  const [dialogOpen, setDialogOpen] = createSignal(false);
+  const { root, host } = await mount(() => (
+    <Box width={1920} height={1080}>
+      <Tooltip hover content="Shortcuts" width={200} height={40} delay={100} closeDelay={150} motion={{ duration: 150 }}>
+        <Button label="Help" x={1600} y={20} width={40} height={40} onPress={() => setDialogOpen(true)} />
+      </Tooltip>
+      <Dialog open={dialogOpen()} onOpenChange={setDialogOpen} width={500} height={300}>
+        <Button label="Close dialog" width={100} height={40} />
+      </Dialog>
+    </Box>
+  ));
+  const btn = root.find((n) => n.label === "Help")!;
+  // Hover opens the tooltip.
+  btn.hover({ x: 10, y: 10 });
+  await advance(150);
+  expect(host.overlays).toHaveLength(1);
+  expect(host.overlays[0]!.props.layer).toBe(10);
+  // Click the button to open the Dialog: tooltip must unmount immediately (no closeDelay or fade linger).
+  btn.click();
+  flush();
+  // Only the Dialog's scrim and panel remain (no tooltip on layer 10).
+  expect(host.overlays.some((o) => o.props.layer === 10)).toBe(false);
+  expect(host.overlays).toHaveLength(2);
+});
+
+test("opening a Dialog externally (e.g. keyboard shortcut while hovering) hides an open Tooltip and cancels pending show", async () => {
+  const [dialogOpen, setDialogOpen] = createSignal(false);
+  const { root, host } = await mount(() => (
+    <Box width={1920} height={1080}>
+      <Tooltip hover content="Shortcuts" width={200} height={40} delay={200} closeDelay={150} motion={{ duration: 150 }}>
+        <Button label="Help" x={1600} y={20} width={40} height={40} />
+      </Tooltip>
+      <Dialog open={dialogOpen()} onOpenChange={setDialogOpen} width={500} height={300}>
+        <Button label="Inside" width={100} height={40} />
+      </Dialog>
+    </Box>
+  ));
+  const btn = root.find((n) => n.label === "Help")!;
+  // Start hovering (show timer pending), then open Dialog via shortcut before delay completes.
+  btn.hover({ x: 10, y: 10 });
+  await advance(100);
+  expect(host.overlays).toHaveLength(0);
+  setDialogOpen(true);
+  flush();
+  await advance(300);
+  // Pending show was cancelled: no tooltip appears over/behind the Dialog.
+  expect(host.overlays.some((o) => o.props.layer === 10)).toBe(false);
+  expect(host.overlays).toHaveLength(2);
+  // Close Dialog, hover until Tooltip opens, then open Dialog again: Tooltip hides immediately.
+  setDialogOpen(false);
+  flush();
+  btn.hover({ x: 10, y: 10 });
+  await advance(250);
+  expect(host.overlays.some((o) => o.props.layer === 10)).toBe(true);
+  setDialogOpen(true);
+  flush();
+  expect(host.overlays.some((o) => o.props.layer === 10)).toBe(false);
+});
+
+test("pressing Enter on a focused trigger with onPress hides the Tooltip immediately; touch tap on a plain trigger still peeks", async () => {
+  const onPress = vi.fn();
+  const { root, host } = await mount(() => (
+    <Box width={1920} height={1080}>
+      <Tooltip content="Toggle" width={200} height={40} delay={100} closeDelay={150} motion={{ duration: 150 }}>
+        <Button label="Action" x={100} y={100} width={80} height={40} onPress={onPress} />
+      </Tooltip>
+      <Tooltip content="Info" width={200} height={40} delay={100} closeDelay={150}>
+        <Button label="Peek" x={300} y={100} width={80} height={40} />
+      </Tooltip>
+    </Box>
+  ));
+  const action = root.find((n) => n.label === "Action")!;
+  action.focus();
+  await advance(150);
+  expect(host.overlays).toHaveLength(1);
+  host.key("enter");
+  flush();
+  expect(onPress).toHaveBeenCalledOnce();
+  expect(host.overlays).toHaveLength(0);
+  // Touch tap on a plain focusable trigger without onPress still shows its tooltip after delay.
+  const peek = root.find((n) => n.label === "Peek")!;
+  peek.click(10, 10, { pointerType: "touch" });
+  await advance(150);
+  expect(host.overlays).toHaveLength(1);
 });

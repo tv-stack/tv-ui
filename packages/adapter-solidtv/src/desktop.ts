@@ -46,13 +46,18 @@ export const desktop: HostAdapterExtension = (base) => {
       const path = options.ignoreTarget?.(e.target) ? [] : hitPath(root ?? rootNode, e.clientX / ratio(), e.clientY / ratio(), options.respectClipping ?? false);
       hover(path.reverse().find((n) => pressTarget(n) && !pressTarget(n)!.props.disabled) ?? null);
     };
+    const onDown = (e: MouseEvent) => {
+      if (!options.ignoreTarget?.(e.target)) hover(null);
+    };
     const onOut = (e: MouseEvent) => {
       if (!e.relatedTarget) hover(null);
     };
     window.addEventListener("mousemove", onMove, { capture: true, passive: true });
+    window.addEventListener("mousedown", onDown, { capture: true, passive: true });
     window.addEventListener("mouseout", onOut, true);
     return () => {
       window.removeEventListener("mousemove", onMove, true);
+      window.removeEventListener("mousedown", onDown, true);
       window.removeEventListener("mouseout", onOut, true);
     };
   })(adapter);

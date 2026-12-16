@@ -2,7 +2,7 @@
 // none of it.
 import { createSignal, type Element } from "solid-js";
 import { focusFill, type Color, type Easing } from "@tv-ui/core";
-import { Box, Focusable, useFocusVisible, useHost, type HostNode, type HostPointerEvent, type HostPointerUpEvent, type Padding } from "../../host";
+import { Box, Focusable, useFocusVisible, useHost, type HostNode, type HostPointerEvent, type HostPointerUpEvent, type Motion, type Padding } from "../../host";
 import { useProvidedTheme } from "../../theme";
 import type { DialogDrag, DialogDragControl } from "../Dialog";
 
@@ -18,7 +18,10 @@ export interface DragToCloseOptions {
    * A TV with only its remote reports none, so nothing changes there.
    */
   pointer?: boolean;
-  /** How far down, in stage pixels, a drag closes it when let go. Default 240 (120 CSS pixels on a phone's stage). */
+  /**
+   * How far down, in stage pixels, a drag closes it when let go. Default: `30 * spacing.xs` when a
+   * theme is provided (`120` in compact desktop themes, `240` in 1080p/phone themes), else `240`.
+   */
   distance?: number;
   /** What the pill announces; OK on it closes. Default `"Close"`. */
   label?: string;
@@ -26,19 +29,19 @@ export interface DragToCloseOptions {
   color?: Color;
   /** The pill's color while it has the focus. Default: the theme's focus fill. */
   focusColor?: Color;
+  /**
+   * The pill's size in stage pixels. Default: scaled from the theme's `spacing.xs` (`36×4` in
+   * compact desktop themes, `72×8` in 1080p/phone themes or without a theme).
+   */
+  pill?: { width?: number; height?: number };
 }
 
-/** A move under this many stage pixels is still a tap: it closes, as OK does. */
-const SLOP = 16;
 /** How far a flick carries: its speed (pixels per millisecond) times this many milliseconds. */
 const CARRY = 150;
 /** Let go short of the distance: it springs back, quickly and then gently. */
 const SPRING = { duration: 250, easing: [0.2, 0.9, 0.3, 1] as Easing };
 /** Let go past it: it falls away, gathering speed. */
 const FALL = { duration: 220, easing: [0.4, 0, 1, 1] as Easing };
-const PILL = { width: 96, height: 14 };
-// The strip a finger grabs: the pill sits in its middle, 16 CSS pixels below the panel's top on a phone.
-const ROW = 48;
 
 /**
  * Whether a drag let go `distance` pixels down at `speed` (pixels per millisecond, down positive)
@@ -49,6 +52,8 @@ export function dragCloses(distance: number, speed: number, threshold = 240): bo
 }
 
 const across = (p: Padding | undefined) => (p === undefined ? 0 : typeof p === "number" ? 2 * p : p.length === 2 ? 2 * p[1] : p[1] + p[3]);
+const topOf = (p: Padding | undefined) => (p === undefined ? 0 : typeof p === "number" ? p : p[0]);
+const bottomOf = (p: Padding | undefined) => (p === undefined ? undefined : typeof p === "number" ? p : p.length === 2 ? p[0] : p[2]);
 const media = (query: string) => typeof matchMedia === "function" && matchMedia(query).matches;
 
 /**
@@ -75,11 +80,25 @@ function Pill(props: { control: DialogDragControl; options: DragToCloseOptions }
   let node: HostNode | undefined;
   const c = props.control;
   const o = props.options;
+  // Scale with the theme's spacing unit (4 in compact desktop themes, 8 in 1080p/phone themes).
+  const unit = theme?.spacing.xs ?? 8;
+  const slop = unit * 2;
+  const threshold = o.distance ?? (theme ? unit * 30 : 240);
+  const pillWidth = o.pill?.width ?? unit * 9;
+  const pillHeight = o.pill?.height ?? unit;
+  // The strip fills the top band so top-edge-to-header matches the panel's bottom padding.
+  const row = () => {
+    const pad = c.padding();
+    const bottom = bottomOf(pad);
+    const min = pillHeight + unit * 2;
+    return bottom !== undefined ? Math.max(min, bottom - topOf(pad)) : Math.max(min, theme ? theme.spacing.lg : unit * 5);
+  };
   // The press: where it started, the panel's offset now, the last point and time, the speed.
   let press: { start: number; at: number; last: number; time: number; speed: number; moved: boolean } | undefined;
   let closing = false;
-  const close = () => {
-    closing = c.close();
+  const close = (fall?: Motion) => {
+    if (closing) return;
+    closing = c.close(fall);
     // Kept open (onBeforeClose): back to its place.
     if (!closing) c.move(0, c.reduced() ? { duration: 0 } : SPRING);
   };
@@ -100,7 +119,7 @@ function Pill(props: { control: DialogDragControl; options: DragToCloseOptions }
     press.speed = (y - press.last) / Math.max(now - press.time, 16);
     press.last = y;
     press.time = now;
-    if (Math.abs(y - press.start) >= SLOP) press.moved = true;
+    if (Math.abs(y - press.start) >= slop) press.moved = true;
     press.at = Math.max(0, y - press.start);
     c.move(press.at, { duration: 0 });
     return true;
@@ -110,14 +129,13 @@ function Pill(props: { control: DialogDragControl; options: DragToCloseOptions }
     press = undefined;
     if (!p) return;
     if (!e.canceled && !p.moved) return close();
-    if (!e.canceled && dragCloses(p.at, p.speed, o.distance)) {
-      if (!c.reduced()) c.move(p.at, FALL);
-      return close();
+    if (!e.canceled && dragCloses(p.at, p.speed, threshold)) {
+      return close(c.reduced() ? undefined : FALL);
     }
     c.move(0, c.reduced() ? { duration: 0 } : SPRING);
   };
-  // The whole strip across the panel's top is what a finger grabs; focus shows on the pill itself,
-  // which takes the focus fill (a control's look), not on the strip.
+  // The whole strip across the panel's top is what a finger or mouse grabs; focus shows on the pill
+  // itself, which takes the focus fill (a control's look), not on the strip.
   const width = () => c.width() - across(c.padding());
   const [focused, setFocused] = createSignal(false);
   const visible = useFocusVisible();
@@ -126,19 +144,19 @@ function Pill(props: { control: DialogDragControl; options: DragToCloseOptions }
       ref={(n: HostNode) => (node = n)}
       label={o.label ?? "Close"}
       width={width()}
-      height={ROW}
-      onPress={close}
+      height={row()}
+      onPress={() => close()}
       onFocusChange={setFocused}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}
     >
       <Box
-        x={Math.round((width() - PILL.width) / 2)}
-        y={(ROW - PILL.height) / 2}
-        width={PILL.width}
-        height={PILL.height}
-        radius={PILL.height / 2}
+        x={Math.round((width() - pillWidth) / 2)}
+        y={Math.round((row() - pillHeight) / 2)}
+        width={pillWidth}
+        height={pillHeight}
+        radius={pillHeight / 2}
         color={
           focused() && visible()
             ? (o.focusColor ?? (theme ? focusFill(theme).fill : "#ffffffcc"))

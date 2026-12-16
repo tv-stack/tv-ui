@@ -1,6 +1,6 @@
 import { createSignal, omit, untrack, type Accessor, type Element, type Setter } from "solid-js";
 import { borderWidth } from "@tv-ui/core";
-import { type OmitProps, useViewport, AlertDialog as BaseAlertDialog, useOverlay, type AlertDialogProps as BaseAlertDialogProps, type CloseReason, type HostNode } from "@tv-ui/base";
+import { type OmitProps, useViewport, AlertDialog as BaseAlertDialog, useOverlay, type AlertDialogProps as BaseAlertDialogProps, type CloseReason, type HostNode, type Padding } from "@tv-ui/base";
 import { useTheme } from "../theme";
 import { Button } from "../button";
 import { Panel, scrimColor } from "../overlay";
@@ -108,14 +108,18 @@ export function AlertDialog(props: AlertDialogProps) {
     "width",
     "closeButton",
     "animated",
+    "padding",
   );
-  // With drag to close: docked at the bottom on a touch screen; the pill on top wherever it shows, close under the panel's edge.
+  // With drag to close: docked at the bottom on a touch screen; the pill strip occupies the top
+  // padding band so top-edge-to-header matches the bottom padding.
   const docked = untrack(() => !!props.drag?.touch);
   const handle = untrack(() => docked || !!props.drag?.pointer);
   const viewport = useViewport();
   // Docked, it spans the stage like a phone's bottom sheet.
   const width = () => (docked ? viewport().width : (props.width ?? 720));
   const pad = () => (typeof props.padding === "number" ? props.padding : theme.spacing.lg);
+  const padding = (): Padding =>
+    props.padding !== undefined && typeof props.padding !== "number" ? props.padding : handle ? [0, pad(), pad(), pad()] : pad();
   // Busy while an async onConfirm runs: Back, the × and a press outside wait for it.
   const [busy, setBusy] = createSignal(false);
   const onBeforeClose = (reason: CloseReason) => (busy() && reason !== "close" ? false : props.onBeforeClose?.(reason));
@@ -130,7 +134,7 @@ export function AlertDialog(props: AlertDialogProps) {
       color={theme.colors.surface}
       radius={theme.radius.lg}
       border={{ width: borderWidth(theme), color: theme.colors.border }}
-      padding={handle ? [theme.spacing.sm, pad(), pad(), pad()] : pad()}
+      padding={padding()}
       autofocus={() => first?.() ?? null}
       {...rest}
       onBeforeClose={onBeforeClose}
