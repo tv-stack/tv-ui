@@ -264,7 +264,7 @@ Focus đi vào nhóm sẽ tới radio đang được chọn, hoặc radio đầu
 
 Khi [`usePointer`](/base/pointer) đang chạy:
 
-- **Rê chuột** hiện giao diện hover của một radio; focus vẫn ở chỗ cũ.
+- **Rê chuột** chỉ đổi sắc nhẹ phần vòng tròn (giữ nền của hàng nhãn trong suốt); focus vẫn ở chỗ cũ.
 - **Click** chọn radio đó, cùng con đường với OK.
 - **Con lăn** di chuyển focus trong nhóm, như các phím mũi tên.
 - **Bị vô hiệu hóa:** radio bị vô hiệu hóa bỏ qua hover và click.

@@ -76,7 +76,7 @@ The checked state uses the same names as [Toggle](/base/toggle) (`pressed`), so 
 
 With [`usePointer`](/base/pointer) running:
 
-- **Hover** shows the checkbox's hover look; the focus stays where it is.
+- **Hover** tints only the checkbox square (leaving the label row transparent); the focus stays where it is.
 - **Click** checks or unchecks it and calls `onPressedChange`, the same path as Enter.
 - **Disabled:** a disabled checkbox ignores hover and click.
 - **Turning it off:** the pointer is off until the app calls [`usePointer`](/base/pointer); `usePointer({ enabled: false })` or an `enabled` accessor turns it off app-wide. There is no per-component switch: only a disabled component is out of the pointer's reach.

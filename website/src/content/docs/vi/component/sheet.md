@@ -250,6 +250,7 @@ Mọi prop của [Sheet base](/base/sheet#props) đều được nhận (`side`,
 | `size` | `number` | `640`, `400` | Chiều rộng (trái, phải) hoặc chiều cao (trên, dưới). |
 | `title` | `string` | | Tiêu đề; cũng được đọc lên. |
 | `description` | `string` | | Văn bản dưới tiêu đề; cũng được đọc lên. |
+| `titleAlign` | `"start" \| "center"` | `"start"` | Vị trí của tiêu đề và mô tả ở phần đầu; `"center"` căn giữa chúng theo toàn bộ chiều rộng phần đầu. |
 | `icon` | `Element` | | Trước tiêu đề. |
 | `children` | `Element` | | Phần thân. |
 | `footer` | `Element` | | Các nút ở dưới cùng. |

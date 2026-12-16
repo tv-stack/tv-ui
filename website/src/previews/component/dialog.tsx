@@ -291,6 +291,21 @@ export const dragDesktop = () => (
   />
 );
 
+export const centeredTitle = () => (
+  <Dialog
+    title="Display settings"
+    description="Balanced across the full header width, even with the close button."
+    titleAlign="center"
+    drag={dragToClose({ touch: false, pointer: true })}
+    trigger={(d) => (
+      <Button autofocus onPress={d.open}>
+        Open
+      </Button>
+    )}
+    footer={<Close variant="primary">Done</Close>}
+  />
+);
+
 export const styling = () => {
   const theme = useTheme();
   return (
