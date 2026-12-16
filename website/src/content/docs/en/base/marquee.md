@@ -80,7 +80,7 @@ The gap loop is the default because on a TV it never jumps: the eye follows one 
 | `children` | `string` | required | The text, on one line. |
 | `width` | `number` | required | The box's width. Text wider than this is cut with an ellipsis, and moves while `active`. |
 | `active` | `boolean` | `true` | Whether it moves. Set it from `createMarqueeTrigger`. |
-| `speed` | `number` | `60` | Pixels per second. |
+| `speed` | `number` | `60` | Pixels per second. The text is sharpest at a speed that is a whole number of pixels a frame: 60 on a 60 Hz screen, 50 on a 50 Hz one. |
 | `delay` | `number` | `1000` | Milliseconds at rest before each pass. |
 | `pause` | `number` | `1500` | Milliseconds at rest at the end of each pass. |
 | `loop` | `"gap" \| "reset"` | `"gap"` | How it starts over, see above. |

@@ -176,10 +176,10 @@ Looping animations (a [Spinner](/base/spinner), a [Skeleton](/base/skeleton)'s p
 
 | Service | Description |
 | --- | --- |
-| `frames(callback)` | Calls `callback(time)` before every frame the platform draws, until the returned function is called. Without it, the kit steps loops on the browser's animation frames itself (`animationFrames` from `@tv-ui/base`). |
+| `frames(callback)` | Calls `callback(time)` before every frame the platform draws, until the returned function is called; what it changes is in that frame. Without it, the kit steps loops on the browser's animation frames itself (`animationFrames` from `@tv-ui/base`). |
 | `reducedMotion()` | Whether the platform asks for less motion. Read in a reactive scope, it follows the setting where the adapter can watch it. Without it, motion is on. |
 
-`@tv-ui/adapter-solidtv/motion` adds both: the browser's animation frames and the `prefers-reduced-motion` media query. `useReducedMotion()` returns an accessor that is true when the adapter or the provided theme's `motion.reduced` asks for less motion; `createLoop(() => ({ period, running?, once? }))` returns a loop's phase, from 0 to 1 (see [Spinner](/base/spinner#a-loop-of-your-own-on-createloop)).
+`@tv-ui/adapter-solidtv/motion` adds both: the renderer's own frames and the `prefers-reduced-motion` media query. `useReducedMotion()` returns an accessor that is true when the adapter or the provided theme's `motion.reduced` asks for less motion; `createLoop(() => ({ period, running?, once? }))` returns a loop's phase, from 0 to 1 (see [Spinner](/base/spinner#a-loop-of-your-own-on-createloop)).
 
 ## Scrolling
 

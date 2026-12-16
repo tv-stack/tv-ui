@@ -866,7 +866,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   line is a `Text` with `width` and `maxLines={1}`, so the `truncate` extension cuts it tight before
   the ellipsis; the moving line and its copy have no width and hold the whole text (spec "truncate: a
   marquee at rest is cut tight…" in `test/features.tsx`).
-- What moves a little on every frame must be drawn on every frame, where it is. Two rules, each with a
+- What moves a little on every frame must be drawn on every frame, where it is. Four rules, each with a
   spec in `test/live.tsx` ("motion on every frame") on both real renderers:
   - A box moved per frame with text in it is `smooth` (`BoxProps.smooth`, read once): under
     adapter-tvstack a translate layer, because @tv-stack/renderer puts text on whole canvas pixels, so a
@@ -874,8 +874,17 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
     layers are exact on the axis that moves and on whole pixels on the one that does not, and on both
     at rest. Never move a `Text` itself per frame, and set `smooth` only while the box moves (63 layers).
     adapter-solidtv draws everything at its exact place and ignores it.
-  - Frames go through `animationFrames` (`packages/base/src/host/dom.ts`; adapter-solidtv's `frames`, and
-    the kit's loops where the adapter has none, never a timer): it flushes what the callback set before it
+  - An adapter's `frames` calls back inside the renderer's frame, before it draws, and flushes, so what
+    the callback set is in that frame. A frame later is the same at a steady rate, but when a frame is
+    dropped the picture that stays longer shows the old place and the next one jumps (adapter-tvstack: the
+    renderer's ticker; adapter-solidtv: its `frameTick`, asked for on each animation frame).
+  - An endless move at a constant speed takes its time from `createElapsed`, whose `createSteadyClock`
+    (`packages/core/src/steady-clock.ts`) steps 20 ms a frame once the frames' times show a 50 Hz screen
+    under a browser that counts 60 (16.7 ms four times, then 33.3, three rounds): placed by those times it
+    would step 1, 1, 1, 1, 2. At any other cadence it is the frame's own time. Never average frame times
+    for every screen: a frame dropped at 60 Hz is then drawn in the wrong place.
+  - Where the adapter has no `frames`, the kit's loops go through `animationFrames`
+    (`packages/base/src/host/dom.ts`, never a timer): it flushes what the callback set before it
     asks for the next frame. @solidtv/renderer sleeps when nothing changes and asks for its frame at the
     next write; with ours asked for first it drew two writes in one frame and slept through the next, so
     every loop ran at half the frames.
