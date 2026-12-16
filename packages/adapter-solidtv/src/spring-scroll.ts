@@ -17,7 +17,7 @@ import { keepInMargin, paceSpringScroll, scrollMarginOf, springScrollChase, spri
 import { listHooks } from "./list-hooks";
 import { animationFrames, prefersReducedMotion } from "./motion";
 import { restList, reveal } from "./reveal";
-import { isList, orientationOf, placeOf, restingMetrics } from "./view";
+import { heldBy, isList, orientationOf, placeOf, restingMetrics } from "./view";
 
 /** The app's spring scroll. */
 export interface SpringScrollOptions {
@@ -70,13 +70,16 @@ const inTree = (node: ElementNode) => {
 function follow(node: ElementNode, from: ElementNode): void {
   if (activeElement() !== node || !inTree(from)) return;
   let row: ElementNode | undefined;
+  let inner: ElementNode | undefined;
   for (let child = node, list = node.parent; list; child = list, list = list.parent) {
     if (!isList(list) || orientationOf(list) !== "vertical") continue;
     if (!row) {
       row = child;
+      inner = list;
       continue;
     }
-    if (!springOf(list)) return;
+    // A list that scrolls itself is one row of this one: the margins placed it, whole.
+    if (!springOf(list) || !heldBy(inner!, list, "vertical")) return;
     // The list's margins, read here: the margins' own module is not needed.
     const { start, end, center } = scrollMarginOf((list as { scrollMargin?: number | ScrollMargin }).scrollMargin);
     // A centred list centres the grid's row itself (the margins' extension).
@@ -230,15 +233,16 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
       const { made, laidOut, selected } = listHooks;
       // A vertical list inside a gliding one whose own box holds all its rows (a grid in a page, as
       // tall as its rows) does not scroll itself, even where the stage cuts it: the page scrolls it,
-      // row by row. The host sets its scrolling again on each key: it is turned off just before it runs.
+      // row by row. One in a clip box shorter than its rows scrolls itself there. The host sets its
+      // scrolling again on each key: it is turned off just before it runs.
       listHooks.selected = (list) => {
         selected?.(list);
         if (orientationOf(list) !== "vertical" || list.scroll === "none") return;
-        const height = (list.height as number) || 0;
-        const rows = list.children.filter((c): c is ElementNode => c instanceof ElementNode);
-        const end = rows.length ? ((rows.at(-1)!.y as number) || 0) + ((rows.at(-1)!.height as number) || 0) : 0;
-        if (!height || end > height + 0.5) return;
-        for (let p = list.parent; p; p = p.parent) if (isList(p) && orientationOf(p) === "vertical" && springOf(p)) return void (list.scroll = "none");
+        for (let p = list.parent; p; p = p.parent)
+          if (isList(p) && orientationOf(p) === "vertical" && springOf(p)) {
+            if (heldBy(list, p, "vertical")) list.scroll = "none";
+            return;
+          }
       };
       listHooks.made = () => {
         made?.();

@@ -429,3 +429,15 @@ export function onPointer(internal: TvStackInternal, start: (options: PointerOpt
     if (stop) onCleanup(stop);
   };
 }
+
+/**
+ * Whether a list whose rows reach `length` along its axis leaves its scrolling to `outer`, the list
+ * around it: its own box holds all its rows (a grid in a page, as tall as its rows), and no clip box
+ * between the two is shorter than them. A list in such a clip box shows only some of its rows there: it
+ * scrolls itself, and `outer` goes where its focused row shows.
+ */
+export function heldBy(list: Node, outer: Node, vertical: boolean, length: number): boolean {
+  if (length > (vertical ? list._h : list._w) + 0.5) return false;
+  for (let p = list.parent; p && p !== outer; p = p.parent) if (p._clip && length > (vertical ? p._h : p._w) + 0.5) return false;
+  return true;
+}

@@ -263,7 +263,10 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   turn back keep to one row's step; it never scrolls before 0 nor past where the margins rest the last
   child (`last - view + end`, or the list's max), so the end is as without it. A list inside it along
   the same axis whose own box holds all its rows (a grid) does not scroll itself (adapter-tvstack:
-  `hooks.geometry`; adapter-solidtv: `scroll="none"` in `listHooks.selected`), and springScroll's grid
+  `hooks.geometry`; adapter-solidtv: `scroll="none"` in `listHooks.selected`), unless a clip box between
+  the two is shorter than its rows (`heldBy`: a list with no height showing 4 of 10 rows): that list
+  scrolls itself and the page goes where the focused row shows in the box, so it stays still meanwhile,
+  and between plain margins it brings the whole box in once. springScroll's grid
   follow steps aside for it. When a list around the focus lays out, every list with margins around the
   focus that was still where the extension placed it is put back after the other hooks (the reveal
   may have moved the page to show a whole grid). Specs `scrollMargin: align "center"…` (with and
@@ -313,7 +316,8 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   ease); the wheel, a drag, touch, a bar, a click, Back and `useFocus` scroll as before. In a page
   whose grid holds all its rows in its own box (a few rows of a `CardGrid`), the grid does not scroll
   itself (adapter-tvstack: `hooks.geometry` gives it no room to scroll; adapter-solidtv: its `scroll`
-  set to `"none"` in `listHooks.selected`) and the page keeps the focused grid row (not only the card)
+  set to `"none"` in `listHooks.selected`; a list in a clip box shorter than its rows, `heldBy`, scrolls
+  itself and is one row of the page) and the page keeps the focused grid row (not only the card)
   between its margins with `keepInMargin`, from where the page was going when the key came (the reveal
   may since have moved it to show the whole grid), moving as little as it takes: a row out of the
   margins is one row's step (row and gap), as rail to rail, so rail → grid → rail is one glide with no

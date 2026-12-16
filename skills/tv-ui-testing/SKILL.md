@@ -238,7 +238,9 @@ it takes, a number with `scroll="auto"`, an instant focus to a far row, the arro
 landing between the margins, a click that moves nothing, `fixedFocus` winning, and rails with masks in
 a page with margins; `align: "center"`: `centreMoves`, each key's exact target through rails, a grid,
 Left and Right, turns and both ends, with and without `springScroll`, the end read from the same page
-without centring (`lastRest`), and a grid whose rows grow after the key), `springScroll` (a held key at 100 and 50 ms moves the page every frame with no
+without centring (`lastRest`), and a grid whose rows grow after the key; a list that scrolls in its own clip box, `clippedPage` and
+`clippedMoves`: the page's and the list's target per key, 1 s and 300 ms apart and held, centred and between
+margins, with and without fixed focus and `springScroll`, in either order of the extensions), `springScroll` (a held key at 100 and 50 ms moves the page every frame with no
 throw, and once let go it rests on the focused row without passing it; a long frame moves it no
 further than two frames would; a list's own `springScroll` overrides the app's and the wheel keeps the
 ease; rails, then a grid whose rows fit the view, then rails (`gridPage`): every key down moves the page

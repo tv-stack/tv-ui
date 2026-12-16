@@ -552,8 +552,17 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   With `align: "center"` (core's `centerInMargin`) each key puts the focused row (the innermost child
   of a list along the same axis: a rail, a grid's row) at the view's middle instead, never before the
   list's start nor past where the margins rest its last child; a grid in it whose rows fit its box does
-  not scroll itself, and a list around the focus that lays out puts every margin list around the focus
+  not scroll itself (one in a clip box does, below), and a list around the focus that lays out puts every margin list around the focus
   back where the extension placed it (the reveal may have moved the page to show a whole grid).
+  A list in the page that scrolls itself in a clip box shorter than its rows (4 of 10 shown, under a
+  mask's `frame`) keeps doing so: `heldBy` (tvstack `src/kit.ts`, solidtv `src/view.ts`) leaves a list's
+  scrolling to the list around it only when the list's own box holds all its rows and no clip box between
+  the two cuts them; a vertical list with no height is as tall as its rows, so its box alone says
+  nothing. The page then aims at where the focused row shows once that list has scrolled, never at a row
+  the clip hides: centred, it brings that place to the middle and stays still while the list scrolls (and
+  moves on by a row where the list is at its end and the focus moves along the box); between margins it
+  brings the whole box in once. Fixed focus places its list before the other extensions place the lists
+  around it, whatever their order.
   With `fixedFocus` the margins are ignored. It is the adapter's `scrollMargin` extension
   (`@tv-ui/adapter-<name>/scroll-margin`, applying `reveal`): adapter-solidtv keeps @solidtv/solid's
   scrolling off for the list (`scroll="none"`, its mode kept apart) and moves it through `listHooks`
@@ -583,14 +592,16 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   inside a gliding page does not scroll itself; the page keeps the focused grid row between its margins
   (core's `keepInMargin`, from where the page was going when the key came), as little as it takes, as
   for rails: a row out of them is one row's step, so rail → grid → rail is one glide; a row in full view
-  (a turn back, Left and Right) moves nothing, and no key moves the page against it. The size check lets
+  (a turn back, Left and Right) moves nothing, and no key moves the page against it. A list that scrolls itself
+  in a clip box shorter than its rows (`heldBy`) is one row of the page instead. The size check lets
   the spring-scroll apps hold core's `scroll-margin.js` (`SCROLL_MARGIN_MATH`), never the adapter's. adapter-tvstack takes the scroll
   over in `hooks.scroll` (called by `setOffset` before it tweens, on the core's animator) and gives the
   grid its room in `hooks.geometry`; adapter-solidtv runs the spring on its own frames from
   `listHooks.scrolling` (called by `trailAtMost`), listening for trusted keys on the window. Specs
   `springScroll:` in `test/features.tsx` (the probes' `longFrame(ms)` and `frameTime(ms)`, every frame
   that long: a slow TV; `gridPage` and `gridMoves`: each key's target in and around a grid, 1 s and
-  300 ms apart) and
+  300 ms apart; `clippedPage` and `clippedMoves`: a list in a clip box, the page's and the list's target
+  per key, with and without the spring, centred and not) and
   `packages/adapter-solidtv/test/spring-scroll.test.ts`; size apps `spring-scroll` (vs `reveal`) and
   `tvstack-spring-scroll` (vs `tvstack-reveal`), and only they may hold it (`SPRING_SCROLL` in
   `scripts/size-check.mjs`); the app-* starts do not turn it on (an app adds it).

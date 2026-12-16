@@ -122,6 +122,23 @@ export function view(node: unknown, o: Orientation): HostView {
   return { start: start - at, end: end - at };
 }
 
+/**
+ * Whether `list` leaves its scrolling to `outer`, the list around it: its own box holds all its rows (a
+ * grid in a page, as tall as its rows), and no clip box between the two is shorter than them. A list in
+ * such a clip box shows only some of its rows there: it scrolls itself, and `outer` goes where its
+ * focused row shows.
+ */
+export function heldBy(list: ElementNode, outer: ElementNode, o: Orientation): boolean {
+  const size = sizeOf(o);
+  const rows = list.children.filter((c): c is ElementNode => c instanceof ElementNode);
+  const last = rows[rows.length - 1];
+  const end = last ? ((last[axisOf(o)] as number) || 0) + ((last[size] as number) || 0) : 0;
+  const own = (list[size] as number) || 0;
+  if (!own || end > own + 0.5) return false;
+  for (let p = list.parent; p && p !== outer; p = p.parent) if (p.clipping && end > ((p[size] as number) || 0) + 0.5) return false;
+  return true;
+}
+
 const listeners = new Set<(lists?: readonly ElementNode[]) => void>();
 const dirty = new Set<ElementNode>();
 let queued = false;

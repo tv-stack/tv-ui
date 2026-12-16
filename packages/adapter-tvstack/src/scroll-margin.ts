@@ -13,7 +13,7 @@
 import type { Node } from "@tv-stack/renderer";
 import { centerInMargin, keepInMargin, scrollMarginOf, type ScrollMargin } from "@tv-ui/core";
 import type { HostAdapterExtension } from "@tv-ui/base";
-import { contains, internalOf, metas, startOf, type Meta, type TvStackInternal } from "./kit";
+import { contains, heldBy, internalOf, metas, startOf, type Meta, type TvStackInternal } from "./kit";
 import { fixedSlot, reveal } from "./reveal";
 
 /** A list's margins, or `null` when it has none (or keeps its focus at a fixed place instead). */
@@ -127,15 +127,15 @@ export const scrollMargin: HostAdapterExtension = (adapter) => {
   };
   // A list inside a centred one along the same axis whose own box holds all its rows (a grid in a
   // page, as tall as its rows) does not scroll itself, even where the stage cuts it: the page centres
-  // its rows.
+  // its rows. One in a clip box shorter than its rows scrolls itself there.
   const prevGeometry = k.hooks.geometry;
   k.hooks.geometry = (list, measured) => {
     const g = prevGeometry ? prevGeometry(list, measured) : measured;
     const m = metas.get(list);
-    if (g.max <= 0 || !m || m.virtual || g.length > (m.vertical ? list._h : list._w) + 0.5) return g;
+    if (g.max <= 0 || !m || m.virtual) return g;
     for (let p = k.kitParent(list); p; p = k.kitParent(p)) {
       const outer = metas.get(p);
-      if (outer?.content && outer.vertical === m.vertical && marginOf(outer)?.center) return { ...g, view: m.vertical ? list._h : list._w, max: 0, cut: false };
+      if (outer?.content && outer.vertical === m.vertical && marginOf(outer)?.center) return !heldBy(list, p, m.vertical, g.length) ? g : { ...g, view: m.vertical ? list._h : list._w, max: 0, cut: false };
     }
     return g;
   };

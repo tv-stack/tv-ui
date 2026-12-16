@@ -11,7 +11,7 @@ import type { Node } from "@tv-stack/renderer";
 import type { Animation } from "@tv-stack/renderer/animation";
 import type { HostAdapterExtension } from "@tv-ui/base";
 import { SPRING_SCROLL_MAX_STEP, SPRING_SCROLL_PRECISION, keepInMargin, paceSpringScroll, scrollMarginOf, springScrollChase, springScrollOf, type ScrollMargin, type SpringScrollPace, type SpringScrollSettle, type SpringScrollSpring } from "@tv-ui/core";
-import { contains, internalOf, metas, type TvStackInternal } from "./kit";
+import { contains, heldBy, internalOf, metas, type TvStackInternal } from "./kit";
 import { reveal } from "./reveal";
 
 /** The app's spring scroll. */
@@ -122,14 +122,17 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
         if (k.focused() !== node || !contains(k.app, from)) return;
         // The row: the child, nearest the focus, of a vertical list inside the gliding one.
         let row: Node | null = null;
+        let inner: Node | null = null;
         for (let child = node, list = k.kitParent(node); list; child = list, list = k.kitParent(list)) {
           const m = metas.get(list);
           if (!m?.content || m.virtual || !m.vertical || !m.content.children.includes(child)) continue;
           if (!row) {
             row = child;
+            inner = list;
             continue;
           }
-          if (!springOf(list)) return;
+          // A list that scrolls itself is one row of this one: the margins placed it, whole.
+          if (!springOf(list) || k.geometry(inner!).max > 0) return;
           // The list's margins, read here: the margins' own module is not needed.
           const { start, end, center } = scrollMarginOf(m.props.scrollMargin as number | ScrollMargin | undefined);
           // A centred list centres the grid's row itself (the margins' extension).
@@ -146,15 +149,16 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
     };
     // A vertical list inside a gliding one whose own box holds all its rows (a grid in a page, as tall
     // as its rows) does not scroll itself, even where the stage cuts it: the page scrolls it, row by
-    // row. Else the grid would scroll its rows one way while the page glides the other.
+    // row. Else the grid would scroll its rows one way while the page glides the other. One in a clip
+    // box shorter than its rows scrolls itself there.
     const prevGeometry = k.hooks.geometry;
     k.hooks.geometry = (list, measured) => {
       const g = prevGeometry ? prevGeometry(list, measured) : measured;
       const m = metas.get(list);
-      if (g.max <= 0 || !m?.vertical || m.virtual || g.length > list._h + 0.5) return g;
+      if (g.max <= 0 || !m?.vertical || m.virtual) return g;
       for (let p = k.kitParent(list); p; p = k.kitParent(p)) {
         const outer = metas.get(p);
-        if (outer?.content && outer.vertical && springOf(p)) return { ...g, view: list._h, max: 0, cut: false };
+        if (outer?.content && outer.vertical && springOf(p)) return !heldBy(list, p, true, g.length) ? g : { ...g, view: list._h, max: 0, cut: false };
       }
       return g;
     };

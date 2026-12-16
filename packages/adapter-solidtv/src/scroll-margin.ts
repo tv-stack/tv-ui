@@ -20,7 +20,7 @@ import type { HostAdapterExtension } from "@tv-ui/base";
 import { listHooks } from "./list-hooks";
 import { withoutAnimation } from "./instant";
 import { clickOffset, restList, reveal } from "./reveal";
-import { axisOf, fixedSlot, isList, orientationOf, placeOf, restingMetrics, sizeOf, zones } from "./view";
+import { axisOf, fixedSlot, heldBy, isList, orientationOf, placeOf, restingMetrics, sizeOf, zones } from "./view";
 
 /** A list's margins, or `null` when it has none (or keeps its focus at a fixed place instead). */
 function marginOf(list: ElementNode): { start: number; end: number; center: boolean } | null {
@@ -152,18 +152,17 @@ function watchFocus(): void {
 /**
  * A list inside a centred one along the same axis whose own box holds all its rows (a grid in a page,
  * as tall as its rows) does not scroll itself, even where the stage cuts it: the page centres its rows.
+ * One in a clip box shorter than its rows scrolls itself there.
  * The host sets its scrolling again on each key: it is turned off just before it runs.
  */
 function held(list: ElementNode): void {
   if (list.scroll === "none") return;
   const o = orientationOf(list);
-  const axis = axisOf(o);
-  const size = sizeOf(o);
-  const length = (list[size] as number) || 0;
-  const rows = list.children.filter((c): c is ElementNode => c instanceof ElementNode);
-  const end = rows.length ? ((rows.at(-1)![axis] as number) || 0) + ((rows.at(-1)![size] as number) || 0) : 0;
-  if (!length || end > length + 0.5) return;
-  for (let p = list.parent; p; p = p.parent) if (isList(p) && orientationOf(p) === o && marginOf(p)?.center) return void (list.scroll = "none");
+  for (let p = list.parent; p; p = p.parent)
+    if (isList(p) && orientationOf(p) === o && marginOf(p)?.center) {
+      if (heldBy(list, p, o)) list.scroll = "none";
+      return;
+    }
 }
 
 let hooked = false;

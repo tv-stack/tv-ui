@@ -98,7 +98,10 @@ export const fixedFocus: HostAdapterExtension = (adapter) => {
     }
   };
   k.hooks.focused = (node, byPointer, instant) => {
-    prevFocused?.(node, byPointer, instant);
+    // A click goes to the slot once the reveal has placed it. Any other focus is placed here first: what
+    // the other extensions place around it (a page's margins) goes by where it shows in this list then,
+    // in whatever order they were applied.
+    if (byPointer) prevFocused?.(node, byPointer, instant);
     // The lists the focus left show no mask.
     for (let p = last && k.kitParent(last); p; p = k.kitParent(p)) {
       const call = metas.get(p)?.props.onFocusPlace as ((place: null) => void) | undefined;
@@ -106,6 +109,7 @@ export const fixedFocus: HostAdapterExtension = (adapter) => {
     }
     last = node;
     hold(node, !!instant);
+    if (!byPointer) prevFocused?.(node, byPointer, instant);
   };
   k.hooks.scrolled = (list) => {
     prevScrolled?.(list);

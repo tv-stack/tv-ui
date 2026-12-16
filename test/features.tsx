@@ -2759,6 +2759,145 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       ["ArrowUp", "R0C0", 0],
     ];
 
+    // Rails (0 and 440, 400 tall), a list of 10 rows (135 tall, 16 apart) with no height of its own in a
+    // clip box that shows 4 of them (880 to 1468), a grid of 3 rows (1508, 1785 and 2062, 237 tall), and
+    // rails again (2339 and on). The list scrolls itself in its box, by at most 906: 6 rows.
+    const clippedPage = (margin: ScrollMargin, fixed: boolean) => {
+      const refs = { page: undefined as HostNode | undefined, list: undefined as HostNode | undefined, clip: undefined as HostNode | undefined, first: undefined as HostNode | undefined };
+      const row = (label: string, height: number, ref?: (n: HostNode) => void) => (
+        <List orientation="horizontal" gap={24} width={1800} height={height}>
+          {Array.from({ length: 3 }, (_, j) => (
+            <Button ref={(n) => j === 0 && ref?.(n)} label={j ? `${label}.${j}` : label} width={280} height={height} />
+          ))}
+        </List>
+      );
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (refs.page = n)} orientation="vertical" gap={40} width={1920} height={6000} scroll="edge" scrollMargin={margin}>
+            {row("R0", 400, (n) => (refs.first = n))}
+            {row("R1", 400)}
+            <Box ref={(n) => (refs.clip = n)} width={1800} height={4 * 151 - 16} clip>
+              <List ref={(n) => (refs.list = n)} orientation="vertical" y={0} gap={16} scroll={fixed ? "edge" : "always"} fixedFocus={fixed || undefined}>
+                {Array.from({ length: 10 }, (_, i) => row(`L${i}`, 135))}
+              </List>
+            </Box>
+            <List orientation="vertical" gap={40} width={1920} height={3 * 237 + 2 * 40}>
+              {row("G0", 237)}
+              {row("G1", 237)}
+              {row("G2", 237)}
+            </List>
+            {row("R2", 400)}
+            {row("R3", 400)}
+            {row("R4", 400)}
+          </List>
+        </Box>
+      );
+      return { refs, ui };
+    };
+    // Each key, the row it focuses, where the page goes and where the list does.
+    type ClippedMove = [key: string, focused: string, page: number, list: number];
+    const clippedMoves = (center: boolean, fixed: boolean): ClippedMove[] => {
+      const moves: ClippedMove[] = [];
+      const go = (key: string, focused: string, page: number, list: number) => moves.push([key, focused, page, list]);
+      // Fixed focus keeps the row at the box's start until the list is at its end (row 6), and the focus
+      // then moves along the box; without it, `scroll="always"` brings every row to the box's start.
+      const at = (i: number) => (fixed ? Math.min(906, i * 151) : i * 151);
+      // Centred, the page follows the place the focused row shows at in the box; between margins the box
+      // is one row of the page, brought in whole, once: its end at 920 from above, its start at 96 from below.
+      const page = (i: number, offset: number, whole: number) => (center ? 880 + i * 151 - offset + 67.5 - 540 : whole);
+      go("ArrowDown", "R1", center ? 100 : 0, 0);
+      for (let i = 0; i <= 3; i++) go("ArrowDown", `L${i}`, page(i, at(i), 548), at(i));
+      // A turn in the list, and Right and Left in a row of it.
+      go("ArrowUp", "L2", page(2, at(2), 548), at(2));
+      go("ArrowDown", "L3", page(3, at(3), 548), at(3));
+      go("ArrowRight", "L3.1", page(3, at(3), 548), at(3));
+      go("ArrowLeft", "L3", page(3, at(3), 548), at(3));
+      for (let i = 4; i <= 9; i++) go("ArrowDown", `L${i}`, page(i, at(i), 548), at(i));
+      // Out of it, through the grid, and back up into it on its last row.
+      const grid = center ? [1086.5, 1363.5, 1640.5, 1999, 1640.5, 1363.5, 1086.5] : [825, 1102, 1379, 1819, 1819, 1689, 1412];
+      ["G0", "G1", "G2", "R2", "G2", "G1", "G0"].forEach((focused, i) => go(i < 4 ? "ArrowDown" : "ArrowUp", focused, grid[i]!, at(9)));
+      for (let i = 9; i >= 0; i--) go("ArrowUp", `L${i}`, page(i, at(i), 784), at(i));
+      go("ArrowUp", "R1", center ? 100 : 344, 0);
+      go("ArrowUp", "R0", 0, 0);
+      return moves;
+    };
+
+    for (const center of [true, false]) {
+      for (const fixed of [true, false]) {
+        for (const spring of [false, true]) {
+          // With fixed focus, the margins applied after it and before it: the order does not matter.
+          for (const first of fixed ? [false, true] : [false]) {
+            const extensions: FeatureName[] = [...(first ? (["springScroll", "scrollMargin"] as const) : []), ...(fixed ? (["fixedFocus"] as const) : []), "scrollMargin", ...(spring ? (["springScroll"] as const) : []), "reveal", "focusScope", "overlay"];
+            if (first && !spring) extensions.shift();
+            const margin: ScrollMargin = center ? centred : { start: 96, end: 160 };
+            const name = `${spring ? "springScroll" : "scrollMargin"}: a list in a clip box in a page (${center ? "centred" : "margins"}${fixed ? ", fixed focus" : ""}${first ? ", the margins applied first" : ""})`;
+            // Without the spring, a grid between margins is brought in whole, which is not this spec's matter.
+            const exact = (focused: string) => center || spring || focused.startsWith("L");
+            for (const pace of [1000, 300]) {
+              spec(`${name} scrolls itself and the page goes where the focused row shows, never to one the box hides; no key sends the page against it: keys ${pace} ms apart`, async () => {
+                const { refs, ui } = clippedPage(margin, fixed);
+                const a = await mount(ui, extensions);
+                await a.layout();
+                await a.focus(refs.first!);
+                const state = (n: HostNode) => a.host().listState!(n)!.offset;
+                a.ease?.();
+                let target = 0;
+                const got: ClippedMove[] = [];
+                const moves = clippedMoves(center, fixed);
+                for (const [key, focused, page] of moves) {
+                  await a.repeat(key, 0);
+                  await a.wait(pace);
+                  const now = state(refs.page!);
+                  got.push([key, a.focused()!, exact(focused) ? Math.round(now * 2) / 2 : page, Math.round(state(refs.list!))]);
+                }
+                expect(got).toEqual(moves);
+                for (const [key, , now] of got) {
+                  if (key === "ArrowDown") expect(now).toBeGreaterThanOrEqual(target - 0.5);
+                  else if (key === "ArrowUp") expect(now).toBeLessThanOrEqual(target + 0.5);
+                  else expect(now).toBeCloseTo(target, 0);
+                  target = now;
+                }
+                cleanup();
+              });
+            }
+            spec(`${name}: a held key goes through it, the page never turning back, and rests where single keys do`, async () => {
+              const { refs, ui } = clippedPage(margin, fixed);
+              const a = await mount(ui, extensions);
+              await a.layout();
+              await a.focus(refs.first!);
+              const eases = !!a.ease;
+              a.ease?.();
+              const shown = () => -a.drawn(refs.first!).y;
+              const moves = clippedMoves(center, fixed);
+              const run = async (key: string, times: number, focused: string) => {
+                const sign = key === "ArrowDown" ? 1 : -1;
+                let prev = shown();
+                for (let i = 0; i < times; i++) {
+                  await a.repeat(key, 0);
+                  for (let t = 0; t < 100; t += 16) {
+                    await a.wait(16);
+                    const now = shown();
+                    if (eases) expect((now - prev) * sign).toBeGreaterThanOrEqual(-0.5);
+                    prev = now;
+                  }
+                }
+                await a.wait(2000);
+                expect(a.focused()).toBe(focused);
+                const [, , page, list] = moves.filter((m) => m[0] === key && m[1] === focused).at(-1)!;
+                if (exact(focused)) expect(shown()).toBeCloseTo(page, 0);
+                expect(a.host().listState!(refs.list!)!.offset).toBeCloseTo(list, 0);
+              };
+              await run("ArrowDown", 11, "L9");
+              await run("ArrowDown", 4, "R2");
+              await run("ArrowUp", 13, "L0");
+              await run("ArrowUp", 2, "R0");
+              cleanup();
+            });
+          }
+        }
+      }
+    }
+
     // Where the margins alone rest the grid page's last row.
     const lastRest = async (extensions: readonly FeatureName[]) => {
       const { refs, ui } = gridPage();
