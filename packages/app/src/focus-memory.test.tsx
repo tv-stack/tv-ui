@@ -177,6 +177,7 @@ test("keepLists: the lists of a part dropped and made again go back where they w
   await tick();
   expect(host.listState!(lists[1]!)!.offset).toBe(0);
   restore(part!);
+  await tick();
   expect(host.listState!(lists[1]!)).toMatchObject({ offset: was.offset, selected: was.selected });
 });
 
