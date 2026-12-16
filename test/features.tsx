@@ -9,7 +9,11 @@ import { createSignal, Show, type Element } from "solid-js";
 import { Box, Button, Focusable, FocusScope, List, Marquee, Text, Tooltip, createMarqueeTrigger, useCursor, useHost, useMeasureText, useViewport, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostPointerEvent, type HostScrollMetrics, type HostWheelEvent } from "@tv-ui/base";
 import { ScrollBar, scrollBar } from "@tv-ui/base/scroll-bar";
 import { CardGrid } from "@tv-ui/block/grid";
+import { HeroBanner } from "@tv-ui/block/hero";
 import { ContentRail } from "@tv-ui/block/rail";
+import { SearchPanel } from "@tv-ui/block/search";
+import { GridSkeleton, HeroSkeleton, RailSkeleton, SearchSkeleton, TitleDetailSkeleton } from "@tv-ui/block/skeleton";
+import { TitleDetail } from "@tv-ui/block/title-detail";
 import { Dialog } from "@tv-ui/base/dialog";
 import { Link } from "@tv-ui/base/link";
 import { linkMenu } from "@tv-ui/base/link/menu";
@@ -3657,6 +3661,54 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       const art = a.host().childNodes!(a.host().activeNode!()!)[0]!;
       expectRinged(a, mask(a), art, a.radius(art));
       cleanup();
+    });
+
+    spec("a block's skeleton has its cards, keys and buttons exactly where the block puts them", async () => {
+      const items = Array.from({ length: 14 }, (_, i) => ({ id: `s${i}`, title: `S ${i}`, subtitle: "2026" }));
+      const button = () => (
+        <Button label="Go" autofocus width={180} height={56}>
+          <Text>Go</Text>
+        </Button>
+      );
+      const pairs: Record<string, [() => Element, () => Element]> = {
+        rail: [() => <ContentRail x={64} width={1856} title="Rail" items={items} variant="landscape" />, () => <RailSkeleton x={64} width={1856} title="Rail" variant="landscape" />],
+        grid: [() => <CardGrid x={64} width={1792} title="Grid" columns={7} items={items} showText />, () => <GridSkeleton x={64} width={1792} title="Grid" columns={7} rows={2} showText />],
+        hero: [
+          () => <HeroBanner width={1920} height={600} title="Title" meta={["2026"]} description="One line" actions={button()} />,
+          () => <HeroSkeleton width={1920} height={600} lines={1} actions={[180]} />,
+        ],
+        title: [
+          () => <TitleDetail width={1920} height={1080} title="Title" meta={["2026"]} tags={["Action"]} description="One line" credits="Somebody" actions={button()} />,
+          () => <TitleDetailSkeleton width={1920} height={1080} title="Title" meta={["2026"]} tags={["Action"]} description="One line" actions={[180]} />,
+        ],
+        search: [() => <SearchPanel width={1792} height={900} query="" onQueryChange={() => {}} results={items} />, () => <SearchSkeleton width={1792} height={900} placeholder="Search titles" resultsTitle="Popular" />],
+      };
+      for (const [name, [real, skeleton]] of Object.entries(pairs)) {
+        let [block, places]: (HostNode | undefined)[] = [];
+        const a = await mount(
+          () => (
+            <Box width={1920} height={1080}>
+              <Box ref={(n: HostNode) => (block = n)}>{real()}</Box>
+              <Box ref={(n: HostNode) => (places = n)}>{skeleton()}</Box>
+            </Box>
+          ),
+          ["focusScope"],
+        );
+        await settle(a);
+        const all = (node: HostNode): HostNode[] => [node, ...a.host().childNodes!(node).flatMap(all)];
+        const rects = all(block!).map((n) => a.host().bounds!(n));
+        // Its solid places: a card's picture, a key, a button. The bars stand for lines of text.
+        const solid = all(places!)
+          .filter((n) => a.host().childNodes!(n).length === 0)
+          .map((n) => a.host().bounds!(n))
+          .filter((r) => r.height >= 48 && r.width >= 48 && r.width < 1000);
+        expect(solid.length, name).toBeGreaterThan(0);
+        for (const r of solid) {
+          const off = Math.min(...rects.map((b) => Math.max(Math.abs(b.x - r.x), Math.abs(b.y - r.y), Math.abs(b.width - r.width), Math.abs(b.height - r.height))));
+          expect(off, `${name}: a place at ${r.x},${r.y} of ${r.width}x${r.height}`).toBeLessThanOrEqual(1);
+        }
+        cleanup();
+      }
     });
 
     spec("fixedFocus: a Card Grid without a height keeps its whole height in its page, and its mask slides from row to row", async () => {

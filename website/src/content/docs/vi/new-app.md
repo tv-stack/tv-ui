@@ -141,6 +141,8 @@ Với `@tv-ui/adapter-tvstack`, `startTvStack` lấy đúng các extension đó 
 
 `off` bỏ một extension nhưng mã của nó vẫn nằm trong bundle. Để bỏ cả số byte, tự liệt kê các extension: `startSolidTV({ extensions: [focusScope, reveal] })` chỉ import những cái đó.
 
+App có thể giữ màn hình vừa rời ở trạng thái mount và `hidden`, để hiện lại mà không phải dựng gì. Đưa cho `nav.Frame` màn hình đang hiện, để bộ nhớ tiêu điểm chỉ giữ và khôi phục màn hình đó: `<nav.Frame screen={() => current}>`. Màn hình bỏ bớt các hàng ở xa trong lúc chờ rồi dựng lại sau thì giữ vị trí cuộn của chúng bằng `keepLists(host, row)` từ `@tv-ui/app/focus-memory`: nó trả về một hàm đặt các danh sách của hàng mới về chỗ cũ.
+
 Tiêu điểm không bao giờ phóng to: các mặc định chỉ vẽ viền tiêu điểm của theme. Ứng dụng muốn phóng to thì đặt `focus.scale` trong theme của nó.
 
 ## Đổi kích thước trực tiếp

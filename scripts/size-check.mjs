@@ -129,6 +129,8 @@ const BLOCK_DEPS = {
   "profile-picker": ["profile-picker"],
   "settings-list": ["settings-list"],
   states: ["states", "card"],
+  // Opt-in: in no other block's list, so a block that imported a skeleton would fail here.
+  skeleton: ["skeleton", "card"],
   "root-hero": ["hero", "card"],
   "player-controls-pointer-seek": ["player-controls"],
   "search-keyboard": ["search", "grid", "keyboard", "card"],

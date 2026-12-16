@@ -141,6 +141,8 @@ Under `@tv-ui/adapter-tvstack`, `startTvStack` takes the same extensions from th
 
 `off` leaves an extension out but keeps its code in the bundle. To keep the bytes out too, list the extensions yourself: `startSolidTV({ extensions: [focusScope, reveal] })` imports only those.
 
+An app may keep the screen it just left mounted and `hidden`, to show it again with nothing to make. Give `nav.Frame` the one shown, so the focus memory keeps and restores that screen alone: `<nav.Frame screen={() => current}>`. A screen that drops its far rows while it waits, and makes them again later, keeps their scroll with `keepLists(host, row)` from `@tv-ui/app/focus-memory`: it returns a function that puts the new row's lists back.
+
 The focus never scales: the defaults draw the theme's focus ring only. An app that wants a scale sets `focus.scale` in its theme.
 
 ## Live resize

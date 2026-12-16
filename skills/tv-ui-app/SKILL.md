@@ -118,6 +118,11 @@ Rules the OTT app follows:
 - **Start over** (`reset`, after picking a profile): `history.go(-depth)`, then replace the first
   entry with the target once `popstate` has come, so Back from Home does not walk into the old
   screens.
+- **A page in steps**: while its data is on its way a page shows `@tv-ui/block/skeleton`'s
+  placeholders with its blocks' own layout props, so nothing moves when the content comes; rows out
+  of view are an empty `Box` of `railHeight` / `gridHeight` until their turn. An app that keeps
+  another screen mounted passes `nav.Frame` a `screen`; one that drops far rows keeps their places
+  with `keepLists`.
 - **Focus and scroll given back**: `useFocusMemory` (`packages/app/src/focus-memory.ts`, run by
   `nav.Frame`) keeps, per history entry (depth and path), both the way from the frame to the focused
   node (child indexes) and every scrolled or non-zero-selected list's path, target scroll offset and

@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { createSignal, flush, Show } from "solid-js";
 import { mount } from "@tv-ui/adapter-test";
 import { Box, Focusable, List, type HostNode } from "@tv-ui/base";
-import { forgetFocus, useFocusMemory } from "./focus-memory";
+import { forgetFocus, keepLists, useFocusMemory } from "./focus-memory";
 
 const tick = async () => {
   for (let i = 0; i < 6; i++) {
@@ -41,6 +41,13 @@ function Screen(props: { name: string; railCount?: () => number; onLists?: (list
     </List>
   );
 }
+
+/** The first list's first item of a `Screen` mounted in `root`. */
+const firstOf = (host: { childNodes?(node: HostNode): readonly HostNode[] }, root: HostNode): HostNode => {
+  let node = root;
+  for (let next = host.childNodes!(node)[0]; next; next = host.childNodes!(node)[0]) node = next;
+  return node;
+};
 
 function setup(railCount?: () => number) {
   const [entry, setEntry] = createSignal("a");
@@ -142,4 +149,64 @@ test("a rail whose restored offset is past the first page lands once the next pa
   await tick();
   expect(host.listState!(lists()[1]!)!.offset).toBe(1800);
   expect(host.listState!(lists()[1]!)!.selected).toBe(18);
+});
+
+test("keepLists: the lists of a part dropped and made again go back where they were", async () => {
+  const [shown, setShown] = createSignal(true);
+  let part: HostNode | undefined;
+  let lists: HostNode[] = [];
+  const { host } = await mount(() => (
+    <Box width={800} height={600}>
+      <Show when={shown()}>
+        <Box ref={(n: HostNode) => (part = n)}>
+          <Screen name="part" onLists={(l) => (lists = l)} />
+        </Box>
+      </Show>
+    </Box>
+  ));
+  await tick();
+  // Nothing moved: nothing to keep.
+  expect(keepLists(host, part!)).toBeUndefined();
+  for (let i = 0; i < 10; i++) host.key("right");
+  const was = host.listState!(lists[1]!)!;
+  expect(was.offset).toBe(1000);
+  const restore = keepLists(host, part!)!;
+  setShown(false);
+  await tick();
+  setShown(true);
+  await tick();
+  expect(host.listState!(lists[1]!)!.offset).toBe(0);
+  restore(part!);
+  expect(host.listState!(lists[1]!)).toMatchObject({ offset: was.offset, selected: was.selected });
+});
+
+test("the root may change with the entry: one of two screens kept mounted has its own focus and lists", async () => {
+  forgetFocus("a");
+  forgetFocus("b");
+  const [entry, setEntry] = createSignal("a");
+  const roots: Record<string, HostNode> = {};
+  function App() {
+    useFocusMemory(() => roots[entry()], entry);
+    return (
+      <Box width={800} height={600}>
+        {["a", "b"].map((name) => (
+          <Box ref={(n: HostNode) => (roots[name] = n)}>
+            <Screen name={name} />
+          </Box>
+        ))}
+      </Box>
+    );
+  }
+  const { host } = await mount(() => <App />);
+  await tick();
+  host.focus(firstOf(host, roots.a!));
+  for (let i = 0; i < 3; i++) host.key("right");
+  expect(host.focused()?.label).toBe("a 0.3");
+  setEntry("b");
+  await tick();
+  host.focus(firstOf(host, roots.b!));
+  host.key("right");
+  setEntry("a");
+  await tick();
+  expect(host.focused()?.label).toBe("a 0.3");
 });
