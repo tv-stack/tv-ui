@@ -12,7 +12,7 @@ const SEEN = 15;
 const PULL = 0.03;
 const MOST = 0.8;
 /** Even frames after which the screen is known for one of 50 pictures a second. */
-const KNOWN = 150;
+const KNOWN = 75;
 
 /**
  * A clock that is given each frame's time, in milliseconds, and returns the time to draw that frame
@@ -20,7 +20,7 @@ const KNOWN = 150;
  * say (60, 50 or 30 a second, some of them dropped). Once the frames keep to the pattern of a 50 Hz
  * screen counted at 60 Hz, three times over, it goes on by 20 ms a frame instead, through frames told
  * late and pictures lost, and makes up what it is off by little by little. A screen it has known for
- * 3 s it takes up again at the first long frame: such a screen counts 60 while nothing moves. It never
+ * 1.5 s it takes up again at the first long frame: such a screen counts 60 while nothing moves. It never
  * goes back. Asked twice for the same frame, it gives the same time.
  */
 export function createSteadyClock(): (time: number) => number {

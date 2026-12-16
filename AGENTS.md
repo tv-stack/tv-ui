@@ -883,7 +883,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
     under a browser that counts 60 (16.7 ms four times, then 33.3, three rounds): placed by those times it
     would step 1, 1, 1, 1, 2. A frame told late or a lost picture does not stop it: it goes on by 20 ms and
     makes the rest up at 0.8 ms a frame at most, never by a jump. One clock per adapter: a screen known
-    for 3 s is taken up at the next pass's first long frame. At any other cadence it is the frame's own time. Never average frame times
+    for 1.5 s is taken up at the next pass's first long frame. At any other cadence it is the frame's own time. Never average frame times
     for every screen: a frame dropped at 60 Hz is then drawn in the wrong place.
   - Where the adapter has no `frames`, the kit's loops go through `animationFrames`
     (`packages/base/src/host/dom.ts`, never a timer): it flushes what the callback set before it
