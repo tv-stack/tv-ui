@@ -5,6 +5,7 @@ import { Box, List, Text } from "@tv-ui/base";
 import { Button } from "../button";
 import { ThemeProvider, darkTheme, lightTheme } from "../theme";
 import { Dialog } from "../dialog";
+import { dragToClose } from "../dialog/drag";
 import { AlertDialog } from "../alert-dialog";
 import { Sheet } from "../sheet";
 import { Popover } from "../popover";
@@ -101,6 +102,136 @@ describe("styled Dialog", () => {
     host.key("down");
     expect(host.focused()?.label).toBe("Accept");
   });
+
+  test("titleAlign=\"center\" balances CloseButton with a matching left spacer and centers title and description across the full header", async () => {
+    const { host } = await mount(() => (
+      <ThemeProvider theme={darkTheme}>
+        <Dialog defaultOpen animated={false} width={880} title="Settings" description="Short subtitle" titleAlign="center">
+          <Button>OK</Button>
+        </Dialog>
+      </ThemeProvider>
+    ));
+    await settle();
+    const panelScope = host.overlays[1]!.children[0]!.children[0]!;
+    const header = panelScope.children[0]!;
+    const innerWidth = 880 - 2 * darkTheme.spacing.lg;
+    const closeButtonSize = darkTheme.typography.md.lineHeight + darkTheme.spacing.xs;
+    const gap = darkTheme.spacing.sm;
+    const closeSize = closeButtonSize + gap;
+    expect(header.props.width).toBe(innerWidth);
+    // Header children: [left spacer, title column, CloseButton].
+    expect(header.children).toHaveLength(3);
+    const [spacer, column, close] = header.children;
+    expect(spacer!.kind).toBe("box");
+    expect(spacer!.props.width).toBe(closeButtonSize);
+    expect(column!.props.align).toBe("center");
+    expect(column!.props.width).toBe(innerWidth - 2 * closeSize);
+    expect(close!.label).toBe("Close");
+    expect(close!.props.width).toBe(closeButtonSize);
+    // Column horizontal center matches the header's horizontal center.
+    const columnStart = spacer!.props.width + gap;
+    expect(columnStart + column!.props.width / 2).toBe(innerWidth / 2);
+    // Short title and description take their own measured width so align="center" centers them.
+    const [titleNode, descNode] = column!.children;
+    expect(titleNode!.text).toBe("Settings");
+    expect(titleNode!.props.width).toBeUndefined();
+    expect(descNode!.text).toBe("Short subtitle");
+    expect(descNode!.props.width).toBeUndefined();
+  });
+
+  test("titleAlign=\"center\" without closeButton uses the full header width without a left spacer", async () => {
+    const { host } = await mount(() => (
+      <ThemeProvider theme={darkTheme}>
+        <Dialog defaultOpen animated={false} width={880} closeButton={false} title="Settings" description="Short subtitle" titleAlign="center">
+          <Button>OK</Button>
+        </Dialog>
+      </ThemeProvider>
+    ));
+    await settle();
+    const panelScope = host.overlays[1]!.children[0]!.children[0]!;
+    const header = panelScope.children[0]!;
+    const innerWidth = 880 - 2 * darkTheme.spacing.lg;
+    expect(header.children).toHaveLength(1);
+    const [column] = header.children;
+    expect(column!.props.align).toBe("center");
+    expect(column!.props.width).toBe(innerWidth);
+    expect(column!.props.width / 2).toBe(innerWidth / 2);
+    expect(column!.children[0]!.props.width).toBeUndefined();
+    expect(column!.children[1]!.props.width).toBeUndefined();
+  });
+
+  test("titleAlign=\"center\" wraps long title/description at textWidth and adds no left spacer when icon is present", async () => {
+    const longText = "A very long heading or description that exceeds the available column width and must wrap cleanly across lines.";
+    const { host } = await mount(() => (
+      <ThemeProvider theme={darkTheme}>
+        <Dialog defaultOpen animated={false} width={640} icon={<Box width={40} height={40} />} title={longText} description={longText} titleAlign="center">
+          <Button>OK</Button>
+        </Dialog>
+      </ThemeProvider>
+    ));
+    await settle();
+    const panelScope = host.overlays[1]!.children[0]!.children[0]!;
+    const header = panelScope.children[0]!;
+    // Header children: [icon wrapper, title column, CloseButton] — no extra left spacer.
+    expect(header.children).toHaveLength(3);
+    const [, column, close] = header.children;
+    expect(column!.props.align).toBe("center");
+    expect(close!.label).toBe("Close");
+    expect(column!.children[0]!.props.width).toBe(column!.props.width);
+    expect(column!.children[1]!.props.width).toBe(column!.props.width);
+  });
+
+  test("dragToClose() pill renders cleanly with zero-radius theme alongside closeButton and titleAlign=\"center\"", async () => {
+    const zeroRadiusTheme = { ...darkTheme, radius: { sm: 0, md: 0, lg: 0, full: 0 } };
+    const { host } = await mount(() => (
+      <ThemeProvider theme={zeroRadiusTheme}>
+        <Dialog
+          defaultOpen
+          animated={false}
+          width={800}
+          title="Centered"
+          titleAlign="center"
+          closeButton
+          drag={dragToClose({ touch: false, pointer: true })}
+        >
+          <Button>OK</Button>
+        </Dialog>
+      </ThemeProvider>
+    ));
+    await settle();
+    const layer = host.overlays[1]!;
+    const surface = layer.children[0]!;
+    expect(surface.get("radius")).toBe(0);
+    const innerWidth = 800 - 2 * zeroRadiusTheme.spacing.lg;
+    // Pill strip is first child of surface; content wrapper with Panel is second.
+    const [pillStrip, contentBox] = surface.children;
+    expect(pillStrip!.label).toBe("Close");
+    expect(pillStrip!.props.width).toBe(innerWidth);
+    const pillBar = pillStrip!.children[0]!;
+    expect(pillBar.props.width).toBe(96);
+    expect(pillBar.props.height).toBe(14);
+    // Pill retains its rounded capsule radius even when theme.radius.* are 0, and centers on the panel.
+    expect(pillBar.props.radius).toBe(7);
+    expect(pillBar.props.color).toBe(zeroRadiusTheme.colors.border);
+    expect(pillBar.props.x + pillBar.props.width / 2).toBe(innerWidth / 2);
+    // Title column is balanced and centered on the same centerline alongside CloseButton.
+    const header = contentBox!.children[0]!.children[0]!;
+    expect(header.children).toHaveLength(3);
+    const [spacer, column, close] = header.children;
+    expect(column!.props.align).toBe("center");
+    expect(spacer!.props.width + zeroRadiusTheme.spacing.sm + column!.props.width / 2).toBe(innerWidth / 2);
+    expect(close!.label).toBe("Close");
+    // Dragging the pill moves the dialog and closes past the threshold.
+    expect(pillStrip!.pointerDown(200, 10)).toBe(true);
+    pillStrip!.pointerMove(200, 70);
+    expect(surface.get("y")).toBe(60);
+    pillStrip!.pointerMove(200, 260);
+    pillStrip!.pointerUp(200, 260);
+    await settle();
+    await new Promise((r) => setTimeout(r, 260));
+    await settle();
+    expect(host.overlays).toHaveLength(0);
+  });
 });
 
 describe("styled AlertDialog", () => {
@@ -158,6 +289,22 @@ describe("styled AlertDialog", () => {
     await settle();
     expect(host.focused()?.label).toBe("Update");
   });
+
+  test("titleAlign=\"center\" centers the AlertDialog header", async () => {
+    const { host } = await mount(() => (
+      <ThemeProvider theme={darkTheme}>
+        <AlertDialog defaultOpen animated={false} title="Delete?" description="Cannot be undone." titleAlign="center" />
+      </ThemeProvider>
+    ));
+    await settle();
+    const header = host.overlays[1]!.children[0]!.children[0]!.children[0]!;
+    expect(header.children).toHaveLength(1);
+    const [column] = header.children;
+    expect(column!.props.align).toBe("center");
+    expect(column!.props.width).toBe(720 - 2 * darkTheme.spacing.lg);
+    expect(column!.children[0]!.props.width).toBeUndefined();
+    expect(column!.children[1]!.props.width).toBeUndefined();
+  });
 });
 
 test("styled Sheet: along the right edge in the theme's surface; top and bottom span the stage", async () => {
@@ -176,6 +323,26 @@ test("styled Sheet: along the right edge in the theme's surface; top and bottom 
   setSide("bottom");
   flush();
   expect([layer.props.y, layer.props.width, layer.props.height]).toEqual([1080 - 400, 1920, 400]);
+});
+
+test("styled Sheet: titleAlign=\"center\" balances CloseButton and centers the header", async () => {
+  const { host } = await mount(() => (
+    <ThemeProvider theme={darkTheme}>
+      <Sheet defaultOpen animated={false} side="right" size={640} title="Filters" titleAlign="center">
+        <Button>Apply</Button>
+      </Sheet>
+    </ThemeProvider>
+  ));
+  await settle();
+  const innerWidth = 640 - 2 * darkTheme.spacing.lg;
+  const closeButtonSize = darkTheme.typography.md.lineHeight + darkTheme.spacing.xs;
+  const header = host.overlays[1]!.children[0]!.children[0]!.children[0]!;
+  expect(header.children).toHaveLength(3);
+  const [spacer, column, close] = header.children;
+  expect(spacer!.props.width).toBe(closeButtonSize);
+  expect(column!.props.align).toBe("center");
+  expect(spacer!.props.width + darkTheme.spacing.sm + column!.props.width / 2).toBe(innerWidth / 2);
+  expect(close!.label).toBe("Close");
 });
 
 test("styled Popover: a title and a close button above its content; focus starts in the content", async () => {

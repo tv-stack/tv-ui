@@ -161,6 +161,7 @@ Every [Dialog](/components/dialog#props) prop is accepted except `footer` (the b
 | --- | --- | --- | --- |
 | `title` | `string` | | Required: the question. |
 | `description` | `string` | | What happens, in a sentence or two. |
+| `titleAlign` | `"start" \| "center"` | `"start"` | Where the header's title and description sit; `"center"` centers them across the full header width. |
 | `icon` | `Element` | | Before the title. |
 | `children` | `Element` | | More content under the description. |
 | `confirmLabel` | `string` | `"OK"` | The main action's text. |

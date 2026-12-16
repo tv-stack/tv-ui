@@ -7,6 +7,8 @@ import { Panel, scrimColor } from "../overlay";
 export interface SheetProps extends OmitProps<BaseSheetProps, "children" | "scrim"> {
   title?: string;
   description?: string;
+  /** Where the header's title and description sit. Default `"start"`. */
+  titleAlign?: "start" | "center";
   icon?: Element;
   children?: Element;
   /** Buttons along the bottom. */
@@ -34,7 +36,7 @@ export function Sheet(props: SheetProps) {
   // The panel's first focus: its body, else its footer, else its header.
   let first: (() => HostNode | null) | undefined;
   const viewport = useViewport();
-  const rest = omit(props, "title", "description", "icon", "children", "footer", "footerAlign", "closeButton", "closeLabel", "bodyHeight", "bodyLabel", "scrim", "animated");
+  const rest = omit(props, "title", "description", "titleAlign", "icon", "children", "footer", "footerAlign", "closeButton", "closeLabel", "bodyHeight", "bodyLabel", "scrim", "animated");
   // With drag to close: docked at the bottom on a touch screen; the pill on top wherever it shows, close under the panel's edge.
   const docked = untrack(() => !!props.drag && (props.drag.touch || props.drag.pointer));
   const side = () => (docked ? "bottom" : (props.side ?? "right"));
@@ -59,6 +61,7 @@ export function Sheet(props: SheetProps) {
         width={(horizontal() ? size() : viewport().width) - 2 * pad()}
         title={props.title}
         description={props.description}
+        titleAlign={props.titleAlign}
         icon={props.icon}
         closeButton={props.closeButton ?? true}
         closeLabel={props.closeLabel}
