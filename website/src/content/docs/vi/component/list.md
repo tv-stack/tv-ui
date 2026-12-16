@@ -60,6 +60,7 @@ const [place, setPlace] = createSignal<FocusPlace | null>(null);
 - **Nó ôm sát mục**: vòng focus của theme (`focus.ringWidth` màu `colors.ring`) được vẽ ngay bên ngoài mép của mục, không có khe hở, và góc của nó là `radius` của mục (mặc định `radius.md`) cộng độ dày vòng, nên các đường cong đồng tâm. Một block tự truyền bán kính của các mục của nó (các thẻ của `ContentRail`); hãy truyền `radius` khi các mục của bạn có góc khác. Với theme có `focus.ring` là `"inner"`, vòng được vẽ bên trong mục.
 - Nó ẩn khi focus ở ngoài hàng và khi con trỏ đang được dùng, và không có gì phóng to.
 - Vẽ các mục không có vòng focus riêng (giữ dáng hover của chúng). Đặt mask sau List, trong một box không có `direction`.
+- **Dùng nó ở mọi chỗ focus cố định.** Một rail, một lưới hay một list có `fixedFocus` đều dùng mask trong mọi app: các rail của app OTT dùng nó (`focusMask={focusMask()}`, với extension `fixedFocus` của adapter thêm vào hàm khởi động). Nó vẫn là một import riêng, nên app không có focus cố định không mang theo phần nào của nó.
 - Nó cần tiện ích `fixedFocus` của adapter (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-tvstack/fixed-focus`). Xem [Focus cố định](/base/list#focus-cố-định) để biết hàng di chuyển thế nào.
 - Với `scrollPastEnd`, hàng cuộn qua khỏi mục cuối, nên mask đứng yên đến tận cuối: xem [Đến tận cuối](/base/list#đến-tận-cuối). Nó cần tiện ích `scrollPastEnd` của adapter (`@tv-ui/adapter-solidtv/scroll-past-end`, `@tv-ui/adapter-tvstack/scroll-past-end`).
 

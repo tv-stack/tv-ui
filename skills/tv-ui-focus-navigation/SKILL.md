@@ -171,8 +171,11 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
 In the styled kit, the focus ring is outer by default: `border: focusRing(theme)` (from
 `@tv-ui/core`, base value `noRing(theme)`), a `theme.focus.ringWidth` ring in `theme.colors.ring`
 drawn outside the control, `theme.focus.ringOffset` (3) from its edge, plus `scale: theme.focus.scale`,
-on the `$focus` state of the style sheet, animated with `theme.motion`. Content tiles and other
-controls show it. Button-like controls (buttons, tabs, keys, chips, nav and menu items, list rows)
+on the `$focus` state of the style sheet, animated with `theme.motion`. Controls that are not
+button-like show it. Pictures (a card's artwork, a poster, a thumbnail, an avatar, a focus mask over
+them) draw `imageRing(theme)` instead (base `noImageRing(theme)`): the same ring right on the
+picture's edge, offset 0, so it hugs the image; a rail, grid or list with `fixedFocus` draws it once
+with a focus mask (`focusMask()`, an import of its own that every app with fixed focus turns on). Button-like controls (buttons, tabs, keys, chips, nav and menu items, list rows)
 change their fill instead: `focusFill(theme)` (`colors.focus`, text `colors.focusForeground`) when
 `focusFills(theme, props.focusStyle)` (`focus.buttons`, `"fill"` by default). `focus.ring: "inner"`
 moves the ring inside; `focus.buttons: "ring"` or `focusStyle="ring"` gives a button the ring. An
@@ -182,8 +185,9 @@ outer ring takes no space but a clipping list cuts it: leave `ringReach(theme)` 
 anything. Components, blocks, previews and apps never hard-code a focus scale or raise
 `focus.scale` above 1. Which look shows focus depends on the control (owner rule 12): a
 button-like control (a button, a menu or nav item, a key, a chip, a tab) changes its background to
-the theme's focus fill and draws no ring; a content tile (a card, a poster, artwork) and any other
-focusable take an outer ring, outside the element with a small offset, following its corner radius,
+the theme's focus fill and draws no ring; a picture (a card, a poster, artwork) takes an outer ring
+right on its edge with no gap, and any other focusable an outer ring outside the element with a
+small offset, both following its corner radius,
 never an inner border (an inner ring is only a theme's opt-in).
 Give a base value for every key `$focus` sets (`scale: 1`, `border: { width: 0, … }`), so losing
 focus restores it. When the platform asks for reduced motion, check `useReducedMotion()`

@@ -2,7 +2,7 @@ import { createSignal, merge, type Element } from "solid-js";
 import { FocusMask as BaseFocusMask, type FocusMaskProps as BaseFocusMaskProps } from "@tv-ui/base/list/focus-mask";
 import type { FocusMaskFeature, OmitProps } from "@tv-ui/base";
 import { Box } from "@tv-ui/base";
-import { focusRing, useTheme, type ThemeTokens } from "../../theme";
+import { imageRing, useTheme, type ThemeTokens } from "../../theme";
 import type { FocusPlace } from "@tv-ui/base/list/focus-mask";
 
 export type { FocusPlace } from "@tv-ui/base/list/focus-mask";
@@ -14,10 +14,7 @@ export interface FocusMaskProps extends OmitProps<BaseFocusMaskProps, "border"> 
  * edge, outside it (no gap: the mask hugs the picture), or inside it when the theme's `focus.ring` is
  * `"inner"`. Its corners follow the mask's `radius` plus the ring's width, so the curves stay concentric.
  */
-export const maskRing = (theme: ThemeTokens) => {
-  const ring = focusRing(theme);
-  return ring.offset === undefined ? ring : { ...ring, offset: 0 };
-};
+export const maskRing = (theme: ThemeTokens) => imageRing(theme);
 
 /**
  * The focus look of a List with `fixedFocus` in the theme's look: the theme's focus ring

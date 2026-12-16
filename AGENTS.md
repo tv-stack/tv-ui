@@ -92,9 +92,12 @@ sections below and the skills say how to follow them.
     no UI framework; bindings for a framework (Solid and others) go in optional subpaths.
 12. **Fill for controls, outer ring for content.** With rule 3 (no scale anywhere): buttons and
     button-like controls (buttons, menu and nav items, keyboard keys, chips, tabs) show focus by
-    changing their background to the theme's focus fill, with no ring. Content tiles (cards,
-    posters, artwork) and every other focusable show an outer ring by default: drawn outside the
-    element with a small offset, following its corner radius, never an inner border. An inner ring
+    changing their background to the theme's focus fill, with no ring. Pictures (cards, posters,
+    thumbnails, artwork, avatars) show an outer ring right on the image's edge, with no gap
+    (`imageRing`), its corners the image's plus the ring's width; every other focusable shows an outer
+    ring drawn outside the element with a small offset, following its corner radius, never an inner
+    border. A rail, grid or list with fixed focus draws that ring with a focus mask (opt-in import,
+    turned on by every app that uses fixed focus: the OTT app, LinkFim). An inner ring
     is only an opt-in option of a theme. The `$focus` border described under Theme tokens is what
     the kit draws today; the change that implements this rule updates that section and the skills.
 13. **Back lands in place.** Focus memory on Back shows the previous screen already at the right
@@ -632,8 +635,12 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 - State looks go in one style sheet: base values plus `$focus`, `$pressed`, `$disabled`
   overrides. Give a base value for every key a state sets, so leaving the state restores it.
   Disabled is `alpha: 0.4`. The focused look, plus `scale: theme.focus.scale`, is one of two:
-  - **The focus ring is outer by default.** Content tiles (cards, posters, thumbnails, profile
-    tiles) and every focusable that is not button-like draw `border: focusRing(theme)` (base value
+  - **The focus ring is outer by default.** Pictures (a `Card`'s artwork, a profile's avatar through
+    `tileStyle`, a `FocusMask` through `maskRing`) draw `border: imageRing(theme)` (base value
+    `noImageRing(theme)`): `focus.ringWidth` in `colors.ring` right on the picture's edge, offset 0
+    whatever `focus.ringOffset` is, so it hugs the image (conformance spec "a focused card's ring hugs
+    its picture"; the test adapter forwards a `forwardStates` parent's states to its children, as the
+    renderers do). Every other focusable that is not button-like draws `border: focusRing(theme)` (base value
     `noRing(theme)`), from `packages/core/src/focus-look.ts`: `focus.ringWidth` in `colors.ring`,
     outside the box `focus.ringOffset` (3) from its edge, corners following its radius, like a CSS
     outline. It covers no content and moves nothing. `focus.ring: "inner"` draws it inside instead.

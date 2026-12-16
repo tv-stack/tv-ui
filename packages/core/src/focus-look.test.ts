@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { focusFill, focusFills, focusRing, noRing, ringReach } from "./focus-look";
+import { focusFill, focusFills, focusRing, imageRing, imageRingReach, noImageRing, noRing, ringReach } from "./focus-look";
 import type { ThemeTokens } from "./tokens";
 
 const theme = (focus: Partial<ThemeTokens["focus"]>, colors: Partial<ThemeTokens["colors"]> = {}) =>
@@ -12,6 +12,15 @@ test("the ring is outer by default, ringOffset off the edge (3 without one); inn
   expect(noRing(theme({}))).toEqual({ width: 0, color: "#3b82f6ff", offset: 3 });
   expect(ringReach(theme({}))).toBe(7);
   expect(ringReach(theme({ ring: "inner" }))).toBe(0);
+});
+
+test("a picture's ring hugs it: outside with no gap whatever ringOffset is, inside with inner", () => {
+  expect(imageRing(theme({}))).toEqual({ width: 4, color: "#3b82f6ff", offset: 0 });
+  expect(imageRing(theme({ ringOffset: 6 }), "#ffffffff", 2)).toEqual({ width: 2, color: "#ffffffff", offset: 0 });
+  expect(imageRing(theme({ ring: "inner" }))).toEqual({ width: 4, color: "#3b82f6ff" });
+  expect(noImageRing(theme({}))).toEqual({ width: 0, color: "#3b82f6ff", offset: 0 });
+  expect(imageRingReach(theme({}))).toBe(4);
+  expect(imageRingReach(theme({ ring: "inner" }))).toBe(0);
 });
 
 test("button-like controls fill by default; their own focusStyle wins over the theme's", () => {
