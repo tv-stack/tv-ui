@@ -1,4 +1,4 @@
-import { focusFill, focusRing } from "@tv-ui/core";
+import { focusFill, fieldFocus, borderWidth } from "@tv-ui/core";
 import { omit, type Element } from "solid-js";
 import type { ThemeTokens } from "@tv-ui/core";
 import { Box, Select as BaseSelect, Text, type Color, type OmitProps, type SelectLook, type SelectProps as BaseSelectProps } from "@tv-ui/base";
@@ -33,7 +33,7 @@ export function selectLook(theme: ThemeTokens, size: SelectSize = "md"): SelectL
     focusColor: focusFill(theme).fill,
     focusTextColor: focusFill(theme).ink,
     checkColor: c.ring,
-    border: { width: 2, color: c.border },
+    border: { width: borderWidth(theme), color: c.border },
     radius: theme.radius.md,
     padding: theme.spacing.xs,
     itemHeight: type.lineHeight + theme.spacing.sm,
@@ -72,8 +72,8 @@ export function Select<V = string>(props: SelectProps<V>): Element {
         style={{
           color: c.surface,
           radius: theme.radius.md,
-          border: { width: 2, color: invalid() ? c.destructive : c.border },
-          $focus: { border: focusRing(theme, invalid() ? c.destructive : c.ring) },
+          border: { width: borderWidth(theme), color: invalid() ? c.destructive : c.border },
+          $focus: { border: fieldFocus(theme, invalid() ? c.destructive : c.ring) },
         }}
       />
       {message() ? text(message()!, invalid() ? c.destructive : c.mutedForeground) : null}

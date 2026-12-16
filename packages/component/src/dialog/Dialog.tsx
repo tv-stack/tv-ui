@@ -1,4 +1,5 @@
 import { omit, untrack, type Element } from "solid-js";
+import { borderWidth } from "@tv-ui/core";
 import { type OmitProps, useViewport, Dialog as BaseDialog, type DialogProps as BaseDialogProps, type HostNode } from "@tv-ui/base";
 import { useTheme } from "../theme";
 import { Panel, scrimColor } from "../overlay";
@@ -73,7 +74,7 @@ export function Dialog(props: DialogProps) {
       entrance="scale"
       color={theme.colors.surface}
       radius={theme.radius.lg}
-      border={{ width: 2, color: theme.colors.border }}
+      border={{ width: borderWidth(theme), color: theme.colors.border }}
       padding={handle ? [theme.spacing.sm, pad(), pad(), pad()] : pad()}
       autofocus={() => first?.() ?? null}
       {...rest}

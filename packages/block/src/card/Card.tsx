@@ -107,7 +107,7 @@ export function Card(props: CardProps) {
   const frame = {
     border: noImageRing(theme),
     $focus: { border: untrack(() => props.ring) === false ? noImageRing(theme) : imageRing(theme) },
-    $hover: { border: imageRing(theme, theme.colors.mutedForeground, Math.max(2, Math.round(theme.focus.ringWidth / 2))) },
+    $hover: { border: imageRing(theme, theme.colors.mutedForeground, theme.borderWidth ?? Math.max(2, Math.round(theme.focus.ringWidth / 2))) },
   };
   return (
     <Box direction="column" gap={theme.spacing.xs} width={size().width}>

@@ -46,18 +46,20 @@ export function createLinks(options: LinksOptions = {}): HostAdapterExtension {
       previous?.(opts);
       const canvas = k.stage.canvas;
       if (!canvas || !windows) return;
+      const ignored = (e: Event) => opts.ignoreTarget?.(e.target);
       // Heard before the core's own (the hook runs before it listens): the keys of a press.
       const onPointer = (e: PointerEvent) => {
+        if (ignored(e)) return;
         const how = e.pointerType === "mouse" || !e.pointerType ? clickOpen({ button: e.button ?? 0, ctrl: e.ctrlKey, meta: e.metaKey, shift: e.shiftKey }) : null;
         const href = how && e.button === 0 ? linkAt(...toStage(e)) : undefined;
         held = how && href ? { how, href } : null;
       };
       // The middle button's press would start the browser's scroll mode over a link: not on one.
       const onDown = (e: MouseEvent) => {
-        if (e.button === 1 && linkAt(...toStage(e))) e.preventDefault();
+        if (!ignored(e) && e.button === 1 && linkAt(...toStage(e))) e.preventDefault();
       };
       const onAux = (e: MouseEvent) => {
-        if (e.button !== 1) return;
+        if (ignored(e) || e.button !== 1) return;
         const href = linkAt(...toStage(e));
         if (!href) return;
         e.preventDefault();
@@ -96,7 +98,7 @@ export function createLinks(options: LinksOptions = {}): HostAdapterExtension {
       leave: () => hover(null),
     });
     k.addKeyLayer((e) => {
-      if (e.isTrusted === false) return;
+      if (e.isTrusted === false || /^(Shift|Control|Alt|Meta|CapsLock)$/.test(e.key ?? "")) return;
       hover(null);
       const node = k.focused();
       const props = propsOf(node);

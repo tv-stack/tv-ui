@@ -6,7 +6,7 @@
 // the click that ends it is not a second press.
 import { onCleanup, runWithOwner } from "solid-js";
 import { Config, ElementNode, isFocused } from "@solidtv/solid";
-import type { FocusableProps, HostPointerEvent, HostPointerType, HostPointerUpEvent } from "@tv-ui/base";
+import type { FocusableProps, HostPointerEvent, HostPointerType, HostPointerUpEvent, TargetFilter } from "@tv-ui/base";
 import { listHooks } from "./list-hooks";
 
 /** What a kit Focusable hangs on its node for this layer. */
@@ -132,6 +132,17 @@ function styleCanvas(el: unknown): void {
   });
 }
 
+/** The keys and buttons held during a mouse or a touch event, as a {@link HostPointerEvent} has them. */
+export const modsOf = (e: MouseEvent | TouchEvent) => ({
+  shift: !!e.shiftKey,
+  ctrl: !!e.ctrlKey,
+  alt: !!e.altKey,
+  meta: !!e.metaKey,
+  // A finger is the primary button.
+  button: (e as MouseEvent).button ?? 0,
+  buttons: (e as MouseEvent).buttons ?? 1,
+});
+
 interface TouchLike {
   identifier: number;
   clientX: number;
@@ -142,9 +153,10 @@ interface TouchLike {
  * Listens for presses on the window, ahead of the pointer's click handler (capture phase, and registered first), for
  * the subtree of `root`. Call it under an owner; it stops with it.
  */
-export function usePresses(root: ElementNode, respectClipping: boolean): void {
+export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTarget?: TargetFilter): void {
   if (typeof window === "undefined" || typeof window.addEventListener !== "function") return;
-  let press: { node: ElementNode; target: PressTarget; type: HostPointerType; touch?: number; clicks: number; shift: boolean; x: number; y: number } | null =
+  // `event` is the last the press had: its keys and buttons.
+  let press: { node: ElementNode; target: PressTarget; type: HostPointerType; touch?: number; clicks: number; event: MouseEvent | TouchEvent; x: number; y: number } | null =
     null;
   let lastTouch = -Infinity;
   let suppressClick = 0;
@@ -155,27 +167,28 @@ export function usePresses(root: ElementNode, respectClipping: boolean): void {
     x: clientX / ratio() - ((node.lng.absX as number) || 0),
     y: clientY / ratio() - ((node.lng.absY as number) || 0),
   });
-  const event = (clientX: number, clientY: number): HostPointerEvent => {
+  const event = (clientX: number, clientY: number, e = press!.event): HostPointerEvent => {
     const p = press!;
-    return { ...local(p.node, clientX, clientY), clicks: p.clicks, shift: p.shift, pointerType: p.type };
+    p.event = e;
+    return { ...local(p.node, clientX, clientY), clicks: p.clicks, pointerType: p.type, ...modsOf(e) };
   };
 
-  function begin(clientX: number, clientY: number, type: HostPointerType, clicks: number, shift: boolean, touch?: number): boolean {
+  function begin(clientX: number, clientY: number, type: HostPointerType, clicks: number, e: MouseEvent | TouchEvent, touch?: number): boolean {
     const node = targetAt(root, clientX / ratio(), clientY / ratio(), respectClipping);
     if (!node) return false;
     const target = targets.get(node)!;
     focusNode(node);
     offered.set(node, Date.now());
-    press = { node, target, type, touch, clicks, shift, x: clientX, y: clientY };
+    press = { node, target, type, touch, clicks, event: e, x: clientX, y: clientY };
     const taken = runWithOwner(null, () => target.down(event(clientX, clientY))) === true;
     if (!taken) press = null;
     return taken;
   }
 
-  function end(clientX: number, clientY: number, canceled: boolean): void {
+  function end(clientX: number, clientY: number, canceled: boolean, e?: MouseEvent | TouchEvent): void {
     const p = press;
     if (!p) return;
-    const up: HostPointerUpEvent = { ...event(clientX, clientY), ...(canceled ? { canceled } : {}) };
+    const up: HostPointerUpEvent = { ...event(clientX, clientY, e), ...(canceled ? { canceled } : {}) };
     press = null;
     // The click the browser sends after this release was this press: the click handler must not press again.
     suppressClick = Date.now() + COMPAT_MOUSE;
@@ -185,21 +198,22 @@ export function usePresses(root: ElementNode, respectClipping: boolean): void {
   const recentTouch = () => Date.now() - lastTouch < COMPAT_MOUSE;
 
   const onMouseDown = (e: MouseEvent) => {
+    if (ignoreTarget?.(e.target)) return;
     styleCanvas(e.target);
     if (recentTouch() || (e.button !== undefined && e.button !== 0)) return;
     if (press) end(press.x, press.y, true);
     const clicks = Math.max(1, Math.min(3, e.detail || 1));
     // Kept from the page: no text selection, and the canvas does not take focus from a text input.
-    if (begin(e.clientX, e.clientY, "mouse", clicks, !!e.shiftKey)) e.preventDefault();
+    if (begin(e.clientX, e.clientY, "mouse", clicks, e)) e.preventDefault();
   };
   const onMouseMove = (e: MouseEvent) => {
     if (press?.type !== "mouse") return;
-    runWithOwner(null, () => press!.target.move(event(e.clientX, e.clientY)));
+    runWithOwner(null, () => press!.target.move(event(e.clientX, e.clientY, e)));
     // While a press is held, hover does not mark other nodes.
     e.stopImmediatePropagation();
   };
   const onMouseUp = (e: MouseEvent) => {
-    if (press?.type === "mouse") end(e.clientX, e.clientY, false);
+    if (press?.type === "mouse") end(e.clientX, e.clientY, false, e);
   };
 
   const find = (list: ArrayLike<TouchLike> | undefined, id: number | undefined) => {
@@ -208,6 +222,7 @@ export function usePresses(root: ElementNode, respectClipping: boolean): void {
     return undefined;
   };
   const onTouchStart = (e: TouchEvent) => {
+    if (ignoreTarget?.(e.target)) return;
     lastTouch = Date.now();
     styleCanvas(e.target);
     if (e.touches.length > 1) {
@@ -221,7 +236,7 @@ export function usePresses(root: ElementNode, respectClipping: boolean): void {
     const near = Math.hypot(touch.clientX - lastTap.x, touch.clientY - lastTap.y) <= MULTI_TAP_DISTANCE;
     const clicks = now - lastTap.time <= MULTI_TAP && near ? Math.min(3, lastTap.clicks + 1) : 1;
     lastTap = { time: now, x: touch.clientX, y: touch.clientY, clicks };
-    begin(touch.clientX, touch.clientY, "touch", clicks, false, touch.identifier);
+    begin(touch.clientX, touch.clientY, "touch", clicks, e, touch.identifier);
   };
   const onTouchMove = (e: TouchEvent) => {
     lastTouch = Date.now();
@@ -242,7 +257,7 @@ export function usePresses(root: ElementNode, respectClipping: boolean): void {
     const touch = find(e.changedTouches as ArrayLike<TouchLike>, press.touch);
     if (!touch) return;
     lastTap.time = Date.now();
-    end(touch.clientX, touch.clientY, e.type === "touchcancel");
+    end(touch.clientX, touch.clientY, e.type === "touchcancel", e);
     // No mouse events and no click after it: the press was the field's. The field opened its text
     // input in the handler above, inside the tap, which is when a phone shows its keyboard.
     if (e.type === "touchend" && e.cancelable) e.preventDefault();

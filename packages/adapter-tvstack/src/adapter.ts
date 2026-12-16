@@ -26,6 +26,7 @@ import {
   type HostKeyEvent,
   type HostLayout,
   type HostNode,
+  type HostPointerEvent,
   type HostPointerType,
   type KeyLike,
   type StateName,
@@ -62,6 +63,11 @@ export type { Stage, TvStackOptions, TvStackInternal, StagePoint, PointerLayer }
 export interface StagePointer {
   pointerType?: HostPointerType;
   shift?: boolean;
+  ctrl?: boolean;
+  alt?: boolean;
+  meta?: boolean;
+  button?: number;
+  buttons?: number;
 }
 
 /** The adapter, plus what its `render` and its tests drive. */
@@ -485,6 +491,10 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     const s = r.w && node._w ? r.w / node._w : 1;
     return { x: (x - r.x) / s, y: (y - r.y) / s };
   };
+  const eventAt = (node: Node, p: StagePoint, clicks: number): HostPointerEvent => {
+    const { x, y, clientX: _x, clientY: _y, type, ...held } = p;
+    return { ...local(node, x, y), clicks, pointerType: type, ...held };
+  };
 
   // The canvas's mouse cursor: `pointer` over what a click presses, the page's own elsewhere. Only
   // the pointer's own handlers set it, and only when it changes.
@@ -541,7 +551,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
   // any other press is a click, which focuses and presses what it lands on when it ends. The hover look
   // follows the mouse; the wheel steps the lists as the arrows do.
   let lastClick = { node: null as Node | null, time: 0, clicks: 0 };
-  let taken: { node: Node; base: { clicks: number; shift: boolean; pointerType: HostPointerType } } | null = null;
+  let taken: { node: Node; clicks: number } | null = null;
   let clicking = false;
   let lastTouch = -Infinity;
   let hovered: Node | null = null;
@@ -559,7 +569,8 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     if (!p) return;
     const node = pressableAt(p.x, p.y);
     setHover(node);
-    cursor.set(node ? "pointer" : (cursor.area?.(p.x, p.y) ?? ""));
+    const nodeCursor = node ? (metas.get(node)?.props.cursor as string | undefined) : undefined;
+    cursor.set(node ? (nodeCursor ?? "pointer") : (cursor.area?.(p.x, p.y) ?? ""));
   };
   const hoverTick = () => {
     hoverTimer = undefined;
@@ -598,15 +609,14 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       if (!m.props.onPointerDown) return;
       // A press a focusable takes focuses it, where it is: no list scrolls to it.
       if (focused !== node) focusNode(node, "none");
-      const base = { clicks, shift: p.shift, pointerType: p.type };
-      if (call(() => m.props.onPointerDown?.({ ...local(node, p.x, p.y), ...base })) !== true) return;
-      taken = { node, base };
+      if (call(() => m.props.onPointerDown?.(eventAt(node, p, clicks))) !== true) return;
+      taken = { node, clicks };
       return true;
     },
     move(p) {
       if (!taken) return;
-      const { node, base } = taken;
-      call(() => metas.get(node)?.props.onPointerMove?.({ ...local(node, p.x, p.y), ...base }));
+      const { node, clicks } = taken;
+      call(() => metas.get(node)?.props.onPointerMove?.(eventAt(node, p, clicks)));
       return true;
     },
     up(p, canceled) {
@@ -614,7 +624,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       if (!t) return;
       taken = null;
       clicking = false;
-      call(() => metas.get(t.node)?.props.onPointerUp?.({ ...local(t.node, p.x, p.y), ...t.base, ...(canceled ? { canceled: true } : {}) }));
+      call(() => metas.get(t.node)?.props.onPointerUp?.({ ...eventAt(t.node, p, t.clicks), ...(canceled ? { canceled: true } : {}) }));
       return true;
     },
   });
@@ -663,16 +673,30 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     },
   });
   // A real key goes back to the remote: the hover look and the cursor go with the pointer.
-  addKeyLayer(() => {
-    if (hovered || hoverPoint) leave();
+  // Modifier-only keys (Shift/Alt/Control/Meta/CapsLock) keep the held drag cursor intact.
+  addKeyLayer((e) => {
+    if ((hovered || hoverPoint) && !/^(Shift|Control|Alt|Meta|CapsLock)$/.test(e.key ?? "")) leave();
   });
 
-  const point = (x: number, y: number, type: HostPointerType = "mouse", buttons = 0, shift = false): StagePoint => ({ x, y, clientX: x, clientY: y, type, buttons, shift });
+  const point = (x: number, y: number, buttons = 0, opts: StagePointer = {}): StagePoint => ({
+    x,
+    y,
+    clientX: x,
+    clientY: y,
+    type: opts.pointerType ?? "mouse",
+    buttons,
+    button: 0,
+    shift: false,
+    ctrl: false,
+    alt: false,
+    meta: false,
+    ...opts,
+  });
   const pointer: TvStackAdapter["pointer"] = {
-    down: (x, y, opts = {}) => void dispatch("down", point(x, y, opts.pointerType, 1, !!opts.shift)),
+    down: (x, y, opts = {}) => void dispatch("down", point(x, y, 1, opts)),
     move(x, y) {
       const held = clicking || !!taken;
-      dispatch("move", point(x, y, "mouse", held ? 1 : 0));
+      dispatch("move", point(x, y, held ? 1 : 0));
       if (!held) hoverNow();
     },
     up: (x, y, canceled = false) => void dispatch("up", point(x, y), canceled),
@@ -707,8 +731,12 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         clientX: e.clientX,
         clientY: e.clientY,
         type,
+        button: e.button ?? 0,
         buttons,
         shift: !!e.shiftKey,
+        ctrl: !!e.ctrlKey,
+        alt: !!e.altKey,
+        meta: !!e.metaKey,
       };
     };
     const onDown = (e: PointerEvent) => {
@@ -1102,6 +1130,8 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     options,
     app,
     overlayRoot,
+    viewport: () => ({ width: stage.width, height: stage.height }),
+    flushLayout,
     focused: () => focused,
     active,
     cancelClick() {
@@ -1129,6 +1159,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     addKeyLayer,
     pressableAt,
     local,
+    eventAt,
     cursor,
     reduced,
     frames,
@@ -1161,7 +1192,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     },
     measureText: measure,
     openTextInput,
-    viewport: () => ({ width: stage.width, height: stage.height }),
+    viewport: () => internal.viewport(),
     parentNode: (node) => kitParent(node as Node),
     childNodes: (node) => kitChildren(node as Node),
     overlays: () => [...overlayRoot.children],
@@ -1203,6 +1234,7 @@ export function render(code: () => Element, renderer: Stage, options?: TvStackOp
   const adapter = tvstack(renderer, options);
   const stop = adapter.render(code);
   const onKey = (e: KeyboardEvent) => {
+    if (options?.ignoreTarget?.(e.target)) return;
     if (adapter.handleKey(e as KeyLike & DomKey)) e.preventDefault();
   };
   document.addEventListener("keydown", onKey);

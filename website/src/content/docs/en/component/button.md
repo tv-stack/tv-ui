@@ -94,7 +94,7 @@ Props you pass override the built-in style, for example `width={320}` for a fixe
 
 With [`usePointer`](/base/pointer) running:
 
-- **Hover** shows the hover look (a thin `mutedForeground` border, unlike the ring) and leaves the focus where it is.
+- **Hover** shows the hover look (its fill tinted 12% toward `foreground`, or `background` when it is near the foreground; never a ring) and leaves the focus where it is.
 - **Click** focuses the button and presses it.
 - **Click** calls `onPress`, the same path as Enter.
 - **Disabled:** a disabled button ignores hover and click.

@@ -1,4 +1,4 @@
-import { focusFill, focusFills, focusRing } from "@tv-ui/core";
+import { focusFill, focusFills, focusRing, borderWidth } from "@tv-ui/core";
 import { merge, omit } from "solid-js";
 import { Box, Tabs as BaseTabs, Text, useMeasureText, type BoxStyleSheet, type TabItem, type TabState, type TabsProps as BaseTabsProps, type OmitProps } from "@tv-ui/base";
 import type { Color } from "@tv-ui/core";
@@ -70,7 +70,7 @@ export function Tabs(props: TabsProps) {
     radius: variant() === "pill" ? theme.radius.full : theme.radius.md,
     scale: 1,
     alpha: 1,
-    border: { width: variant() === "outline" && s.selected ? 2 : 0, color: variant() === "outline" ? c.border : c.ring },
+    border: { width: variant() === "outline" && s.selected ? borderWidth(theme) : 0, color: variant() === "outline" ? c.border : c.ring },
     $focus: fills() ? { scale: theme.focus.scale } : { scale: theme.focus.scale, border: focusRing(theme) },
     $disabled: { alpha: 0.4 },
   });

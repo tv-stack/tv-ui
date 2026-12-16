@@ -6,7 +6,7 @@ import type { BoxProps, FocusableProps, ListProps, TextProps, VirtualListProps }
 import { toNodeProps } from "./translate";
 import { toHostKey, type KeyLike } from "./text";
 import { textHooks } from "./text-hooks";
-import { setPressTarget, takeOffered, type PressTarget } from "./press";
+import { modsOf, setPressTarget, takeOffered, type PressTarget } from "./press";
 import { listHooks } from "./list-hooks";
 
 // The focus manager and the pointer call handlers under their owner, where Solid 2.0 refuses signal
@@ -118,6 +118,7 @@ export function Focusable(props: FocusableProps): Element {
     "onEnter",
     "onKeyPress",
     "onFocusChanged",
+    "cursor",
     "ref",
   );
   const press = () => {
@@ -181,7 +182,7 @@ export function Focusable(props: FocusableProps): Element {
             x: mouse.clientX / ratio - ((node.lng as { absX?: number }).absX ?? 0),
             y: mouse.clientY / ratio - ((node.lng as { absY?: number }).absY ?? 0),
             clicks: Math.max(1, Math.min(3, mouse.detail || 1)),
-            shift: !!mouse.shiftKey,
+            ...modsOf(mouse),
             pointerType: "mouse" as const,
           };
           if (presses.down(at)) {

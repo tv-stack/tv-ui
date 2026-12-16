@@ -83,9 +83,27 @@ import {
 />;
 ```
 
+### Kéo ngang để chỉnh số
+
+Import `numberScrub()` từ `@tv-ui/base/number-input/scrub` và truyền vào `scrub` để kéo ngang thay đổi giá trị bằng con trỏ `ew-resize` (được giữ khi kéo nếu có extension `desktop` của adapter; giữ **Shift** để chỉnh mịn, **Alt** để bước lớn; click bình thường vẫn mở nhập chữ):
+
+<tv-preview name="base/number-input/scrub"></tv-preview>
+
+```tsx
+import { numberScrub } from "@tv-ui/base/number-input/scrub";
+
+<NumberInput
+  label="Opacity"
+  defaultValue={75}
+  min={0}
+  max={100}
+  scrub={numberScrub()}
+/>;
+```
+
 ### Ô của riêng bạn trên `createNumberField`
 
-`createNumberField(props)` giữ giá trị và văn bản. Trải `input` của nó lên bất kỳ `Input` nào và gọi `step` từ các nút của bạn; `holdToRepeat` lặp lại khi giữ nút và `StepIcon` vẽ dấu − hoặc + bằng các thanh:
+`createNumberField(props)` giữ giá trị và văn bản. Trải `input` của nó lên bất kỳ `Input` nào và gọi `step` từ các nút của bạn; `holdToRepeat` lặp lại khi giữ nút và `StepIcon` vẽ dấu − hoặc + (biểu tượng `minus` và `plus` của bộ icon khi adapter vẽ được ảnh, nếu không thì bằng các thanh):
 
 ```tsx
 function Quantity(props: NumberFieldProps) {
@@ -129,11 +147,13 @@ Mọi prop của [Input](/base/input#props) trừ `value`, `defaultValue`, `onVa
 | `announceSteps` | `boolean` | `true` | Đọc giá trị sau mỗi bước. |
 | `disabled`, `readOnly` | `boolean` | `false` | Không sửa và không bước; `disabled` cũng không nhận focus. |
 | `steppers` | `boolean` | `true` | Các nút − và +. |
+| `textAlign` | `"start" \| "center"` | `"center"` | Vị trí của con số giữa hai nút. |
 | `stepperStyle` | `BoxStyleSheet` | ô vuông tối, xanh khi có focus | Giao diện các nút. |
 | `stepperSize` | `number` | chiều cao của ô | Cỡ các nút. |
 | `stepperLabels` | `[string, string]` | `["Decrease", "Increase"]` | Tên các nút, được đọc lên. |
 | `width` | `number` | `360` | Cả hàng, tính cả các nút. |
 | `gap` | `number` | `8` | Khoảng cách giữa các nút và ô. |
+| `scrub` | `NumberScrubFeature` | | Kéo ngang chỉnh số opt-in (`numberScrub()` từ `@tv-ui/base/number-input/scrub`). Đọc một lần. |
 
 ### `createNumberField(props)`
 
@@ -148,7 +168,7 @@ Nhận các prop ở trên từ `value` tới `readOnly` và trả về:
 | `input` | `InputProps` | `value`, `onValueChange`, `onEditingChange`, `allow`, `onPaste`, `inputMode` và `extensions` cho một `Input`. |
 | `canStep` | `(dir: 1 \| -1) => boolean` | Một bước theo hướng đó có đổi giá trị không; dùng để vô hiệu hóa nút. |
 
-`holdToRepeat(run)` trả về `onPointerDown` và `onPointerUp`: chạy `run` ngay, rồi sau 400 ms cứ 80 ms một lần cho tới khi thả. `StepIcon` nhận `plus`, `size` và `color`.
+`holdToRepeat(run)` trả về `onPointerDown` và `onPointerUp`: chạy `run` ngay, rồi sau 400 ms cứ 80 ms một lần cho tới khi thả. `StepIcon` nhận `plus`, `size` (độ rộng của dấu) và `color`; nó vẽ biểu tượng `minus` hoặc `plus` khi adapter vẽ được ảnh, nếu không thì vẽ bằng các thanh.
 
 Logic văn bản nằm trong `@tv-ui/core`, không có Solid: `parseNumberText`, `formatNumberText`, `isNumberDraft`, `normalizeDigits`, `clampNumber` và `stepNumber`.
 

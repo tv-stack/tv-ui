@@ -3,6 +3,8 @@
 // those parts, and the theme's look for them. Opt-in: imported by the overlay components only.
 import { focusRing, noRing } from "@tv-ui/core";
 import { createSignal, type Element } from "solid-js";
+import { x } from "@tv-ui/core/icons";
+import { Icon } from "../icon";
 import {
   Box,
   Button,
@@ -82,9 +84,7 @@ export function CloseButton(props: { label?: string; onPress?: () => void }) {
       }}
       transition={{ scale: { duration: theme.motion.duration, easing: theme.motion.easing } }}
     >
-      <Text fontFamily={theme.typography.fontFamily} fontSize={theme.typography.lg.fontSize} color={theme.colors.mutedForeground}>
-        ×
-      </Text>
+      <Icon icon={x} size={theme.typography.md.fontSize} color={theme.colors.mutedForeground} strokeWidth={2.5} />
     </Button>
   );
 }

@@ -5,7 +5,7 @@
 import { createEffect, createSignal, getOwner, onCleanup, runWithOwner } from "solid-js";
 import { Config, ElementNode, activeElement } from "@solidtv/solid";
 import { smoothScrollAt, wheelAlong, wheelKind, wheelPixels } from "@tv-ui/core/scroll-bar";
-import type { HostAdapterExtension, HostScroll, HostScrollBarInput, HostScrollMetrics, PointerOptions } from "@tv-ui/base";
+import type { HostAdapterExtension, HostScroll, HostScrollBarInput, HostScrollMetrics, HostWheelEvent, PointerOptions, TargetFilter } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 import { clearCursor, holdCursor } from "./cursor";
 import { animationFrames, prefersReducedMotion } from "./motion";
@@ -156,7 +156,8 @@ interface Bar {
 interface WheelArea {
   node: ElementNode;
   o: Orientation;
-  onWheel: (delta: number, smooth: boolean) => boolean;
+  onWheel: (delta: number, smooth: boolean, event?: HostWheelEvent) => boolean;
+  ctrl?: boolean;
 }
 const bars = new Set<Bar>();
 const areas = new Set<WheelArea>();
@@ -188,7 +189,7 @@ function stagePoint(e: MouseEvent): readonly [number, number] {
 }
 
 /** Window listeners for bars, the wheel and the input mode, ahead of the pointer's own; returns the cleanup. */
-function listen(): () => void {
+function listen(ignoreTarget?: TargetFilter): () => void {
   if (typeof window === "undefined" || typeof window.addEventListener !== "function") return () => {};
   const [, setPointer] = pointer();
   const usePointerMode = () => runWithOwner(null, () => setPointer(true));
@@ -208,6 +209,7 @@ function listen(): () => void {
   const call = (fn: () => void) => runWithOwner(null, fn);
 
   const onMove = (e: MouseEvent) => {
+    if (ignoreTarget?.(e.target)) return;
     usePointerMode();
     const [x, y] = stagePoint(e);
     if (press) {
@@ -229,6 +231,7 @@ function listen(): () => void {
     if (hit) e.stopImmediatePropagation();
   };
   const onDown = (e: MouseEvent) => {
+    if (ignoreTarget?.(e.target)) return;
     usePointerMode();
     if (e.button !== undefined && e.button !== 0) return;
     const [x, y] = stagePoint(e);
@@ -264,43 +267,55 @@ function listen(): () => void {
     if (area) gestureEnd = setTimeout(() => (gesture = undefined), GESTURE);
   };
   const onWheel = (e: WheelEvent) => {
+    if (ignoreTarget?.(e.target)) return;
     usePointerMode();
-    if (e.ctrlKey) return; // a pinch: the page's zoom
+    const ctrl = !!e.ctrlKey;
+    const [x, y] = stagePoint(e);
+    const wheelEvent: HostWheelEvent = {
+      x,
+      y,
+      deltaX: e.deltaX,
+      deltaY: e.deltaY,
+      ctrl,
+      alt: !!e.altKey,
+      meta: !!e.metaKey,
+      shift: !!e.shiftKey,
+    };
     const smooth = wheelKind(e) === "notch";
     const delta = (area: WheelArea) => {
       const raw = wheelAlong(e, area.o);
       return raw === 0 ? 0 : wheelPixels(raw, e.deltaMode, scrollMetrics(area.node, area.o).viewport * ratio()) / ratio();
     };
-    if (gesture && areas.has(gesture)) {
+    if (!ctrl && gesture && areas.has(gesture)) {
       const area = gesture;
       latch(area);
       const d = delta(area);
-      if (d !== 0) runWithOwner(null, () => area.onWheel(d, smooth));
+      if (d !== 0) runWithOwner(null, () => area.onWheel(d, smooth, wheelEvent));
       e.stopImmediatePropagation();
       return;
     }
     latch(undefined);
-    const [x, y] = stagePoint(e);
     // Innermost first: the smallest viewport under the pointer.
     const under = [...areas]
-      .filter((a) => a.node.parent && shown(a.node) && inside(a.node.parent, x, y))
+      .filter((a) => (!ctrl || a.ctrl) && a.node.parent && shown(a.node) && inside(a.node.parent, x, y))
       .sort((a, b) => (a.node.parent!.width || 0) * (a.node.parent!.height || 0) - (b.node.parent!.width || 0) * (b.node.parent!.height || 0));
     let along = false;
     for (const area of under) {
       const d = delta(area);
-      if (d === 0) continue;
+      if (d === 0 && !ctrl) continue;
       along = true;
-      if (runWithOwner(null, () => area.onWheel(d, smooth)) === true) {
-        latch(area);
+      if (runWithOwner(null, () => area.onWheel(d, smooth, wheelEvent)) === true) {
+        if (!ctrl) latch(area);
         e.stopImmediatePropagation();
         return;
       }
     }
     // Over lists that scroll this way but are all at their end: the wheel does nothing (it does not
     // step their focus either).
-    if (along) e.stopImmediatePropagation();
+    if (!ctrl && along) e.stopImmediatePropagation();
   };
   const onKey = (e: KeyboardEvent) => {
+    if (ignoreTarget?.(e.target)) return;
     // A real key: the wheel's synthetic arrows keep the pointer mode.
     if (e.isTrusted === false) return;
     runWithOwner(null, () => setPointer(false));
@@ -399,8 +414,8 @@ export const setKeyEntry = (entry: typeof keyEntry) => void (keyEntry = entry);
 const hostScroll: HostScroll = {
   watch,
   scrollTo: (node, o, offset, smooth) => moveList(node as ElementNode, o, offset, smooth),
-  wheel(node, o, onWheel) {
-    const area: WheelArea = { node: node as ElementNode, o, onWheel };
+  wheel(node, o, onWheel, options) {
+    const area: WheelArea = { node: node as ElementNode, o, onWheel, ctrl: options?.ctrl };
     areas.add(area);
     return () => void areas.delete(area);
   },
@@ -426,10 +441,10 @@ export const scroll: HostAdapterExtension = (base) => {
     usePointer(options: PointerOptions) {
       const enabled = options.enabled ?? true;
       if (typeof enabled !== "function") {
-        if (enabled) onCleanup(listen());
+        if (enabled) onCleanup(listen(options.ignoreTarget));
       } else {
         const owner = getOwner();
-        createEffect(enabled, (on) => (on ? runWithOwner(owner, listen) : undefined));
+        createEffect(enabled, (on) => (on ? runWithOwner(owner, () => listen(options.ignoreTarget)) : undefined));
       }
       // After ours: the pointer's own listeners hear what the bars leave.
       adapter.usePointer(options);

@@ -1,11 +1,12 @@
 import { createEffect, createRoot, getOwner, onCleanup, runWithOwner } from "solid-js";
 import { Config, isFocused, rootNode, type ElementNode } from "@solidtv/solid";
-import type { PointerOptions } from "@tv-ui/base";
+import type { PointerOptions, TargetFilter } from "@tv-ui/base";
 import { clearCursor, cursorArea, setCursor } from "./cursor";
-import { focusNode, hitPath, usePresses } from "./press";
+import { focusNode, hitPath, pressTarget, usePresses } from "./press";
 
 const WHEEL_THROTTLE = 250;
 const HOVER = "$hover";
+const MODIFIER = /^(Shift|Control|Alt|Meta|CapsLock)$/;
 
 function keyEvent(type: "keydown" | "keyup", key: string, keyCode: number): KeyboardEvent {
   const event = new KeyboardEvent(type, { key, keyCode, which: keyCode, bubbles: true } as KeyboardEventInit);
@@ -22,7 +23,7 @@ function keyEvent(type: "keydown" | "keyup", key: string, keyCode: number): Keyb
  * The wheel and the trackpad as the arrow keys, throttled: the events within 250ms come to one key
  * press, 250ms after the first, along the axis and in the direction of the last.
  */
-function useWheel(): void {
+function useWheel(ignoreTarget?: TargetFilter): void {
   let last: WheelEvent | undefined;
   let pending: ReturnType<typeof setTimeout> | undefined;
   let release: ReturnType<typeof setTimeout> | undefined;
@@ -38,6 +39,7 @@ function useWheel(): void {
     release = setTimeout(() => document.body.dispatchEvent(keyEvent("keyup", key as string, code as number)), WHEEL_THROTTLE);
   };
   const onWheel = (e: WheelEvent) => {
+    if (ignoreTarget?.(e.target)) return;
     last = e;
     pending ??= setTimeout(step, WHEEL_THROTTLE);
   };
@@ -65,7 +67,7 @@ function pressableAt(root: ElementNode, clientX: number, clientY: number, respec
  * or the page's own elsewhere; a real key gives the page's own back. A click focuses the node under it and presses it: its `onMouseClick` (a kit Focusable's presses at
  * once), else a synthetic Enter.
  */
-function useHoverAndClick(root: ElementNode, throttle: number, respectClipping: boolean): void {
+function useHoverAndClick(root: ElementNode, throttle: number, respectClipping: boolean, ignoreTarget?: TargetFilter): void {
   const owner = getOwner();
   let hovered: ElementNode | undefined;
   let point: [number, number] | undefined;
@@ -87,7 +89,8 @@ function useHoverAndClick(root: ElementNode, throttle: number, respectClipping: 
     if (!point) return;
     const node = pressableAt(root, point[0], point[1], respectClipping);
     set(node);
-    setCursor(over, node ? "pointer" : (cursorArea.at?.(point[0] / ratio(), point[1] / ratio()) ?? ""));
+    const nodeCursor = node ? pressTarget(node)?.props.cursor : undefined;
+    setCursor(over, node ? (nodeCursor ?? "pointer") : (cursorArea.at?.(point[0] / ratio(), point[1] / ratio()) ?? ""));
   };
   const tick = () => {
     timer = undefined;
@@ -97,6 +100,10 @@ function useHoverAndClick(root: ElementNode, throttle: number, respectClipping: 
     timer = setTimeout(tick, throttle);
   };
   const onMove = (e: MouseEvent) => {
+    if (ignoreTarget?.(e.target)) {
+      leave();
+      return;
+    }
     point = [e.clientX, e.clientY];
     over = e.target;
     if (timer !== undefined) return void (moved = true);
@@ -108,10 +115,12 @@ function useHoverAndClick(root: ElementNode, throttle: number, respectClipping: 
     if (!e.relatedTarget) leave();
   };
   const onKey = (e: KeyboardEvent) => {
+    if (ignoreTarget?.(e.target) || MODIFIER.test(e.key)) return;
     // A real key goes back to the remote: the hover look goes with the pointer (the wheel's arrows are synthetic).
     if (e.isTrusted !== false) leave();
   };
   const onClick = (e: MouseEvent) => {
+    if (ignoreTarget?.(e.target)) return;
     const node = pressableAt(root, e.clientX, e.clientY, respectClipping);
     if (!node) return;
     runWithOwner(owner, () => {
@@ -143,9 +152,9 @@ function start(options: PointerOptions): () => void {
     const root = (options.root as ElementNode | undefined) ?? rootNode;
     const respectClipping = options.respectClipping ?? false;
     // First, so a press a field takes is the field's before the click below sees it.
-    usePresses(root, respectClipping);
-    useHoverAndClick(root, options.throttle ?? 100, respectClipping);
-    useWheel();
+    usePresses(root, respectClipping, options.ignoreTarget);
+    useHoverAndClick(root, options.throttle ?? 100, respectClipping, options.ignoreTarget);
+    useWheel(options.ignoreTarget);
     return dispose;
   });
 }

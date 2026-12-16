@@ -108,7 +108,7 @@ Left from the content opens the sidebar on the current page; Right goes back and
 />;
 ```
 
-A branch opens with Right or OK and closes with Left; `+` and `–` show which branches are closed and open.
+A branch opens with Right or OK and closes with Left; a right chevron shows a closed branch and a down chevron an open one, drawn as vector icons so they sit centered in the row.
 
 ### Always collapsed
 

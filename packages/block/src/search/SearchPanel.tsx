@@ -80,7 +80,7 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
           padding={[theme.spacing.sm, theme.spacing.md]}
           radius={theme.radius.md}
           color={theme.colors.surface}
-          border={{ width: 2, color: theme.colors.border }}
+          border={{ width: theme.borderWidth ?? 2, color: theme.colors.border }}
           direction="row"
           align="center"
         >

@@ -1,9 +1,11 @@
 import { createComponent, merge, untrack, type Component, type Element } from "solid-js";
-import { focusRing, noRing } from "@tv-ui/core";
+import { hoverTint, type ThemeTokens } from "@tv-ui/core";
 import { useProvidedTheme } from "../theme/Theme";
 import { useHost } from "./context";
+import { isEditingText } from "./dom";
 import type {
   AnnounceOptions,
+  BoxStyleSheet,
   FocusOptions,
   BoxProps,
   FocusableProps,
@@ -15,6 +17,7 @@ import type {
   HostLinks,
   HostLayout,
   HostImageProps,
+  HostLiveTextureProps,
   ListProps,
   OverlayProps,
   PointerOptions,
@@ -35,24 +38,38 @@ export function Text(props: TextProps): Element {
   return createComponent(useHost().Text, props);
 }
 
+/** How far the pointer's hover moves a control's fill toward the theme's `foreground` or `background` (`hoverTint`). */
+export const HOVER_TINT = 0.12;
+
+// The theme's hover look, set by the first `usePointer`: an app without a pointer (a TV with its
+// remote alone) never shows a hover, so it carries none of this code.
+let hoverLook: ((style: BoxStyleSheet, theme: ThemeTokens) => BoxStyleSheet) | undefined;
+
+const themeHover = (style: BoxStyleSheet, theme: ThemeTokens): BoxStyleSheet => {
+  const own = style.border;
+  if (own && own.width > 0 && own.offset === undefined) return { ...style, $hover: { border: { width: own.width, color: theme.colors.mutedForeground } } };
+  return style.color === undefined ? style : { ...style, $hover: { color: hoverTint(style.color, theme.colors.foreground, theme.colors.background, HOVER_TINT) } };
+};
+
 /**
- * A box that takes focus and is pressed with Enter or a pointer click. Under a theme, a style sheet
- * without a `$hover` look gets the theme's: a ring half the focus ring's width in `mutedForeground`,
- * placed where the focus ring is (outside the edge by default, `focus.ring`), which the pointer
- * shows on the focusable under it and which stays distinct from the focus ring.
+ * A box that takes focus and is pressed with Enter or a pointer click. Under a theme, once
+ * {@link usePointer} runs, a style sheet without a `$hover` look gets the theme's, which the pointer
+ * shows on the focusable under it: a color change, never a ring (the ring is the focus's alone). A
+ * control with its own border drawn inside its edge (a Select's frame) turns that border
+ * `mutedForeground` at the same width, so no border thickens or doubles; any other with a fill
+ * (`color`) tints it {@link HOVER_TINT} toward `foreground` or, for a fill already near it,
+ * `background` (a transparent fill becomes a faint `foreground`). One with neither gets none.
  */
 export function Focusable(props: FocusableProps): Element {
   const theme = useProvidedTheme();
   // Whether it has a style sheet is read once.
   if (!theme || !untrack(() => props.style)) return createComponent(useHost().Focusable, props);
-  const hover = { border: focusRing(theme, theme.colors.mutedForeground, Math.max(2, Math.round(theme.focus.ringWidth / 2))) };
   return createComponent(
     useHost().Focusable,
     merge(props, {
       get style() {
         const style = props.style;
-        // A base border too, so leaving the state restores it.
-        return !style || style.$hover ? style : { border: noRing(theme, hover.border.color), ...style, $hover: hover };
+        return style && !style.$hover && hoverLook ? hoverLook(style, theme) : style;
       },
     }),
   );
@@ -87,9 +104,12 @@ export function useFocus(): (node: HostNode, options?: FocusOptions) => void {
  * Turns on mouse and pointer input (an LG Magic Remote, a desktop mouse, touch) for the app:
  * hovering a component gives it the `$hover` state and leaves the focus where it is, a click
  * focuses it and presses it like Enter, and the wheel moves lists like the arrow keys. Call it once, inside the app, under the adapter's focus manager.
- * Components keep working with the remote alone when it is never called.
+ * It also turns on the theme's hover look on every {@link Focusable} rendered after it (a tint or
+ * its frame's color), so call it before the screens render. Components keep working with the remote
+ * alone when it is never called, and carry none of the hover look's code.
  */
 export function usePointer(options: PointerOptions = {}): void {
+  hoverLook = themeHover;
   useHost().usePointer(options);
 }
 
@@ -185,6 +205,20 @@ export function useHasImages(): boolean {
   return !!useHost().Image;
 }
 
+/**
+ * Draws a {@link LiveSource}'s pixels in a box (see {@link HostLiveTextureProps}). Nothing when the
+ * adapter has no live textures: check with {@link useHasLiveTexture}.
+ */
+export function HostLiveTexture(props: HostLiveTextureProps): Element {
+  const host = useHost();
+  return host.LiveTexture ? createComponent(host.LiveTexture, props) : null;
+}
+
+/** Whether the adapter draws live textures (its `liveTexture` extension). Call it during setup. */
+export function useHasLiveTexture(): boolean {
+  return !!useHost().LiveTexture;
+}
+
 /** The adapter's clipboard, or `null` when it has none. Call it during setup. */
 export function useClipboard(): HostClipboard | null {
   return useHost().clipboard ?? null;
@@ -193,6 +227,24 @@ export function useClipboard(): HostClipboard | null {
 /** The adapter's links (the `links` extension's), or `null` when it has none. Call it during setup. */
 export function useLinks(): HostLinks | null {
   return useHost().links ?? null;
+}
+
+/**
+ * Holds a CSS cursor on the app's canvas over hover's cursor (e.g. `"ew-resize"` while dragging),
+ * or releases it when called with `undefined`. Call it during setup and keep the function.
+ */
+export function useCursor(): (cursor?: string) => void {
+  const host = useHost();
+  return (cursor) => host.setCursor?.(cursor);
+}
+
+/**
+ * Returns `() => boolean`: whether a platform text input (or DOM text field) is actively being
+ * edited, so global shortcuts can avoid hijacking typing. Call it during setup.
+ */
+export function useIsEditingText(): () => boolean {
+  const host = useHost();
+  return () => (host.isEditingText ? host.isEditingText() : isEditingText());
 }
 
 /** `adapter` with `extensions` added, in order: `extendAdapter(solidtv, overlay, clipboard)`. */

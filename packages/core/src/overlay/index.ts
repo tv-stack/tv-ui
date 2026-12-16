@@ -188,5 +188,5 @@ export const TOOLTIP_SKIP_DELAY = 300;
  * than `skipDelay` ago (moving along a row of buttons shows each one's at once).
  */
 export function tooltipDelay(now: number, lastClosedAt: number, delay = TOOLTIP_DELAY, skipDelay = TOOLTIP_SKIP_DELAY): number {
-  return now - lastClosedAt < skipDelay ? 0 : delay;
+  return now >= lastClosedAt && now - lastClosedAt < skipDelay ? 0 : delay;
 }

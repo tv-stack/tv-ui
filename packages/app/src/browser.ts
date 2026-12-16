@@ -1,5 +1,6 @@
 // The app in a browser: it fills the window like a native app, and the browser's own handling of the
 // remote's keys, the wheel and a resize gives way to the app's.
+import type { TargetFilter } from "@tv-ui/base";
 import { isTouch } from "./stage";
 
 /** How the user drives the app now: the remote's keys, or a mouse, a trackpad or a finger. */
@@ -23,48 +24,76 @@ export interface BrowserOptions {
   inputMode?: boolean;
   /**
    * The wheel and the trackpad scroll the canvas only: no page scroll, rubber band or swipe back.
-   * Ctrl and the wheel (a pinch on a trackpad) still zoom the page. Default `true`.
+   * Ctrl and the wheel (a pinch on a trackpad) still zoom the page unless `preventZoom` is `true`.
+   * Default `true`.
    */
   wheel?: boolean;
+  /**
+   * Prevents the browser's page zoom on `Ctrl+wheel` (and trackpad pinch) so a canvas app can
+   * handle zoom itself through `HostScroll.wheel(..., { ctrl: true })`. Default `false`.
+   */
+  preventZoom?: boolean;
+  /**
+   * Leaves alone the `keydown`, `wheel` and `mousemove` events of the page's own elements (a code
+   * editor over the canvas): `externalTarget()` from `@tv-ui/base`. Default none.
+   */
+  ignoreTarget?: TargetFilter;
   /**
    * Starts the app again when the window's size or zoom changes (300 ms after the last change):
    * renderers fix the stage's size when they start. On a phone or a tablet only a new width counts
    * (it turned): the browser's bars and the on-screen keyboard change the height alone, and the stage
-   * stays as it is under them. A TV's window never changes, so it never runs there. Default `true`.
+   * stays as it is under them. A TV's window never changes, so it never runs there. Set `false` when
+   * tracking live resizes with `createViewport`. Default `true`.
    */
   reloadOnResize?: boolean;
 }
 
 /**
  * Sets the browser up for a canvas app, once, at start: see {@link BrowserOptions}. Adds only window
- * listeners: nothing runs per frame, and a TV's remote keys pay one test each.
+ * listeners: nothing runs per frame, and a TV's remote keys pay one test each. Returns a cleanup
+ * function that removes the listeners.
  */
-export function setupBrowser(options: BrowserOptions = {}): void {
-  if (typeof addEventListener !== "function") return;
+export function setupBrowser(options: BrowserOptions = {}): () => void {
+  if (typeof addEventListener !== "function") return () => {};
   const root = document.documentElement;
+  const cleanups: (() => void)[] = [];
+  const listen = <K extends keyof WindowEventMap>(
+    type: K,
+    fn: (e: WindowEventMap[K]) => void,
+    opts?: AddEventListenerOptions | boolean,
+  ) => {
+    addEventListener(type, fn as EventListener, opts);
+    cleanups.push(() => removeEventListener(type, fn as EventListener, opts));
+  };
+  const ignored = (target: EventTarget | null) => options.ignoreTarget?.(target);
   let mode: InputMode = "key";
   const setMode = (next: InputMode) => {
     if (mode === next || options.inputMode === false) return;
     mode = next;
     root.dataset.input = next;
   };
-  if (options.inputMode !== false) {
+  if (options.inputMode === false) {
+    delete root.dataset.input;
+  } else {
     root.dataset.input = mode;
-    addEventListener("mousemove", () => setMode("pointer"), { passive: true });
+    listen("mousemove", (e) => !ignored(e.target) && setMode("pointer"), { passive: true });
     // Real keys only: the pointer turns the wheel into synthetic arrow keys, which stay in pointer mode.
-    addEventListener("keydown", (e) => e.isTrusted && MODE_KEYS.test(e.key) && setMode("key"), { capture: true });
+    listen("keydown", (e) => !ignored(e.target) && e.isTrusted && MODE_KEYS.test(e.key) && setMode("key"), { capture: true });
   }
   if (options.remoteKeys !== false) {
-    addEventListener("keydown", (e) => {
+    listen("keydown", (e) => {
+      if (ignored(e.target)) return;
       if (e.key.startsWith("Arrow") || e.key === "Enter" || e.key === " " || e.key === "Backspace") e.preventDefault();
     });
   }
-  if (options.wheel !== false) {
-    addEventListener(
+  if (options.wheel !== false || options.preventZoom) {
+    listen(
       "wheel",
       (e) => {
+        if (ignored(e.target)) return;
         setMode("pointer");
-        if (!e.ctrlKey) e.preventDefault();
+        if (options.wheel !== false && !e.ctrlKey) e.preventDefault();
+        else if (options.preventZoom && e.ctrlKey) e.preventDefault();
       },
       { capture: true, passive: false },
     );
@@ -74,11 +103,15 @@ export function setupBrowser(options: BrowserOptions = {}): void {
     const size = () => (touch ? `${innerWidth}` : `${innerWidth}x${innerHeight}@${devicePixelRatio}`);
     const started = size();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    addEventListener("resize", () => {
+    listen("resize", () => {
       clearTimeout(timer);
       timer = setTimeout(() => size() !== started && location.reload(), 300);
     });
+    cleanups.push(() => clearTimeout(timer));
   }
+  return () => {
+    for (const stop of cleanups) stop();
+  };
 }
 
 /** The global the Vite preset (`@tv-ui/app/vite`) sets in the page to the build's base URL. */

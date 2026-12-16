@@ -215,7 +215,7 @@ Every [Box](/base/host#box) prop, plus `index` (`number`, required): the item's 
 | Selected | Its dot is a wide `colors.primary` pill. |
 | At an end | The previous or next button fades out (without `loop`). |
 | Button focused | The ring; no scale unless the theme's `focus.scale` is above 1. |
-| Button under the pointer | The theme's hover look: a thin `mutedForeground` border. |
+| Button under the pointer | The theme's hover look: its fill tinted toward `foreground`, never a ring. |
 
 ## Focus and remote keys
 

@@ -215,7 +215,7 @@ Mọi prop của [Box](/base/host#box), cộng thêm `index` (`number`, bắt bu
 | Đang chọn | Chấm của nó là một viên thuốc rộng màu `colors.primary`. |
 | Ở đầu cuối | Nút trước hoặc sau mờ đi (khi không có `loop`). |
 | Nút có focus | Viền; không phóng to trừ khi `focus.scale` của theme lớn hơn 1. |
-| Nút dưới con trỏ | Giao diện hover của theme: một viền mảnh màu `mutedForeground`. |
+| Nút dưới con trỏ | Giao diện hover của theme: nền được pha về phía `foreground`, không bao giờ là vòng. |
 
 ## Focus và phím remote
 

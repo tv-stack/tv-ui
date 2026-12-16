@@ -88,8 +88,8 @@ runConformance(
           const active = adapter.activeNode!() as Node | null;
           return active ? metaOf(active)?.props.label : undefined;
         },
-        key: (key) => step(() => adapter.keyDown(event(KEYS[key]))),
-        keyDown: (name) => step(() => adapter.keyDown(event(name))),
+        key: (key) => step(() => adapter.handleKey(event(KEYS[key]))),
+        keyDown: (name) => step(() => adapter.handleKey(event(name))),
         click: (node, x, y) =>
           step(() => {
             adapter.pointer.down(...at(node, x, y));

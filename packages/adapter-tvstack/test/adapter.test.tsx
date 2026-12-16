@@ -145,6 +145,43 @@ describe("adapter-tvstack", () => {
     dispose();
   });
 
+  test("an SVG is drawn at its box's size times the pixel ratio, never below 1; its picture keeps the box's size", async () => {
+    const sizes: [number, number][] = [];
+    // A page with only what drawing a bitmap takes: a canvas that records its size.
+    const canvas = () => {
+      const c = { width: 0, height: 0, getContext: () => ({ drawImage: () => sizes.push([c.width, c.height]), fillRect() {} }), toDataURL: () => `data:image/png;base64,${c.width}x${c.height}` };
+      return c;
+    };
+    vi.stubGlobal("document", { createElement: (tag: string) => (tag === "canvas" ? canvas() : null) });
+    // An image that loads at once, 24 pixels square, as an SVG icon's file is.
+    class Loaded extends EventTarget {
+      naturalWidth = 24;
+      naturalHeight = 24;
+      crossOrigin = "";
+      set src(_: string) {
+        queueMicrotask(() => this.dispatchEvent(new Event("load")));
+      }
+    }
+    vi.stubGlobal("Image", Loaded);
+    const draw = async (ratio: number) => {
+      vi.stubGlobal("devicePixelRatio", ratio);
+      sizes.length = 0;
+      const { root, settle, dispose } = await mount(() => <HostImage src="icon.svg" svg width={14} height={12} />);
+      await settle();
+      const picture = root.children[0]!;
+      const result = { canvas: sizes[0], picture: [picture._w, picture._h], src: picture.src };
+      dispose();
+      return result;
+    };
+    try {
+      expect(await draw(2)).toEqual({ canvas: [28, 24], picture: [14, 12], src: "data:image/png;base64,28x24" });
+      expect((await draw(1.5)).canvas).toEqual([21, 18]);
+      expect((await draw(0.5)).canvas).toEqual([14, 12]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   test("a list that ends before the stage's end does not scroll, wherever it starts", async () => {
     // As the search panel's result rows: far from the stage's left, ending before its right.
     const { adapter, root, dispose } = await mount(() => (

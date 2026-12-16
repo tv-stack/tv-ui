@@ -1,6 +1,6 @@
 import { merge, omit, runWithOwner, untrack } from "solid-js";
 import { easingToCss } from "@tv-ui/core";
-import type { Border, BoxProps, BoxStyle, BoxStyleSheet, HostLayout, Motion, TransitionProp } from "@tv-ui/base";
+import type { Border, BoxProps, BoxStyle, BoxStyleSheet, HostLayout, ImageFit, Motion, TransitionProp } from "@tv-ui/base";
 import type { ElementNode, NodeProps, NodeStyles } from "@solidtv/solid";
 
 const JUSTIFY = { start: "flexStart", center: "center", end: "flexEnd", "space-between": "spaceBetween" } as const;
@@ -138,4 +138,9 @@ function mapProps(props: BoxProps, drop: readonly string[], axis?: "row" | "colu
     }
   }
   return merge(omit(props, ...RENAMED, ...drop), mapped) as NodeProps;
+}
+
+/** `fit` as the renderer's texture options: `contain` and `cover` are resize modes, `fill` is none. */
+export function toTextureOptions(fit: ImageFit | undefined): NodeProps["textureOptions"] {
+  return fit === "contain" || fit === "cover" ? { resizeMode: { type: fit } } : undefined;
 }

@@ -33,3 +33,40 @@ export function withAlpha<C extends Color | number>(color: C, alpha: number): C 
   if (typeof color === "number") return ((((color >>> 8) << 8) | a) >>> 0) as C;
   return `${(color as string).slice(0, 7)}${a.toString(16).padStart(2, "0")}` as C;
 }
+
+const channels = (v: Color | number) => (typeof v === "number" ? v >>> 0 : parseInt(v.slice(1), 16));
+
+/**
+ * `color` moved `amount` (0 to 1) of the way to `toward`, channel by channel, alpha included; a
+ * fully transparent `color` becomes `toward` at `amount` alpha (a tint over what is behind). Takes
+ * the number form too and returns the form `color` was given.
+ */
+export function mixColor<C extends Color | number>(color: C, toward: Color | number, amount: number): C {
+  let a = channels(color);
+  const b = channels(toward);
+  if (!(a & 255)) a = (b >>> 8) << 8;
+  let out = 0;
+  for (let s = 24; s >= 0; s -= 8) {
+    const x = (a >>> s) & 255;
+    out = out * 256 + Math.round(x + (((b >>> s) & 255) - x) * amount);
+  }
+  return (typeof color === "number" ? out : numberToColor(out)) as C;
+}
+
+/**
+ * The pointer's hover tint of a fill: `color` moved `amount` (0 to 1) toward whichever of `light`
+ * and `dark` is farther from it in brightness (a dark fill lightens, a light one darkens), so the
+ * change shows on any fill; a transparent fill becomes `light` at `amount` alpha. Pass the theme's
+ * `foreground` and `background`. Takes the number form too and returns the form `color` was given.
+ */
+export function hoverTint<C extends Color | number>(color: C, light: Color | number, dark: Color | number, amount: number): C {
+  const c = channels(color);
+  const l = channels(light);
+  const d = channels(dark);
+  const sum = (v: number) => (v >>> 24) + ((v >>> 16) & 255) + ((v >>> 8) & 255);
+  const to = c & 255 && Math.abs(sum(c) - sum(l)) < Math.abs(sum(c) - sum(d)) ? d : l;
+  const from = c & 255 ? c : to - (to & 255);
+  let out = 0;
+  for (let s = 24; s >= 0; s -= 8) out = out * 256 + Math.round(((from >>> s) & 255) * (1 - amount) + ((to >>> s) & 255) * amount);
+  return (typeof color === "number" ? out : numberToColor(out)) as C;
+}

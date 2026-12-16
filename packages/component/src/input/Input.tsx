@@ -1,5 +1,5 @@
 import { createSignal, omit, onCleanup, untrack, type Element } from "solid-js";
-import { textLength, withAlpha, focusRing, noRing } from "@tv-ui/core";
+import { textLength, withAlpha, focusRing, noRing, borderWidth, fieldFocusWidth } from "@tv-ui/core";
 import {
   Box,
   Button,
@@ -124,8 +124,10 @@ export function Input(props: InputProps) {
   const fieldWidth = () =>
     width() - 2 * padX() - (showClear() ? button() + theme.spacing.xs : 0) - (showReveal() ? Math.ceil(revealWidth()) + theme.spacing.xs : 0);
 
-  const borderColor = () => (invalid() ? c.destructive : shown() && focusWithin() ? c.ring : c.border);
-  const borderWidth = () => (props.appearance === false ? 0 : shown() && focusWithin() ? theme.focus.ringWidth : 2);
+  // The pointer over the field turns the frame's border muted, at the same width (no ring).
+  const [hovered, setHovered] = createSignal(false);
+  const borderColor = () => (invalid() ? c.destructive : shown() && focusWithin() ? c.ring : hovered() ? c.mutedForeground : c.border);
+  const frameWidth = () => (props.appearance === false ? 0 : shown() && focusWithin() ? fieldFocusWidth(theme) : borderWidth(theme));
 
   const text = (content: () => string, color: () => Color, token = type) => (
     <Text fontFamily={theme.typography.fontFamily} fontSize={token().fontSize} lineHeight={token().lineHeight} color={color()}>
@@ -211,9 +213,9 @@ export function Input(props: InputProps) {
       lineHeight={type().lineHeight}
       textColor={c.foreground}
       placeholderColor={c.mutedForeground}
-      caretColor={c.ring}
+      caretColor={theme.caret?.color ?? c.ring}
       selectionColor={withAlpha(c.ring, 0.4)}
-      caretWidth={3}
+      caretWidth={theme.caret?.width ?? 3}
       // The theme's policy for every Input, unless this one says otherwise.
       caretBlink={props.caretBlink ?? theme.caret?.blink}
       fieldRef={(f) => {
@@ -227,6 +229,10 @@ export function Input(props: InputProps) {
       onFocusChange={(focused) => {
         setFieldFocused(focused);
         props.onFocusChange?.(focused);
+      }}
+      onHover={(event) => {
+        setHovered(!!event);
+        props.onHover?.(event);
       }}
       onEditingChange={(on) => {
         setEditing(on);
@@ -263,7 +269,7 @@ export function Input(props: InputProps) {
         radius={theme.radius.md}
         // Editing darkens the fill, so it reads apart from having focus.
         color={props.appearance === false ? TRANSPARENT : editing() ? c.background : c.surface}
-        border={{ width: borderWidth(), color: borderColor() }}
+        border={{ width: frameWidth(), color: borderColor() }}
       >
         {fieldElement}
         {showClear()

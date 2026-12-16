@@ -69,3 +69,56 @@ export function treeItemLabel(
   if (state.active) parts.push(words.current);
   return parts.join(", ");
 }
+
+/** Selection mode for a TreeView. */
+export type TreeSelectionMode = "single" | "multiple" | "none";
+
+/** Next selected item values after activating `value` in a TreeView. */
+export function toggleTreeSelection(
+  selected: readonly string[],
+  value: string,
+  options: {
+    mode: TreeSelectionMode;
+    ctrl?: boolean;
+    shift?: boolean;
+    anchor?: string;
+    visibleOrder?: readonly string[];
+  },
+): string[] {
+  if (options.mode === "none") return [];
+  if (options.mode === "single") return [value];
+  if (options.shift && options.anchor && options.visibleOrder?.length) {
+    const a = options.visibleOrder.indexOf(options.anchor);
+    const b = options.visibleOrder.indexOf(value);
+    if (a >= 0 && b >= 0) {
+      const [lo, hi] = a <= b ? [a, b] : [b, a];
+      const range = options.visibleOrder.slice(lo, hi + 1);
+      if (options.ctrl) {
+        const set = new Set(selected);
+        for (const v of range) set.add(v);
+        return [...set];
+      }
+      return range;
+    }
+  }
+  if (options.ctrl) {
+    return selected.includes(value) ? selected.filter((v) => v !== value) : [...selected, value];
+  }
+  return [value];
+}
+
+/** Accessible label for a TreeView node: `"Track 1, level 2, expanded, selected"`. */
+export function treeNodeLabel(
+  label: string,
+  state: { selected: boolean; hasChildren: boolean; expanded: boolean; depth: number },
+  words: { selected: string; expanded: string; collapsed: string } = {
+    selected: "selected",
+    expanded: TREE_WORDS.expanded,
+    collapsed: TREE_WORDS.collapsed,
+  },
+): string {
+  const parts = [label, `level ${state.depth + 1}`];
+  if (state.hasChildren) parts.push(state.expanded ? words.expanded : words.collapsed);
+  if (state.selected) parts.push(words.selected);
+  return parts.join(", ");
+}

@@ -166,6 +166,26 @@ const [log, setLog] = createSignal("Nothing yet");
 />;
 ```
 
+### Kéo ngang để chỉnh số
+
+Import `numberScrub()` từ `@tv-ui/component/number-input/scrub` và truyền vào `scrub` để kéo ngang thay đổi số từ nhãn hoặc từ ô khi chưa chỉnh sửa, với con trỏ `ew-resize` (được giữ khi kéo nếu có extension `desktop` của adapter):
+
+<tv-preview name="component/number-input/scrub"></tv-preview>
+
+```tsx
+import { numberScrub } from "@tv-ui/component/number-input/scrub";
+
+<NumberInput
+  label="Opacity"
+  suffix="%"
+  defaultValue={75}
+  min={0}
+  max={100}
+  scrub={numberScrub()}
+  width={320}
+/>;
+```
+
 ## Props
 
 Mọi prop của [Number Input của base](/base/number-input#props) trừ các prop giao diện (`fontSize`, `textColor`, `style`, `padding`, `height`, `stepperStyle`, `stepperSize` và các prop tương tự), cùng với:
@@ -185,10 +205,12 @@ Mọi prop của [Number Input của base](/base/number-input#props) trừ các 
 | `decimals` | `number` | theo `step` | Số chữ số sau dấu thập phân. |
 | `decimal`, `separator` | `string` | `"."`, không có | Dấu thập phân; dấu nhóm hàng nghìn hiện khi không sửa. |
 | `arrowKeys` | `"editing" \| "always"` | `"editing"` | Khi nào Up và Down đổi giá trị. |
-| `steppers` | `boolean` | `true` | Các nút − và +. |
+| `steppers` | `boolean` | `true` | Các nút − và +, vẽ bằng biểu tượng `minus` và `plus` của bộ icon. |
+| `textAlign` | `"start" \| "center"` | `"center"` | Vị trí của con số giữa hai nút. |
 | `stepperLabels` | `[string, string]` | `["Decrease", "Increase"]` | Tên các nút, được đọc lên. |
 | `width` | `number` | `360` | Chiều rộng khung. |
 | `disabled`, `readOnly` | `boolean` | `false` | |
+| `scrub` | `NumberScrubFeature` | | Kéo ngang chỉnh số opt-in (`numberScrub()` từ `@tv-ui/component/number-input/scrub`). Đọc một lần. |
 
 ## Trạng thái
 
@@ -196,7 +218,7 @@ Mọi prop của [Number Input của base](/base/number-input#props) trừ các 
 | --- | --- |
 | bình thường | Khung `colors.surface` với viền `colors.border` dày 2 px; các nút trong suốt. |
 | có focus | Viền khung thành vòng focus dày `focus.ringWidth` màu `colors.ring`, dù phần nào có focus; nút có focus được tô `colors.muted` và cũng có vòng focus. |
-| đang sửa | Khung được tô `colors.background`; caret `colors.ring`, vùng chọn `colors.ring` ở 40%. |
+| đang sửa | Khung được tô `colors.background`; caret rộng `caret.width` (3), màu `caret.color` (`colors.ring`), vùng chọn `colors.ring` ở 40%. |
 | ở đầu mút | Nút đó có độ mờ đục 40%, focus bỏ qua nó. |
 | lỗi | Viền khung `colors.destructive`, thông báo màu `colors.destructive`. |
 | vô hiệu hóa | Độ mờ đục 40%. |
@@ -218,7 +240,7 @@ Khi con trỏ đang được dùng với một adapter ẩn dáng focus (`focusV
 
 ## Chuột và con trỏ
 
-Khi [`usePointer`](/base/pointer) đang chạy, rê chuột sẽ đánh dấu một nút hoặc ô. Bấm một nút sẽ bước một lần, và giữ thì lặp lại (sau 400 ms, cứ 80 ms một lần). Bấm vào ô sẽ sửa nó và đặt caret.
+Khi [`usePointer`](/base/pointer) đang chạy, rê chuột pha màu nền một nút, và trên ô thì đổi viền khung sang `colors.mutedForeground` cùng độ rộng (với tiện ích `hover` của adapter). Bấm một nút sẽ bước một lần, và giữ thì lặp lại (sau 400 ms, cứ 80 ms một lần). Bấm vào ô sẽ sửa nó và đặt caret.
 
 ## Cảm ứng
 

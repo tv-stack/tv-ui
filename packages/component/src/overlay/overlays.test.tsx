@@ -58,6 +58,10 @@ describe("styled Dialog", () => {
     expect(host.focused()?.label).toBe("Save");
     host.key("up");
     expect(host.focused()?.label).toBe("Close");
+    // The × is a vector icon, centered both ways in its button, never a glyph of the font.
+    const close = host.focused()!;
+    expect(close.find((n) => n.kind === "text")).toBeUndefined();
+    expect(host.images.some((image) => close.find((n) => n === image))).toBe(true);
     host.key("enter");
     await settle();
     expect(host.overlays).toHaveLength(0);

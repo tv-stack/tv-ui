@@ -166,6 +166,26 @@ const [log, setLog] = createSignal("Nothing yet");
 />;
 ```
 
+### Pointer drag-to-scrub
+
+Import `numberScrub()` from `@tv-ui/component/number-input/scrub` and pass it to `scrub` to scrub the number horizontally from either the label or the non-editing field with an `ew-resize` cursor (held with the adapter's `desktop` extension):
+
+<tv-preview name="component/number-input/scrub"></tv-preview>
+
+```tsx
+import { numberScrub } from "@tv-ui/component/number-input/scrub";
+
+<NumberInput
+  label="Opacity"
+  suffix="%"
+  defaultValue={75}
+  min={0}
+  max={100}
+  scrub={numberScrub()}
+  width={320}
+/>;
+```
+
 ## Props
 
 Every [base Number Input](/base/number-input#props) prop except its look props (`fontSize`, `textColor`, `style`, `padding`, `height`, `stepperStyle`, `stepperSize` and the like), plus:
@@ -185,10 +205,12 @@ Every [base Number Input](/base/number-input#props) prop except its look props (
 | `decimals` | `number` | `step`'s | Digits after the decimal mark. |
 | `decimal`, `separator` | `string` | `"."`, none | The decimal mark; the thousands separator shown while not editing. |
 | `arrowKeys` | `"editing" \| "always"` | `"editing"` | When Up and Down step. |
-| `steppers` | `boolean` | `true` | The − and + buttons. |
+| `steppers` | `boolean` | `true` | The − and + buttons, drawn with the icon set's `minus` and `plus`. |
+| `textAlign` | `"start" \| "center"` | `"center"` | Where the number sits between the buttons. |
 | `stepperLabels` | `[string, string]` | `["Decrease", "Increase"]` | The buttons' names, announced. |
 | `width` | `number` | `360` | The frame's width. |
 | `disabled`, `readOnly` | `boolean` | `false` | |
+| `scrub` | `NumberScrubFeature` | | Opt-in horizontal drag-to-scrub (`numberScrub()` from `@tv-ui/component/number-input/scrub`). Read once. |
 
 ## States
 
@@ -196,7 +218,7 @@ Every [base Number Input](/base/number-input#props) prop except its look props (
 | --- | --- |
 | idle | `colors.surface` frame with a 2 px `colors.border`; buttons transparent. |
 | focused | The frame's border becomes the `focus.ringWidth` ring in `colors.ring`, whichever part has focus; a focused button fills with `colors.muted` and gets the ring too. |
-| editing | The frame fills with `colors.background`; caret `colors.ring`, selection `colors.ring` at 40%. |
+| editing | The frame fills with `colors.background`; caret `caret.width` (3) wide in `caret.color` (`colors.ring`), selection `colors.ring` at 40%. |
 | at an end | That button at 40% opacity, skipped by focus. |
 | error | The frame's border `colors.destructive`, the message in `colors.destructive`. |
 | disabled | 40% opacity. |
@@ -218,7 +240,7 @@ While the pointer is in use under an adapter that hides the focus look (`focusVi
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, hover marks a button or the field. A press on a button steps once, and held it repeats (after 400 ms, every 80 ms). A press on the field edits it and places the caret.
+With [`usePointer`](/base/pointer) running, hover tints a button's fill, and over the field turns the frame's border `colors.mutedForeground` at the same width (with the adapter's `hover` extension). A press on a button steps once, and held it repeats (after 400 ms, every 80 ms). A press on the field edits it and places the caret.
 
 ## Touch
 

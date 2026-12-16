@@ -1,5 +1,5 @@
-import { createSignal, omit, type Element } from "solid-js";
-import { withAlpha, focusRing, noRing } from "@tv-ui/core";
+import { createSignal, omit, untrack, type Element } from "solid-js";
+import { withAlpha, focusRing, noRing, borderWidth, fieldFocusWidth } from "@tv-ui/core";
 import {
   Box,
   Focusable,
@@ -16,7 +16,7 @@ import {
 } from "@tv-ui/base";
 import { useTheme } from "../theme";
 
-export type { NumberFieldProps, NumberFieldRange, NumberTextOptions } from "@tv-ui/base";
+export type { NumberFieldProps, NumberFieldRange, NumberScrubContext, NumberScrubFeature, NumberTextOptions } from "@tv-ui/base";
 
 type LookProps =
   | "fontFamily"
@@ -77,6 +77,8 @@ export function NumberInput(props: NumberInputProps): Element {
   // The focus look shows only while the focus is visible (not while the pointer is in use).
   const shown = useFocusVisible();
   const [editing, setEditing] = createSignal(false);
+  // The pointer over the field turns the frame's border muted, at the same width (no ring).
+  const [hovered, setHovered] = createSignal(false);
   const onFocus = (on: boolean) => setFocused((n) => n + (on ? 1 : -1));
   const invalid = () => !!props.error;
   const message = () => (typeof props.error === "string" ? props.error : props.description);
@@ -146,12 +148,32 @@ export function NumberInput(props: NumberInputProps): Element {
     "x",
     "y",
     "extensions",
+    "scrub",
     "onFocusChange",
   );
 
-  return (
-    <Box direction="column" gap={theme.spacing.xs} x={props.x} y={props.y} width={width()} alpha={props.disabled ? 0.4 : 1}>
-      {props.label ? text(props.label, c.foreground) : null}
+  const scrub = untrack(() => props.scrub);
+  const scrubContext = scrub
+    ? {
+        value: number.value,
+        setValue: number.setValue,
+        range: () => ({ min: props.min, max: props.max, step: props.step }),
+        disabled: () => !!props.disabled,
+        readOnly: () => !!props.readOnly,
+        label: () => props.label,
+      }
+    : undefined;
+  const scrubExtensions = scrub && scrubContext ? [scrub.extension(scrubContext)] : [];
+  const labelNode = () => {
+    if (!props.label) return null;
+    const node = text(props.label, c.foreground);
+    return scrub && scrubContext ? scrub.handle(scrubContext, node) : node;
+  };
+
+  const hasScrubLabel = () => !!(scrub && scrubContext && props.label);
+  const content = (
+    <>
+      {labelNode()}
       <List
         width={width()}
         height={type().lineHeight + 2 * padY()}
@@ -163,15 +185,15 @@ export function NumberInput(props: NumberInputProps): Element {
         selected={steppers() ? 1 : 0}
         color={editing() ? c.background : c.surface}
         border={{
-          width: shown() && focused() > 0 ? theme.focus.ringWidth : 2,
-          color: invalid() ? c.destructive : shown() && focused() > 0 ? c.ring : c.border,
+          width: shown() && focused() > 0 ? fieldFocusWidth(theme) : borderWidth(theme),
+          color: invalid() ? c.destructive : shown() && focused() > 0 ? c.ring : hovered() ? c.mutedForeground : c.border,
         }}
       >
         {steppers() ? stepper(-1) : null}
         <BaseInput
           {...rest}
           {...number.input}
-          extensions={[...number.input.extensions, ...(props.extensions ?? [])]}
+          extensions={[...number.input.extensions, ...scrubExtensions, ...(props.extensions ?? [])]}
           onEditingChange={(on) => {
             setEditing(on);
             number.input.onEditingChange(on);
@@ -179,6 +201,10 @@ export function NumberInput(props: NumberInputProps): Element {
           onFocusChange={(on) => {
             onFocus(on);
             props.onFocusChange?.(on);
+          }}
+          onHover={(event) => {
+            setHovered(!!event);
+            props.onHover?.(event);
           }}
           label={props.label}
           description={message()}
@@ -191,16 +217,30 @@ export function NumberInput(props: NumberInputProps): Element {
           lineHeight={type().lineHeight}
           textColor={c.foreground}
           placeholderColor={c.mutedForeground}
-          caretColor={c.ring}
+          caretColor={theme.caret?.color ?? c.ring}
           selectionColor={withAlpha(c.ring, 0.4)}
-          caretWidth={3}
+          caretWidth={theme.caret?.width ?? 3}
           caretBlink={props.caretBlink ?? theme.caret?.blink}
+          textAlign={props.textAlign ?? "center"}
           prefix={adorn(props.prefix)}
           suffix={adorn(props.suffix)}
         />
         {steppers() ? stepper(1) : null}
       </List>
       {message() ? text(message()!, invalid() ? c.destructive : c.mutedForeground) : null}
+    </>
+  );
+
+  // When a scrub handle wraps the label above the input row, use a vertical List selected on the
+  // input row (index 1) so keyboard/remote navigation lands on the field and can still move between
+  // the label handle and the field.
+  return hasScrubLabel() ? (
+    <List orientation="vertical" scroll="none" selected={1} gap={theme.spacing.xs} x={props.x} y={props.y} width={width()} alpha={props.disabled ? 0.4 : 1}>
+      {content}
+    </List>
+  ) : (
+    <Box direction="column" gap={theme.spacing.xs} x={props.x} y={props.y} width={width()} alpha={props.disabled ? 0.4 : 1}>
+      {content}
     </Box>
   );
 }

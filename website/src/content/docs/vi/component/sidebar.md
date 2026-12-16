@@ -108,7 +108,7 @@ Trái từ nội dung mở sidebar ở trang hiện tại; Phải quay về nộ
 />;
 ```
 
-Một nhánh mở bằng Phải hoặc OK và đóng bằng Trái; `+` và `–` cho biết nhánh nào đang đóng và đang mở.
+Một nhánh mở bằng Phải hoặc OK và đóng bằng Trái; mũi tên sang phải cho biết nhánh đang đóng và mũi tên xuống cho biết nhánh đang mở, vẽ bằng icon vector nên nằm giữa hàng.
 
 ### Luôn thu lại
 

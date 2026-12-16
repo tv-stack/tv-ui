@@ -67,7 +67,7 @@ Moving along the row, the first tooltip waits, and the next ones show at once: o
 
 ### Shortcut
 
-`shortcut` shows a remote key or a keyboard shortcut that does the same, in a chip after the text:
+A text that fits on one line is centered in the bubble. `shortcut` shows a remote key or a keyboard shortcut that does the same, in a chip at the bubble's end after the text:
 
 <tv-preview name="component/tooltip/shortcut"></tv-preview>
 
@@ -163,6 +163,7 @@ Every [base Tooltip](/base/tooltip#props) prop is accepted except `bubble` (the 
 | `skipDelay` | `number` | `300` | After one closes, the next shows at once within this. |
 | `announcement` | `string \| false` | the text | What it says to a screen reader; `false` for nothing. |
 | `disabled` | `boolean` | `false` | Never shows. |
+| `hover` | `boolean` | `false` | Also opens when a pointer hovers the trigger (needs the adapter's `desktop` extension). Focus triggers still work. |
 | `open`, `defaultOpen`, `onOpenChange` | | | Shows it from the app, such as a hint on the first visit. |
 | `onPlacement` | `(placement) => void` | | Where it went: `{ x, y, side, arrow }`. |
 | `animated` | `boolean` | `true` | Fades in and out with the theme's motion. |
