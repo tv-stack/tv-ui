@@ -82,7 +82,7 @@ Nhận mọi prop của [Button của base](/base/button) trừ `children`, `onP
 
 Khi [`usePointer`](/base/pointer) đang chạy:
 
-- **Rê chuột** hiện giao diện hover của công tắc; focus vẫn ở chỗ cũ.
+- **Rê chuột** chỉ đổi sắc nhẹ phần rãnh công tắc (giữ nền của hàng nhãn trong suốt); focus vẫn ở chỗ cũ.
 - **Click** đảo công tắc và gọi `onPressedChange`, cùng con đường với Enter.
 - **Bị vô hiệu hóa:** công tắc bị vô hiệu hóa bỏ qua hover và click.
 - **Tắt con trỏ:** con trỏ tắt cho tới khi ứng dụng gọi [`usePointer`](/base/pointer); `usePointer({ enabled: false })` hoặc một accessor `enabled` sẽ tắt nó trên toàn ứng dụng. Không có công tắc riêng cho từng component: chỉ component bị vô hiệu hóa mới nằm ngoài tầm với của con trỏ.

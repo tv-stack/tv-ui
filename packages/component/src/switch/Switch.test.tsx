@@ -1,7 +1,9 @@
 import { expect, test, vi } from "vitest";
 import { flush } from "solid-js";
+import { hoverTint } from "@tv-ui/core";
+import { HOVER_TINT, usePointer } from "@tv-ui/base";
 import { mount } from "@tv-ui/adapter-test";
-import { darkTheme } from "../theme";
+import { ThemeProvider, darkTheme } from "../theme";
 import { Switch } from "./Switch";
 
 const c = darkTheme.colors;
@@ -45,4 +47,35 @@ test("disabled switch ignores Enter and cannot take focus", async () => {
   expect(onPressedChange).not.toHaveBeenCalled();
   expect(root.focusable).toBe(false);
   expect(root.get("alpha")).toBe(0.4);
+});
+
+test("hover keeps the outer row transparent and tints only the switch track", async () => {
+  const onHover = vi.fn();
+  const { root } = await mount(() => {
+    usePointer();
+    return (
+      <ThemeProvider theme={darkTheme}>
+        <Switch label="Autoplay" onHover={onHover} />
+      </ThemeProvider>
+    );
+  });
+  const [, track] = root.children as [typeof root, typeof root];
+  // Outer row suppresses Focusable's default hover tint so the label+track block never gets a fill.
+  expect(root.props.style.$hover).toEqual({});
+  expect(root.get("color")).toBe("#00000000");
+  expect(track.get("color")).toBe(c.muted);
+
+  root.hover({ x: 10, y: 10 });
+  expect(onHover).toHaveBeenLastCalledWith(expect.objectContaining({ x: 10, y: 10 }));
+  expect(root.get("color")).toBe("#00000000");
+  expect(track.get("color")).toBe(hoverTint(c.muted, c.foreground, c.background, HOVER_TINT));
+
+  // Toggling on while hovered tints the on track color too.
+  root.press();
+  flush();
+  expect(track.get("color")).toBe(hoverTint(c.primary, c.foreground, c.background, HOVER_TINT));
+
+  root.hover(null);
+  expect(onHover).toHaveBeenLastCalledWith(null);
+  expect(track.get("color")).toBe(c.primary);
 });

@@ -1,7 +1,8 @@
-import { focusRing, noRing } from "@tv-ui/core";
+import { focusRing, hoverTint, noRing, type Color } from "@tv-ui/core";
 import { For, createContext, createRenderEffect, createSignal, omit, onCleanup, useContext, type Element } from "solid-js";
 import {
   Box,
+  HOVER_TINT,
   Radio as BaseRadio,
   RadioGroup as BaseRadioGroup,
   Text,
@@ -29,7 +30,7 @@ export interface RadioProps<V = unknown> extends OmitProps<BaseRadioProps<V>, "c
   children?: Element;
 }
 
-const TRANSPARENT = "#00000000" as const;
+const TRANSPARENT: Color = "#00000000";
 
 /** Radios report their size to their styled group, which sizes itself from them. */
 const SizeContext = createContext<((key: object, size: { width: number; height: number } | null) => void) | null>(null);
@@ -43,7 +44,11 @@ export function Radio<V>(props: RadioProps<V>) {
   const circle = () => text().lineHeight - 4;
   const dot = () => Math.round(circle() / 2);
   const checked = () => (group ? group.value() !== undefined && group.value() === props.value : !!props.checked);
-  const rest = omit(props, "label", "description", "size", "children");
+  const disabled = () => !!props.disabled || !!group?.disabled();
+  const [hovered, setHovered] = createSignal(false);
+  const isHovered = () => hovered() && !disabled();
+  const tint = (color: Color) => hoverTint(color, c.foreground, c.background, HOVER_TINT);
+  const rest = omit(props, "label", "description", "size", "children", "onHover");
   // Sized from its text, measured, and from its extra content, as laid out: a row does not grow to
   // text a renderer measures later.
   const measure = useMeasureText();
@@ -83,6 +88,8 @@ export function Radio<V>(props: RadioProps<V>) {
         border: noRing(theme),
         alpha: 1,
         radius: theme.radius.md,
+        // Hover tints only the radio circle, leaving the label row transparent.
+        $hover: {},
         $focus: { color: c.surface, border: focusRing(theme) },
         $disabled: { alpha: 0.4 },
       }}
@@ -91,16 +98,26 @@ export function Radio<V>(props: RadioProps<V>) {
       height={height()}
       label={props.label}
       description={props.description}
+      onHover={(event) => {
+        setHovered(!!event);
+        props.onHover?.(event);
+      }}
     >
       <Box width={circle()} height={text().lineHeight} direction="row" align="center">
-        <Box width={circle()} height={circle()} radius={circle() / 2} color={TRANSPARENT} border={{ width: 3, color: checked() ? c.primary : c.border }}>
+        <Box
+          width={circle()}
+          height={circle()}
+          radius={circle() / 2}
+          color={isHovered() ? tint(TRANSPARENT) : TRANSPARENT}
+          border={{ width: 3, color: checked() ? (isHovered() ? tint(c.primary) : c.primary) : isHovered() ? c.mutedForeground : c.border }}
+        >
           <Box
             x={(circle() - dot()) / 2}
             y={(circle() - dot()) / 2}
             width={dot()}
             height={dot()}
             radius={dot() / 2}
-            color={c.primary}
+            color={isHovered() ? tint(c.primary) : c.primary}
             alpha={checked() ? 1 : 0}
             transition={{ alpha: { duration: theme.motion.duration, easing: theme.motion.easing } }}
           />
