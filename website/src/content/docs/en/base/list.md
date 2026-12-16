@@ -124,7 +124,7 @@ With `align: "center"` (`scrollMargin={{ start: 96, end: 160, align: "center" }}
 - **Left and Right in a row** do not move the page, and turning back (Down, Up, Down) moves it one row each way.
 - **At the start** the list does not scroll before its first row. **At the end** it scrolls no further than the margins rest its last row, so the last row keeps the room `end` asks for (or the list's own end, when that comes first), as without `align`.
 - **A grid in the list whose rows all fit its own box** (a few rows of a `CardGrid`) does not scroll itself: the list centres its rows. When the grid lays out after the key (its rows made or grown), the row goes back to the middle.
-- **With [Spring scroll](/spring-scroll)** the list glides to each middle on the spring, and a held key keeps up with the focus as it does without `align`.
+- **With [Spring scroll](/docs/spring-scroll)** the list glides to each middle on the spring, and a held key keeps up with the focus as it does without `align`.
 
 <tv-preview name="base/list/scrollMargin"></tv-preview>
 

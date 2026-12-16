@@ -124,7 +124,7 @@ Với `align: "center"` (`scrollMargin={{ start: 96, end: 160, align: "center" }
 - **Trái và Phải trong một hàng** không làm trang di chuyển, và quay lại (Xuống, Lên, Xuống) dời trang đúng một hàng mỗi chiều.
 - **Ở đầu** danh sách không cuộn lên trước hàng đầu tiên. **Ở cuối** nó không cuộn xa hơn chỗ các khoảng chừa đặt hàng cuối, nên hàng cuối giữ khoảng mà `end` yêu cầu (hoặc chính cuối danh sách, nếu tới trước), như khi không có `align`.
 - **Một lưới trong danh sách có mọi hàng vừa trong khung của nó** (vài hàng của một `CardGrid`) không tự cuộn: danh sách căn giữa các hàng của nó. Khi lưới dàn lại sau phím (hàng được tạo hay cao lên), hàng lại về giữa.
-- **Với [Cuộn bằng lò xo](/spring-scroll)** danh sách lướt tới mỗi vị trí giữa trên lò xo, và giữ phím thì trang vẫn theo kịp focus như khi không có `align`.
+- **Với [Cuộn bằng lò xo](/docs/spring-scroll)** danh sách lướt tới mỗi vị trí giữa trên lò xo, và giữ phím thì trang vẫn theo kịp focus như khi không có `align`.
 
 <tv-preview name="base/list/scrollMargin"></tv-preview>
 
