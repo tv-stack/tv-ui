@@ -16,6 +16,8 @@ export interface EmptyStateProps extends MessageProps {
   /** A button under the message: "Browse titles". */
   actionLabel?: string;
   onAction?: () => void;
+  /** Whether its button takes the focus as it appears. Default `true`. */
+  autofocus?: boolean;
 }
 
 /** Nothing to show yet: a centered title and message, with an optional button that takes focus. */
@@ -23,7 +25,7 @@ export function EmptyState(props: EmptyStateProps) {
   return (
     <Message {...props}>
       <Show when={props.actionLabel}>
-        <Button autofocus variant="secondary" onPress={() => props.onAction?.()}>
+        <Button autofocus={props.autofocus ?? true} variant="secondary" onPress={() => props.onAction?.()}>
           {props.actionLabel!}
         </Button>
       </Show>
@@ -44,6 +46,8 @@ export interface ErrorStateProps extends Partial<MessageProps> {
   backLabel?: string;
   /** A code for support, shown small: "Error 1042". */
   code?: string;
+  /** Whether Retry (or Back without Retry) takes the focus as it appears: `false` where the user may be elsewhere on the screen. Default `true`. */
+  autofocus?: boolean;
 }
 
 /**
@@ -59,12 +63,12 @@ export function ErrorState(props: ErrorStateProps) {
     <Message {...props} title={title()}>
       <List gap={theme.spacing.md} height={lineOf(theme, "md") + 2 * theme.spacing.xs}>
         <Show when={props.onRetry}>
-          <Button autofocus onPress={() => props.onRetry?.()}>
+          <Button autofocus={props.autofocus ?? true} onPress={() => props.onRetry?.()}>
             {props.retryLabel ?? "Try again"}
           </Button>
         </Show>
         <Show when={props.onBack}>
-          <Button autofocus={!props.onRetry} variant="secondary" onPress={() => props.onBack?.()}>
+          <Button autofocus={!props.onRetry && (props.autofocus ?? true)} variant="secondary" onPress={() => props.onBack?.()}>
             {props.backLabel ?? "Go back"}
           </Button>
         </Show>
