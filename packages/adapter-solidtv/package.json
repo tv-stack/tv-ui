@@ -58,6 +58,10 @@
       "types": "./dist/reveal.d.ts",
       "import": "./dist/reveal.js"
     },
+    "./desktop": {
+      "types": "./dist/desktop.d.ts",
+      "import": "./dist/desktop.js"
+    },
     "./drag-scroll": {
       "types": "./dist/drag-scroll.d.ts",
       "import": "./dist/drag-scroll.js"
@@ -89,6 +93,14 @@
     "./truncate": {
       "types": "./dist/truncate.d.ts",
       "import": "./dist/truncate.js"
+    },
+    "./live-texture": {
+      "types": "./dist/live-texture.d.ts",
+      "import": "./dist/live-texture.js"
+    },
+    "./live-viewport": {
+      "types": "./dist/live-viewport.d.ts",
+      "import": "./dist/live-viewport.js"
     }
   },
   "scripts": {

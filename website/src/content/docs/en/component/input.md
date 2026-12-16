@@ -636,7 +636,7 @@ Every [base Input](/base/input) prop is accepted except the look ones (`fontFami
 | --- | --- |
 | idle | Frame filled `colors.surface`, 2px border `colors.border`. |
 | focused | Border `focus.ringWidth` wide in `colors.ring`, also while one of the field's buttons has focus. |
-| editing | Frame filled `colors.background`, a blinking caret in `colors.ring`, the selection highlighted in `colors.ring` at 40%. |
+| editing | Frame filled `colors.background`, a blinking caret, `caret.width` (3) wide in `caret.color` (`colors.ring`), the selection highlighted in `colors.ring` at 40%. |
 | error | Border `colors.destructive`, message below in `colors.destructive`. |
 | read-only | Like idle; editing shows a caret and a selection but refuses changes. |
 | disabled | 40% opacity. |
@@ -664,7 +664,7 @@ While the pointer is in use under an adapter that hides the focus look (`focusVi
 
 With [`usePointer`](/base/pointer) running:
 
-- **Hover** shows the field's hover look; the focus stays where it is.
+- **Hover** turns the frame's border `colors.mutedForeground`, at the same width (with the adapter's `hover` extension); the focus stays where it is.
 - **Click** focuses the field, starts editing and puts the caret under the pointer.
 - **Drag** selects from the press to the pointer; a one-line field scrolls as the drag passes its edge.
 - **Shift+click** extends the selection to the pointer.
@@ -719,4 +719,4 @@ const { render } = createRendererWith([
 
 ## Theme tokens
 
-`colors.foreground`, `mutedForeground`, `surface`, `background`, `border`, `ring`, `destructive`, `muted`; `typography.fontFamily`, `sm` (label, help, counter, buttons), `sm`, `md`, `lg` (the field by `size`); `spacing.xs`, `sm`, `md`; `radius.sm`, `md`; `focus.ringWidth`; `caret.blink` (optional: the caret's blink for every Input). The edit menus: `colors.surface`, `surfaceForeground`, `border`, `ring`; `typography.fontFamily`, `sm`; `radius.md`; `spacing.xs`, `sm`.
+`colors.foreground`, `mutedForeground`, `surface`, `background`, `border`, `ring`, `destructive`, `muted`; `typography.fontFamily`, `sm` (label, help, counter, buttons), `sm`, `md`, `lg` (the field by `size`); `spacing.xs`, `sm`, `md`; `radius.sm`, `md`; `focus.ringWidth`; `caret.blink`, `caret.width`, `caret.color` (optional: the caret's blink, width and color for every Input). The edit menus: `colors.surface`, `surfaceForeground`, `border`, `ring`; `typography.fontFamily`, `sm`; `radius.md`; `spacing.xs`, `sm`.

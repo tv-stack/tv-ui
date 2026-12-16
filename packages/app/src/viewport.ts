@@ -1,0 +1,74 @@
+// The stage follows the window with no page reload (`browser: { reloadOnResize: false }`). Opt-in
+// subpath `@tv-ui/app/viewport` (and re-exported from `@tv-ui/app`), with the adapter's
+// `liveViewport` extension: an app that reloads on resize pays nothing for it.
+import { createSignal, onCleanup, type Accessor } from "solid-js";
+import { useHost } from "@tv-ui/base";
+import { createStage, isTouch, type Stage, type StageOptions } from "./stage";
+
+export interface ViewportOptions extends StageOptions {
+  /** Custom stage computation for the current window. Default: `createStage({ desktop })`. */
+  compute?: () => Stage;
+  /** Waits this many milliseconds after the window's last change before the stage follows. Default `0` (at once). */
+  debounce?: number;
+  /** Called after the stage has a new size, scale or pixel ratio. */
+  onResize?: (stage: Stage) => void;
+}
+
+const sameStage = (a: Stage, b: Stage) =>
+  a.width === b.width && a.height === b.height && a.ratio === b.ratio && a.pixelRatio === b.pixelRatio;
+
+/**
+ * Makes the stage follow the window: its size, the page's zoom and the screen's `devicePixelRatio`
+ * (the window moved to another screen). The adapter resizes the renderer (`HostAdapter.setViewport`,
+ * from its `liveViewport` extension), everything laid out with `useViewport()` follows, and nothing
+ * reloads. Call it once in the app, under the renderer's `render`, and start with
+ * `browser: { reloadOnResize: false }`. Returns the stage; its listeners go with the owner.
+ *
+ * On a phone or a tablet a change of the height alone leaves the stage as it is, as the browser's
+ * bars and the on-screen keyboard change it (not with `desktop` or `compute`).
+ */
+export function createViewport(options: ViewportOptions = {}): Accessor<Stage> {
+  const host = useHost();
+  const compute = options.compute ?? (() => createStage({ desktop: options.desktop }));
+  let last = compute();
+  const [current, setCurrent] = createSignal<Stage>(last, { ownedWrite: true });
+  const apply = () => host.setViewport?.(last.width, last.height, last);
+  // The renderer may have started on another stage, or the window changed while the fonts loaded.
+  apply();
+  if (typeof addEventListener !== "function") return current;
+
+  const keepsHeight = !options.compute && !options.desktop && isTouch();
+  let width = innerWidth;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let screen: MediaQueryList | undefined;
+  const update = () => {
+    watchScreen();
+    if (keepsHeight && innerWidth === width) return;
+    width = innerWidth;
+    const next = compute();
+    if (sameStage(last, next)) return;
+    last = next;
+    apply();
+    setCurrent(next);
+    options.onResize?.(next);
+  };
+  const changed = () => {
+    if (!options.debounce) return update();
+    clearTimeout(timer);
+    timer = setTimeout(update, options.debounce);
+  };
+  // No event tells of another `devicePixelRatio`: a query for the one now stops matching.
+  const watchScreen = () => {
+    screen?.removeEventListener?.("change", changed);
+    screen = typeof matchMedia === "function" ? matchMedia(`(resolution: ${devicePixelRatio}dppx)`) : undefined;
+    screen?.addEventListener?.("change", changed);
+  };
+  watchScreen();
+  addEventListener("resize", changed);
+  onCleanup(() => {
+    clearTimeout(timer);
+    removeEventListener("resize", changed);
+    screen?.removeEventListener?.("change", changed);
+  });
+  return current;
+}

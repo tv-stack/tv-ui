@@ -155,7 +155,7 @@ Every [Focusable](/base/host#focusable) prop except `children`, `onPress`, `onKe
 | `renderItem` | `(option: SelectOption<V>, state: SelectItemState) => Element` | | Draws an option inside its row. Default: the label, the description and a dot when selected. |
 | `style` | `BoxStyleSheet` | | The field's look. Default: a dark fill that turns `focusColor` with focus. |
 | `look` | `SelectLook` | | The menu's look, below. |
-| `chevron` | `boolean` | `true` | A chevron at the field's end. |
+| `chevron` | `boolean` | `true` | A chevron at the field's end: the `chevronDown` vector icon, centered both ways (the drawn `Chevron` when the adapter has no images). |
 | `width`, `height` | `number` | `400`, `itemHeight` | The field's size. |
 
 `SelectLook`: `fontFamily`, `fontSize` (26), `textColor`, `mutedColor` (placeholder, headings, descriptions), `menuColor`, `focusColor`, `focusTextColor`, `checkColor`, `border`, `radius` (12), `padding` (8), `itemHeight` (`fontSize * 2`), `itemPadding` (20), `offset` (8, between the field and the menu).

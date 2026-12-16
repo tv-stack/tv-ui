@@ -1,4 +1,4 @@
-import { focusFill } from "@tv-ui/core";
+import { focusFill, borderWidth } from "@tv-ui/core";
 // The styled kit's look for an Input's edit menus, from the theme. Shared by ../context-menu and
 // ../touch-menu; opt-in like them.
 import type { ThemeTokens } from "@tv-ui/core";
@@ -16,7 +16,7 @@ export function editMenuLook(theme: ThemeTokens): EditMenuLook {
     color: c.surface,
     focusColor: focusFill(theme).fill,
     focusTextColor: focusFill(theme).ink,
-    border: { width: 2, color: c.border },
+    border: { width: borderWidth(theme), color: c.border },
     radius: theme.radius.md,
     padding: theme.spacing.xs,
     itemHeight: theme.typography.sm.lineHeight + theme.spacing.sm,

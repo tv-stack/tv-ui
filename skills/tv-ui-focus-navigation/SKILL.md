@@ -278,10 +278,14 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   ease by at most 34 ms) and a speed-keeping spring for list scrolls halved the per-frame spread of a
   held Down on a TV together, but a step then takes about 0.7 s to rest; neither is adopted. Measure
   a change here as the `tv-ui-testing` skill says (Checking scroll motion).
-- The hover look: under a theme, base `Focusable` adds to a style sheet without its own `$hover`
-  a ring half `focus.ringWidth` wide (at least 2) in `colors.mutedForeground`, placed as the focus
-  ring is (`focusRing(theme, color, width)`), with a base `noRing(theme)`. It stays distinct from the ring; the focused node shows no hover look (its
-  `$focus`, added later, wins). Give a style sheet its own `$hover` to change it.
+- The hover look: under a theme and once `usePointer` runs (it sets the look, so an app without a
+  pointer carries none of its code), base `Focusable` adds to a style sheet without its own `$hover`
+  a color change, never a ring (the ring is the focus's alone): a control with its own inner border
+  (a Select's frame) turns that border `colors.mutedForeground` at the same width; any other with a
+  fill tints it `HOVER_TINT` (12%) toward `colors.foreground`, or `colors.background` for a fill near
+  the foreground (`hoverTint`, `packages/core/src/color.ts`; a transparent fill becomes a faint foreground); one with neither gets none. The focused node shows
+  no hover look (its `$focus`, added later, wins). Give a style sheet its own `$hover` to change it
+  (`Card` keeps a ring on its artwork, the theme's `borderWidth` wide, where a tint would not show).
 - With the adapter's `scroll` extension and a Scroll Bar on a list (`scrollBar` prop or
   `<ScrollBar target>`), the wheel and the trackpad scroll that list by pixels instead, and focus
   stays where it was: the innermost list that can still move along the wheel's axis takes the

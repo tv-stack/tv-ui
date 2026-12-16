@@ -54,6 +54,10 @@ import {
   useOverlay,
   Marquee,
   createMarqueeTrigger,
+  LiveTexture,
+  SplitPane,
+  Collapsible,
+  TreeView,
 } from "@tv-ui/base";
 import { Switch, darkTheme, skeletonColor, Button as StyledButton, Tag as StyledTag } from "@tv-ui/component";
 import { Artwork, Card } from "@tv-ui/block/card";
@@ -408,7 +412,7 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       let size: { width: number; height: number } | undefined;
       const Probe = () => {
         const stage = useViewport();
-        size = stage();
+        size = untrack(stage);
         return <Box width={10} height={10} />;
       };
       const onSelect = vi.fn();
@@ -964,7 +968,7 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       let target: HostNode | undefined;
       const order: string[] = [];
       function Probe() {
-        size = useViewport()();
+        size = untrack(useViewport());
         active = useActiveNode();
         const focusNode = useFocus();
         return (
@@ -1441,6 +1445,116 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       expect(value()).toBe(3);
       await click(root, 220, 20);
       expect(value()).toBe(5);
+    });
+
+    spec("FocusScope: global receives keys when nothing is focused and skips while editing text", async () => {
+      const seen: string[] = [];
+      let host!: ReturnType<typeof useHost>;
+      function App() {
+        host = useHost();
+        return (
+          <FocusScope
+            global
+            onKeyDown={(e) => {
+              seen.push(e.key);
+              return true;
+            }}
+          >
+            <Input label="Editor field" width={300} height={48} defaultValue="hi" />
+          </FocusScope>
+        );
+      }
+      const { root, keyDown, focus } = await mount(() => <App />);
+      // Nothing focused yet: global scope receives the key.
+      await keyDown("k");
+      expect(seen).toEqual(["k"]);
+      // Focus and enter editing on Input: global scope skips while text input is open.
+      const field = root.children()[0]!;
+      await focus(field);
+      await keyDown("Enter");
+      if (host.isEditingText?.()) {
+        seen.length = 0;
+        await keyDown("Escape");
+        // Escape exits editing in Input, never reaching global scope while editing.
+        expect(seen).toEqual([]);
+      }
+    });
+
+    spec("setViewport updates useViewport reactively when supported", async () => {
+      let read!: () => { width: number; height: number };
+      let host!: ReturnType<typeof useHost>;
+      function App() {
+        host = useHost();
+        read = useViewport();
+        return <Box width={read().width} height={read().height} />;
+      }
+      const { root } = await mount(() => <App />);
+      expect(root.style("width")).toBe(1920);
+      expect(root.style("height")).toBe(1080);
+      if (host.setViewport) {
+        host.setViewport(1440, 900);
+        flush();
+        expect(read()).toEqual({ width: 1440, height: 900 });
+        expect(root.style("width")).toBe(1440);
+        expect(root.style("height")).toBe(900);
+        host.setViewport(1920, 1080);
+        flush();
+        expect(root.style("width")).toBe(1920);
+      }
+    });
+
+    spec("LiveTexture draws its source in a box of its size, and its fallback without one", async () => {
+      const picture = { width: 64, height: 36, getContext: () => null } as unknown as HTMLCanvasElement;
+      const [source, setSource] = createSignal<HTMLCanvasElement | null>(null);
+      const { root } = await mount(() => <LiveTexture source={source()} width={320} height={180} radius={12} color="#102030ff" fallback={<Text>No signal</Text>} />);
+      expect(root.children().map((c) => c.text())).toEqual(["No signal"]);
+      expect(root.fill()).toBe("#102030ff");
+      setSource(() => picture);
+      flush();
+      const [box] = root.children();
+      expect(root.children()).toHaveLength(1);
+      expect(box!.text()).toBe("");
+      expect([box!.style("width"), box!.style("height"), box!.style("radius")]).toEqual([320, 180, 12]);
+      // Nothing white before its pixels are in: the box under it shows.
+      expect(box!.fill()).toBe("#00000000");
+      setSource(null);
+      flush();
+      expect(root.children().map((c) => c.text())).toEqual(["No signal"]);
+    });
+
+    spec("SplitPane, Collapsible, and TreeView work with remote keys on every adapter", async () => {
+      const sizes: number[] = [];
+      const { root, focus, key } = await mount(() => (
+        <SplitPane width={600} height={400} defaultSize={200} onSizeChange={(s) => sizes.push(s)} first={<Box />} second={<Box />} />
+      ));
+      await focus(root.children()[1]!);
+      await key("right");
+      expect(sizes.at(-1)).toBe(216);
+
+      const toggled: boolean[] = [];
+      const col = await mount(() => (
+        <Collapsible label="Section" onOpenChange={(o) => toggled.push(o)} trigger={<Text>Section</Text>}>
+          <Text>Body</Text>
+        </Collapsible>
+      ));
+      await col.focus(col.root.children()[0]!);
+      await col.key("enter");
+      expect(toggled).toEqual([true]);
+
+      const picked: string[] = [];
+      const tree = await mount(() => (
+        <TreeView
+          items={[
+            { value: "root", label: "Root", items: [{ value: "leaf", label: "Leaf" }] },
+          ]}
+          onValueChange={(v) => picked.push(v)}
+        />
+      ));
+      await tree.focus(tree.root);
+      await tree.key("right");
+      await tree.key("down");
+      await tree.key("enter");
+      expect(picked).toEqual(["leaf"]);
     });
   });
 }

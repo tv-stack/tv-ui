@@ -1,5 +1,6 @@
 // Live versions of the examples on docs/base/number-input.
 import { NumberInput, type NumberInputProps } from "@tv-ui/base";
+import { numberScrub } from "@tv-ui/base/number-input/scrub";
 import { useLook, usePalette, type Palette } from "./look";
 
 // The docs' base examples are unstyled; previews add this one look so the field and its focus show.
@@ -60,6 +61,24 @@ export const custom = () => {
       }}
       stepperLabels={["Cooler", "Warmer"]}
       style={field(p)}
+      {...text(p)}
+    />
+  );
+};
+
+export const scrub = () => {
+  const p = usePalette();
+  return (
+    <NumberInput
+      autofocus
+      label="Opacity"
+      defaultValue={75}
+      min={0}
+      max={100}
+      step={1}
+      scrub={numberScrub()}
+      style={field(p)}
+      stepperStyle={stepper(p)}
       {...text(p)}
     />
   );

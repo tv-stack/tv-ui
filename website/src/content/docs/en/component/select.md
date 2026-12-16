@@ -330,7 +330,7 @@ While the pointer is in use under an adapter that hides the focus look (`focusVi
 With [`usePointer`](/base/pointer) running:
 
 - **Click** on the field opens the menu; **click** on an option chooses it.
-- **Hover** over an option marks it; a click chooses it.
+- **Hover** over the field turns its border `colors.mutedForeground` at the same width (no ring); over an option it marks it, and a click chooses it.
 - **Wheel** moves through the options.
 - A **click** outside the menu closes it.
 

@@ -188,9 +188,38 @@ export interface HostPointerEvent {
   /** 1 for a single click or tap, 2 for a double, 3 for a triple; a move and a release carry the press's. */
   clicks: number;
   shift: boolean;
+  /** Modifier keys held during the pointer event. */
+  ctrl?: boolean;
+  alt?: boolean;
+  meta?: boolean;
+  /** Mouse button that triggered a press or release (0 primary, 1 middle, 2 secondary). */
+  button?: number;
+  /** Bitmask of mouse buttons currently held (1 primary, 2 secondary, 4 middle). */
+  buttons?: number;
   /** Default `"mouse"`: what an adapter that cannot tell reports. */
   pointerType?: HostPointerType;
 }
+
+/**
+ * Extra details carried by a wheel event over a scroll/wheel target: the pointer position in stage
+ * pixels, raw deltas, and modifier keys held (e.g. `ctrl` for pinch/zoom).
+ */
+export interface HostWheelEvent {
+  x: number;
+  y: number;
+  deltaX: number;
+  deltaY: number;
+  ctrl: boolean;
+  alt: boolean;
+  meta: boolean;
+  shift: boolean;
+}
+
+/**
+ * Says whether a DOM event's target is an element of the page's own (an embedded code editor) that
+ * the canvas app's listeners leave alone: `externalTarget()` makes one.
+ */
+export type TargetFilter = (target: EventTarget | null) => boolean;
 
 /** The end of a press. */
 export interface HostPointerUpEvent extends HostPointerEvent {
@@ -249,6 +278,12 @@ export interface FocusableProps extends BoxProps {
    * `onPress`. A `Link` sets it; a card that is a link may set it too.
    */
   href?: string;
+  /**
+   * CSS mouse cursor shown while the pointer hovers this focusable (e.g. `"pointer"`, `"default"`,
+   * `"text"`, `"col-resize"`, `"row-resize"`, `"ew-resize"`, `"ns-resize"`, `"grab"`, `"grabbing"`,
+   * `"crosshair"`). Default `"pointer"` when unset. Ignored on a TV with no mouse.
+   */
+  cursor?: string;
 }
 
 export type ListScroll = "auto" | "edge" | "always" | "none";
@@ -355,6 +390,11 @@ export interface PointerOptions {
   throttle?: number;
   /** Hit-test children drawn outside their parent's bounds as well; only a clipping box cuts a subtree off. Default `false`. */
   respectClipping?: boolean;
+  /**
+   * Leaves alone the pointer, wheel and key events this says belong to the page's own elements (a code
+   * editor over the canvas): `externalTarget()`. Default none.
+   */
+  ignoreTarget?: TargetFilter;
 }
 
 /** The font a run of text is measured in. Unset fields take the adapter's defaults, as `Text` does. */
@@ -432,12 +472,30 @@ export interface FocusScopeProps extends BoxProps {
   /** The arrow keys never move focus out of it: past its edges they do nothing. */
   trap?: boolean;
   /**
+   * Also receives keys when nothing in the app has focus (`activeNode() === null`), as a root
+   * keyboard shortcut scope. Skips firing while a text input is active unless `ignoreWhileEditing`
+   * is `false`. Needs the adapter's `desktop` extension. Read once. Default `false`.
+   */
+  global?: boolean;
+  /**
+   * When `true` (the default for `global` scopes), skips `onKeyDown` while a platform text input or
+   * DOM text field is actively being edited (`isEditingText()`), so app shortcuts do not hijack
+   * typing. Needs the adapter's `desktop` extension.
+   */
+  ignoreWhileEditing?: boolean;
+  /**
    * Called for a key a focused node inside it did not consume (Back, Escape, an arrow at a list's
-   * end), or that it got while focused itself. Return `true` to consume it.
+   * end), or that it got while focused itself (or when nothing is focused with `global`). Return
+   * `true` to consume it.
    */
   onKeyDown?: (event: HostKeyEvent) => boolean | void;
   /** Called with `true` when focus enters it (or a node inside it), `false` when focus leaves it. */
   onFocusWithin?: (focused: boolean) => void;
+  /**
+   * Called with `true` (and the hovered node) when a hovering pointer enters a focusable inside it,
+   * and `false` when the pointer leaves. Needs the adapter's `desktop` extension.
+   */
+  onHoverWithin?: (hovered: boolean, target?: HostNode) => void;
 }
 
 /**
@@ -470,6 +528,36 @@ export interface HostImageProps extends BoxProps {
   onError?: (error: Error) => void;
 }
 
+/**
+ * Pixels the page itself draws or decodes: a canvas, a bitmap, a video or a loaded image. What a
+ * `LiveTexture` shows.
+ */
+export type LiveTextureSource = HTMLCanvasElement | OffscreenCanvas | ImageBitmap | HTMLVideoElement | HTMLImageElement;
+
+/**
+ * A pixel source and when it changed: made with `createLiveSource`, drawn by one or more
+ * `LiveTexture` components. It knows nothing of the renderer; the adapter subscribes to it.
+ */
+export interface LiveSource {
+  /** The pixels to draw now; `null` draws nothing and frees the GPU texture. */
+  readonly source: LiveTextureSource | null;
+  /**
+   * Says the pixels changed: every box that shows the source draws them in the next frame. Pass
+   * another source to swap it (the next `ImageBitmap`), or `null` to draw nothing. Several calls
+   * before a frame make one upload.
+   */
+  update(source?: LiveTextureSource | null): void;
+  /** Calls `listener` after each {@link LiveSource.update}; returns what stops it. For adapters. */
+  subscribe(listener: () => void): () => void;
+}
+
+/** Props of the adapter's live texture: a box that draws a {@link LiveSource}, its corners following `radius`. */
+export interface HostLiveTextureProps extends BoxProps {
+  source: LiveSource;
+  /** How the pixels fill the box. Default `"fill"`. */
+  fit?: ImageFit;
+}
+
 /** What the platform's text entry is asked to edit. */
 export interface TextInputSession {
   value: string;
@@ -481,6 +569,12 @@ export interface TextInputSession {
   readOnly?: boolean;
   /** The keyboard to show. Default `"text"`. */
   inputMode?: "text" | "numeric" | "decimal" | "email" | "tel" | "url" | "search";
+  /**
+   * Where the caret is now, in the focused component's own pixels. Read by the adapters' opt-in
+   * `desktop` extension, which keeps the hidden DOM input there so an input method's candidates open
+   * beside the caret.
+   */
+  rect?: () => HostLayout;
   /**
    * The platform changed the text: an on-screen keyboard, an input method, a paste or a cut.
    * `composing` is true while an input method has not committed its text yet.
@@ -545,15 +639,21 @@ export interface HostScroll {
   scrollTo(node: HostNode, orientation: Orientation, offset: number, smooth?: boolean): void;
   /**
    * Hands the wheel and the trackpad, while the pointer is over `node`'s viewport, to `onWheel`: a
-   * delta in stage pixels along `orientation` (lines and pages converted), and whether it is a
-   * wheel's notch, to ease towards (`smooth`), rather than a trackpad's delta, to follow as it comes.
-   * Return `true` to take it: lists then do not step through it as through arrow keys. The innermost
-   * container under the pointer hears a gesture first and keeps it to its end; at its own end, the
-   * next gesture goes to the container around it. Returns the function that stops. Works while
-   * `usePointer` is on. When a remote key follows, the adapter first brings the focused item back
-   * into view in the containers the pointer scrolled.
+   * delta in stage pixels along `orientation` (lines and pages converted), whether it is a wheel's
+   * notch to ease towards (`smooth`), and optional wheel details (`event`: stage pointer `(x, y)`,
+   * raw deltas, modifier keys). Pass `{ ctrl: true }` in `options` to also receive `Ctrl+wheel`
+   * (pinch/zoom) gestures. Return `true` to take it: lists then do not step through it as through
+   * arrow keys. The innermost container under the pointer hears a gesture first and keeps it to its
+   * end; at its own end, the next gesture goes to the container around it. Returns the function that
+   * stops. Works while `usePointer` is on. When a remote key follows, the adapter first brings the
+   * focused item back into view in the containers the pointer scrolled.
    */
-  wheel(node: HostNode, orientation: Orientation, onWheel: (delta: number, smooth: boolean) => boolean): () => void;
+  wheel(
+    node: HostNode,
+    orientation: Orientation,
+    onWheel: (delta: number, smooth: boolean, event?: HostWheelEvent) => boolean,
+    options?: { ctrl?: boolean },
+  ): () => void;
   /**
    * Makes `node` a scroll bar for the pointer: hovering it and pressing it reach `input`, and
    * neither moves focus nor presses what is under it. Returns the function that stops. Works while
@@ -622,6 +722,14 @@ export interface HostLinks {
   hovered(): string | null;
 }
 
+/** How a stage is drawn in the window, as {@link HostAdapter.setViewport} takes it. What is left out stays as it is. */
+export interface ViewportScale {
+  /** CSS pixels per stage pixel. */
+  ratio?: number;
+  /** Device pixels per CSS pixel the canvas draws at. */
+  pixelRatio?: number;
+}
+
 /**
  * The contract between tv-ui and a TV UI library. An adapter supplies these host components
  * and services; every kit component is built from them and from nothing else.
@@ -686,6 +794,13 @@ export interface HostAdapter {
    */
   viewport?(): { width: number; height: number };
   /**
+   * Gives the stage another size, and with `scale` another scale and pixel ratio, with no page
+   * reload: the canvas, its drawing buffer and {@link viewport} follow; textures, nodes and the focus
+   * stay. The adapters' opt-in `liveViewport` extension adds it, and `createViewport`
+   * (`@tv-ui/app/viewport`) calls it as the window changes. Absent without the extension.
+   */
+  setViewport?(width: number, height: number, scale?: ViewportScale): void;
+  /**
    * The node that has focus now, to give it back when a layer closes; null once the focused node is
    * taken off the stage. Optional: without it, focus is not given back.
    */
@@ -716,6 +831,13 @@ export interface HostAdapter {
    * their fallback without it.
    */
   Image?: Component<HostImageProps>;
+  /**
+   * Draws live pixels (a canvas, a bitmap, a video) in a box, uploading them again each time their
+   * {@link LiveSource} says they changed, and frees the GPU texture when the last box that shows them
+   * unmounts. Optional, from the adapter's `liveTexture` extension: without it, `LiveTexture` draws
+   * its fallback.
+   */
+  LiveTexture?: Component<HostLiveTextureProps>;
   /**
    * Calls `callback` before every frame the platform draws, with the time in milliseconds, until the
    * returned function is called: the clock of looping animations (a spinner, a shimmer). Optional:
@@ -760,6 +882,17 @@ export interface HostAdapter {
    * Optional, with {@link listState}.
    */
   restoreList?(node: HostNode, state: { offset?: number; selected?: number }): boolean;
+  /**
+   * Holds a CSS mouse cursor on the app's canvas over whatever hover asks for (e.g. `"col-resize"`,
+   * `"ew-resize"`, `"grabbing"` during a drag), or releases it back to hover when called with
+   * `undefined`. Optional, from the adapter's `desktop` extension.
+   */
+  setCursor?(cursor?: string): void;
+  /**
+   * Whether a platform text input (or an external DOM text control) is currently active for text
+   * editing, so global keyboard shortcuts can avoid hijacking typing. Optional.
+   */
+  isEditingText?(): boolean;
 }
 
 /**

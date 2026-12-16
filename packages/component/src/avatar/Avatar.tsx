@@ -1,4 +1,5 @@
 import { omit } from "solid-js";
+import { borderWidth } from "@tv-ui/core";
 import {
   Avatar as BaseAvatar,
   AvatarGroup as BaseAvatarGroup,
@@ -50,7 +51,7 @@ export function Avatar(props: AvatarProps) {
       size={size()}
       scheme={isLight(theme.colors.background) ? "light" : "dark"}
       color={props.color ?? (props.name ? undefined : theme.colors.muted)}
-      border={props.border ?? { width: 2, color: theme.colors.border }}
+      border={props.border ?? { width: borderWidth(theme), color: theme.colors.border }}
       placeholder={props.placeholder ?? <Icon icon={user} size={Math.round(size() * 0.5)} tone="muted" />}
     />
   );

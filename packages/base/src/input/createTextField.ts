@@ -309,6 +309,12 @@ export function createTextField(
       multiline: !!props.multiline,
       readOnly: !!props.readOnly,
       inputMode: props.inputMode ?? formatInputMode(props.format),
+      rect: () => untrack(() => {
+        const at = options.origin?.() ?? { x: 0, y: 0 };
+        const c = caretRect();
+        const s = scroll();
+        return { ...c, x: at.x + c.x - s.x, y: at.y + c.y - s.y };
+      }),
       onInput(value, selectionStart, selectionEnd, composing) {
         setTouchHandles(false);
         const next = { value, selection: { anchor: selectionStart, focus: selectionEnd } };

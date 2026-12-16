@@ -65,6 +65,7 @@ Biên dịch JSX của ứng dụng cho kit, như với mọi adapter (chế đ�
 | `announcer` | `false` | Đọc thông báo `announce` và nhãn khi có focus bằng speech synthesis của trình duyệt. |
 | `animate` | `true` | Tạo chuyển động cho `transition` và việc cuộn danh sách; chế độ giảm chuyển động sẽ tắt nó. |
 | `scrollDuration` | 250 | Thời gian (mili giây) một danh sách cuộn tới phần tử con đang có focus. |
+| `ignoreTarget` | không có | Để các phím gõ trong phần tử DOM riêng của trang cho chính chúng: `externalTarget()` từ `@tv-ui/base` ([DOM bên cạnh canvas](/docs/new-app#dom-bên-cạnh-canvas)). |
 
 `tvstack(renderer, options)` chỉ tạo adapter, để dùng với `<HostProvider adapter={…}>`; hàm `handleKey(event)` của nó nhận phím của trang.
 
@@ -127,6 +128,9 @@ Hai adapter vượt qua cùng các bộ kiểm thử dùng chung: [bộ kiểm t
 | `truncate` (cắt chữ sau mọi ký tự còn vừa) | `@tv-ui/adapter-solidtv/truncate` | `@tv-ui/adapter-tvstack/truncate` |
 | `scrollPastEnd` (focus cố định đến mục cuối) | `@tv-ui/adapter-solidtv/scroll-past-end` | `@tv-ui/adapter-tvstack/scroll-past-end` |
 | `scrollMargin` (khoảng chừa quanh hàng có focus) | `@tv-ui/adapter-solidtv/scroll-margin` | `@tv-ui/adapter-tvstack/scroll-margin` |
+| `LiveTexture` (canvas, bitmap hay video trực tiếp) | `@tv-ui/adapter-solidtv/live-texture` | `@tv-ui/adapter-tvstack/live-texture` |
+| `setViewport` (đổi kích thước stage không tải lại), `useViewport()` reactive | `@tv-ui/adapter-solidtv/live-viewport`: các chương trình của renderer được dựng lại một lần, cho stage có kích thước thay đổi được | `@tv-ui/adapter-tvstack/live-viewport`, dựa trên `@tv-stack/renderer/resize` |
+| `setCursor`, bộ gõ cạnh con trỏ soạn thảo, `global`, `ignoreWhileEditing` và `onHoverWithin` của `FocusScope` | `@tv-ui/adapter-solidtv/desktop` | `@tv-ui/adapter-tvstack/desktop` |
 | `ref` | một `ElementNode` | một `Node` của @tv-stack/renderer |
 | Props riêng của thư viện trên box của kit | của @solidtv/solid, qua declaration merging | không có, trừ ba props các block dùng (ở dưới) |
 
@@ -140,7 +144,7 @@ Những gì `@tv-stack/renderer` chưa có, và adapter xử lý thế nào:
 | --- | --- |
 | Không xoay (chỉ dịch chuyển và phóng to đều) | `rotation` bị bỏ qua; bài kiểm thử tương ứng được bỏ qua. Đây là tính năng duy nhất adapter không làm được. |
 | Không có sự kiện ảnh tải xong hay lỗi | Trình duyệt tải ảnh thêm một lần (thường từ cache) để gọi `onLoad` với kích thước ảnh và `onError`. |
-| Không có SVG (ảnh được giải mã thành bitmap) | Một SVG, ví dụ [Icon](/components/icon), được vẽ thành bitmap đúng kích thước box. |
+| Không có SVG (ảnh được giải mã thành bitmap) | Một SVG, ví dụ [Icon](/components/icon), được vẽ thành bitmap bằng kích thước box nhân tỉ lệ điểm ảnh của renderer (không dưới 1), như `@tv-ui/adapter-solidtv` vẽ, nên nét mảnh vẫn sắc nét trên màn hình mật độ cao. |
 | `color` của một node là màu nền dưới ảnh, không phải màu phủ (tint) | `color` của một ảnh chỉ phủ màu lên chính ảnh: ảnh được vẽ thành bitmap nhân với màu đó (mỗi màu một lần), nên một [Icon](/components/icon) có màu không còn vẽ ra một ô vuông. Ảnh khác nguồn (cross-origin) không có CORS thì không đọc lại được và giữ nguyên màu gốc. |
 | Ảnh bị kéo giãn theo node | `contain` và `cover` được bố trí theo kích thước ảnh: chừa viền, hoặc cắt bớt. |
 | Chỉ tạo chuyển động cho `x`, `y`, `scale` và `alpha` | `width`, `height` và `color` được adapter chuyển dần theo ticker của renderer. |

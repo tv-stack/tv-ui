@@ -1,5 +1,7 @@
-import { focusFill } from "@tv-ui/core";
+import { focusFill, borderWidth } from "@tv-ui/core";
 import { omit, type Element } from "solid-js";
+import { chevronRight } from "@tv-ui/core/icons";
+import { Icon } from "../icon";
 import { Box, Menu as BaseMenu, createMenuTrigger, type MenuEntry, type MenuLook, type MenuProps as BaseMenuProps, type MenuTriggerOptions, type OmitProps, type PopupPlacement } from "@tv-ui/base";
 import type { ThemeTokens } from "@tv-ui/core";
 import { Button, type ButtonProps } from "../button";
@@ -40,7 +42,7 @@ export function menuLook(theme: ThemeTokens): MenuLook {
     color: c.surface,
     focusColor: focusFill(theme).fill,
     focusTextColor: focusFill(theme).ink,
-    border: { width: 2, color: c.border },
+    border: { width: borderWidth(theme), color: c.border },
     radius: theme.radius.lg,
     padding: theme.spacing.xs,
     itemHeight: theme.typography.md.lineHeight + theme.spacing.md,
@@ -49,7 +51,7 @@ export function menuLook(theme: ThemeTokens): MenuLook {
     // Drawn, so they do not depend on the font having the glyphs.
     checkMark: (color) => <Box width={MARK} height={MARK} radius={theme.radius.sm} color={color} />,
     radioMark: (color) => <Box width={MARK} height={MARK} radius={theme.radius.full} color={color} />,
-    submenuMark: ">",
+    submenuMark: (color) => <Icon icon={chevronRight} size={MARK} color={color} strokeWidth={2.5} />,
   };
 }
 

@@ -1,6 +1,7 @@
 // Live versions of the examples on docs/component/number-input.
 import { createSignal } from "solid-js";
 import { Box, List, NumberInput, Text, useTheme } from "@tv-ui/component";
+import { numberScrub } from "@tv-ui/component/number-input/scrub";
 
 function Caption(props: { children: string }) {
   const theme = useTheme();
@@ -70,3 +71,10 @@ export const events = () => {
     </Box>
   );
 };
+
+export const scrub = () => (
+  <Box direction="column" gap={24}>
+    <NumberInput autofocus label="Opacity" suffix="%" defaultValue={75} min={0} max={100} step={1} scrub={numberScrub()} width={320} />
+    <Caption>Drag horizontally on the label or field (Shift for fine, Alt for coarse)</Caption>
+  </Box>
+);

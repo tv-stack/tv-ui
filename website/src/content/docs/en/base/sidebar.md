@@ -164,6 +164,7 @@ Box props except `children`, `direction` and `width` are accepted (position, `he
 | `autofocus` | `boolean` | `false` | Takes focus when it mounts, on the current page. |
 | `itemStyle` | `BoxStyleSheet \| (state: SidebarItemState) => BoxStyleSheet` | | Each item's box; `$pressed` is the current page. |
 | `itemTransition` | `BoxProps["transition"]` | | Each item's transitions. |
+| `expandMark` | `(expanded: boolean, color) => Element` | a `+` or `–` glyph | Draws the mark of an item with children, open or closed. The styled Sidebar draws a chevron icon. |
 | `item` | `(item, state: Accessor<SidebarItemState>) => Element` | icon, label, badge, branch mark | Draws an item's content. |
 | `words` | `TreeWords` | English | The words an item is announced with. |
 | `fontFamily`, `fontSize`, `textColor`, `activeTextColor`, `mutedTextColor` | | `fontSize` 30 | The default content's text; `mutedTextColor` for headings and badges. |

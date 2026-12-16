@@ -65,6 +65,7 @@ Compile the app's JSX for the kit, as with any adapter (Solid's universal mode, 
 | `announcer` | `false` | Speaks `announce` messages and focused labels with the browser's speech synthesis. |
 | `animate` | `true` | Animates `transition`s and list scrolls; reduced motion turns it off. |
 | `scrollDuration` | 250 | How long a list takes to scroll to its focused child, in milliseconds. |
+| `ignoreTarget` | none | Leaves the keys typed in the page's own DOM elements to them: `externalTarget()` from `@tv-ui/base` ([DOM beside the canvas](/docs/new-app#dom-beside-the-canvas)). |
 
 `tvstack(renderer, options)` makes the adapter alone, for `<HostProvider adapter={…}>`; its `handleKey(event)` takes the document's keys.
 
@@ -127,6 +128,9 @@ Both adapters pass the same shared suites: the [conformance suite](/docs/adapter
 | `truncate` (text cut after every character that fits) | `@tv-ui/adapter-solidtv/truncate` | `@tv-ui/adapter-tvstack/truncate` |
 | `scrollPastEnd` (fixed focus to the last item) | `@tv-ui/adapter-solidtv/scroll-past-end` | `@tv-ui/adapter-tvstack/scroll-past-end` |
 | `scrollMargin` (room around the focused row) | `@tv-ui/adapter-solidtv/scroll-margin` | `@tv-ui/adapter-tvstack/scroll-margin` |
+| `LiveTexture` (a live canvas, bitmap or video) | `@tv-ui/adapter-solidtv/live-texture` | `@tv-ui/adapter-tvstack/live-texture` |
+| `setViewport` (the stage resized with no reload), reactive `useViewport()` | `@tv-ui/adapter-solidtv/live-viewport`: the renderer's programs are built once more, for a stage whose size can change | `@tv-ui/adapter-tvstack/live-viewport`, over `@tv-stack/renderer/resize` |
+| `setCursor`, the input method beside the caret, `FocusScope`'s `global`, `ignoreWhileEditing` and `onHoverWithin` | `@tv-ui/adapter-solidtv/desktop` | `@tv-ui/adapter-tvstack/desktop` |
 | `ref` | an `ElementNode` | a `Node` of @tv-stack/renderer |
 | Library props on kit boxes | @solidtv/solid's, by declaration merging | none, except the three the blocks use (below) |
 
@@ -140,7 +144,7 @@ What `@tv-stack/renderer` does not have, and what the adapter does about it:
 | --- | --- |
 | No rotation (translate and uniform scale only) | `rotation` is ignored; its conformance spec is skipped. It is the one feature the adapter cannot match. |
 | No image load or error events | The browser loads the image once more (from its cache, mostly) to call `onLoad` with its size and `onError`. |
-| No SVG (images are decoded as bitmaps) | An SVG, such as an [Icon](/components/icon), is drawn to a bitmap at its box's size. |
+| No SVG (images are decoded as bitmaps) | An SVG, such as an [Icon](/components/icon), is drawn to a bitmap at its box's size times the renderer's pixel ratio (never below 1), as `@tv-ui/adapter-solidtv` draws one, so thin strokes stay sharp on a high-density screen. |
 | A node's `color` is a fill under its image, never a tint | An image's `color` tints the picture only: the picture is drawn to a bitmap multiplied by the color (once per color), so a tinted [Icon](/components/icon) draws no square. A cross-origin image served without CORS cannot be read back and stays untinted. |
 | Images are stretched to their node | `contain` and `cover` are laid out from the image's size: letterboxed, or clipped. |
 | Animations of `x`, `y`, `scale` and `alpha` only | `width`, `height` and `color` step on the renderer's ticker in the adapter. |

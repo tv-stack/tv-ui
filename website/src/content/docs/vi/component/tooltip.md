@@ -67,7 +67,7 @@ Khi đi dọc hàng, tooltip đầu tiên phải chờ, còn các tooltip tiếp
 
 ### Phím tắt
 
-`shortcut` hiện một phím trên remote hoặc phím tắt bàn phím làm cùng việc đó, trong một ô nhỏ sau văn bản:
+Một văn bản vừa một dòng nằm giữa bong bóng. `shortcut` hiện một phím trên remote hoặc phím tắt bàn phím làm cùng việc đó, trong một ô nhỏ ở cuối bong bóng, sau văn bản:
 
 <tv-preview name="component/tooltip/shortcut"></tv-preview>
 
@@ -163,6 +163,7 @@ Mọi prop của [Tooltip base](/base/tooltip#props) đều được nhận tr�
 | `skipDelay` | `number` | `300` | Sau khi một tooltip đóng, tooltip tiếp theo hiện ngay trong khoảng này. |
 | `announcement` | `string \| false` | văn bản | Điều nó nói với trình đọc màn hình; `false` để không nói gì. |
 | `disabled` | `boolean` | `false` | Không bao giờ hiện. |
+| `hover` | `boolean` | `false` | Cũng hiện khi con trỏ rê lên mục kích hoạt (cần extension `desktop` của adapter). Hiện theo focus vẫn hoạt động. |
 | `open`, `defaultOpen`, `onOpenChange` | | | Cho ứng dụng hiện nó, chẳng hạn một gợi ý trong lần đầu ghé thăm. |
 | `onPlacement` | `(placement) => void` | | Nó đã đặt ở đâu: `{ x, y, side, arrow }`. |
 | `animated` | `boolean` | `true` | Mờ dần vào và ra theo chuyển động của theme. |

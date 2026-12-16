@@ -4,6 +4,7 @@
 import { runWithOwner } from "solid-js";
 import { isFocused } from "@solidtv/solid";
 import { focusableAt, pointerExtension } from "./pointer-extension";
+import { modsOf } from "./press";
 import { listHooks } from "./list-hooks";
 import type { HostAdapterExtension } from "@tv-ui/base";
 
@@ -14,14 +15,14 @@ const listen = pointerExtension((root, options) => {
   let lastTouch = -Infinity;
   const onTouch = () => void (lastTouch = Date.now());
   const onContextMenu = (e: MouseEvent) => {
-    if (Date.now() - lastTouch < AFTER_TOUCH) return;
+    if (Date.now() - lastTouch < AFTER_TOUCH || options.ignoreTarget?.(e.target)) return;
     const hit = focusableAt(root, e.clientX, e.clientY, options.respectClipping ?? false, "onContextMenu");
     if (!hit) return;
     if (!isFocused(hit.node)) {
       listHooks.pointerFocus?.(hit.node);
       hit.node.setFocus();
     }
-    const event = { ...hit.event, clicks: 1, shift: !!e.shiftKey };
+    const event = { ...hit.event, clicks: 1, ...modsOf(e) };
     if (runWithOwner(null, () => hit.props.onContextMenu!(event)) === true) e.preventDefault();
   };
   window.addEventListener("touchstart", onTouch, { capture: true, passive: true });

@@ -14,7 +14,7 @@ import { nearestVisible } from "@tv-ui/adapter-tvstack/focus-entry";
 import { focusVisible } from "@tv-ui/adapter-tvstack/focus-visible";
 import { touch } from "@tv-ui/adapter-tvstack/touch";
 import { truncate } from "@tv-ui/adapter-tvstack/truncate";
-import { usePointer, type HostAdapterExtension } from "@tv-ui/base";
+import { usePointer, type HostAdapterExtension, type ExternalTarget } from "@tv-ui/base";
 import { darkTheme } from "@tv-ui/component";
 import type { Element } from "solid-js";
 import { appRoot, setupBrowser, type BrowserOptions } from "./browser";
@@ -65,6 +65,11 @@ export interface TvStackStartOptions {
   renderer?: Omit<RendererOptions, "width" | "height" | "ratio">;
   /** The browser setup (`setupBrowser`); `false` leaves the browser alone. */
   browser?: BrowserOptions | false;
+  /**
+   * For a page with DOM elements of its own over the canvas (a code editor): `externalTarget()` from
+   * `@tv-ui/base`. The keys, the pointer and the wheel over them are left to them. Default none.
+   */
+  ignoreTarget?: ExternalTarget;
   /** The mouse, a pointer remote and a finger (`usePointer`). Default `true`. */
   pointer?: boolean;
   /** The element (or its id) the canvas goes in. Default `"app"`, else the body. */
@@ -95,13 +100,14 @@ export async function startTvStack(options: TvStackStartOptions = {}) {
   const canvas = (renderer as { canvas?: HTMLCanvasElement }).canvas;
   if (canvas) Object.assign(canvas.style, { width: `${stage.width * stage.ratio}px`, height: `${stage.height * stage.ratio}px` });
 
+  const { ignoreTarget } = options;
   const extensions = [...(options.extensions ?? tvStackDefaults(options.off)), ...(options.add ?? [])];
   const render = (app: () => Element) => {
-    const adapterOptions = { ...options.adapter, fontFamily: family, extensions } as TvStackOptions;
+    const adapterOptions = { ...options.adapter, fontFamily: family, extensions, ignoreTarget };
     const mounted = renderTvStack(
       () => {
-        if (options.browser !== false) setupBrowser(options.browser);
-        if (options.pointer !== false) usePointer();
+        if (options.browser !== false) setupBrowser({ ignoreTarget, ...options.browser });
+        if (options.pointer !== false) usePointer({ ignoreTarget });
         return app();
       },
       renderer,

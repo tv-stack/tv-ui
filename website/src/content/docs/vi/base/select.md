@@ -155,7 +155,7 @@ Nhận mọi prop của [Focusable](/base/host#focusable) trừ `children`, `onP
 | `renderItem` | `(option: SelectOption<V>, state: SelectItemState) => Element` | | Vẽ một lựa chọn bên trong hàng của nó. Mặc định: nhãn, mô tả và một chấm khi được chọn. |
 | `style` | `BoxStyleSheet` | | Giao diện của ô. Mặc định: nền tối chuyển sang `focusColor` khi có focus. |
 | `look` | `SelectLook` | | Giao diện của menu, xem bên dưới. |
-| `chevron` | `boolean` | `true` | Một mũi tên ở cuối ô. |
+| `chevron` | `boolean` | `true` | Một mũi tên ở cuối ô: icon vector `chevronDown`, nằm giữa theo cả hai chiều (`Chevron` vẽ bằng thanh khi adapter không có ảnh). |
 | `width`, `height` | `number` | `400`, `itemHeight` | Kích thước của ô. |
 
 `SelectLook`: `fontFamily`, `fontSize` (26), `textColor`, `mutedColor` (placeholder, tiêu đề nhóm, mô tả), `menuColor`, `focusColor`, `focusTextColor`, `checkColor`, `border`, `radius` (12), `padding` (8), `itemHeight` (`fontSize * 2`), `itemPadding` (20), `offset` (8, giữa ô và menu).

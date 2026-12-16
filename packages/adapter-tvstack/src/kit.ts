@@ -3,12 +3,14 @@
 // adapter it is handed. Not a public entry: an app imports the extensions, never this module.
 import { createContext, onCleanup, runWithOwner, type Accessor, type Element } from "solid-js";
 import { Node, type Renderer } from "@tv-stack/renderer";
-import type { BoxProps, BoxStyle, HostAdapter, HostAdapterExtension, HostPointerType, PointerOptions } from "@tv-ui/base";
+import type { BoxProps, BoxStyle, HostAdapter, HostAdapterExtension, HostPointerEvent, HostPointerType, PointerOptions, TargetFilter } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 
 /** What the adapter needs of a renderer: a {@link Renderer}, or a stand-in with these (tests run without WebGL). */
 export type Stage = Pick<Renderer, "root" | "width" | "height" | "measureText" | "addTicker" | "onFrame" | "requestFrame"> & {
   readonly canvas?: HTMLCanvasElement;
+  /** Device pixels per stage pixel (the renderer's); a stage without one reads the window's `devicePixelRatio`. */
+  readonly ratio?: number;
 };
 
 export interface TvStackOptions {
@@ -27,6 +29,11 @@ export interface TvStackOptions {
    * uses none pays for none. Read by {@link render}.
    */
   extensions?: HostAdapterExtension[];
+  /**
+   * Ignores document `keydown` events whose DOM target matches this filter (e.g. an embedded DOM
+   * code editor overlaid on the page). Read by {@link render}. Default off.
+   */
+  ignoreTarget?: TargetFilter;
 }
 
 export type Kind = "box" | "text" | "focusable" | "list" | "scope" | "overlay" | "image";
@@ -192,9 +199,14 @@ export interface StagePoint {
   clientX: number;
   clientY: number;
   type: HostPointerType;
+  /** Mouse button that triggered a press or release (0 primary, 1 middle, 2 secondary). */
+  button?: number;
   /** Buttons held (a move with none is a hover). */
   buttons: number;
   shift: boolean;
+  ctrl?: boolean;
+  alt?: boolean;
+  meta?: boolean;
 }
 
 /**
@@ -220,6 +232,8 @@ export interface WheelLike {
   deltaY: number;
   deltaMode?: number;
   ctrlKey?: boolean;
+  altKey?: boolean;
+  metaKey?: boolean;
   shiftKey?: boolean;
   wheelDeltaX?: number;
   wheelDeltaY?: number;
@@ -238,6 +252,10 @@ export interface TvStackInternal {
   options: TvStackOptions;
   app: Node;
   overlayRoot: Node;
+  /** Stage size reported by `viewport()` (reactive when `liveViewport` is installed). */
+  viewport: () => { width: number; height: number };
+  /** Runs layout and notifies changed `onLayout` listeners. */
+  flushLayout(): void;
   // --- focus ---
   focused(): Node | null;
   /** The focused node, reactive. */
@@ -290,6 +308,8 @@ export interface TvStackInternal {
   addKeyLayer(fn: (e: DomKey) => boolean | void): () => void;
   /** The deepest enabled focusable at a stage point (overlays first). */
   pressableAt(x: number, y: number): Node | null;
+  /** A pointer event at `p` as a handler of `node` gets it. */
+  eventAt(node: Node, p: StagePoint, clicks: number): HostPointerEvent;
   /** A stage point in `node`'s own coordinates. */
   local(node: Node, x: number, y: number): { x: number; y: number };
   cursor: {

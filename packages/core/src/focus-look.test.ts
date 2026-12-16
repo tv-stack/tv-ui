@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { focusFill, focusFills, focusRing, noRing, ringReach } from "./focus-look";
+import { borderWidth, fieldFocus, fieldFocusWidth, focusFill, focusFills, focusRing, frameBorder, noRing, ringReach } from "./focus-look";
 import type { ThemeTokens } from "./tokens";
 
 const theme = (focus: Partial<ThemeTokens["focus"]>, colors: Partial<ThemeTokens["colors"]> = {}) =>
@@ -21,4 +21,17 @@ test("button-like controls fill by default; their own focusStyle wins over the t
   expect(focusFills(theme({}), "ring")).toBe(false);
   expect(focusFill(theme({}))).toEqual({ fill: "#3b82f6ff", ink: "#ffffffff" });
   expect(focusFill(theme({}, { focus: "#2563ebff", focusForeground: "#000000ff" }))).toEqual({ fill: "#2563ebff", ink: "#000000ff" });
+});
+
+test("frames are 2 pixels without a borderWidth; a focused field draws the ring, or with one only recolors its border", () => {
+  const tv = theme({}, { border: "#404040ff" });
+  expect(borderWidth(tv)).toBe(2);
+  expect(frameBorder(tv)).toEqual({ width: 2, color: "#404040ff" });
+  expect(fieldFocus(tv)).toEqual({ width: 4, color: "#3b82f6ff", offset: 3 });
+  expect(fieldFocusWidth(tv)).toBe(4);
+  const hairline = { ...theme({ ringWidth: 2 }, { border: "#404040ff" }), borderWidth: 1 };
+  expect(borderWidth(hairline)).toBe(1);
+  expect(frameBorder(hairline, "#ff0000ff")).toEqual({ width: 1, color: "#ff0000ff" });
+  expect(fieldFocus(hairline)).toEqual({ width: 1, color: "#3b82f6ff" });
+  expect(fieldFocusWidth(hairline)).toBe(1);
 });

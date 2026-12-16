@@ -211,6 +211,13 @@ probes if they cannot read the new thing yet. Do not test one adapter's internal
 rules of overlays belong there too: a Menu closed by a press outside takes focus off its items, and
 a Dialog, Sheet or Popover opened with `defaultOpen` gives focus to its trigger when it closes.
 
+## Live textures and live resize
+
+`test/live.tsx` holds `runLive(name, probe)`, run by each browser adapter's `test/live.test.ts` on its
+real renderer over `test/fake-gl.ts`, a WebGL stand-in that keeps no pixels but counts textures,
+uploads, frees and programs. Test there what must not be created or uploaded twice. What is drawn needs
+a browser: compare a page resized while it runs with one loaded at that size.
+
 ## Feature suite
 
 `test/features.tsx` holds `runFeatures(name, probe, { skip })`: every opt-in extension of an

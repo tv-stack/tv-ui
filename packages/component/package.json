@@ -73,6 +73,30 @@
     "./link/status": {
       "types": "./dist/link/status/index.d.ts",
       "import": "./dist/link/status/index.js"
+    },
+    "./live-texture": {
+      "types": "./dist/live-texture/index.d.ts",
+      "import": "./dist/live-texture/index.js"
+    },
+    "./split-pane": {
+      "types": "./dist/split-pane/index.d.ts",
+      "import": "./dist/split-pane/index.js"
+    },
+    "./collapsible": {
+      "types": "./dist/collapsible/index.d.ts",
+      "import": "./dist/collapsible/index.js"
+    },
+    "./color-picker": {
+      "types": "./dist/color-picker/index.d.ts",
+      "import": "./dist/color-picker/index.js"
+    },
+    "./tree-view": {
+      "types": "./dist/tree-view/index.d.ts",
+      "import": "./dist/tree-view/index.js"
+    },
+    "./number-input/scrub": {
+      "types": "./dist/number-input/scrub/index.d.ts",
+      "import": "./dist/number-input/scrub/index.js"
     }
   },
   "scripts": {

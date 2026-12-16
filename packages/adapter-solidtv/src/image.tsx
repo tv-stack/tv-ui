@@ -3,13 +3,10 @@
 // Opt-in: `createRendererWith([image], options, target)`, from `@tv-ui/adapter-solidtv/image`.
 import { omit, runWithOwner, type Element } from "solid-js";
 import type { ElementNode, NodeProps } from "@solidtv/solid";
-import type { BoxProps, HostAdapterExtension, ImageFit, HostImageProps } from "@tv-ui/base";
-import { toNodeProps } from "./translate";
+import type { BoxProps, HostAdapterExtension, HostImageProps } from "@tv-ui/base";
+import { toNodeProps, toTextureOptions } from "./translate";
 
-/** `fit` as the renderer's texture options: `contain` and `cover` are resize modes, `fill` is none. */
-export function toTextureOptions(fit: ImageFit | undefined): NodeProps["textureOptions"] {
-  return fit === "contain" || fit === "cover" ? { resizeMode: { type: fit } } : undefined;
-}
+export { toTextureOptions };
 
 /**
  * `src` as an absolute address. The renderer fetches images in a worker started from a blob, where a

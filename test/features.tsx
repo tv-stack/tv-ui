@@ -6,7 +6,7 @@
 // with the repo's tests and is not published.
 import { describe, expect, test, vi } from "vitest";
 import { createSignal, Show, type Element } from "solid-js";
-import { Box, Button, Focusable, List, Marquee, Text, createMarqueeTrigger, useHost, useMeasureText, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostScrollMetrics } from "@tv-ui/base";
+import { Box, Button, Focusable, FocusScope, List, Marquee, Text, Tooltip, createMarqueeTrigger, useCursor, useHost, useMeasureText, useViewport, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostPointerEvent, type HostScrollMetrics, type HostWheelEvent } from "@tv-ui/base";
 import { ScrollBar, scrollBar } from "@tv-ui/base/scroll-bar";
 import { CardGrid } from "@tv-ui/block/grid";
 import { ContentRail } from "@tv-ui/block/rail";
@@ -44,6 +44,8 @@ export const FEATURES = [
   "scrollPastEnd",
   "scrollMargin",
   "truncate",
+  "liveViewport",
+  "desktop",
 ] as const;
 export type FeatureName = (typeof FEATURES)[number];
 
@@ -68,6 +70,8 @@ export const FEATURE_MODULES: Record<FeatureName, string> = {
   scrollPastEnd: "scroll-past-end",
   scrollMargin: "scroll-margin",
   truncate: "truncate",
+  liveViewport: "live-viewport",
+  desktop: "desktop",
 };
 
 /** A mounted app, driven as a browser drives it. Points are stage pixels. */
@@ -129,8 +133,8 @@ export interface FeatureApp {
   contextMenu(x: number, y: number): Promise<boolean>;
   /** A remote key held down for `ms` (the page hears its repeats), then let go; then the scrolls it starts end. */
   hold(name: string, ms: number): Promise<void>;
-  /** The wheel turns over (x, y), by pixels. */
-  wheel(x: number, y: number, deltaX: number, deltaY: number): Promise<void>;
+  /** The wheel turns over (x, y), by pixels, with optional modifier keys. */
+  wheel(x: number, y: number, deltaX: number, deltaY: number, options?: { ctrl?: boolean; alt?: boolean; meta?: boolean; shift?: boolean }): Promise<void>;
   /** A finger touches, moves (a frame passes) and lifts, as a phone's browser reports it (a tap's own mouse events too). */
   touchStart(x: number, y: number): Promise<void>;
   touchMove(x: number, y: number): Promise<void>;
@@ -3054,6 +3058,154 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
     spec("truncate: text that fits is not cut, and truncate=\"word\" keeps the renderer's cut", async () => {
       expect((await cutText("Short title", 600, 1)).shown).toBe("Short title");
       expect((await cutText("A Charlie Brown Christmas", 260, 1, { truncate: "word" })).shown).toBe("A Charlie Brown Christmas");
+    });
+
+    spec("desktop: Focusable cursor overrides pointer on hover, and useCursor holds and releases a drag cursor", async () => {
+      let hold!: (cursor?: string) => void;
+      function App() {
+        hold = useCursor();
+        return (
+          <Box width={1920} height={1080}>
+            <Focusable label="Handle" cursor="col-resize" x={100} y={100} width={80} height={200} />
+            <Focusable label="Plain" x={300} y={100} width={80} height={200} />
+          </Box>
+        );
+      }
+      const a = await mount(() => <App />, ["desktop"]);
+      await a.layout();
+      await a.mouseMove(140, 150);
+      expect(a.cursor()).toBe("col-resize");
+      await a.mouseMove(340, 150);
+      expect(a.cursor()).toBe("pointer");
+      hold("ew-resize");
+      expect(a.cursor()).toBe("ew-resize");
+      // Modifier-only keys (Shift/Alt while scrubbing) keep the held drag cursor intact.
+      await a.key("Shift");
+      await a.key("Alt");
+      expect(a.cursor()).toBe("ew-resize");
+      hold(undefined);
+      expect(a.cursor()).toBe("pointer");
+    });
+
+    spec("liveViewport: updates mounted useViewport() reactively even alongside overlay", async () => {
+      let boxRef: HostNode | undefined;
+      function App() {
+        const vp = useViewport();
+        return <Box ref={(n) => (boxRef = n)} width={vp().width} height={vp().height} />;
+      }
+      const a = await mount(() => <App />, ["liveViewport", "overlay"]);
+      await a.layout();
+      expect(a.host().bounds!(boxRef!).width).toBe(1920);
+      a.host().setViewport!(1280, 720);
+      await a.layout();
+      expect(a.host().bounds!(boxRef!).width).toBe(1280);
+      expect(a.host().bounds!(boxRef!).height).toBe(720);
+      a.host().setViewport!(1920, 1080);
+      await a.layout();
+    });
+
+    spec("pointer and wheel: modifiers and coordinates reach onPointerDown and HostScroll.wheel({ ctrl: true })", async () => {
+      let downEvent: HostPointerEvent | undefined;
+      let wheelSeen: { delta: number; event?: HostWheelEvent } | undefined;
+      let listRef: HostNode | undefined;
+      const a = await mount(
+        () => (
+          <Box width={1920} height={1080}>
+            <List ref={(n) => (listRef = n)} orientation="vertical" x={100} y={100} width={600} height={400}>
+              <Focusable
+                label="Canvas item"
+                x={0}
+                y={0}
+                width={600}
+                height={400}
+                onPointerDown={(e) => {
+                  downEvent = e;
+                  return true;
+                }}
+              />
+            </List>
+          </Box>
+        ),
+        ["scroll"],
+      );
+      await a.layout();
+      const stopWheel = a.host().scroll!.wheel(
+        listRef!,
+        "vertical",
+        (delta, _smooth, event) => {
+          wheelSeen = { delta, event };
+          return true;
+        },
+        { ctrl: true },
+      );
+      stops.push(stopWheel);
+      await a.click(200, 150, { ctrl: true, shift: true });
+      expect(downEvent?.ctrl).toBe(true);
+      expect(downEvent?.shift).toBe(true);
+      expect(downEvent?.button).toBe(0);
+
+      await a.wheel(250, 220, 0, -100, { ctrl: true, shift: true });
+      expect(wheelSeen?.event?.ctrl).toBe(true);
+      expect(wheelSeen?.event?.shift).toBe(true);
+      expect(wheelSeen?.event?.x).toBe(250);
+      expect(wheelSeen?.event?.y).toBe(220);
+    });
+
+    spec("tooltip hover: hovering a trigger opens Tooltip without moving focus and leaving closes it", async () => {
+      const states: boolean[] = [];
+      const a = await mount(
+        () => (
+          <Box width={1920} height={1080}>
+            <Tooltip hover x={400} y={300} content="Inspect" delay={50} closeDelay={30} width={160} height={40} onOpenChange={(o) => states.push(o)}>
+              <Button label="Inspect button" width={120} height={50} />
+            </Tooltip>
+          </Box>
+        ),
+        ["overlay", "focusScope", "desktop"],
+      );
+      await a.layout();
+      await a.mouseMove(440, 320);
+      await a.wait(100);
+      expect(states).toEqual([true]);
+      expect(a.focused()).toBeUndefined();
+      // Hovering away hides it.
+      await a.mouseMove(10, 10);
+      await a.wait(100);
+      expect(states).toEqual([true, false]);
+      expect(a.focused()).toBeUndefined();
+    });
+
+    spec("desktop: a global FocusScope hears keys when nothing is focused, and leaves them to a text field", async () => {
+      const keys: string[] = [];
+      const a = await mount(
+        () => (
+          <FocusScope
+            global
+            onKeyDown={(e) => {
+              keys.push(e.key);
+              return true;
+            }}
+          >
+            <Button label="Idle" x={100} y={100} width={120} height={48} />
+          </FocusScope>
+        ),
+        ["focusScope", "desktop"],
+      );
+      await a.layout();
+      expect(a.focused()).toBeUndefined();
+      await a.key("p");
+      expect(keys).toEqual(["p"]);
+      // While a text field of the page has its focus, the key is the field's.
+      const page = globalThis.document;
+      Object.defineProperty(globalThis, "document", { value: Object.create(page ?? null, { activeElement: { value: { tagName: "INPUT" } } }), configurable: true, writable: true });
+      try {
+        await a.key("q");
+      } finally {
+        Object.defineProperty(globalThis, "document", { value: page, configurable: true, writable: true });
+      }
+      expect(keys).toEqual(["p"]);
+      await a.key("r");
+      expect(keys).toEqual(["p", "r"]);
     });
   });
 }

@@ -32,12 +32,13 @@ export function createLinks(options: LinksOptions = {}): HostAdapterExtension {
       const clip = pointer.respectClipping ?? false;
       const linkAt = (e: MouseEvent) => focusableAt(root, e.clientX, e.clientY, clip, "href");
       const open = (href: string, how: "tab" | "window") => host.open(resolveHref(href, globalThis.location?.href), how);
+      const ignored = (e: Event) => pointer.ignoreTarget?.(e.target);
       // The middle button's press would start the browser's scroll mode over a link: not on one.
       const onDown = (e: MouseEvent) => {
-        if (e.button === 1 && windows && linkAt(e)) e.preventDefault();
+        if (!ignored(e) && e.button === 1 && windows && linkAt(e)) e.preventDefault();
       };
       const onAux = (e: MouseEvent) => {
-        if (e.button !== 1 || !windows) return;
+        if (ignored(e) || e.button !== 1 || !windows) return;
         const hit = linkAt(e);
         if (!hit) return;
         e.preventDefault();
@@ -45,6 +46,7 @@ export function createLinks(options: LinksOptions = {}): HostAdapterExtension {
       };
       // Ahead of the pointer's click (capture): a click with Ctrl, Cmd or Shift on a link opens it and presses nothing.
       const onClick = (e: MouseEvent) => {
+        if (ignored(e)) return;
         const how = windows ? clickOpen({ button: e.button ?? 0, ctrl: e.ctrlKey, meta: e.metaKey, shift: e.shiftKey }) : null;
         if (!how) return;
         const hit = linkAt(e);
@@ -54,6 +56,7 @@ export function createLinks(options: LinksOptions = {}): HostAdapterExtension {
         open(hit.props.href!, how);
       };
       const onMove = (e: MouseEvent) => {
+        if (ignored(e)) return hover(null);
         if (e.buttons) return;
         hover(linkAt(e)?.props.href ?? null);
       };
@@ -61,7 +64,7 @@ export function createLinks(options: LinksOptions = {}): HostAdapterExtension {
         if (!e.relatedTarget) hover(null);
       };
       const onKey = (e: KeyboardEvent) => {
-        if (e.isTrusted === false) return;
+        if (ignored(e) || e.isTrusted === false || /^(Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)) return;
         hover(null);
         const node = activeElement() as ElementNode | undefined;
         const props = node ? pressTarget(node)?.props : undefined;

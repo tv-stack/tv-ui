@@ -73,7 +73,7 @@ It takes no focus. Focus entering its children starts the delay; leaving starts 
 
 ## Mouse and pointer
 
-Its layer is inert: the pointer passes through it. Hovering a child does not move the focus, so it does not show the tooltip; a click or a tap focuses it, which does.
+Its layer is inert: the pointer passes through it. By default, hovering a child does not move the focus or show the tooltip; pass `hover` (with the adapter's `desktop` extension) to show the tooltip on pointer hover as well while keeping focus triggers working. A click or a tap focuses the child, which also shows it.
 
 ## Touch
 

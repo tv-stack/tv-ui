@@ -20,6 +20,7 @@ import {
   useBounds,
   useFocus,
   useHost,
+  useHasImages,
   type BoxStyleSheet,
   type FocusableProps,
   type HostKeyEvent,
@@ -27,6 +28,8 @@ import {
   type OmitProps,
   useFocusVisible,
 } from "../host";
+import { chevronDown } from "@tv-ui/core/icons";
+import { Icon } from "../icon";
 
 export type { SelectEntry, SelectGroup, SelectItem, SelectOption } from "@tv-ui/core";
 
@@ -161,6 +164,7 @@ const printable = (e: HostKeyEvent) => e.key.length === 1 && e.key !== " " && !e
  */
 export function Select<V = string>(props: SelectProps<V>) {
   const host = useHost();
+  const images = useHasImages();
   const focus = useFocus();
   const bounds = useBounds();
   const announce = useAnnounce();
@@ -322,7 +326,12 @@ export function Select<V = string>(props: SelectProps<V>) {
           {selectedOption()?.label ?? props.placeholder ?? ""}
         </Text>
       )}
-      {props.chevron === false ? null : <Chevron color={muted()} size={Math.round(fontSize() / 2)} />}
+      {props.chevron === false ? null : images ? (
+        // A vector chevron, centered in its box; the drawn bars only where the adapter has no images.
+        <Icon icon={chevronDown} size={fontSize()} color={muted()} strokeWidth={2.5} />
+      ) : (
+        <Chevron color={muted()} size={Math.round(fontSize() / 2)} />
+      )}
     </Focusable>
   );
 

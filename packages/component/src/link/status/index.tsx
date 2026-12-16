@@ -1,5 +1,6 @@
 // The link chip with the theme's look. Opt-in: `<LinkStatus />` from `@tv-ui/component/link/status`.
 import { omit, type Element } from "solid-js";
+import { borderWidth } from "@tv-ui/core";
 import { LinkStatus as BaseLinkStatus, type LinkStatusLook, type LinkStatusProps } from "@tv-ui/base/link/status";
 import { useTheme } from "../../theme";
 
@@ -14,7 +15,7 @@ export function LinkStatus(props: LinkStatusProps): Element {
     lineHeight: theme.typography.sm.lineHeight,
     textColor: theme.colors.surfaceForeground,
     color: theme.colors.surface,
-    border: { width: 2, color: theme.colors.border },
+    border: { width: borderWidth(theme), color: theme.colors.border },
     radius: theme.radius.md,
     padding: theme.spacing.sm,
     ...props.look,

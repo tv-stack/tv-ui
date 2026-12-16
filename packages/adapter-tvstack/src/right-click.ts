@@ -24,7 +24,7 @@ export const rightClick: HostAdapterExtension = (adapter) => {
       const props = node ? (metas.get(node)?.props as FocusableProps) : undefined;
       if (!node || !props?.onContextMenu) return;
       if (k.focused() !== node) k.focusNode(node, "none");
-      return call(() => props.onContextMenu!({ ...k.local(node, p.x, p.y), clicks: 1, shift: p.shift, pointerType: "mouse" })) === true;
+      return call(() => props.onContextMenu!(k.eventAt(node, p, 1))) === true;
     },
   });
   return { ...adapter, rightClick: true } as typeof adapter;

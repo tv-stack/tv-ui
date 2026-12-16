@@ -114,10 +114,11 @@ Each default, what it does, and how to turn it off. The adapters columns say whe
 | Default | What it does | Where | Turn it off | solidtv | tvstack |
 | --- | --- | --- | --- | --- | --- |
 | Stage | 1920x1080 or more on a TV or a desktop (a wide or tall window grows it), sized for the phone on a phone or a tablet (half a CSS pixel per stage pixel, at least 960x540), with a canvas within a pixel budget there; on a TV the canvas is at most 1920x1080 device pixels, whatever pixel ratio the TV reports. Read once: a TV does no resize work. | `stage` from `@tv-ui/app` | Pass your own `stage` to the start | yes | yes |
-| Reload on resize | A desktop starts again when the window's size or zoom changes; a phone only when it turns. | `setupBrowser` | `browser: { reloadOnResize: false }` | yes | yes |
+| Reload on resize | A desktop starts again when the window's size or zoom changes; a phone only when it turns. | `setupBrowser` | `browser: { reloadOnResize: false }` (and follow the window with no reload: [Live resize](#live-resize)) | yes | yes |
 | Remote keys | The arrows, Space, Enter and Backspace never scroll the page or go back. | `setupBrowser` | `browser: { remoteKeys: false }` | yes | yes |
-| Input modes | `<html data-input="key">` after a remote key, `pointer` after the mouse; the cursor hides in key mode. | `setupBrowser`, the preset's CSS | `browser: { inputMode: false }` | yes | yes |
-| Wheel | The wheel and the trackpad scroll the canvas, never the page. | `setupBrowser` | `browser: { wheel: false }` | yes | yes |
+| Input modes | `<html data-input="key">` after a remote key, `pointer` after the mouse; the cursor hides in key mode. | `setupBrowser`, the preset's CSS | `browser: { inputMode: false }` (keeps the mouse cursor visible when using arrows/Enter in desktop apps) | yes | yes |
+| Wheel | The wheel and the trackpad scroll the canvas, never the page; `preventZoom: true` also blocks browser zoom on `Ctrl+wheel` for canvas zoom. | `setupBrowser` | `browser: { wheel: false }` | yes | yes |
+| DOM coexistence | Leaves the keys, the wheel and the pointer over the page's own elements to them ([DOM beside the canvas](#dom-beside-the-canvas)). | `setupBrowser`, `usePointer`, starts | Off by default; opt in with `ignoreTarget: externalTarget()` | yes | yes |
 | Pointer | The mouse, a pointer remote and a finger: hover, click, wheel. | the start | `pointer: false` | yes | yes |
 | Font | The theme's font (Roboto) loaded before the app draws: an MSDF atlas on WebGL, the web font on Canvas2D. | the start, the preset | `fonts` (or `fontUrl`) for your own; `tvApp({ font: false })` | yes | yes |
 | Centered labels | Each text line's capitals sit in the middle of its line, so a label is centered top to bottom in its button, tag or tab, at every size, on both adapters. | the start (`solidTVRendererOptions`: `textBaselineMode: "cap"`); @tv-stack/renderer draws so itself | Start @solidtv/solid's renderer yourself with another `textBaselineMode` | yes | yes |
@@ -136,11 +137,69 @@ Each default, what it does, and how to turn it off. The adapters columns say whe
 | Lean router | The router's server-functions client (about 13 KB) swapped for a no-op module: an app on a static host has no server. | `tvApp` | Alias `@solidjs/web/server-functions` yourself | yes | yes |
 | Base URL | `APP_BASE`, else `<BASE_PATH>/apps/<name>/preview/` in the docs site's build, else relative, so the build runs from any folder (a TV's local files). | `tvApp` | `base` in your Vite config wins | yes | yes |
 
-Under `@tv-ui/adapter-tvstack`, `startTvStack` takes the same extensions from the adapter's subpaths of the same names (`tvStackDefaults(off)`), with the same `off`, `extensions` and `add` options. The adapter's other extensions (`overlay`, `image`, `clipboard`, `motion`, `right-click`, `paste-files`) are the app's to add: `startTvStack({ add: [overlay, image] })`, as on `@tv-ui/adapter-solidtv`.
+Under `@tv-ui/adapter-tvstack`, `startTvStack` takes the same extensions from the adapter's subpaths of the same names (`tvStackDefaults(off)`), with the same `off`, `extensions` and `add` options. The adapter's other extensions (`overlay`, `image`, `clipboard`, `motion`, `right-click`, `paste-files`, `live-texture`, `live-viewport`, `desktop`) are the app's to add: `startTvStack({ add: [overlay, image] })`, as on `@tv-ui/adapter-solidtv`.
 
 `off` leaves an extension out but keeps its code in the bundle. To keep the bytes out too, list the extensions yourself: `startSolidTV({ extensions: [focusScope, reveal] })` imports only those.
 
 The focus never scales: the defaults draw the theme's focus ring only. An app that wants a scale sets `focus.scale` in its theme.
+
+## Live resize
+
+An app on a TV never resizes, so the stage is read once and a desktop's resize reloads the page. An app that must keep its state, an editor for one, can follow the window instead. It adds the adapter's `liveViewport` extension, turns the reload off and calls `createViewport()` inside the app:
+
+```tsx
+import { AppFrame } from "@tv-ui/app/frame";
+import { startSolidTV } from "@tv-ui/app/solidtv";
+import { createViewport } from "@tv-ui/app/viewport";
+import { liveViewport } from "@tv-ui/adapter-solidtv/live-viewport";
+
+const { render } = await startSolidTV({
+  add: [liveViewport],
+  browser: { reloadOnResize: false },
+});
+
+render(() => {
+  createViewport();
+  return (
+    <AppFrame>
+      <Home />
+    </AppFrame>
+  );
+});
+```
+
+The window's size and its pixel ratio (the page's zoom, another screen) then resize the canvas, the renderer and the stage at once. Textures, nodes, scroll positions and the focus stay. Screens that lay out to `useViewport()` follow; one that read `stage.width` at start does not. On `@tv-ui/adapter-tvstack` it is the same with `startTvStack` and `@tv-ui/adapter-tvstack/live-viewport`.
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `desktop` | `false` | One stage pixel per CSS pixel, as `createStage({ desktop: true })`. |
+| `debounce` | `0` | Milliseconds to wait after the last change. |
+| `compute` | the stage's own rules | `() => Stage`: your own rule, called at start and after each change of the window. |
+| `onResize` | | Called with the new stage after each change. |
+
+It returns the stage as an accessor. On a phone a change of the height alone is ignored: the browser's bars and the on-screen keyboard come and go.
+
+Under `@tv-ui/adapter-solidtv` the first resize builds the renderer's shader programs once more; after it, a resize only sets numbers. A custom shader that reads the pixel ratio when it is registered keeps the one it had.
+
+## DOM beside the canvas
+
+An app may lay DOM elements of its own over the canvas, a code editor for one. `externalTarget()` tells the app which events are theirs:
+
+```tsx
+import { externalTarget } from "@tv-ui/base";
+
+const { render } = await startSolidTV({ ignoreTarget: externalTarget() });
+```
+
+With no argument it is every element but the canvas and the page itself, and anything inside `[data-tv-ui-ignore]`. `externalTarget(".editor")` takes a CSS selector, and `externalTarget((target) => …)` your own test.
+
+The adapter's `desktop` extension adds what such an app asks for and a TV never does: a cursor held during a drag (`useCursor`), an input method's candidates beside the caret, and a [`FocusScope`](/base/host#overlays) with `global` shortcuts or `onHoverWithin` (a [Tooltip](/components/tooltip) with `hover`). Add it after the defaults:
+
+```tsx
+import { desktop } from "@tv-ui/adapter-solidtv/desktop";
+
+const { render } = await startSolidTV({ add: [desktop] });
+```
 
 ## What it costs
 
@@ -153,6 +212,8 @@ From the [size check](https://github.com/tv-stack/tv-ui/blob/main/scripts/size-c
 | `@tv-ui/app/router` (`createNavigation`, the frame, the focus memory) | about 4.2 KB |
 | `@tv-ui/app/solidtv` (every default extension) and the frame | about 9.5 KB |
 | `@tv-ui/app/tvstack` (every default extension) and the frame, over an app with one styled Input on `@tv-ui/adapter-tvstack` | about 7.4 KB |
+| `@tv-ui/app/viewport` and the adapter's `liveViewport` (the opt-in [live resize](#live-resize)) | about 2.3 KB |
+| The adapter's `desktop` extension, with the focus scope | about 1.5 KB on solidtv, 0.9 KB on tvstack |
 | `@tv-ui/app/fps` (the opt-in [FPS counter](/docs/fps), with its graph), over the frame | about 1.1 KB |
 
 An app that imports none of `@tv-ui/app` pays nothing: the kit's plain apps hold none of its code, which the size check enforces.

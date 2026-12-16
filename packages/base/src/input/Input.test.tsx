@@ -111,7 +111,8 @@ describe("editing", () => {
       expect(caretBox().get("alpha")).toBe(0);
       host.key("enter");
       expect(caretBox().get("alpha")).toBe(1);
-      expect(caretBox().get("x")).toBe(20);
+      // After "ab" (20 pixels), centered on that boundary: the default 3-pixel caret starts one to its left.
+      expect(caretBox().get("x")).toBe(19);
       vi.advanceTimersByTime(500);
       flush();
       expect(caretBox().get("alpha")).toBe(0);
@@ -389,6 +390,31 @@ describe("pointer", () => {
     expect(field.lines()[0]!.text).toBe("hello");
     root.click(10 + 32 + 8 + 21, 10);
     expect(field.selection().focus).toBe(2);
+  });
+
+  test('textAlign="center" centers a line that fits; the text, caret, selection and clicks move together', async () => {
+    const { root, host, field, viewport, caretBox } = await setup({ defaultValue: "1234", textAlign: "center" });
+    // "1234" is 40 pixels in a 200-pixel area: (200 - 40 - 2) / 2, rounded down.
+    const shift = 79;
+    const line = [...viewport.walk()].find((n) => n.kind === "text")!;
+    expect(line.get("x")).toBe(shift);
+    host.key("enter");
+    // The caret after "1234", centered on that boundary.
+    expect(caretBox().get("x")).toBe(shift + 40 - 1);
+    // A click between "12" and "34" lands at index 2.
+    root.click(shift + 21, 10);
+    expect(field.selection()).toEqual({ anchor: 2, focus: 2 });
+    field.select({ anchor: 1, focus: 3 });
+    flush();
+    const highlight = viewport.children.find((n) => n.kind === "box" && n.get("color") === "#3b82f666")!;
+    expect(highlight.get("x")).toBe(shift + 10);
+    expect(highlight.get("width")).toBe(20);
+  });
+
+  test('textAlign="center" starts a line too long for its area at its start, as "start" does', async () => {
+    const { viewport } = await setup({ defaultValue: "x".repeat(30), textAlign: "center" });
+    const line = [...viewport.walk()].find((n) => n.kind === "text")!;
+    expect(Math.abs(line.get("x") as number)).toBe(0);
   });
 
   test("the text area gets the field's width less padding, prefix, suffix and gaps", async () => {

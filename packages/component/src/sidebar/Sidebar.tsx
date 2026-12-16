@@ -1,5 +1,7 @@
 import { focusFill, focusFills, focusRing, noRing } from "@tv-ui/core";
 import { omit } from "solid-js";
+import { chevronDown, chevronRight } from "@tv-ui/core/icons";
+import { Icon } from "../icon";
 import { Sidebar as BaseSidebar, type BoxStyleSheet, type OmitProps, type SidebarItemState, type SidebarProps as BaseSidebarProps } from "@tv-ui/base";
 import type { Color } from "@tv-ui/core";
 import { useTheme } from "../theme";
@@ -44,6 +46,7 @@ export function Sidebar(props: SidebarProps) {
   const rest = omit(props, "children" as never, "focusStyle");
   return (
     <BaseSidebar
+      expandMark={(open, color) => <Icon icon={open ? chevronDown : chevronRight} size={theme.typography.sm.fontSize} color={color} strokeWidth={2.5} />}
       color={c.surface}
       padding={theme.spacing.xs}
       {...rest}

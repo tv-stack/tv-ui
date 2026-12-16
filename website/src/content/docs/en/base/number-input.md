@@ -83,9 +83,27 @@ The field shows as many decimals as `step` has (`decimals` sets them), and the o
 />;
 ```
 
+### Pointer drag-to-scrub
+
+Import `numberScrub()` from `@tv-ui/base/number-input/scrub` and pass it to `scrub` for opt-in horizontal pointer scrubbing with an `ew-resize` cursor (held with the adapter's `desktop` extension) (hold **Shift** for fine steps, **Alt** for coarse steps; plain clicks still open text editing):
+
+<tv-preview name="base/number-input/scrub"></tv-preview>
+
+```tsx
+import { numberScrub } from "@tv-ui/base/number-input/scrub";
+
+<NumberInput
+  label="Opacity"
+  defaultValue={75}
+  min={0}
+  max={100}
+  scrub={numberScrub()}
+/>;
+```
+
 ### Your own field on `createNumberField`
 
-`createNumberField(props)` holds the value and the text. Spread its `input` on any `Input` and call `step` from your buttons; `holdToRepeat` repeats a held press and `StepIcon` draws a − or + from bars:
+`createNumberField(props)` holds the value and the text. Spread its `input` on any `Input` and call `step` from your buttons; `holdToRepeat` repeats a held press and `StepIcon` draws a − or + (the icon set's `minus` and `plus` when the adapter draws images, else bars):
 
 ```tsx
 function Quantity(props: NumberFieldProps) {
@@ -129,11 +147,13 @@ Every [Input](/base/input#props) prop except `value`, `defaultValue`, `onValueCh
 | `announceSteps` | `boolean` | `true` | Speaks the value after a step. |
 | `disabled`, `readOnly` | `boolean` | `false` | No editing and no steps; `disabled` also takes no focus. |
 | `steppers` | `boolean` | `true` | The − and + buttons. |
+| `textAlign` | `"start" \| "center"` | `"center"` | Where the number sits between the buttons. |
 | `stepperStyle` | `BoxStyleSheet` | a dark square, blue with focus | The buttons' look. |
 | `stepperSize` | `number` | the field's height | The buttons' size. |
 | `stepperLabels` | `[string, string]` | `["Decrease", "Increase"]` | The buttons' names, announced. |
 | `width` | `number` | `360` | The whole row, buttons included. |
 | `gap` | `number` | `8` | Space between the buttons and the field. |
+| `scrub` | `NumberScrubFeature` | | Opt-in horizontal drag-to-scrub (`numberScrub()` from `@tv-ui/base/number-input/scrub`). Read once. |
 
 ### `createNumberField(props)`
 
@@ -148,7 +168,7 @@ Takes the props above from `value` to `readOnly` and returns:
 | `input` | `InputProps` | `value`, `onValueChange`, `onEditingChange`, `allow`, `onPaste`, `inputMode` and `extensions` for an `Input`. |
 | `canStep` | `(dir: 1 \| -1) => boolean` | Whether a step that way would change the value; disable a button with it. |
 
-`holdToRepeat(run)` returns `onPointerDown` and `onPointerUp`: `run` at once, then after 400 ms every 80 ms until the release. `StepIcon` takes `plus`, `size` and `color`.
+`holdToRepeat(run)` returns `onPointerDown` and `onPointerUp`: `run` at once, then after 400 ms every 80 ms until the release. `StepIcon` takes `plus`, `size` (the glyph's width) and `color`; it draws the `minus` or `plus` icon when the adapter draws images, else bars.
 
 The text logic is in `@tv-ui/core`, with no Solid in it: `parseNumberText`, `formatNumberText`, `isNumberDraft`, `normalizeDigits`, `clampNumber` and `stepNumber`.
 

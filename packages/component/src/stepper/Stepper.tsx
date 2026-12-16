@@ -1,4 +1,4 @@
-import { focusRing, noRing } from "@tv-ui/core";
+import { focusRing, noRing, borderWidth } from "@tv-ui/core";
 import { Show, omit } from "solid-js";
 import { Box, Stepper as BaseStepper, Text, useMeasureText, type BoxStyleSheet, type OmitProps, type StepItem, type StepState, type StepperProps as BaseStepperProps } from "@tv-ui/base";
 import type { Color } from "@tv-ui/core";
@@ -84,7 +84,7 @@ export function Stepper(props: StepperProps) {
             justify="center"
             align="center"
             color={fill(s())}
-            border={{ width: s().status === "upcoming" ? 2 : 0, color: c.border }}
+            border={{ width: s().status === "upcoming" ? borderWidth(theme) : 0, color: c.border }}
             transition={{ color: motion() }}
           >
             <Text fontFamily={theme.typography.fontFamily} fontSize={theme.typography.sm.fontSize} color={ink(s())}>

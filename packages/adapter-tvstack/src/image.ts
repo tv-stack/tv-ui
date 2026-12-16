@@ -3,7 +3,8 @@
 // `@tv-ui/adapter-tvstack/image`. Renderer gaps it fills here (the pinned renderer has the first three
 // since stack PR #13; this module gets simpler once it uses them): `fit` (`contain`, `cover`), `onLoad` and
 // `onError` (the browser loads the image once more to learn them), and an SVG and a tint, which the
-// renderer cannot draw (an SVG is drawn to a bitmap at the box's size, a tint into the bitmap).
+// renderer cannot draw (an SVG is drawn to a bitmap at the box's size times the stage's pixel ratio,
+// a tint into the bitmap).
 import { createRenderEffect, untrack, type Element } from "solid-js";
 import { Node } from "@tv-stack/renderer";
 import type { HostAdapter, HostAdapterExtension, HostImageProps } from "@tv-ui/base";
@@ -39,7 +40,10 @@ export const image: HostAdapterExtension = (adapter) => {
         if (!loaded) return;
         const { img, src, svg } = loaded;
         const plain = /^#ffffff(ff)?$/i.test(tint);
-        if (svg || !plain) picture.src = rasterize(img, svg ? picture._w : img.naturalWidth || picture._w, svg ? picture._h : img.naturalHeight || picture._h, plain ? null : tint) ?? src;
+        // An SVG is drawn at its box's size times the device pixels per stage pixel (never below 1),
+        // as @solidtv/renderer draws one, so thin strokes stay sharp on a high-density screen.
+        const ratio = svg ? Math.max(1, k.stage.ratio ?? globalThis.devicePixelRatio ?? 1) : 1;
+        if (svg || !plain) picture.src = rasterize(img, svg ? Math.ceil(picture._w * ratio) : img.naturalWidth || picture._w, svg ? Math.ceil(picture._h * ratio) : img.naturalHeight || picture._h, plain ? null : tint) ?? src;
         else picture.src = src;
       };
       createRenderEffect(

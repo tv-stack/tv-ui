@@ -1,5 +1,7 @@
 import { For, omit, type Element } from "solid-js";
-import { alertLabel, withAlpha, type AlertVariant, focusRing, noRing } from "@tv-ui/core";
+import { x, type IconData } from "@tv-ui/core/icons";
+import { Icon } from "../icon";
+import { alertLabel, withAlpha, type AlertVariant, focusRing, noRing, borderWidth } from "@tv-ui/core";
 import {
   Alert as BaseAlert,
   AlertAction as BaseAlertAction,
@@ -80,14 +82,14 @@ export function alertColor(theme: ThemeTokens, variant: AlertVariant): Color | u
 }
 
 /** An alert's button, in the theme's small secondary look. */
-function ActionButton(props: BaseAlertActionProps & { text: string; square?: boolean; size: AlertSize }) {
+function ActionButton(props: BaseAlertActionProps & { text: string; icon?: IconData; square?: boolean; size: AlertSize }) {
   const theme = useTheme();
   const measure = useMeasureText();
   const type = () => theme.typography[props.size === "lg" ? "md" : "sm"];
   const height = () => type().lineHeight + 2 * theme.spacing.xs;
   // Boxes do not size to their text: a button is as wide as its label plus its padding.
   const width = () => (props.square ? height() : Math.ceil(measure(props.text, { fontFamily: theme.typography.fontFamily, fontSize: type().fontSize })) + 2 * theme.spacing.sm);
-  const rest = omit(props, "text", "square", "size");
+  const rest = omit(props, "text", "icon", "square", "size");
   return (
     <BaseAlertAction
       style={{
@@ -106,9 +108,13 @@ function ActionButton(props: BaseAlertActionProps & { text: string; square?: boo
       label={props.label ?? props.text}
       {...rest}
     >
-      <Text fontFamily={theme.typography.fontFamily} fontSize={type().fontSize} lineHeight={type().lineHeight} color={theme.colors.secondaryForeground}>
-        {props.text}
-      </Text>
+      {props.icon ? (
+        <Icon icon={props.icon} size={type().fontSize} color={theme.colors.secondaryForeground} strokeWidth={2.5} />
+      ) : (
+        <Text fontFamily={theme.typography.fontFamily} fontSize={type().fontSize} lineHeight={type().lineHeight} color={theme.colors.secondaryForeground}>
+          {props.text}
+        </Text>
+      )}
     </BaseAlertAction>
   );
 }
@@ -183,7 +189,7 @@ export function Alert(props: AlertProps): Element {
       {actionList ? (
         <For each={actions()}>{(a) => <ActionButton text={a.label} size={size()} onPress={a.onPress} closes={a.closes} />}</For>
       ) : null}
-      {withClose ? <ActionButton text="×" label={props.closeLabel ?? "Close"} square size={size()} closes /> : null}
+      {withClose ? <ActionButton text="×" icon={x} label={props.closeLabel ?? "Close"} square size={size()} closes /> : null}
     </List>
   );
 
@@ -199,7 +205,7 @@ export function Alert(props: AlertProps): Element {
       padding={props.banner ? [theme.spacing.sm, pad()] : pad()}
       color={props.banner ? (accent() ? withAlpha(accent()!, 0.16) : c.surface) : c.surface}
       radius={props.banner ? 0 : theme.radius.md}
-      border={{ width: props.banner ? 0 : 2, color: accent() ?? c.border }}
+      border={{ width: props.banner ? 0 : borderWidth(theme), color: accent() ?? c.border }}
     >
       {icon()}
       {props.banner ? (

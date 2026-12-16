@@ -25,7 +25,7 @@ export const hover: HostAdapterExtension = (adapter) => {
       if (hit !== over) leave();
       if (!hit) return;
       over = hit;
-      call(() => props!.onHover!({ ...k.local(hit, p.x, p.y), clicks: 0, shift: p.shift, pointerType: "mouse" }));
+      call(() => props!.onHover!(k.eventAt(hit, p, 0)));
     },
     leave,
   });

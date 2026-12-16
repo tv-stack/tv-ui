@@ -3,7 +3,7 @@ import { listStep, nextListIndex, type Direction, type Orientation } from "@tv-u
 import type { BoxStyle, HostLayout, HostPointerEvent, StateName } from "@tv-ui/base";
 import type { TestHost } from "./adapter";
 
-export type TestNodeKind = "box" | "text" | "focusable" | "list" | "virtual" | "overlay" | "scope" | "image";
+export type TestNodeKind = "box" | "text" | "focusable" | "list" | "virtual" | "overlay" | "scope" | "image" | "live";
 
 const STATE_ORDER: StateName[] = ["$focus", "$pressed", "$disabled"];
 
@@ -85,6 +85,10 @@ export class TestNode {
     return this.props.label;
   }
 
+  get cursor(): string | undefined {
+    return this.props.cursor;
+  }
+
   get disabled(): boolean {
     return !!this.props.disabled || !!this.props.states?.$disabled;
   }
@@ -156,10 +160,10 @@ export class TestNode {
   }
 
   /** The press moves to (`x`, `y`): `onPointerMove`, when the press was taken. Returns what it returned (whether it kept the move). */
-  pointerMove(x: number, y: number): boolean {
+  pointerMove(x: number, y: number, options: Partial<Omit<HostPointerEvent, "x" | "y">> = {}): boolean {
     const press = this.#press;
     if (!press?.taken) return false;
-    const kept = this.props.onPointerMove?.({ x, y, ...press.base }) === true;
+    const kept = this.props.onPointerMove?.({ x, y, ...press.base, ...options }) === true;
     flush();
     return kept;
   }
@@ -205,10 +209,13 @@ export class TestNode {
     return taken;
   }
 
-  /** The pointer hovers at (`x`, `y`) without pressing (`onHover`), or leaves (`null`). */
-  hover(at: { x: number; y: number } | null): void {
+  /** The pointer hovers at (`x`, `y`) without pressing (`onHover` and enclosing `FocusScope.onHoverWithin`), or leaves (`null`). */
+  hover(at: ({ x: number; y: number } & Partial<Omit<HostPointerEvent, "x" | "y">>) | null): void {
     if (this.disabled) return;
-    this.props.onHover?.(at ? { ...at, clicks: 0, shift: false, pointerType: "mouse" } : null);
+    this.props.onHover?.(at ? { clicks: 0, shift: false, pointerType: "mouse", ...at } : null);
+    for (let n = this.parent; n; n = n.parent) {
+      if (n.kind === "scope") n.props.onHoverWithin?.(!!at, at ? this : undefined);
+    }
     flush();
   }
 

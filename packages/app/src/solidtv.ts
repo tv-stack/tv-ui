@@ -5,9 +5,9 @@
 //   const { render } = await startSolidTV();
 //   render(() => <Router>{(p) => <nav.Frame>{p.children}</nav.Frame>}</Router>);
 import { Config, activeElement, loadFonts } from "@solidtv/solid";
-import { useFocusManager } from "@solidtv/solid/primitives";
+import { useFocusManager, type KeyEventTarget } from "@solidtv/solid/primitives";
 import { registerDefaultShaders } from "@solidtv/solid/shaders";
-import { usePointer, type HostAdapterExtension } from "@tv-ui/base";
+import { usePointer, type HostAdapterExtension, type ExternalTarget } from "@tv-ui/base";
 import { darkTheme } from "@tv-ui/component";
 import { createRendererWith } from "@tv-ui/adapter-solidtv";
 import { focusScope } from "@tv-ui/adapter-solidtv/focus-scope";
@@ -94,6 +94,11 @@ export interface SolidTVStartOptions {
   add?: readonly HostAdapterExtension[];
   /** The browser setup (`setupBrowser`); `false` leaves the browser alone. */
   browser?: BrowserOptions | false;
+  /**
+   * For a page with DOM elements of its own over the canvas (a code editor): `externalTarget()` from
+   * `@tv-ui/base`. The keys, the pointer and the wheel over them are left to them. Default none.
+   */
+  ignoreTarget?: ExternalTarget;
   /** The mouse, a pointer remote and a finger (`usePointer`). Default `true`. */
   pointer?: boolean;
   /** The element (or its id) the canvas goes in. Default `"app"`. */
@@ -126,11 +131,12 @@ export async function startSolidTV(options: SolidTVStartOptions = {}) {
   // For end-to-end checks: the focused node (its `announce` is its label).
   Object.assign(globalThis, { __active: activeElement });
 
+  const { ignoreTarget } = options;
   const render = (app: () => Element) =>
     created.render(() => {
-      useFocusManager();
-      if (options.browser !== false) setupBrowser(options.browser);
-      if (options.pointer !== false) usePointer();
+      useFocusManager(undefined, ignoreTarget?.keys as KeyEventTarget | undefined);
+      if (options.browser !== false) setupBrowser({ ignoreTarget, ...options.browser });
+      if (options.pointer !== false) usePointer({ ignoreTarget });
       return app();
     });
   return { render, renderer, stage };

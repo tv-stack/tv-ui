@@ -94,7 +94,7 @@ Props bạn truyền vào sẽ ghi đè style có sẵn, ví dụ `width={320}` 
 
 Khi [`usePointer`](/base/pointer) đang chạy:
 
-- **Rê chuột** hiện giao diện hover (một viền mảnh màu `mutedForeground`, khác vòng focus) và để focus ở chỗ cũ.
+- **Rê chuột** hiện giao diện hover (nền được pha 12% về phía `foreground`, hoặc `background` khi nền gần màu foreground; không bao giờ là vòng) và để focus ở chỗ cũ.
 - **Click** chuyển focus tới nút và bấm nó.
 - **Click** gọi `onPress`, cùng con đường với Enter.
 - **Bị vô hiệu hóa:** nút bị vô hiệu hóa bỏ qua hover và click.
