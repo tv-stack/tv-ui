@@ -73,7 +73,8 @@ Rules for each shape:
   so it stays external and is not bundled twice.
 - An optional host capability is optional in `HostAdapter` (`Overlay?`, `Image?`, `FocusScope?`,
   `clipboard?`). Kit code checks it (`useHasImages()`) and falls back (Avatar shows initials,
-  Icon an empty box of its size). An adapter extension is a function
+  Icon an empty box of its size, Highlight a rounded outline or horizontal bar for `"circle"` and
+  `"crossed-off"`). An adapter extension is a function
   `(adapter: HostAdapter) => HostAdapter`, in its own file and its own `package.json` export.
   Document it in its header comment: `// Opt-in: createRendererWith([image], options, target)`.
 - Comment the subpath's `index` with how to use it, as the existing ones do:
