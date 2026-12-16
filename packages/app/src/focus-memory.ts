@@ -67,6 +67,32 @@ const listenUser = (stop: () => void) => {
   };
 };
 
+/**
+ * Takes down where every list under `root` is (its scroll position and remembered item), for a part
+ * of a screen an app drops while it is out of view and makes again later (a page's far rows). Returns
+ * a function that puts the lists of the part made again, `root`'s new node, back there at once; it is
+ * `undefined` when every list is at its start or the adapter has no `listState`.
+ */
+export function keepLists(host: HostAdapter, root: HostNode): ((root: HostNode) => void) | undefined {
+  const { parentNode, childNodes, listState, restoreList } = host;
+  if (!parentNode || !childNodes || !listState || !restoreList) return undefined;
+  const tree: Tree = { parentNode, childNodes };
+  const saved: SavedList[] = [];
+  const walk = (node: HostNode, path: number[]) => {
+    const state = listState(node);
+    if (state && (state.offset >= 0.5 || state.selected !== 0)) saved.push({ path, offset: state.offset, selected: state.selected });
+    childNodes(node).forEach((child, i) => walk(child, [...path, i]));
+  };
+  walk(root, []);
+  if (!saved.length) return undefined;
+  return (again) => {
+    for (const item of saved) {
+      const { node } = follow(tree, again, item.path);
+      if (node) restoreList(node, { offset: item.offset, selected: item.selected });
+    }
+  };
+}
+
 /** How long a screen whose content comes later (a grid after its loading state, or paged rails) may take to restore. */
 export const FOCUS_MEMORY_WAIT = 2000;
 

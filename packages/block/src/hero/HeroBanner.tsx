@@ -2,7 +2,8 @@ import { For, Show, type Element } from "solid-js";
 import { withAlpha } from "@tv-ui/core";
 import { Box, List, Text, useTheme, useViewport } from "@tv-ui/component";
 import { Artwork } from "../card";
-import { lineOf, textOf } from "../shared/style";
+import { textOf } from "../shared/style";
+import { HERO_HEIGHT, actionsHeight, heroContentWidth } from "../shared/layout";
 
 // Without gradient fills, a scrim is twelve thin bands of the background (7% each), stacked and
 // each one wider, so the text side is darkened to about 58% and the shade fades out to the right.
@@ -37,9 +38,9 @@ export function HeroBanner(props: HeroBannerProps) {
   const theme = useTheme();
   const viewport = useViewport();
   const width = () => props.width ?? viewport().width;
-  const height = () => props.height ?? 640;
+  const height = () => props.height ?? HERO_HEIGHT;
   const inset = theme.spacing.xl;
-  const contentWidth = () => props.contentWidth ?? Math.min(960, width() - 2 * inset);
+  const contentWidth = () => heroContentWidth(theme, width(), props.contentWidth);
   return (
     <Box width={width()} height={height()}>
       <Artwork src={props.image} width={width()} height={height()} radius={0} color={theme.colors.surface} />
@@ -70,7 +71,7 @@ export function HeroBanner(props: HeroBannerProps) {
           </Text>
         </Show>
         <Show when={props.actions}>
-          <List autofocus={props.autofocus} height={lineOf(theme, "md") + 2 * theme.spacing.xs} align="center">
+          <List autofocus={props.autofocus} height={actionsHeight(theme)} align="center">
             {props.actions}
           </List>
         </Show>

@@ -4,7 +4,8 @@ import { SCROLL_LAG } from "@tv-ui/core";
 import { Card, cardHeight, cardSize, type ArtworkLoading, type TitleMarquee, type CardItem, type CardVariant } from "../card";
 import { useRecycler, type RecycleSlot } from "../shared/recycle";
 import { useRowWindow } from "../shared/row-window";
-import { lineOf, textOf } from "../shared/style";
+import { textOf } from "../shared/style";
+import { gridCardWidth, gridColumns, gridGap, gridTop } from "../shared/layout";
 
 export interface CardGridProps<T extends CardItem = CardItem> extends OmitProps<ListProps, "children" | "orientation" | "selected" | "onSelectedChange"> {
   /** Heading above the grid. */
@@ -96,12 +97,10 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
   const rest = omit(props, "title", "items", "columns", "variant", "cardWidth", "showText", "artworkColor", "artworkLoading", "titleMarquee", "rowGap", "onSelect", "onFocusItem", "renderItem", "fallback", "height", "x", "y", "scrollBar", "ref", "flat", "focusMask");
   // With a focus mask (not flat), it draws the rows' list (with `fixedFocus` unless the grid has its own) and the cards draw no ring.
   const mask = untrack(() => (props.flat ? undefined : props.focusMask));
-  const gap = () => theme.spacing.md;
+  const gap = () => gridGap(theme);
   const least = () => props.cardWidth ?? cardSize(props.variant).width;
-  const columns = () =>
-    props.columns ?? (props.width !== undefined ? Math.max(1, Math.floor((props.width + gap()) / (least() + gap()))) : props.variant === "landscape" ? 4 : 6);
-  // With a width, the cards fill it: no leftover after the last column.
-  const cardWidth = () => (props.width === undefined ? props.cardWidth : Math.max(least(), (props.width - (columns() - 1) * gap()) / columns()));
+  const columns = () => gridColumns(theme, props);
+  const cardWidth = () => gridCardWidth(theme, props);
   // The column the focus is in, so moving to another row lands in the same column.
   const [column, setColumn] = createSignal(0);
   const rowHeight = () => cardHeight(theme, props.variant, cardWidth(), props.showText);
@@ -111,7 +110,7 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
     setList(node);
     if (typeof props.ref === "function") (props.ref as (node: HostNode) => void)(node);
   };
-  const top = () => (props.title ? lineOf(theme, "md") + theme.spacing.sm : 0);
+  const top = () => gridTop(theme, props.title);
   const title = () => (
     <Show when={props.title}>
       <Text {...textOf(theme, "md")}>{props.title}</Text>
