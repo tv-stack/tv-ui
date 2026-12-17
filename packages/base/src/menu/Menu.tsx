@@ -1,17 +1,5 @@
 import { For, Match, Show, Switch, createMemo, createSignal, flush, onCleanup, untrack, type Accessor, type Element } from "solid-js";
-import {
-  MENU_WORDS,
-  edgeIndex,
-  edgeKey,
-  isTypeaheadKey,
-  menuItemLabel,
-  placePopup,
-  typeaheadIndex,
-  type Color,
-  type MenuWords,
-  type PopupPlacement,
-  type Rect,
-} from "@tv-ui/core";
+import { MENU_WORDS, edgeIndex, edgeKey, isTypeaheadKey, menuItemLabel, placePopup, typeaheadIndex, type Color, type MenuWords, type PopupPlacement, type Rect, microtask } from "@tv-ui/core";
 import {
   Box,
   Focusable,
@@ -354,7 +342,7 @@ function OpenMenu(props: MenuProps): Element {
     opened[level + 1] = b ?? null;
     setPath((p) => [...p.slice(0, level), index]);
     flush();
-    queueMicrotask(() => queueMicrotask(() => focusItem(level + 1, initial(level + 1))));
+    microtask(() => microtask(() => focusItem(level + 1, initial(level + 1))));
   };
 
   let query = "";
@@ -420,7 +408,7 @@ function OpenMenu(props: MenuProps): Element {
   const name = untrack(() => props.label);
   if (name) announce(`${name}, menu`);
   // After the overlay has put itself on top of the app (a microtask after it is made).
-  queueMicrotask(() => queueMicrotask(() => focusItem(0, initial(0))));
+  microtask(() => microtask(() => focusItem(0, initial(0))));
 
   return (
     <Overlay x={union().x} y={union().y} width={union().width} height={union().height} anchor={props.anchor} onPressOutside={() => close("outside")}>

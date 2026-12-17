@@ -2,7 +2,7 @@
 // lay its block out and reads the same layout functions (../shared/layout), so nothing moves when the
 // content takes its place. Still fills in the skeleton color: no timer, no frame, few boxes.
 import { For, Show, untrack, type Element } from "solid-js";
-import { keyboardGeometry, keyboardWidth, withAlpha, type KeyboardLayout } from "@tv-ui/core";
+import { keyboardGeometry, keyboardWidth, withAlpha, type KeyRect, type KeyboardLayout } from "@tv-ui/core";
 import { Box, Focusable, Text, imageRing, noImageRing, skeletonColor, useTheme, useViewport, type ThemeTokens } from "@tv-ui/component";
 import { cardRadius, cardSize, type CardVariant } from "../card";
 import { lineOf, textOf, type TextSize } from "../shared/style";
@@ -376,7 +376,7 @@ const keysWidth = (theme: ThemeTokens, layouts?: readonly KeyboardLayout[]) => (
 /** Where the panel's keys are: the given layouts' first one, else 36 characters and three wide keys under them. */
 function keyPlaces(theme: ThemeTokens, layouts?: readonly KeyboardLayout[]): readonly { x: number; y: number; width: number }[] {
   const width = keysWidth(theme, layouts);
-  if (layouts?.length) return keyboardGeometry(layouts[0]!, keyMetrics(theme), width).rows.flat();
+  if (layouts?.length) return ([] as KeyRect[]).concat(...keyboardGeometry(layouts[0]!, keyMetrics(theme), width).rows);
   const gap = theme.spacing.xs;
   const step = SEARCH_KEY + gap;
   const wide = Math.floor((width - 2 * gap) / 3);

@@ -22,6 +22,7 @@ import { truncate } from "@tv-ui/adapter-solidtv/truncate";
 import type { Element } from "solid-js";
 import { appRoot, setupBrowser, type BrowserOptions } from "./browser";
 import { hasTouch, stage as defaultStage, type Stage } from "./stage";
+import { globalScope } from "@tv-ui/core";
 
 /** The default extensions, by name: what each one is for is on the `@tv-ui/app` docs page. */
 export type SolidTVDefault = "focusScope" | "reveal" | "hover" | "scroll" | "dragScroll" | "nearestVisible" | "focusVisible" | "touch" | "truncate";
@@ -129,7 +130,7 @@ export async function startSolidTV(options: SolidTVStartOptions = {}) {
   }
 
   // For end-to-end checks: the focused node (its `announce` is its label).
-  Object.assign(globalThis, { __active: activeElement });
+  Object.assign(globalScope, { __active: activeElement });
 
   const { ignoreTarget } = options;
   const render = (app: () => Element) =>

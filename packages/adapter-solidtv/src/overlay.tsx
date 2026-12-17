@@ -5,6 +5,7 @@ import { onCleanup, runWithOwner, type Element } from "solid-js";
 import { Config, ElementNode, insertNode } from "@solidtv/solid";
 import type { HostAdapterExtension, HostLayout, OverlayProps } from "@tv-ui/base";
 import { viewport } from "./viewport";
+import { microtask } from "@tv-ui/core";
 
 const ratio = () => Config.rendererOptions?.deviceLogicalPixelRatio || 1;
 
@@ -53,7 +54,7 @@ export function Overlay(props: OverlayProps): Element {
     while (top?.parent) top = top.parent;
     if (!top || top === start) {
       // Not in a tree yet.
-      if (tries > 0) queueMicrotask(() => attach(tries - 1));
+      if (tries > 0) microtask(() => attach(tries - 1));
       return;
     }
     insertNode(top, layer);
@@ -61,7 +62,7 @@ export function Overlay(props: OverlayProps): Element {
   };
   // An overlay anchored to a node already in the tree goes on at once: its content can take focus.
   if (props.anchor) attach(0);
-  if (!layer.parent) queueMicrotask(() => attach(3));
+  if (!layer.parent) microtask(() => attach(3));
 
   const outside = (clientX: number, clientY: number) => {
     if (!props.onPressOutside || !layer.parent) return;

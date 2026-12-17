@@ -203,7 +203,7 @@ export default defineConfig({
 
 Một hàm mà script biến mã nguồn thành chuỗi, để chạy trong một worker hay ở bất kỳ đâu không có các tên của script (`"(" + main + ")()"`, `String(f)`, `f.toString()`, một template), được giữ nguyên văn bản: nếu bị hạ cú pháp, nó sẽ gọi các helper chỉ script mới có. @tv-stack/renderer giải mã ảnh trong một worker như vậy. Trình duyệt đó vẫn chạy văn bản ấy, chỉ không nhanh hơn.
 
-Nó chỉ chạy khi build, sau bước minify, và đặt `build.target` theo `target` của nó (mặc định `"chrome53"`). Script lớn hơn, khoảng 12% trước gzip so với bản build đã nhắm tới trình duyệt đó, nên chỉ đưa bản này cho các TV cần nó. Hai việc vẫn là của ứng dụng: các API trình duyệt đó thiếu (`globalThis`, `Object.fromEntries`), và một trang tải script không có `type="module"`, thứ chỉ có từ Chrome 61.
+Nó chỉ chạy khi build, sau bước minify, và đặt `build.target` theo `target` của nó (mặc định `"chrome53"`). Script lớn hơn, khoảng 12% trước gzip so với bản build đã nhắm tới trình duyệt đó, nên chỉ đưa bản này cho các TV cần nó. Mã của bộ kit không gọi hàm dựng sẵn nào trình duyệt đó thiếu và không viết CSS nó bỏ qua (`inset`, `dvh` không có `vh` đứng trước): chỗ nào cần, `@tv-ui/core` có bản viết thường (`microtask`, `globalScope`, `padStart`, `matchAll`), nên không ứng dụng nào phải trả cho polyfill, và CI của tv-ui kiểm tra điều đó. Hai việc vẫn là của ứng dụng: các API mà mã của chính nó và các gói khác của nó gọi nhưng trình duyệt thiếu (`globalThis`, `queueMicrotask`, `Object.fromEntries`), và một trang tải script không có `type="module"`, thứ chỉ có từ Chrome 61.
 
 Trong lưới phim của LinkFim trên Chromium 53, làm chậm 4 lần, lần giữ phím Xuống đầu tiên với một phím mỗi 100 ms đi từ 28 đến 30 trên 40 phím được nhận lên 39.
 

@@ -1,15 +1,5 @@
 import { createMemo, createRenderEffect, createSignal, flush, omit, untrack, type Element } from "solid-js";
-import {
-  filterSelect,
-  flattenSelect,
-  selectLabel,
-  selectOptionLabel,
-  typeahead,
-  type Color,
-  type SelectEntry,
-  type SelectItem,
-  type SelectOption,
-} from "@tv-ui/core";
+import { filterSelect, flattenSelect, selectLabel, selectOptionLabel, typeahead, type Color, type SelectEntry, type SelectItem, type SelectOption, microtask } from "@tv-ui/core";
 import {
   Box,
   Focusable,
@@ -429,7 +419,7 @@ function Menu<V>(m: MenuProps<V>, k: Metrics): Element {
     );
 
   // Focus goes to the selected option (the first, when none) once the menu is on.
-  queueMicrotask(() => {
+  microtask(() => {
     const node = nodes[untrack(selectedRow)] ?? nodes[untrack(firstEnabled)];
     if (node) k.focus(node);
   });
@@ -451,7 +441,7 @@ function Menu<V>(m: MenuProps<V>, k: Metrics): Element {
       const q = e.key === "Backspace" ? m.query().slice(0, -1) : printable(e) ? m.query() + e.key : null;
       if (q === null) return false;
       m.setQuery(q);
-      queueMicrotask(() => {
+      microtask(() => {
         // With no match left, the search field takes the focus.
         const node = nodes[untrack(firstEnabled)] ?? searchNode;
         if (node) k.focus(node);

@@ -4,7 +4,7 @@
 // `@tv-ui/base/input/touch-menu`. Needs an adapter with `Overlay` and `bounds` (`overlay` from
 // `@tv-ui/adapter-solidtv`).
 import { createEffect, createSignal } from "solid-js";
-import { caret, selectionRange, type TextSelection } from "@tv-ui/core";
+import { caret, selectionRange, type TextSelection, microtask } from "@tv-ui/core";
 import { LONG_PRESS, type TextFieldExtension } from "../createTextField";
 import { createEditMenu, type EditMenuOptions } from "../edit-menu";
 
@@ -126,7 +126,7 @@ export function touchMenu(options: TouchMenuOptions = {}): TextFieldExtension {
       }
       up(event);
       // A long press lifted: open once editing has started and the handles are drawn.
-      if (at.long && !at.scrolled) queueMicrotask(show);
+      if (at.long && !at.scrolled) microtask(show);
     };
 
     // A press outside the menu closes it, unless it is on the field: the menu steps aside for it.
@@ -138,7 +138,7 @@ export function touchMenu(options: TouchMenuOptions = {}): TextFieldExtension {
       () => {
         if (press) return;
         const before = downs;
-        queueMicrotask(() => downs === before && menu.close(false));
+        microtask(() => downs === before && menu.close(false));
       },
     );
   };

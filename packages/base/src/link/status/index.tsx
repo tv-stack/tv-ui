@@ -3,7 +3,7 @@
 // `@tv-ui/base/link/status` (styled: `@tv-ui/component/link/status`), with the adapter's `links`
 // extension, which tells which link the pointer is over. Without it, or on a TV, it draws nothing.
 import { Show, type Element } from "solid-js";
-import { resolveHref, type Color } from "@tv-ui/core";
+import { resolveHref, type Color, globalScope } from "@tv-ui/core";
 import { Box, Text, useLinks, useMeasureText, useViewport } from "../../host";
 
 /** How the chip looks. The styled kit passes its theme's. */
@@ -53,7 +53,7 @@ export function LinkStatus(props: LinkStatusProps): Element {
   return (
     <Show when={links?.hovered()}>
       {(href) => {
-        const url = () => resolveHref(href(), globalThis.location?.href);
+        const url = () => resolveHref(href(), globalScope.location?.href);
         const textWidth = () => Math.min(Math.ceil(measure(url(), font())), maxWidth() - 2 * pad());
         const width = () => textWidth() + 2 * pad();
         return (

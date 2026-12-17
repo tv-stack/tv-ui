@@ -16,6 +16,7 @@ import {
 } from "@tv-ui/core/toast";
 import { FocusScope, Overlay, useActiveNode, useAnnounce, useFocus, useViewport, type HostLayout, type HostNode, type Motion } from "../host";
 import { isBackKey } from "../overlay";
+import { microtask } from "@tv-ui/core";
 
 export type { ToastPlacement, ToastType } from "@tv-ui/core/toast";
 
@@ -168,7 +169,7 @@ function ToastItem(props: { toast: Toast; store: ToasterStore; host: ToasterProp
   const dismiss = (reason: ToastDismissReason) => {
     const back = within ? props.returnTo() : null;
     props.store.dismiss(untrack(toast).id, reason);
-    if (back) queueMicrotask(() => focus(back));
+    if (back) microtask(() => focus(back));
   };
   const arm = () => {
     clearTimeout(timer);
@@ -209,7 +210,7 @@ function ToastItem(props: { toast: Toast; store: ToasterStore; host: ToasterProp
       width={props.host.width ?? 560}
       ref={(n: HostNode) => {
         node = n;
-        if (untrack(toast).focus) queueMicrotask(() => node && focus(node));
+        if (untrack(toast).focus) microtask(() => node && focus(node));
       }}
       onFocusWithin={(on) => {
         within = on;

@@ -106,8 +106,8 @@ Not every app wants these, so they are subpaths an app imports, never defaults:
   script turns into a string (a worker's code: `"(" + main + ")()"`, `String(f)`, `f.toString()`, a
   template) keeps its text, since Babel's helpers are not where it runs; `pnpm old-tv` checks that the
   renderer's image worker still decodes a picture. Needs
-  `@babel/core` and `@babel/preset-env` as dev dependencies. Missing APIs and a page without module
-  scripts stay the app's. Measure a held arrow on the TV itself (or Chromium 53 slowed down), the first
+  `@babel/core` and `@babel/preset-env` as dev dependencies. The kit itself calls no API that browser lacks
+  (`pnpm legacy`); the app's own missing APIs and a page without module scripts stay the app's. Measure a held arrow on the TV itself (or Chromium 53 slowed down), the first
   one after a rest too: a later one runs on code already compiled.
 
 ## Turning a default off

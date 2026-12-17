@@ -4,7 +4,7 @@
 import { createComponent, createMemo, createRenderEffect, createSignal, untrack, type Accessor, type Element } from "solid-js";
 import { EDIT_COMMAND_LABELS, editCommands, type EditCommand } from "@tv-ui/core/edit-commands";
 import { Box, Focusable, HostList, Overlay, Text, useBounds, useClipboard, useFocus, useMeasureText, type HostKeyEvent, type HostNode, useFocusVisible } from "../../host";
-import { selectionRange, type Color } from "@tv-ui/core";
+import { selectionRange, type Color, microtask } from "@tv-ui/core";
 import type { TextField, TextFieldPlace, TextFieldProps } from "../createTextField";
 
 export type { EditCommand } from "@tv-ui/core/edit-commands";
@@ -104,7 +104,7 @@ export function EditMenu(props: EditMenuProps): Element {
             <Focusable
               label={item.label}
               ref={(node: HostNode) => {
-                if (i === 0 && props.autofocus) queueMicrotask(() => focus(node));
+                if (i === 0 && props.autofocus) microtask(() => focus(node));
               }}
               width={vertical() ? itemWidth() : widths()[i]}
               height={itemHeight()}

@@ -3,6 +3,7 @@
 import { merge, onCleanup, untrack, createComponent, runWithOwner } from "solid-js";
 import { isEditingText, TEXT_INPUT_ATTR } from "./dom";
 import type { FocusScopeProps, HostAdapter, HostKeyEvent, HostLayout, HostNode } from "./types";
+import { microtask } from "@tv-ui/core";
 
 /** What {@link desktopAdapter} needs of an adapter's renderer. */
 export interface DesktopPlatform {
@@ -105,12 +106,12 @@ export function desktopAdapter(adapter: HostAdapter, platform: DesktopPlatform):
         };
         place();
         // A click opens the field as it gives it the focus, which an adapter may tell only once settled.
-        queueMicrotask(place);
+        microtask(place);
         return {
           update(...args) {
             handle.update(...args);
             // Once the field has settled: its caret is worked out from this change.
-            queueMicrotask(place);
+            microtask(place);
           },
           close: handle.close,
         };

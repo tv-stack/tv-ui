@@ -5,6 +5,7 @@ import { onCleanup, untrack, type Element } from "solid-js";
 import { insert } from "@tv-stack/renderer/solid";
 import type { HostAdapterExtension, HostLayout, OverlayProps } from "@tv-ui/base";
 import { KitNode, call, internalOf, metas } from "./kit";
+import { microtask } from "@tv-ui/core";
 
 /** Adds `Overlay`, `bounds` and `viewport`: what menus, an Input's menus and token previews draw with. */
 export const overlay: HostAdapterExtension = (adapter) => {
@@ -23,7 +24,7 @@ export const overlay: HostAdapterExtension = (adapter) => {
       const above = k.overlayRoot.children.find((o) => (metas.get(o)?.props.layer ?? 0) > layer);
       k.overlayRoot.insert(node, above);
       onCleanup(() => k.overlayRoot.remove(node));
-      if (props.onMount) queueMicrotask(() => call(() => props.onMount?.()));
+      if (props.onMount) microtask(() => call(() => props.onMount?.()));
     });
     return undefined;
   }

@@ -11,11 +11,12 @@ import { bounds } from "./overlay";
 import { pointerExtension } from "./pointer-extension";
 import { hitPath, pressTarget } from "./press";
 import { toHostKey } from "./text";
+import { globalScope } from "@tv-ui/core";
 
 const ratio = () => Config.rendererOptions?.deviceLogicalPixelRatio || 1;
 // The canvas the mouse was last over, else the page's.
 let last: unknown;
-const canvas = () => (last ?? globalThis.document?.querySelector?.("canvas")) as HTMLCanvasElement | undefined;
+const canvas = () => (last ?? globalScope.document?.querySelector?.("canvas")) as HTMLCanvasElement | undefined;
 const external = externalTarget();
 
 export const desktop: HostAdapterExtension = (base) => {
@@ -34,8 +35,8 @@ export const desktop: HostAdapterExtension = (base) => {
       const on = (e: KeyboardEvent) => {
         if (!activeNode() && !external(e.target) && globalKey(toHostKey(e))) e.preventDefault();
       };
-      globalThis.document?.addEventListener?.("keydown", on);
-      return () => globalThis.document?.removeEventListener?.("keydown", on);
+      globalScope.document?.addEventListener?.("keydown", on);
+      return () => globalScope.document?.removeEventListener?.("keydown", on);
     },
   });
   return pointerExtension((root, options) => {

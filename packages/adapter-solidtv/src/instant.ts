@@ -3,6 +3,7 @@
 // `Config.animationsEnabled` is on, so these turn it off for the writes they make.
 import { flush } from "solid-js";
 import { Config } from "@solidtv/solid";
+import { microtask } from "@tv-ui/core";
 
 /** Runs `fn` with every transition off: what it writes takes its value at once. */
 export function withoutAnimation(fn: () => void): void {
@@ -27,7 +28,7 @@ export function instantly(fn: () => void): void {
   try {
     fn();
   } finally {
-    queueMicrotask(() => {
+    microtask(() => {
       try {
         flush();
       } finally {

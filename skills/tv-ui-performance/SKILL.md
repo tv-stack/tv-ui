@@ -117,6 +117,12 @@ shape. In one held arrow the renderer's `writeNode` was compiled 8 times, about 
 - A function made a string to run elsewhere (the renderer's image worker) keeps its text: lowered, it
   called Babel's helpers, which the worker lacks, and every picture stayed blank. `pnpm old-tv` checks it.
 - Do not write old syntax by hand in the sources for this.
+- `oldTv()` lowers syntax, not APIs, and no app should pay for a polyfill: the kit's shipped code calls no
+  built-in newer than Chromium 53 (`queueMicrotask`, `globalThis`, `.at`, `flat`/`flatMap`, `matchAll`,
+  `Object.entries`/`values`/`fromEntries`, `padStart`, `trimStart`, `finally`, ...) and its CSS has no
+  `inset` and no `dvh` without a `vh` before it. Use core's `compat` (`microtask`, `globalScope`,
+  `padStart`, `matchAll`) or plain code (`arr[arr.length - 1]`, `[].concat(...rows)`, `Object.keys`).
+  `pnpm legacy` (`scripts/legacy-check.mjs`, in CI after the build) fails on one in the built dist.
 
 ## What cards cost
 

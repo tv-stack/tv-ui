@@ -10,6 +10,7 @@
 // that has them.
 import { createEffect, onCleanup, untrack } from "solid-js";
 import { useHost, type HostAdapter, type HostNode } from "@tv-ui/base";
+import { microtask } from "@tv-ui/core";
 
 interface SavedList {
   path: number[];
@@ -213,7 +214,7 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
           // input: put the restored lists and focus right back before the next frame.
           if (pathKey(path) !== pending.focusKey) {
             const p = pending;
-            queueMicrotask(() => pending === p && p.attempt());
+            microtask(() => pending === p && p.attempt());
           }
           return;
         }
@@ -237,7 +238,7 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
     shown = key;
     // A focus given in the same update is recorded once that update is done.
     if (!saved?.focus)
-      queueMicrotask(() => {
+      microtask(() => {
         const node = untrack(activeNode);
         const r = untrack(root);
         const path = key === shown && !pending && node && r ? untrack(() => pathTo(tree, node, r)) : undefined;
@@ -333,13 +334,13 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
           }
           return;
         }
-        queueMicrotask(() => pending === current && attempt());
+        microtask(() => pending === current && attempt());
         return;
       }
       confirm = 2;
       if (movedAny || microtasks > 0) {
         if (!movedAny) microtasks--;
-        queueMicrotask(() => pending === current && attempt());
+        microtask(() => pending === current && attempt());
       } else {
         schedule();
       }
@@ -360,10 +361,10 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
     // Start after the screen's own mount microtasks (such as `autofocus` on a newly mounted list)
     // have run, still before the renderer draws its first frame, so `autofocus` never lands on a
     // restored stand-in and steals focus after we finish.
-    queueMicrotask(
+    microtask(
       () =>
         pending === current &&
-        queueMicrotask(() => {
+        microtask(() => {
           if (pending !== current) return;
           current.started = true;
           attempt();

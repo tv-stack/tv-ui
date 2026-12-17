@@ -2,6 +2,7 @@ import { children, createMemo, createSignal, omit, untrack, type Element } from 
 import { placeAnchored, type Align, type CloseReason, type DisclosureProps, type Placement, type Rect, type Side } from "@tv-ui/core/overlay";
 import { type OmitProps, useActiveNode, useBounds, useViewport, type HostLayout, type HostNode, type Motion } from "../host";
 import { Layer, OverlayProvider, createDisclosure, createPresence, firstHostNode, type LayerProps, type OverlayControl } from "../overlay";
+import { microtask } from "@tv-ui/core";
 
 /** What a popover's `trigger` gets. */
 export interface PopoverTriggerControl {
@@ -106,7 +107,7 @@ export function Popover(props: PopoverProps): Element {
   };
   const control: OverlayControl = { close };
   // Opened from outside (`open`, `defaultOpen`): measure the anchor as it mounts.
-  if (untrack(disclosure.open)) queueMicrotask(() => !props.point && untrack(anchorRect) === null && measureAnchor());
+  if (untrack(disclosure.open)) microtask(() => !props.point && untrack(anchorRect) === null && measureAnchor());
 
   const placement = createMemo(() => {
     const p = props.point;

@@ -6,7 +6,7 @@
 // draws with the host's Box and Text, above the app through its Overlay when it has one.
 import { Show, createEffect, createSignal, untrack, type Accessor, type Element, type Setter } from "solid-js";
 import { Box, Overlay, Text, useHost, useViewport, type Color, type HostAdapter } from "@tv-ui/base";
-import { FPS_INTERVAL, FPS_WINDOW, createFrameMeter, type FrameStats } from "@tv-ui/core";
+import { FPS_INTERVAL, FPS_WINDOW, createFrameMeter, type FrameStats, globalScope } from "@tv-ui/core";
 
 /** A corner of the stage. */
 export type FpsPosition = "top-left" | "top-right" | "bottom-left" | "bottom-right";
@@ -51,7 +51,7 @@ type Frames = NonNullable<HostAdapter["frames"]>;
 
 /** The browser's animation frames, where the adapter has no frame clock of its own (or a timer in a test). */
 const animationFrames: Frames = (callback) => {
-  const g = globalThis as { requestAnimationFrame?: (cb: (t: number) => void) => number; cancelAnimationFrame?: (h: number) => void };
+  const g = globalScope as { requestAnimationFrame?: (cb: (t: number) => void) => number; cancelAnimationFrame?: (h: number) => void };
   if (!g.requestAnimationFrame) {
     const timer = setInterval(() => callback(Date.now()), 16);
     return () => clearInterval(timer);
@@ -157,7 +157,7 @@ export function FpsMeter(props: FpsMeterProps): Element {
  * do not), in its query or in a hash route's own query (`#/home?fps=1`). False outside a browser. For
  * a developer's flag: `<FpsMeter enabled={fpsFromUrl() || setting()} />`.
  */
-export function fpsFromUrl(href: string = (globalThis as { location?: { href: string } }).location?.href ?? ""): boolean {
+export function fpsFromUrl(href: string = (globalScope as { location?: { href: string } }).location?.href ?? ""): boolean {
   const match = /[?&]fps(?:=([^&#]*))?(?:[&#]|$)/.exec(href);
   return !!match && match[1] !== "0" && match[1] !== "false";
 }
