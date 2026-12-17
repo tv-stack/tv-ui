@@ -3233,6 +3233,61 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       });
     }
 
+    for (const flat of [false, true]) {
+      spec(`a long Card Grid${flat ? " (flat)" : ""} where a card is slow to make: a key brings a row's places with the card the focus lands on, Left and Right find theirs, and the others follow`, async () => {
+        const items = Array.from({ length: 140 }, (_, i) => ({ id: `t${i}`, title: `Title ${i}` }));
+        let grid: HostNode | undefined;
+        const more = { items, columns: 7, cardWidth: 200, showText: true, autofocus: true };
+        const ui = () => (
+          <Box width={1920} height={1080}>
+            {flat ? (
+              <List ref={(n) => (grid = n)} orientation="vertical" width={1920} height={1080} scroll="auto">
+                <CardGrid flat {...more} />
+              </List>
+            ) : (
+              <CardGrid x={64} width={1792} height={1000} fixedFocus focusMask={focusMask()} ref={(n: HostNode) => (grid = n)} {...more} />
+            )}
+          </Box>
+        );
+        const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
+        await a.layout();
+        // Every look at the clock takes 20 ms, so a card does too, and a row of 7 more than two frames.
+        const now = performance.now;
+        let spent = 0;
+        performance.now = () => now.call(performance) + (spent += 20);
+        // Just shown: the spare rows have not filled yet.
+        await a.wait(400);
+        const row = (r: number) => gridCards(a, grid!).filter((x) => x.r === r);
+        let places = 0;
+        for (let r = 1; r <= 8; r++) {
+          await a.repeat("ArrowDown");
+          expect(a.focused()).toBe(`Title ${r * 7}`);
+          const cards = row(r);
+          expect(cards).toHaveLength(7);
+          // A card is its own or a place, never another row's.
+          for (const { c, title } of cards) expect(["", `Title ${r * 7 + c}`]).toContain(title);
+          places += cards.filter((x) => !x.title).length;
+        }
+        expect(places).toBeGreaterThan(6);
+        // Along the row, on cards that may not be there yet.
+        for (let c = 1; c < 7; c++) {
+          await a.repeat("ArrowRight");
+          expect(a.focused()).toBe(`Title ${56 + c}`);
+        }
+        // Then down and up in that column.
+        await a.repeat("ArrowDown");
+        expect(a.focused()).toBe("Title 69");
+        await a.repeat("ArrowUp");
+        expect(a.focused()).toBe("Title 62");
+        // Once the focus rests every place has its card.
+        await a.wait(2500);
+        await a.layout();
+        for (const r of [7, 8, 9]) expect(row(r).map((x) => x.title)).toEqual(Array.from({ length: 7 }, (_, c) => `Title ${r * 7 + c}`));
+        performance.now = now;
+        cleanup();
+      });
+    }
+
     // Where the margins alone rest the grid page's last row.
     const lastRest = async (extensions: readonly FeatureName[]) => {
       const { refs, ui } = gridPage();

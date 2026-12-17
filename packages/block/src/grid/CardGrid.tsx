@@ -1,7 +1,7 @@
-import { For, Repeat, Show, createMemo, createRenderEffect, createSignal, omit, onCleanup, untrack, type Accessor, type Element } from "solid-js";
-import { Box, Focusable, List, Text, ringReach, useActiveNode, useFocus, useTheme, type Color, type FocusMaskFeature, type FocusMaskSlot, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
+import { For, Repeat, Show, createMemo, createRenderEffect, createSignal, flush, omit, onCleanup, untrack, type Accessor, type Element } from "solid-js";
+import { Box, Focusable, List, Text, ringReach, skeletonColor, useActiveNode, useFocus, useTheme, type Color, type FocusMaskFeature, type FocusMaskSlot, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
 import { SCROLL_LAG } from "@tv-ui/core";
-import { Card, cardHeight, cardSize, type ArtworkLoading, type TitleMarquee, type CardItem, type CardVariant } from "../card";
+import { Card, cardHeight, cardRadius, cardSize, type ArtworkLoading, type TitleMarquee, type CardItem, type CardVariant } from "../card";
 import { useRecycler, type RecycleSlot } from "../shared/recycle";
 import { useRowWindow } from "../shared/row-window";
 import { textOf } from "../shared/style";
@@ -79,6 +79,28 @@ interface Place extends RecycleSlot {
 /** The time between two cards made out of view, about a frame, and before the first one (ms). */
 const FILL = 16;
 const FILL_AFTER = 200;
+/** While keys keep coming, a card's place is filled only this many times the last card's own time after it, so the keys keep most of the thread. */
+const FILL_SHARE = 4;
+/** A row of cards that takes longer than this to make (ms, two frames) is slow: made whole in a key's turn, it costs the next key. */
+const SLOW_ROW = 33;
+/** What a card takes to make here (ms), the last ones counting the most. */
+let cardCost = 0;
+
+/** A card's place in a row: its artwork's fill. Arrows skip it. */
+function CardFill(props: { variant?: CardVariant; width?: number; color?: Color; hidden: boolean }) {
+  const theme = useTheme();
+  const size = () => cardSize(props.variant, props.width);
+  return <Box width={size().width} height={size().height} radius={cardRadius(theme)} color={props.color ?? skeletonColor(theme)} alpha={props.hidden ? 0 : 1} {...({ skipFocus: true } as object)} />;
+}
+
+/** A card made, and how long it took kept in mind. */
+function timed(make: () => Element): Element {
+  const from = performance.now();
+  const card = make();
+  const took = performance.now() - from;
+  cardCost = cardCost ? cardCost * 0.7 + took * 0.3 : took;
+  return card;
+}
 
 /**
  * Cards in rows of `columns`. The arrows move in two dimensions: Up and Down keep the column (or
@@ -86,7 +108,9 @@ const FILL_AFTER = 200;
  * makes only the rows near the view and the focus; the others keep their height, so the scroller and
  * its bar measure the whole grid, and focus given to a far card makes its row and brings it into view.
  * A row that leaves the view is used again, with its cards, for the next one that comes into it, so a
- * held key makes no card (with `renderItem` each row is made anew).
+ * held key makes no card (with `renderItem` each row is made anew). Where making a row is slow (an old
+ * TV), a row a key needs before one can be used again comes with the card the focus lands on and the
+ * places of the others, filled a card at a time between the keys.
  */
 export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>) {
   const theme = useTheme();
@@ -150,17 +174,23 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
   // `autofocus` focuses the first row when the grid is made, not when the row is made again later.
   let autofocused = false;
   // Fills the rows made out of view, a card a frame while the focus rests, so no key or frame waits for
-  // a whole row. Each `step` adds a card, and returns false once its row needs no more.
-  const filling: (() => boolean)[] = [];
+  // a whole row; the places of a row that shows (`shown`) are filled while the focus moves too, more slowly.
+  // Each `step` adds a card, and returns false once its row needs no more.
+  const filling: { step: () => boolean; shown: () => boolean }[] = [];
   let filler: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(filler));
-  const fill = (step: () => boolean) => {
-    filling.push(step);
+  const fill = (step: () => boolean, shown: () => boolean) => {
+    filling.push({ step, shown });
     const next = (wait: number) => {
       filler = setTimeout(() => {
         filler = undefined;
-        if (untrack(rowWindow.resting)) while (filling.length && !filling[0]!()) filling.shift();
-        if (filling.length) next(FILL);
+        const rests = untrack(rowWindow.resting);
+        for (;;) {
+          const i = filling.findIndex((f) => rests || f.shown());
+          if (i < 0 || filling[i]!.step()) break;
+          filling.splice(i, 1);
+        }
+        if (filling.length) next(rests ? FILL : Math.max(FILL, FILL_SHARE * cardCost));
       }, wait);
     };
     if (filler === undefined) next(FILL_AFTER);
@@ -181,10 +211,18 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
     };
     // The cards made: the row's, or more once it was reused for a shorter one (the last row), whose
     // cards past its end stay made, hidden, for the next full row. A row that loses items where it is drops them.
-    // A row out of view is filled a card a frame (`fill`), and at once when it comes to show.
+    // A row out of view is filled a card a frame (`fill`), and at once when it comes to show. Where that
+    // is slow and a key brought it, it shows every card's place at once instead (`places`), with the card
+    // in the focus's column there, and the others follow between the keys.
+    const slow = () => cardCost * columns() > SLOW_ROW && rowWindow.moving();
+    const gradual = !custom && rowWindow.windowed && !take && untrack(() => !rowWindow.shows(at()) || slow());
     const [filled, setFilled] = createSignal(0);
-    const whole = createMemo<boolean>((was) => was || rowWindow.shows(at()) || filled() >= columns());
-    if (!custom && !untrack(whole)) fill(() => !untrack(whole) && (setFilled((n) => n + 1), true));
+    const full = () => filled() >= columns();
+    const places = createMemo<boolean>((was) => was || (gradual && !full() && rowWindow.shows(at()) && slow()));
+    const whole = createMemo<boolean>((was) => was || rowWindow.shows(at()) || full());
+    if (gradual) fill(() => untrack(() => !full() && (places() || !whole())) && (setFilled((n) => n + 1), true), () => untrack(places));
+    // The place an arrow along the row goes to: its card is made for it.
+    const [next, setNext] = createSignal(-1);
     // Until it is whole, focus given to the row goes to its stand-in, which makes it whole and hands it on.
     createRenderEffect(
       () => [place(), whole()] as const,
@@ -205,7 +243,7 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
       const index = () => at() * columns() + c;
       let focused = false;
       onCleanup(() => focused && restore());
-      return (
+      const card = () => (
         <Card
           item={item()}
           variant={props.variant}
@@ -218,6 +256,15 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
           artworkLoading={props.artworkLoading}
           titleMarquee={props.titleMarquee}
           onPress={() => props.onSelect?.(item(), index())}
+          onKeyDown={
+            gradual
+              ? ({ key }) => {
+                  const to = key === "ArrowLeft" ? c - 1 : key === "ArrowRight" ? c + 1 : -1;
+                  if (to >= 0) flush(() => setNext(to));
+                  return false;
+                }
+              : undefined
+          }
           onFocusChange={(on) => {
             focused = on;
             if (!on) return;
@@ -225,6 +272,13 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
             props.onFocusItem?.(item(), index());
           }}
         />
+      );
+      if (!gradual) return timed(card);
+      const there = createMemo<boolean>((was) => was || c < filled() || (whole() && !places()) || c === next() || (c === column() && rowWindow.shows(at())));
+      return (
+        <Show when={there()} fallback={<CardFill variant={props.variant} width={cardWidth()} color={props.artworkColor} hidden={spare()} />}>
+          {timed(card)}
+        </Show>
       );
     };
     return (
