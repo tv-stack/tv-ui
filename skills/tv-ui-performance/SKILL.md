@@ -35,6 +35,12 @@ A page made whole in one go blocks for as long as all its cards take. **TV**: go
 - **Keep the page just left, hidden**, so Back makes nothing (same card, same pixel, 12 of 12, **TV**):
   `<nav.Frame screen={() => current}>` tells the focus memory which one shows. A page that waits longer
   gives back its far rows, and `keepLists` restores their scroll. Keep one, not all: each costs memory.
+  Hide it with `hidden` (a `FocusScope`'s or a box's), never by moving it off the screen or under the shown
+  one: @tv-stack/renderer loads no picture and rasters no text in a hidden subtree (stack #37), and loads
+  them when it shows. A page drawn under another, or a hidden one on an older renderer, keeps asking for
+  pictures the full atlas evicts at once: 170 pictures asked for 32,523 times in three menu rounds on a
+  48 MB TV budget. Count requests per URL with the page's and the image worker's network (CDP) when a
+  page is kept.
 
 tv-ui has no scheduler for the steps. LinkFim's (`app/src/work.ts`) is the pattern: one lane per page,
 short steps after a frame within a time budget, and others that wait until the remote rests.
