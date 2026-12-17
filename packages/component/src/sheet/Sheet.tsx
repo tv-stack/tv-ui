@@ -1,6 +1,6 @@
 import { omit, untrack, type Element } from "solid-js";
 import { borderWidth } from "@tv-ui/core";
-import { type OmitProps, Sheet as BaseSheet, useViewport, type SheetProps as BaseSheetProps, type HostNode } from "@tv-ui/base";
+import { type OmitProps, Sheet as BaseSheet, useViewport, type SheetProps as BaseSheetProps, type HostNode, type Padding } from "@tv-ui/base";
 import { useTheme } from "../theme";
 import { Panel, scrimColor } from "../overlay";
 
@@ -36,19 +36,22 @@ export function Sheet(props: SheetProps) {
   // The panel's first focus: its body, else its footer, else its header.
   let first: (() => HostNode | null) | undefined;
   const viewport = useViewport();
-  const rest = omit(props, "title", "description", "titleAlign", "icon", "children", "footer", "footerAlign", "closeButton", "closeLabel", "bodyHeight", "bodyLabel", "scrim", "animated");
-  // With drag to close: docked at the bottom on a touch screen; the pill on top wherever it shows, close under the panel's edge.
+  const rest = omit(props, "title", "description", "titleAlign", "icon", "children", "footer", "footerAlign", "closeButton", "closeLabel", "bodyHeight", "bodyLabel", "scrim", "animated", "padding");
+  // With drag to close: docked at the bottom; the pill strip occupies the top padding band so
+  // top-edge-to-header matches the bottom padding.
   const docked = untrack(() => !!props.drag && (props.drag.touch || props.drag.pointer));
   const side = () => (docked ? "bottom" : (props.side ?? "right"));
   const horizontal = () => side() === "left" || side() === "right";
   const size = () => props.size ?? (horizontal() ? 640 : 400);
   const pad = () => (typeof props.padding === "number" ? props.padding : theme.spacing.lg);
+  const padding = (): Padding =>
+    props.padding !== undefined && typeof props.padding !== "number" ? props.padding : docked ? [0, pad(), pad(), pad()] : pad();
   return (
     <BaseSheet
       motion={props.animated === false ? undefined : { duration: theme.motion.duration + (docked ? 0 : 100), easing: theme.motion.easing }}
       color={theme.colors.surface}
       border={{ width: borderWidth(theme), color: theme.colors.border }}
-      padding={docked ? [theme.spacing.sm, pad(), pad(), pad()] : pad()}
+      padding={padding()}
       autofocus={() => first?.() ?? null}
       {...rest}
       size={size()}

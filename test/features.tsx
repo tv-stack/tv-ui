@@ -17,7 +17,7 @@ import { LinkStatus } from "@tv-ui/base/link/status";
 import { dragToClose } from "@tv-ui/base/dialog/drag";
 import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
-import { IMAGE_RING_OVERLAP, darkTheme, Dialog as StyledDialog, ThemeProvider } from "@tv-ui/component";
+import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Dialog as StyledDialog, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
 import { ELLIPSIS, SCROLL_LAG, boundaries, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 
@@ -1162,6 +1162,52 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         expect(open()).toBe(false);
         cleanup();
       }
+    });
+
+    spec("styled Dialog under desktopDarkTheme uses a slim 36x4 pill with top spacing equal to bottom padding and slides down on drag close", async () => {
+      const [open, setOpen] = createSignal(true);
+      let bodyNode: HostNode | undefined;
+      const ui = () => (
+        <ThemeProvider theme={desktopDarkTheme}>
+          <Box width={1920} height={1080}>
+            <StyledDialog
+              open={open()}
+              onOpenChange={setOpen}
+              width={560}
+              title="Inspector"
+              drag={styledDragToClose({ touch: false, pointer: true })}
+            >
+              <Button ref={(n) => (bodyNode = n)} label="Inside" width={120} height={32} />
+            </StyledDialog>
+          </Box>
+        </ThemeProvider>
+      );
+      const a = await mount(ui, ["overlay", "focusScope"]);
+      await a.wait(50);
+      const bodyScope = a.host().parentNode!(bodyNode!)!;
+      const panelScope = a.host().parentNode!(bodyScope)!;
+      const contentBox = a.host().parentNode!(panelScope)!;
+      const surface = a.host().parentNode!(contentBox)!;
+      const [pillStrip] = a.host().childNodes!(surface);
+      const [pillBar] = a.host().childNodes!(pillStrip!);
+      const surfaceBounds = a.host().bounds!(surface);
+      const headerScope = a.host().childNodes!(panelScope)[0]!;
+      const headerBounds = a.host().bounds!(headerScope);
+      const pillBarBounds = a.host().bounds!(pillBar!);
+      const pillStripBounds = a.host().bounds!(pillStrip!);
+      expect(pillBarBounds.width).toBe(36);
+      expect(pillBarBounds.height).toBe(4);
+      expect(headerBounds.y - surfaceBounds.y).toBe(desktopDarkTheme.spacing.lg);
+      const cx = pillStripBounds.x + pillStripBounds.width / 2;
+      const cy = pillStripBounds.y + pillStripBounds.height / 2;
+      await a.mouseMove(cx, cy);
+      await a.mouseDown(cx, cy);
+      await a.mouseMove(cx, cy + 80);
+      await a.mouseMove(cx, cy + 160);
+      await a.mouseUp(cx, cy + 160);
+      await a.wait(300);
+      expect(open()).toBe(false);
+      cleanup();
     });
 
     spec("focus-visible: the mouse hides the focus look and keeps the focus; a key shows it again and moves on", async () => {
@@ -3943,6 +3989,74 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.wait(100);
       expect(states).toEqual([true, false]);
       expect(a.focused()).toBeUndefined();
+    });
+
+    spec("tooltip hover: clicking the hovered trigger to open a Dialog hides the Tooltip immediately", async () => {
+      const states: boolean[] = [];
+      const [dialogOpen, setDialogOpen] = createSignal(false);
+      const a = await mount(
+        () => (
+          <Box width={1920} height={1080}>
+            <Tooltip hover x={400} y={300} content="Shortcuts" delay={40} closeDelay={200} motion={{ duration: 150 }} width={160} height={40} onOpenChange={(o) => states.push(o)}>
+              <Button label="Help" width={120} height={50} onPress={() => setDialogOpen(true)} />
+            </Tooltip>
+            <Dialog open={dialogOpen()} onOpenChange={setDialogOpen} width={400} height={240}>
+              <Button label="Inside" width={120} height={50} />
+            </Dialog>
+          </Box>
+        ),
+        ["overlay", "focusScope", "desktop"],
+      );
+      await a.layout();
+      await a.mouseMove(440, 320);
+      await a.wait(80);
+      expect(states).toEqual([true]);
+      // Click the hovered button without moving the mouse: Dialog opens and Tooltip hides at once.
+      await a.click(440, 320);
+      await a.wait(20);
+      expect(dialogOpen()).toBe(true);
+      expect(states).toEqual([true, false]);
+      setDialogOpen(false);
+      await a.wait(20);
+      cleanup();
+    });
+
+    spec("tooltip hover: clicking a toggle button that keeps focus hides the Tooltip and keeps it hidden until a fresh hover-in", async () => {
+      const states: boolean[] = [];
+      const [toggled, setToggled] = createSignal(false);
+      const a = await mount(
+        () => (
+          <Box width={1920} height={1080}>
+            <Tooltip hover x={400} y={300} content={toggled() ? "Hide list" : "Show list"} delay={40} closeDelay={200} motion={{ duration: 150 }} width={160} height={40} onOpenChange={(o) => states.push(o)}>
+              <Button label="Toggle list" width={120} height={50} onPress={() => setToggled((v) => !v)} />
+            </Tooltip>
+          </Box>
+        ),
+        ["overlay", "focusScope", "desktop"],
+      );
+      await a.layout();
+      await a.mouseMove(440, 320);
+      await a.wait(80);
+      expect(states).toEqual([true]);
+      // Click toggles the button and keeps focus on it; Tooltip hides immediately.
+      await a.click(440, 320);
+      await a.wait(20);
+      expect(toggled()).toBe(true);
+      expect(a.focused()).toBe("Toggle list");
+      expect(states).toEqual([true, false]);
+      // Small mouse jiggle on the same button does NOT pop the Tooltip back open.
+      await a.mouseMove(442, 321);
+      await a.wait(100);
+      expect(states).toEqual([true, false]);
+      // Moving mouse off while still focused keeps it hidden.
+      await a.mouseMove(10, 10);
+      await a.wait(100);
+      expect(states).toEqual([true, false]);
+      // Fresh hover-in shows it again after delay.
+      await a.mouseMove(440, 320);
+      await a.wait(80);
+      expect(states).toEqual([true, false, true]);
+      cleanup();
     });
 
     spec("desktop: a global FocusScope hears keys when nothing is focused, and leaves them to a text field", async () => {

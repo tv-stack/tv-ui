@@ -295,7 +295,7 @@ Khi người dùng muốn giảm chuyển động (cài đặt của nền tản
 
 ### Kéo để đóng
 
-Trên màn hình cảm ứng, dialog có thể hoạt động như bottom sheet của điện thoại. Truyền cho nó `drag={dragToClose()}` từ `@tv-ui/component/dialog/drag`: trên màn hình cảm ứng (con trỏ chính là loại thô, `(pointer: coarse)`) nó neo ở cạnh dưới stage, rộng hết stage, trượt lên từ đó trong 200 ms, và hiện một thanh nắm (pill) ở đầu. Bảng đi theo ngón tay kéo dải trên cùng (hàng của pill) xuống; thả ra khi đã kéo quá 240 pixel stage (120 pixel CSS trên điện thoại), hoặc hất nhanh xuống, thì nó đóng (`reason` là `"dismiss"`); thả sớm hơn thì nó bật về chỗ cũ trong 250 ms. Chạm vào pill cũng đóng nó. Khi có chuột (con trỏ loại mịn, `(any-pointer: fine)`) dialog vẫn ở giữa, với hiệu ứng của nó, và hiện cùng pill đó ở đầu: chuột kéo nó xuống y như vậy, cùng khoảng cách, cú hất và cú bật về, và nhấp vào nó thì đóng. Trên TV chỉ có remote thì không có gì thay đổi.
+Trên màn hình cảm ứng, dialog có thể hoạt động như bottom sheet của điện thoại. Truyền cho nó `drag={dragToClose()}` từ `@tv-ui/component/dialog/drag`: trên màn hình cảm ứng (con trỏ chính là loại thô, `(pointer: coarse)`) nó neo ở cạnh dưới stage, rộng hết stage, trượt lên từ đó trong 200 ms, và hiện một thanh nắm (pill) mảnh căn giữa trong khoảng đệm phía trên (khớp với khoảng đệm đáy, không tạo khoảng trống thừa trên tiêu đề). Pill co giãn theo `spacing.xs` của theme (`36×4` trong theme desktop gọn, `72×8` trong theme 1080p/điện thoại). Bảng đi theo ngón tay kéo dải trên cùng xuống; thả ra khi đã kéo quá `distance` (120 pixel CSS: `120` trong theme desktop gọn, `240` trên stage 2× của điện thoại), hoặc hất nhanh xuống, thì nó trượt xuống trong 220 ms và đóng (`reason` là `"dismiss"`); thả sớm hơn thì nó bật về chỗ cũ trong 250 ms. Chạm hoặc nhấp vào pill cũng đóng nó và trượt xuống khi có hoạt ảnh. Khi có chuột (con trỏ loại mịn, `(any-pointer: fine)`) dialog vẫn ở giữa với pill mảnh ở đầu: chuột kéo nó xuống y như vậy, trượt xuống đồng thời mờ dần khi đóng. Trên TV chỉ có remote thì không có gì thay đổi.
 
 Preview truyền `touch: true` để giao diện cảm ứng hiện trên mọi màn hình; hãy kéo pill bằng chuột hoặc ngón tay. Ứng dụng thì bỏ `touch` đi:
 
@@ -317,10 +317,11 @@ import { dragToClose } from "@tv-ui/component/dialog/drag";
 | --- | --- | --- | --- |
 | `touch` | `boolean` | `(pointer: coarse)` | Có neo kèm pill hay không. Chỉ đọc một lần. |
 | `pointer` | `boolean` | `(any-pointer: fine)`, hoặc `touch` | Có hiện pill trên dialog ở giữa cho chuột hay không. Chỉ đọc một lần. |
-| `distance` | `number` | `240` | Kéo xuống bao xa (pixel stage) thì thả ra sẽ đóng. |
+| `distance` | `number` | `30 × spacing.xs` (`120` desktop, `240` TV/điện thoại) | Kéo xuống bao xa (pixel stage) thì thả ra sẽ đóng. |
 | `label` | `string` | `"Close"` | Điều pill đọc lên; **OK** trên nó sẽ đóng. |
 | `color` | `Color` | `colors.border` | Màu của pill. |
 | `focusColor` | `Color` | màu nền focus | Màu của pill khi dải của nó có focus. |
+| `pill` | `{ width?: number; height?: number }` | `9 × spacing.xs` × `spacing.xs` (`36×4` desktop, `72×8` TV/điện thoại) | Kích thước pill theo pixel stage. |
 
 Khi có chuột mà không có màn hình cảm ứng (ở đây là `touch: false, pointer: true`, để nó hiện trên mọi màn hình):
 

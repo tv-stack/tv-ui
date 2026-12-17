@@ -295,7 +295,7 @@ When the user asks for reduced motion (the platform's setting, or a theme with `
 
 ### Drag to close
 
-On a touch screen a dialog can work like a phone's bottom sheet. Give it `drag={dragToClose()}` from `@tv-ui/component/dialog/drag`: on a touch screen (a coarse main pointer, `(pointer: coarse)`) it docks at the bottom of the stage across its full width, slides up from it in 200 ms, and shows a pill at its top. The panel follows a finger that drags its top strip (the pill's row) down; let go past 240 stage pixels (120 CSS pixels on a phone), or flick it down fast, and it closes (`reason` `"dismiss"`); let go sooner and it springs back over 250 ms. A tap on the pill closes it too. With a mouse (a fine pointer, `(any-pointer: fine)`) the dialog stays centered, with its animation, and shows the same pill at its top: the mouse drags it down the same way, with the same distance, flick and spring back, and a click on it closes. On a TV with only its remote nothing changes.
+On a touch screen a dialog can work like a phone's bottom sheet. Give it `drag={dragToClose()}` from `@tv-ui/component/dialog/drag`: on a touch screen (a coarse main pointer, `(pointer: coarse)`) it docks at the bottom of the stage across its full width, slides up from it in 200 ms, and shows a slim pill centered in its top padding band (matching the bottom padding, so there is no extra gap above the title). The pill scales with the theme's `spacing.xs` (`36×4` in compact desktop themes, `72×8` in 1080p/phone themes). The panel follows a finger that drags its top strip down; let go past `distance` (120 CSS pixels: `120` in compact desktop themes, `240` on a phone's 2× stage), or flick it down fast, and it slides down over 220 ms and closes (`reason` `"dismiss"`); let go sooner and it springs back over 250 ms. A tap or click on the pill closes it too, sliding down when animated. With a mouse (a fine pointer, `(any-pointer: fine)`) the dialog stays centered with the slim pill at its top: the mouse drags it down the same way, sliding downward while fading out as it closes. On a TV with only its remote nothing changes.
 
 The preview passes `touch: true` so the touch look shows on any screen; drag the pill with the mouse or a finger. An app leaves `touch` out:
 
@@ -317,10 +317,11 @@ import { dragToClose } from "@tv-ui/component/dialog/drag";
 | --- | --- | --- | --- |
 | `touch` | `boolean` | `(pointer: coarse)` | Whether to dock with the pill. Read once. |
 | `pointer` | `boolean` | `(any-pointer: fine)`, or `touch` | Whether to show the pill on the centered dialog, for the mouse. Read once. |
-| `distance` | `number` | `240` | How far down, in stage pixels, a drag closes it when let go. |
+| `distance` | `number` | `30 × spacing.xs` (`120` desktop, `240` TV/phone) | How far down, in stage pixels, a drag closes it when let go. |
 | `label` | `string` | `"Close"` | What the pill announces; **OK** on it closes. |
 | `color` | `Color` | `colors.border` | The pill's color. |
 | `focusColor` | `Color` | the focus fill | The pill's color while its strip has the focus. |
+| `pill` | `{ width?: number; height?: number }` | `9 × spacing.xs` by `spacing.xs` (`36×4` desktop, `72×8` TV/phone) | The pill's size in stage pixels. |
 
 With a mouse and no touch screen (`touch: false, pointer: true` here, so it shows on any screen):
 

@@ -29,13 +29,14 @@ export function Sheet(props: SheetProps): Element {
   const size = () => (docked ? Math.min(own(), viewport().height - 48) : own());
   const rect = () => sheetRect(side(), size(), viewport());
   const slides = () => !!props.motion && !state.reduced();
-  // Where it slides from: its own depth past the edge, inside its area; then down by a drag.
+  // Where it slides from: a drag-dismiss's fall, else its own depth past the edge, inside its area; then down by a drag.
   const offset = () => {
-    const y = state.drag().y;
-    if (state.presence.shown() || !slides()) return { x: 0, y };
+    const d = state.drag();
+    if (!state.presence.shown() && d.dismiss) return { x: 0, y: d.y + (rect().height || viewport().height) };
+    if (state.presence.shown() || !slides()) return { x: 0, y: d.y };
     const r = rect();
     const s = side();
-    return { x: s === "left" ? -r.width : s === "right" ? r.width : 0, y: (s === "top" ? -r.height : s === "bottom" ? r.height : 0) + y };
+    return { x: s === "left" ? -r.width : s === "right" ? r.width : 0, y: (s === "top" ? -r.height : s === "bottom" ? r.height : 0) + d.y };
   };
   const motion = () => props.motion ?? { duration: 0 };
   const transition = () => {
@@ -60,7 +61,7 @@ export function Sheet(props: SheetProps): Element {
             offset={offset()}
             scrim={props.scrim === false ? "#00000000" : (props.scrim ?? "#000000b3")}
             scrimAlpha={state.presence.shown() ? 1 : 0}
-            scrimTransition={motion()}
+            scrimTransition={state.drag().dismiss && state.drag().motion ? state.drag().motion : motion()}
             active={state.disclosure.open()}
             returnFocusTo={state.returnFocusTo}
             trap={props.trap ?? true}

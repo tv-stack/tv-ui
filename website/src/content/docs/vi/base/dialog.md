@@ -179,7 +179,7 @@ const [open, setOpen] = createSignal(false);
 
 ### Kéo để đóng
 
-`drag={dragToClose()}`, từ `@tv-ui/base/dialog/drag`, biến dialog thành bottom sheet trên màn hình cảm ứng (con trỏ chính là loại thô, `(pointer: coarse)`): nó neo ở cạnh dưới stage, rộng hết stage, trượt lên từ đó khi có `motion`, và vẽ một pill ở giữa một dải cao 48 pixel ở đầu, trước nội dung. Ngón tay (hoặc chuột) kéo bất kỳ đâu trên dải đó xuống sẽ kéo bảng theo, đúng từng pixel; thả ra khi đã quá `distance` pixel stage (`240`), hoặc hất nhanh xuống (tốc độ mang thêm 150 ms vượt 1,6 lần khoảng đó), nó rơi xuống trong 220 ms (nhanh dần) và đóng với `"dismiss"`, nếu không thì bật về trong 250 ms (chậm dần). Chạm vào pill, hoặc **OK** trên nó, cũng đóng nó. Khi có chuột (`(any-pointer: fine)`) dialog vẫn ở giữa và vẽ cùng pill đó ở đầu, chuột kéo nó y như vậy. Trên TV chỉ có remote thì nó không thay đổi gì.
+`drag={dragToClose()}`, từ `@tv-ui/base/dialog/drag`, biến dialog thành bottom sheet trên màn hình cảm ứng (con trỏ chính là loại thô, `(pointer: coarse)`): nó neo ở cạnh dưới stage, rộng hết stage, trượt lên từ đó khi có `motion`, và vẽ một pill mảnh ở giữa dải nắm trên cùng có chiều cao khớp với khoảng đệm đáy của bảng, trước nội dung. Pill co giãn theo `spacing.xs` của theme (`36×4` trong theme desktop gọn, `72×8` trong theme 1080p hoặc khi không có theme). Ngón tay (hoặc chuột) kéo bất kỳ đâu trên dải đó xuống sẽ kéo bảng theo, đúng từng pixel; thả ra khi đã quá `distance` pixel stage (`30 × spacing.xs`: `120` trong theme desktop gọn, `240` trong theme 1080p hoặc khi không có theme), hoặc hất nhanh xuống (tốc độ mang thêm 150 ms vượt 1,6 lần khoảng đó), nó trượt xuống trong 220 ms (nhanh dần, đồng thời mờ dần khi ở giữa) và đóng với `"dismiss"`, nếu không thì bật về trong 250 ms (chậm dần). Chạm hoặc nhấp vào pill, hoặc **OK** trên nó, cũng đóng nó (trượt xuống khi có hoạt ảnh). Khi có chuột (`(any-pointer: fine)`) dialog vẫn ở giữa và vẽ pill ở đầu, chuột kéo và trượt xuống đóng y như vậy. Trên TV chỉ có remote thì nó không thay đổi gì.
 
 ```tsx
 import { dragToClose } from "@tv-ui/base/dialog/drag";
@@ -198,10 +198,11 @@ import { dragToClose } from "@tv-ui/base/dialog/drag";
 | --- | --- | --- | --- |
 | `touch` | `boolean` | `(pointer: coarse)` | Neo kèm pill. Chỉ đọc một lần. |
 | `pointer` | `boolean` | `(any-pointer: fine)`, hoặc `touch` | Pill trên dialog ở giữa, cho chuột. Chỉ đọc một lần. |
-| `distance` | `number` | `240` | Kéo xuống bao xa thì đóng. |
+| `distance` | `number` | `30 × spacing.xs` (`120` desktop, `240` TV/điện thoại) | Kéo xuống bao xa thì đóng. |
 | `label` | `string` | `"Close"` | Điều pill đọc lên. |
 | `color` | `Color` | `colors.border`, nếu không thì trắng 24% | Pill. |
 | `focusColor` | `Color` | màu nền focus của theme | Pill khi dải của nó có focus. |
+| `pill` | `{ width?: number; height?: number }` | `9 × spacing.xs` × `spacing.xs` (`36×4` desktop, `72×8` TV/điện thoại) | Kích thước pill theo pixel stage. |
 
 `dragCloses(distance, speed, threshold?)` là quy tắc nó dùng khi thả ra. Khi có pill, focus đầu tiên đi vào nội dung, không phải pill. Sheet cũng nhận `drag`: ở đâu pill của nó hiện (màn hình cảm ứng hoặc có chuột), nó thành bottom sheet bất kể `side`. Module này là opt-in: dialog không có `drag` thì không mang theo chút nào của nó.
 

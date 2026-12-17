@@ -16,10 +16,11 @@ export interface DialogDragControl {
   /** Moves the panel down by `y` from its place, with `motion` (`{ duration: 0 }` to follow a finger; none: the dialog's own). */
   move(y: number, motion?: Motion): void;
   /**
-   * Closes it with the reason `"dismiss"`; it leaves from where the drag left it. Returns whether it
-   * closes: `onBeforeClose` (or a busy alert dialog) may keep it open.
+   * Closes it with the reason `"dismiss"`; it leaves from where the drag left it, sliding down
+   * with `motion` (or the dialog's own `motion` when none is passed) unless reduced motion is on.
+   * Returns whether it closes: `onBeforeClose` (or a busy alert dialog) may keep it open.
    */
-  close(): boolean;
+  close(motion?: Motion): boolean;
   /** Whether the user asked for reduced motion: a drag then closes and springs back at once. */
   reduced(): boolean;
 }
@@ -117,7 +118,7 @@ export function createDialogState(props: DialogProps) {
   // Mounted through the exit, or through a drag's fall when that is longer.
   const presence = createPresence(disclosure.open, () => Math.max(props.motion?.duration ?? 0, drag().motion?.duration ?? 0));
   // Where a drag left the panel (down from its place), and how it gets there.
-  const [drag, setDrag] = createSignal<{ y: number; motion?: Motion }>({ y: 0 });
+  const [drag, setDrag] = createSignal<{ y: number; motion?: Motion; dismiss?: boolean }>({ y: 0 });
   createEffect(disclosure.open, (on) => {
     if (on) setDrag({ y: 0 });
   });
@@ -131,7 +132,12 @@ export function createDialogState(props: DialogProps) {
     padding: () => props.padding,
     move: (y, motion) => setDrag({ y, motion }),
     // A signal's new value shows only after the next flush: report the request, not the state.
-    close: () => close("dismiss"),
+    close: (fall) => {
+      if (!close("dismiss")) return false;
+      const exit = fall ?? ((props.motion?.duration ?? 0) > 0 ? props.motion : undefined);
+      if (!reduced() && exit) setDrag((d) => ({ y: d.y, motion: exit, dismiss: true }));
+      return true;
+    },
     reduced,
   });
   /** Asks to close; returns whether the request went through (`onBeforeClose` may refuse it). */
@@ -226,17 +232,27 @@ export function Dialog(props: DialogProps): Element {
   const entrance = () => (!props.motion ? "none" : state.reduced() ? "fade" : docked ? "dock" : (props.entrance ?? "fade"));
   const motion = () => props.motion ?? { duration: 0 };
   const announce = () => [props.title, props.description].filter(Boolean).join(", ") || undefined;
-  // Down from its place: a slide's start, a docked panel's start below the stage, and a drag.
+  // How far down a drag-dismiss slides from where the pill was let go: off the bottom when docked,
+  // or a smooth drop while fading out on a centered dialog.
+  const drop = () => {
+    const h = rect().height;
+    const vh = viewport().height;
+    return docked ? h || vh : Math.min(h || Math.round(vh * 0.25), Math.round(vh * 0.35));
+  };
+  // Down from its place: a drag-dismiss's fall, a slide's start, a docked panel's start below the stage, and a drag.
   const offsetY = () => {
+    const d = state.drag();
+    if (!shown() && d.dismiss) return d.y + drop();
     const e = entrance();
     const from = shown() ? 0 : e === "slide" ? -40 : e === "dock" ? rect().height || viewport().height : 0;
-    return from + state.drag().y;
+    return from + d.y;
   };
   const transition = () => {
     const e = entrance();
     const own = e === "none" ? undefined : { alpha: motion(), scale: motion(), y: motion() };
-    const dragged = state.drag().motion;
-    return own || dragged || props.transition ? { ...own, ...(dragged && { y: dragged }), ...props.transition } : undefined;
+    const d = state.drag();
+    const exit = d.motion ? (d.dismiss && !docked ? { y: d.motion, alpha: d.motion } : { y: d.motion }) : undefined;
+    return own || exit || props.transition ? { ...own, ...exit, ...props.transition } : undefined;
   };
   return (
     <>
@@ -258,15 +274,15 @@ export function Dialog(props: DialogProps): Element {
             }}
             scrim={props.scrim === false ? "#00000000" : (props.scrim ?? "#000000b3")}
             scrimAlpha={shown() ? 1 : 0}
-            scrimTransition={motion()}
+            scrimTransition={state.drag().dismiss && state.drag().motion ? state.drag().motion : motion()}
             active={state.disclosure.open()}
             returnFocusTo={state.returnFocusTo}
             trap={props.trap ?? true}
             announce={announce()}
             onBack={() => state.close("back")}
             onPressOutside={() => state.close("outside")}
-            alpha={entrance() === "none" || entrance() === "dock" || shown() ? 1 : 0}
-            scale={entrance() === "scale" && !shown() ? 0.96 : 1}
+            alpha={shown() ? 1 : state.drag().dismiss ? (docked ? 1 : 0) : entrance() === "none" || entrance() === "dock" ? 1 : 0}
+            scale={entrance() === "scale" && !shown() && !state.drag().dismiss ? 0.96 : 1}
             transition={transition()}
             autofocus={state.autofocus()}
           >
