@@ -103,6 +103,7 @@ Hai adapter vượt qua cùng các bộ kiểm thử dùng chung: [bộ kiểm t
 | `VirtualList` | có sẵn: chỉ tạo các phần tử gần phần tử được chọn | có sẵn: chỉ tạo các phần tử gần phần tử được chọn (adapter tự giữ cửa sổ) |
 | Style theo trạng thái (`$focus`, `$hover`, `$pressed`, `$disabled`) | có sẵn | có sẵn |
 | Transition | `x`, `y`, `width`, `height`, `color`, `alpha`, `scale`, `rotation` | `x`, `y`, `width`, `height`, `color`, `alpha`, `scale`; `rotation` bị bỏ qua (xem phần thiếu sót) |
+| Box `smooth` (những gì nó mang theo được vẽ tới phần lẻ của pixel) | mọi thứ đều được vẽ như vậy | một translate layer của renderer, tối đa 63; chữ khác nằm trên pixel nguyên |
 | `focus(node, { instant })` | có sẵn | có sẵn |
 | `parentNode`, `childNodes` | có sẵn | có sẵn |
 | `onLayout` | có sẵn | có sẵn, kiểm tra sau mỗi khung hình |

@@ -31,7 +31,7 @@ below it:
 
 Other folders:
 
-- `vendor/stack`: a git submodule of [tv-stack/stack](https://github.com/tv-stack/stack), pinned to a commit. `@tv-stack/renderer` is not on npm: its `packages/renderer` and `packages/focus` are members of this workspace (`pnpm-workspace.yaml`), built by `pnpm build` with their own build script, and linked with `workspace:*`. Clone with `--recurse-submodules` (or run `git submodule update --init`); both workflows check out submodules. The `live-texture` and `live-viewport` extensions need its `@tv-stack/renderer/resize` entry and dynamic textures (dd96bc3 or later). Text that matches its glyphs at a pixel ratio above 1 (a Tooltip's text centered in its bubble, an Input's caret after the last character, with a system font whose spacing changes with its size) needs stack PR #34 (62f843a on its main) or later, which measures a line at the size it is drawn at (stack PR #34). To move to a newer renderer, check out the commit in `vendor/stack` and commit the submodule.
+- `vendor/stack`: a git submodule of [tv-stack/stack](https://github.com/tv-stack/stack), pinned to a commit. `@tv-stack/renderer` is not on npm: its `packages/renderer` and `packages/focus` are members of this workspace (`pnpm-workspace.yaml`), built by `pnpm build` with their own build script, and linked with `workspace:*`. Clone with `--recurse-submodules` (or run `git submodule update --init`); both workflows check out submodules. The `live-texture` and `live-viewport` extensions need its `@tv-stack/renderer/resize` entry and dynamic textures (dd96bc3 or later). Text that matches its glyphs at a pixel ratio above 1 (a Tooltip's text centered in its bubble, an Input's caret after the last character, with a system font whose spacing changes with its size) needs stack PR #34 (62f843a on its main) or later, which measures a line at the size it is drawn at (stack PR #34). A running line of text (a `smooth` box) keeps its height on a whole pixel, as at rest, with stack PR #35 or later. To move to a newer renderer, check out the commit in `vendor/stack` and commit the submodule.
 - `apps/tvstack/`: a small screen of blocks (top nav with an icon, hero, three rails with a page scroll bar and a fourth of landscape cards whose long titles move while focused or hovered (`titleMarquee()`), a dialog, the FPS counter with its graph at `?fps=1`; the search panel at `#search`; a 300-card `CardGrid` at `#grid`; live canvases at `#live`, the one screen that resizes with no reload) on `@tv-ui/adapter-tvstack`, started with `@tv-ui/app`'s defaults (`startTvStack`, `AppFrame`, `tvApp({ adapter: "tvstack" })`, which maps the adapter's subpaths to their `src`) plus the adapter's other extensions (`overlay`, `image`, `clipboard`, `motion`, `right-click`), to check that adapter by eye (`pnpm --filter tvstack-example dev`, port 5175). Not in the apps gallery.
 
 - `website/`: the docs site (Astro). Pages are in `website/src/content/docs/{en,vi}/{base,component,block}/*.md`, plus guide pages in `en/` and `vi/`. Live previews are in `website/src/previews/{base,component,block}/<page>.tsx`. The site also has the apps gallery (`/apps`, from `website/src/apps.ts`) and each app's intro page (`website/src/pages/apps/<slug>.astro` and its `vi/` twin); the built app itself is copied in at `/apps/<slug>/preview/`.
@@ -42,7 +42,7 @@ Other folders:
 - `scripts/legacy-check.mjs` (`pnpm legacy`): the built packages' code a browser gets calls no built-in newer than Chromium 53 (`oldTv()`'s target: LG webOS 4.5; Samsung Tizen 5.5 has 69), comments left out, and their CSS text has no `inset` and no `dvh`/`svh`/`lvh` without a `vh` before it (the Vite preset's page CSS). A text scan with an `ALLOWED` list (file and API, each with its reason). CI runs it after the build.
 - `scripts/size-check.mjs`, `scripts/size/*.tsx` and `scripts/size-baseline.json`: the bundle-size check. `plain-tvstack` is the plain Input on `@tv-ui/adapter-tvstack`, budgeted like the other plain apps and holding none of its extensions; each `tvstack-<extension>` app measures one extension against it. The `app-*` apps measure `@tv-ui/app` (its start, frame, router, and every default on each adapter: `app-solidtv`, `app-tvstack`; `app-fps` the opt-in FPS counter, which no other app may hold, `FPS`; `app-viewport` the opt-in live resize, `APP_VIEWPORT`) and are held to the baseline; no other app may hold its code.
 - `test/features.tsx`: the shared feature suite, `runFeatures(name, probe, { skip })`: every opt-in extension (overlay, focus scope, image, clipboard, paste files, motion, hover, right click, links (a middle click, Ctrl/Cmd+click and Shift+click open a new tab or window, OK held and a finger held open a link's own menu, the link chip), reveal with `view`/`onScroll` and CardGrid windowing, scroll with the wheel and a bar's thumb, drag scrolling, touch, `nearestVisible`, `focusVisible`, `fixedFocus` with a focus mask, `scrollPastEnd`, `scrollMargin` (room kept around the focused row), `truncate` (text cut after every character that fits), `springScroll` (the remote's scrolls on a spring), `liveViewport` (`setViewport`, reactive `useViewport()`), `desktop` (a held cursor, global scopes, a Tooltip on hover), instant focus, `activeNode` after unmount) driven by pointer, wheel and key events as a browser sends them. Both browser adapters run it (`packages/adapter-solidtv/test/features.test.ts`, `packages/adapter-tvstack/test/features.test.ts`, whose canvas and wheel events carry their fields as prototype getters, as a browser's do).
-- `test/live.tsx`: the shared suite of `liveTexture` and `liveViewport`, and of what only a real renderer's eases show (a focus mask held still in a gliding page), `runLive(name, probe)`, on each adapter's real renderer over a stand-in WebGL context that counts textures, uploads and frees (`test/fake-gl.ts`); run by `packages/adapter-solidtv/test/live.test.ts` and `packages/adapter-tvstack/test/live.test.ts`.
+- `test/live.tsx`: the shared suite of `liveTexture`, `liveViewport` and motion per frame (how many frames are drawn and where, on animation frames the test steps), and of what only a real renderer's eases show (a focus mask held still in a gliding page), `runLive(name, probe)`, on each adapter's real renderer over a stand-in WebGL context that counts textures, uploads and frees (`test/fake-gl.ts`); run by `packages/adapter-solidtv/test/live.test.ts` and `packages/adapter-tvstack/test/live.test.ts`.
 - `test/conformance.tsx`: the adapter conformance suite. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`, `packages/adapter-solidtv/test/conformance.test.ts`, `packages/adapter-tvstack/test/conformance.test.ts`); `runConformance(name, probe, { skip })` skips only specs a renderer cannot pass yet (a probe's optional `bounds(node)` reads where a node shows after layout and scroll; the headless test adapter has none), each a gap on the adapter's docs page and a debt to close (owner rule 1): a new feature adds no skip.
 - `tsconfig.base.json` (compiler options), `tsconfig.source.json` (adds `paths` from every
   `@tv-ui/*` import and subpath to its `src`). Each package's `tsconfig.json`, used by
@@ -859,13 +859,37 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   (`marqueeOffset`): rest for `delay` (1000 ms), move at `speed` px/s (60), rest for `pause`
   (1500 ms), and start over; `loop: "gap"` (the default: a copy follows `gap` px, 64, behind, so a
   pass ends with the text back at its start, no jump) or `"reset"` (stops when the end shows, then
-  shows the start at once). It moves one text node (and its copy) inside a box that clips only while
-  it moves, by fractions of a pixel, on the adapter's frame clock (`createElapsed` in
-  `packages/base/src/motion/index.ts`); nothing is laid out again per frame. When it stops being
+  shows the start at once). It moves one box, `smooth` and as wide as the line and its copy it carries,
+  inside a box that clips only while it moves, on the adapter's frame clock (`createElapsed` in
+  `packages/base/src/motion/index.ts`); no text is laid out, written or drawn again per frame. When it stops being
   active it is back at its start with the ellipsis; under reduced motion it never moves. At rest its
   line is a `Text` with `width` and `maxLines={1}`, so the `truncate` extension cuts it tight before
   the ellipsis; the moving line and its copy have no width and hold the whole text (spec "truncate: a
   marquee at rest is cut tight…" in `test/features.tsx`).
+- What moves a little on every frame must be drawn on every frame, where it is. Four rules, each with a
+  spec in `test/live.tsx` ("motion on every frame") on both real renderers:
+  - A box moved per frame with text in it is `smooth` (`BoxProps.smooth`, read once): under
+    adapter-tvstack a translate layer, because @tv-stack/renderer puts text on whole canvas pixels, so a
+    slow line stepped 1, 1, 0 (or 1, 2) pixels wherever the canvas is not 1 pixel per stage pixel. Its
+    layers are exact on the axis that moves and on whole pixels on the one that does not, and on both
+    at rest. Never move a `Text` itself per frame, and set `smooth` only while the box moves (63 layers).
+    adapter-solidtv draws everything at its exact place and ignores it.
+  - An adapter's `frames` calls back inside the renderer's frame, before it draws, and flushes, so what
+    the callback set is in that frame. A frame later is the same at a steady rate, but when a frame is
+    dropped the picture that stays longer shows the old place and the next one jumps (adapter-tvstack: the
+    renderer's ticker; adapter-solidtv: its `frameTick`, asked for on each animation frame).
+  - An endless move at a constant speed takes its time from `createElapsed`, whose `createSteadyClock`
+    (`packages/core/src/steady-clock.ts`) steps 20 ms a frame once the frames' times show a 50 Hz screen
+    under a browser that counts 60 (16.7 ms four times, then 33.3, three rounds): placed by those times it
+    would step 1, 1, 1, 1, 2. A frame told late or a lost picture does not stop it: it goes on by 20 ms and
+    makes the rest up at 0.8 ms a frame at most, never by a jump. One clock per adapter: a screen known
+    for 1.5 s is taken up at the next pass's first long frame. At any other cadence it is the frame's own time. Never average frame times
+    for every screen: a frame dropped at 60 Hz is then drawn in the wrong place.
+  - Where the adapter has no `frames`, the kit's loops go through `animationFrames`
+    (`packages/base/src/host/dom.ts`, never a timer): it flushes what the callback set before it
+    asks for the next frame. @solidtv/renderer sleeps when nothing changes and asks for its frame at the
+    next write; with ours asked for first it drew two writes in one frame and slept through the next, so
+    every loop ran at half the frames.
 - Card titles take it as a feature: `titleMarquee()` from `@tv-ui/block/card/marquee` in the
   `titleMarquee` prop of `Card`, `ContentRail`, `CardGrid`, `SearchPanel`, `EpisodeList` (and `ContinueWatchingRail`, through the
   rail). `Card` reads it once and spreads its handlers on its focusable. Specs: the `marquee:` specs
