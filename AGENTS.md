@@ -983,7 +983,7 @@ Skills for coding agents are in `skills/`, one folder each with a `SKILL.md`:
 - **tv-ui-component-docs** (`skills/tv-ui-component-docs/SKILL.md`): write or finish a component's docs page and its live previews, in English and Vietnamese.
 - **tv-ui-focus-navigation** (`skills/tv-ui-focus-navigation/SKILL.md`): focus, remote keys, lists, overlays and the pointer.
 - **tv-ui-opt-in-features** (`skills/tv-ui-opt-in-features/SKILL.md`): keep optional features out of apps that do not use them (subpath exports, extensions, size check).
-- **tv-ui-performance** (`skills/tv-ui-performance/SKILL.md`): keep pages, rows, grids and cards fast on a slow TV (steps, skeletons, held arrows, old browsers), and measure it.
+- **tv-ui-performance** (`skills/tv-ui-performance/SKILL.md`): keep pages, rows, grids and cards fast on a slow TV (steps, skeletons, held arrows, pages loaded ahead, old browsers), and measure it.
 - **tv-ui-testing** (`skills/tv-ui-testing/SKILL.md`): unit tests with the test adapter, conformance specs and preview tests.
 - **tv-ui-review** (`skills/tv-ui-review/SKILL.md`): review a PR against these rules.
 - **tv-ui-new-app** (`skills/tv-ui-new-app/SKILL.md`): create an app on `@tv-ui/app`'s defaults (the Vite preset, the renderer's start, the frame, routes and focus memory), and change a default for every app in `@tv-ui/app` instead of in one app.
