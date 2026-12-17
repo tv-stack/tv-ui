@@ -128,6 +128,7 @@ Hai adapter vượt qua cùng các bộ kiểm thử dùng chung: [bộ kiểm t
 | `truncate` (cắt chữ sau mọi ký tự còn vừa) | `@tv-ui/adapter-solidtv/truncate` | `@tv-ui/adapter-tvstack/truncate` |
 | `scrollPastEnd` (focus cố định đến mục cuối) | `@tv-ui/adapter-solidtv/scroll-past-end` | `@tv-ui/adapter-tvstack/scroll-past-end` |
 | `scrollMargin` (khoảng chừa quanh hàng có focus) | `@tv-ui/adapter-solidtv/scroll-margin` | `@tv-ui/adapter-tvstack/scroll-margin` |
+| `springScroll` (phím giữ lướt đều bằng lò xo) | `@tv-ui/adapter-solidtv/spring-scroll` | `@tv-ui/adapter-tvstack/spring-scroll` |
 | `LiveTexture` (canvas, bitmap hay video trực tiếp) | `@tv-ui/adapter-solidtv/live-texture` | `@tv-ui/adapter-tvstack/live-texture` |
 | `setViewport` (đổi kích thước stage không tải lại), `useViewport()` reactive | `@tv-ui/adapter-solidtv/live-viewport`: các chương trình của renderer được dựng lại một lần, cho stage có kích thước thay đổi được | `@tv-ui/adapter-tvstack/live-viewport`, dựa trên `@tv-stack/renderer/resize` |
 | `setCursor`, bộ gõ cạnh con trỏ soạn thảo, `global`, `ignoreWhileEditing` và `onHoverWithin` của `FocusScope` | `@tv-ui/adapter-solidtv/desktop` | `@tv-ui/adapter-tvstack/desktop` |

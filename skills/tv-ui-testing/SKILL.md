@@ -21,6 +21,12 @@ Solid's dev warnings (a prop read outside a tracking scope, a style set twice) a
 `@tv-ui/*` import and subpath to its `src`. Tests are found in
 `packages/*/{src,test}/**/*.test.{ts,tsx}` and `website/src/**/*.test.{ts,tsx}`.
 
+`pnpm rings` (after `pnpm build`; needs Chrome) draws focused white pictures over a dark page with both
+renderers and reads the pixels: no darker line between a picture and its ring, drawn by a Card or a focus
+mask, at 1080p and 720p, at rest, at fractions of a pixel and in every frame of a glide; and the ring as
+wide as the theme says. `--zoom <folder>` saves the corners. Scenes: `scripts/ring/`. Use it for anything
+headless tests cannot see about a ring or a picture's edge.
+
 ## What to test
 
 Test behavior and contracts, not every prop. A component's tests cover:
@@ -236,7 +242,21 @@ stop, a Content Rail's still mask with Back at its last card and held keys both 
 holding its row to the last), `scrollMargin` (Down and Up keeping the room at each end as little as
 it takes, a number with `scroll="auto"`, an instant focus to a far row, the arrow after the wheel
 landing between the margins, a click that moves nothing, `fixedFocus` winning, and rails with masks in
-a page with margins), `truncate` (text cut by `maxLines` fits its width while one more
+a page with margins; `align: "center"`: `centreMoves`, each key's exact target through rails, a grid,
+Left and Right, turns and both ends, with and without `springScroll`, the end read from the same page
+without centring (`lastRest`), and a grid whose rows grow after the key; a list that scrolls in its own clip box, `clippedPage` and
+`clippedMoves`: the page's and the list's target per key, 1 s and 300 ms apart and held, centred and between
+margins, with and without fixed focus and `springScroll`, in either order of the extensions), `springScroll` (a held key at 100 and 50 ms moves the page every frame with no
+throw, and once let go it rests on the focused row without passing it; a long frame moves it no
+further than two frames would; a list's own `springScroll` overrides the app's and the wheel keeps the
+ease; rails, then a grid whose rows fit the view, then rails (`gridPage`): every key down moves the page
+on, and a held key glides through; the same page with `gridMoves`, the exact target per key for Down
+into and through the grid, Down Up Down Up, Down Down Up, Up Up, Right Right Left Left: keys 1 s apart
+(`key`) and 300 ms apart (`repeat(key, 0)` and 16 ms frames), no target against its key, no frame
+moving away from the target; on 100 ms frames (the probe's `frameTime(ms)`, adapter-tvstack's
+harness also giving `performance.now` its clock) two keys a frame keep the page within `maxLag` and it
+rests within 500 ms; a key held down a long `CardGrid` whose rows are not made yet and which grows
+meanwhile (`longGrid`), centred and between margins, moves the page by no jump and never back; the probe's `longFrame(ms)` makes one frame that long), `truncate` (text cut by `maxLines` fits its width while one more
 character would not, no space before `…`, whole words on every line but the last, Vietnamese accents
 precomposed and combining never split, `truncate="word"` left to the renderer; read through the
 probe's `text(node)`), `links` (a middle click, Ctrl/Cmd+click and Shift+click open a link through
@@ -318,9 +338,11 @@ is no help here: it averages over a second, so a page that jumps 300 px at each 
   `__renderer` and `__active()`; inject the probe through the browser's debugging protocol, so the
   build under test needs no change.
 - Run four cases from a page that has loaded (on a TV about 30 s after launch), 3 runs each: single
-  presses 1.5 s apart, presses 300 ms apart, and a held key at 100 ms and at 50 ms. Send the keys in
-  the page on a timer, with `repeat` set on the held ones, so the timing does not depend on the debug
-  link.
+  presses 1.5 s apart, presses 300 ms apart, and a held key at 100 ms and at 50 ms, down the page and
+  along a rail, and across a grid (into it, through its rows and out, both ways). Send the keys through
+  the debugging protocol (`Input.dispatchKeyEvent`, `autoRepeat` on the held ones): they are trusted,
+  as a remote's are. A key made in the page (`dispatchEvent`) is not, and `springScroll` leaves it on
+  the ease, so it would measure the wrong motion.
 - Read, per key: px per frame (a glide falls off evenly, about 60, 52, 45… for a 250 ms ease-out at
   60 fps), a throw at the key, still frames while the key's scroll should move, and long frames (over
   34 ms) after the key. Over a run: the largest px per frame, the spread (standard deviation) of px per

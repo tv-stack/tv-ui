@@ -15,4 +15,10 @@ export const listHooks: {
   pointerFocus?(node: ElementNode): void;
   /** `node` is about to get the focus at once (`focus(node, { instant: true })`): its lists move without a transition. */
   instant?(node: ElementNode): void;
+  /**
+   * A list's eased scroll is about to go on to `next` along `axis` (a key's, a reveal's, a margin's),
+   * drawn now where its renderer node is. Called by the reveal; the `springScroll` extension sets it,
+   * and returns true when it glides the list (the reveal's catch-up then leaves it alone).
+   */
+  scrolling?(list: ElementNode, axis: "x" | "y", next: number): boolean;
 } = {};

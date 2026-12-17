@@ -1,5 +1,5 @@
 import type { Accessor, Component, Element } from "solid-js";
-import type { Color, Easing, Orientation, ScrollMargin, TextTruncate } from "@tv-ui/core";
+import type { Color, Easing, Orientation, ScrollMargin, SpringScrollSettle, TextTruncate } from "@tv-ui/core";
 
 /**
  * Where an adapter names its node type, through declaration merging:
@@ -42,7 +42,10 @@ export type Padding = number | readonly [vertical: number, horizontal: number] |
 export interface Border {
   width: number;
   color: Color;
-  /** Draws the border outside the box, this many pixels from its edge (0: touching it). */
+  /**
+   * Draws the border outside the box, this many pixels from its edge. 0 touches it, but both edges are
+   * smoothed, so a line of what is behind can show between them; below 0 the border lies that far over the box.
+   */
   offset?: number;
 }
 
@@ -308,11 +311,24 @@ export interface ListProps extends OmitProps<BoxProps, "direction"> {
    * Focus that lands without a key (Back, `useFocus`, an arrow after the pointer scrolled) keeps the
    * room too; the wheel, a drag and a scroll bar scroll as they always do, and a click moves the list
    * only when it cuts the clicked child. A child longer than the room between the margins is held by
-   * its focused node. Ignored with `fixedFocus`, whose place is the margin. Needs the adapter's
+   * its focused node. With `align: "center"` each key puts the focused row (a rail, or a grid's row:
+   * the innermost child of a list along the same axis) at the middle of the view instead, so Left and
+   * Right in a row never move the page; it never scrolls before the list's start, nor further than the
+   * margins would rest its last child, which keeps the room `end` asks for. A grid in it whose rows
+   * all fit its own box does not scroll itself. Ignored with `fixedFocus`, whose place is the margin. Needs the adapter's
    * `scrollMargin` extension (`@tv-ui/adapter-<name>/scroll-margin`); without it the list scrolls as
    * `scroll` says. Default none.
    */
   scrollMargin?: number | ScrollMargin;
+  /**
+   * How the list scrolls as the remote's keys move the focus, when the app turns on the adapter's
+   * `springScroll` extension (`@tv-ui/adapter-<name>/spring-scroll`): `true` with the app's settle
+   * time, a number (ms a step takes to come to rest) or `"soft"`/`"firm"` for this list's own, `false`
+   * for the default ease. A spring keeps its speed when a held key sends it on, so the list glides
+   * instead of stopping and jumping per key on a slow TV. Without the extension it is ignored.
+   * Default: on when the extension's `all` is on (its default), else off.
+   */
+  springScroll?: boolean | SpringScrollSettle;
   /**
    * Keeps the focus at one place on screen while the list scrolls under it: `true` at the list's
    * first place, a number at the place of the child with that index when the list rests at its start

@@ -59,7 +59,7 @@ import {
   Collapsible,
   TreeView,
 } from "@tv-ui/base";
-import { Switch, darkTheme, skeletonColor, Button as StyledButton, Tag as StyledTag } from "@tv-ui/component";
+import { IMAGE_RING_OVERLAP, Switch, darkTheme, skeletonColor, Button as StyledButton, Tag as StyledTag } from "@tv-ui/component";
 import { Artwork, Card } from "@tv-ui/block/card";
 import { titleMarquee } from "@tv-ui/block/card/marquee";
 import { FPS_METER_WIDTH, FpsMeter, fpsMeterHeight } from "@tv-ui/app/fps";
@@ -277,6 +277,32 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       expect(image.tint).toBe("#22c55eff");
       expect(decodeURIComponent(image.src!)).toContain('<path d="M4 12h16"/>');
       expect(root.style("width")).toBe(48);
+    });
+
+    spec("a focused card's ring hugs its picture: its inner edge just over the artwork's, no gap, its corners the artwork's", async () => {
+      const { root, focus, key, loadImage, settle, bounds } = await mount(() => (
+        <List width={800} height={400} gap={40}>
+          <Card item={{ id: 1, title: "Night Train", image: "https://example.com/c.png" }} />
+          <Card variant="landscape" width={320} item={{ id: 2, title: "Harbor", image: "https://example.com/d.png" }} />
+        </List>
+      ));
+      await focus(root);
+      const ring = { width: darkTheme.focus.ringWidth, color: darkTheme.colors.ring, offset: -IMAGE_RING_OVERLAP };
+      const [poster, landscape] = root.children();
+      const tile = poster!.children()[0]!;
+      const [placeholder, image] = tile.children();
+      await loadImage(image!, 480, 720);
+      await settle();
+      // Both layers of the artwork take the card's focus look: the ring over the picture's edge, never ringOffset's gap.
+      expect(placeholder!.style("border")).toEqual(ring);
+      expect(image!.style("border")).toEqual(ring);
+      expect(image!.style("radius")).toBe(darkTheme.radius.md);
+      // The picture fills the focusable: the ring drawn over its edge is drawn over the image's.
+      if (bounds) expect(bounds(image!)).toEqual(bounds(tile));
+      // The next card takes it the same way, and the first lets it go.
+      await key("right");
+      expect(landscape!.children()[0]!.children()[0]!.style("border")).toEqual(ring);
+      expect((placeholder!.style("border") as { width?: number } | undefined)?.width ?? 0).toBe(0);
     });
 
     spec("a border with an offset is an outer ring: drawn outside the box, it moves and resizes nothing", async () => {

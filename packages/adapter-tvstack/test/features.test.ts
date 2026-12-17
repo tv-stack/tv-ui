@@ -27,11 +27,12 @@ import { fixedFocus } from "../src/fixed-focus";
 import { scrollPastEnd } from "../src/scroll-past-end";
 import { scrollMargin } from "../src/scroll-margin";
 import { truncate } from "../src/truncate";
+import { springScroll } from "../src/spring-scroll";
 import { desktop } from "../src/desktop";
 import { liveViewport } from "../src/live-viewport";
 import { headlessStage } from "./harness";
 
-const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, links, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate, liveViewport, desktop };
+const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, links, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate, liveViewport, desktop, springScroll: springScroll({ settle: 700 }) };
 
 /** A wheel event as a browser makes it: its fields are getters on the prototype, not own fields. */
 class FakeWheel extends Event {
@@ -97,10 +98,15 @@ runFeatures("tvstack", {
     const tickers: ((now: number) => boolean)[] = [];
     const listeners: (() => void)[] = [];
     let now = 0;
+    let late = 0;
+    let frame = 16;
     let running = true;
+    // The page's clock is the fake one too (what a key's time is read from).
+    vi.spyOn(performance, "now").mockImplementation(() => now);
     const loop = () => {
       if (!running) return;
-      now += 16;
+      now += frame + late;
+      late = 0;
       for (let i = 0; i < tickers.length; i++) if (!tickers[i]!(now)) tickers.splice(i--, 1);
       listeners.forEach((fn) => fn());
       flush();
@@ -181,6 +187,13 @@ runFeatures("tvstack", {
       drawn: (node) => adapter.bounds!(node),
       // The stage's frames run on the fake clock: the renderer's tweens move with it.
       ease: () => void (options.animate = true),
+      async longFrame(ms) {
+        late = ms - frame;
+        await wait(16);
+      },
+      frameTime(ms) {
+        frame = ms;
+      },
       ring(node) {
         // The ring is a node of its own, outside the box (KitNode.setBorder).
         const ring = (node as KitNode).ring;

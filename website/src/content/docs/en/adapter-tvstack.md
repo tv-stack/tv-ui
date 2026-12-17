@@ -128,6 +128,7 @@ Both adapters pass the same shared suites: the [conformance suite](/docs/adapter
 | `truncate` (text cut after every character that fits) | `@tv-ui/adapter-solidtv/truncate` | `@tv-ui/adapter-tvstack/truncate` |
 | `scrollPastEnd` (fixed focus to the last item) | `@tv-ui/adapter-solidtv/scroll-past-end` | `@tv-ui/adapter-tvstack/scroll-past-end` |
 | `scrollMargin` (room around the focused row) | `@tv-ui/adapter-solidtv/scroll-margin` | `@tv-ui/adapter-tvstack/scroll-margin` |
+| `springScroll` (a held key glides on a spring) | `@tv-ui/adapter-solidtv/spring-scroll` | `@tv-ui/adapter-tvstack/spring-scroll` |
 | `LiveTexture` (a live canvas, bitmap or video) | `@tv-ui/adapter-solidtv/live-texture` | `@tv-ui/adapter-tvstack/live-texture` |
 | `setViewport` (the stage resized with no reload), reactive `useViewport()` | `@tv-ui/adapter-solidtv/live-viewport`: the renderer's programs are built once more, for a stage whose size can change | `@tv-ui/adapter-tvstack/live-viewport`, over `@tv-stack/renderer/resize` |
 | `setCursor`, the input method beside the caret, `FocusScope`'s `global`, `ignoreWhileEditing` and `onHoverWithin` | `@tv-ui/adapter-solidtv/desktop` | `@tv-ui/adapter-tvstack/desktop` |

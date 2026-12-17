@@ -60,12 +60,17 @@ export class TestNode {
     return (Array.isArray(value) ? value.flat(Infinity) : [value]).filter((c) => c != null && c !== false && c !== true);
   }
 
-  /** The states the node is in now: `$focus` from the focus engine, the rest from props. */
+  /**
+   * The states the node is in now: `$focus` from the focus engine, the rest from props, plus its
+   * parent's when the parent has `forwardStates` (a card's artwork takes the card's focus look), as
+   * the renderers' adapters do.
+   */
   get states(): Set<StateName> {
     const states = new Set<StateName>();
     if (this.host.focused() === this) states.add("$focus");
     if (this.props.states?.$pressed) states.add("$pressed");
     if (this.disabled) states.add("$disabled");
+    if (this.parent?.props.forwardStates) for (const state of this.parent.states) states.add(state);
     return states;
   }
 

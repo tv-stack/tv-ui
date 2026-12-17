@@ -363,7 +363,8 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     const fits = origin + length <= end + 0.5;
     const cutAt = end - origin - trail;
     const view = fits ? own : Math.min(own, cutAt);
-    return { start, length, view, max: Math.max(0, length - view), origin, end, trail, cut: !fits && cutAt <= own };
+    const g = { start, length, view, max: Math.max(0, length - view), origin, end, trail, cut: !fits && cutAt <= own };
+    return hooks.geometry ? hooks.geometry(list, g) : g;
   }
 
   /** Where `list` scrolls when its arrows move to `child`, as its `scroll` says; null when it does not scroll. */
@@ -410,7 +411,8 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       hooks.easing(content, axis, step.target, -offset);
     }
     m.offset = offset;
-    animate(content, axis, -offset, animated ? (options.scrollDuration ?? 250) : 0);
+    if (!(animated && hooks.scroll && moving() && hooks.scroll(list, content, axis, -offset, !!steps, (animator ??= createAnimator(stage as Renderer)))))
+      animate(content, axis, -offset, animated ? (options.scrollDuration ?? 250) : 0);
     hooks.scrolled?.(list);
   }
 

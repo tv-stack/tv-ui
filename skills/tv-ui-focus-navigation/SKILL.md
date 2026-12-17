@@ -171,8 +171,12 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
 In the styled kit, the focus ring is outer by default: `border: focusRing(theme)` (from
 `@tv-ui/core`, base value `noRing(theme)`), a `theme.focus.ringWidth` ring in `theme.colors.ring`
 drawn outside the control, `theme.focus.ringOffset` (3) from its edge, plus `scale: theme.focus.scale`,
-on the `$focus` state of the style sheet, animated with `theme.motion`. Content tiles and other
-controls show it. Button-like controls (buttons, tabs, keys, chips, nav and menu items, list rows)
+on the `$focus` state of the style sheet, animated with `theme.motion`. Controls that are not
+button-like show it. Pictures (a card's artwork, a poster, a thumbnail, an avatar, a focus mask over
+them) draw `imageRing(theme)` instead (base `noImageRing(theme)`): the same ring around the
+picture, its inner edge 1 pixel over the picture's (`IMAGE_RING_OVERLAP`), so it hugs the image: at offset 0
+both smoothed edges let the page through, a hairline in a light picture's corners; a rail, grid or list with `fixedFocus` draws it once
+with a focus mask (`focusMask()`, an import of its own that every app with fixed focus turns on). Button-like controls (buttons, tabs, keys, chips, nav and menu items, list rows)
 change their fill instead: `focusFill(theme)` (`colors.focus`, text `colors.focusForeground`) when
 `focusFills(theme, props.focusStyle)` (`focus.buttons`, `"fill"` by default). `focus.ring: "inner"`
 moves the ring inside; `focus.buttons: "ring"` or `focusStyle="ring"` gives a button the ring. An
@@ -182,8 +186,9 @@ outer ring takes no space but a clipping list cuts it: leave `ringReach(theme)` 
 anything. Components, blocks, previews and apps never hard-code a focus scale or raise
 `focus.scale` above 1. Which look shows focus depends on the control (owner rule 12): a
 button-like control (a button, a menu or nav item, a key, a chip, a tab) changes its background to
-the theme's focus fill and draws no ring; a content tile (a card, a poster, artwork) and any other
-focusable take an outer ring, outside the element with a small offset, following its corner radius,
+the theme's focus fill and draws no ring; a picture (a card, a poster, artwork) takes an outer ring
+around it with no gap, and any other focusable an outer ring outside the element with a
+small offset, both following its corner radius,
 never an inner border (an inner ring is only a theme's opt-in).
 Give a base value for every key `$focus` sets (`scale: 1`, `border: { width: 0, … }`), so losing
 focus restores it. When the platform asks for reduced motion, check `useReducedMotion()`
@@ -212,8 +217,7 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   `@tv-ui/base/list/focus-mask` (styled: `@tv-ui/component/list/focus-mask`) draws the ring once at
   that place, after the List in a box without a `direction`: still while the place is, sliding when it
   changes, at once when `instant`, hidden off the list and under `useFocusVisible()`. The styled mask
-  hugs the item (`maskRing`: the theme's ring at offset 0) with the item's corners plus the ring's
-  width; a block passes its items' radius as the slot's `radius`. A page appended after the focus at
+  hugs the item (`maskRing`: the theme's `imageRing`) with corners concentric with the item's; a block passes its items' radius as the slot's `radius`. A page appended after the focus at
   the row's end moves nothing; the next key moves on. The items draw no
   ring of their own (`Card`'s `ring={false}`); blocks take `focusMask()` as a `FocusMaskFeature`
   (`ContentRail`, `CardGrid` with a `height`). The place is the focused node's own box, so a vertical
@@ -253,6 +257,21 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   and moves it with `restList`; adapter-tvstack moves it on from the core's offset in `hooks.focused`
   and `hooks.laidOut`. `NavLayout` and `TitleDetail` pass `scrollMargin` to their page list, and
   `CardGrid` (it takes List props) to its rows. Specs `scrollMargin:` in `test/features.tsx`.
+  With `align: "center"` (`scrollMargin={{ start, end, align: "center" }}`; core's `centerInMargin`)
+  each key puts the focused row at the view's middle instead: the row is the innermost child of a
+  list along the same axis around the focus (a rail, a grid's row), so Left and Right in a row and a
+  turn back keep to one row's step; it never scrolls before 0 nor past where the margins rest the last
+  child (`last - view + end`, or the list's max), so the end is as without it. A list inside it along
+  the same axis whose own box holds all its rows (a grid) does not scroll itself (adapter-tvstack:
+  `hooks.geometry`; adapter-solidtv: `scroll="none"` in `listHooks.selected`), unless a clip box between
+  the two is shorter than its rows (`heldBy`: a list with no height showing 4 of 10 rows): that list
+  scrolls itself and the page goes where the focused row shows in the box, so it stays still meanwhile,
+  and between plain margins it brings the whole box in once. springScroll's grid
+  follow steps aside for it. When a list around the focus lays out, every list with margins around the
+  focus that was still where the extension placed it is put back after the other hooks (the reveal
+  may have moved the page to show a whole grid). Specs `scrollMargin: align "center"…` (with and
+  without springScroll, `centreMoves`, a grid that lays out after the key) and `springScroll: with
+  align "center"…` (300 ms keys, 100 ms frames held).
 - One key is one eased step. A focus change gives each list around the focus one target, its
   scroll margin included, and the list eases there from where it draws (250 ms ease-out on
   adapter-tvstack). The held-key catch-up (`catchUp`, at most `SCROLL_LAG` steps behind) measures the
@@ -271,13 +290,46 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   - The guard is spec "scrollMargin: a key eases the page all the way to the margin…" in `test/features.tsx` (an edge list with a margin, one Down
     and one Up: the first frame must not move, and a row that grows on the way moves the page on from
     where it draws). Every adapter runs it.
-- Known limits of held keys, measured on a TV and kept for now: each key restarts the ease, so its
-  first frame does not move and the next is its fastest (a horizontal rail shows one still frame per
-  key); a long frame after a key lets the ease jump, since it runs on the clock; at 20 keys a second
-  the catch-up still moves the page forward at most keys, by design. A clock cap (a frame advances an
-  ease by at most 34 ms) and a speed-keeping spring for list scrolls halved the per-frame spread of a
-  held Down on a TV together, but a step then takes about 0.7 s to rest; neither is adopted. Measure
-  a change here as the `tv-ui-testing` skill says (Checking scroll motion).
+- Known limits of held keys with the default 250 ms ease, measured on a TV: each key restarts the
+  ease, so its first frame does not move and the next is its fastest (a horizontal rail shows one
+  still frame per key); a long frame after a key lets the ease jump, since it runs on the clock; at 20
+  keys a second the catch-up still moves the page forward at most keys, by design. An app that wants a
+  held key to glide adds the opt-in `springScroll` extension (below); the default stays the ease.
+  Measured on a slow TV with frames of 100 ms or more: a spring whose clock is capped at a fixed 34 ms
+  and restarted by each key runs in slow motion and trailed a held key by up to 2700 px, resting 1.3 to
+  2.1 s after it was let go; the frame-pace cap, the kept frame time and `maxLag` are what bound it.
+  Measure a change here as the `tv-ui-testing` skill says (Checking scroll motion).
+- A spring for the remote's scrolls is opt-in: the adapter's `springScroll({ settle, all })`
+  (`@tv-ui/adapter-<name>/spring-scroll`, applying `reveal`) runs the scroll a real key's focus change
+  gives a list on a critically damped spring (`springScrollOf` in `packages/core/src/spring-scroll.ts`:
+  ω = 14000 / settle ms; `settle` in ms or `"soft"` 700 / `"firm"` 400), which keeps its speed when the
+  next key sends it on, so a held key glides instead of stopping and jumping per key. A frame moves it
+  by at most `SPRING_SCROLL_MAX_STEP` (34 ms) or twice the recent frames' average (so a TV whose every
+  frame is long keeps real time), a spring sent on keeps the time of its last frame, it stiffens with a
+  held key's pace so it trails by at most `maxLag` (400 px by default: `springScrollChase`; a key that
+  sends the list on twice, to show a whole long grid and then to its row, counts once, to its last
+  target, or the first presses of a held key snap a row a frame), it never
+  passes its target, and it skips the reveal's catch-up (a jump is a throw; the spring bounds its own
+  lag). It applies `reveal` first, so its `easing` hook wraps the reveal's whatever the extensions'
+  order (the catch-up the reveal's wrapper runs after its own would otherwise jump the page). A List's `springScroll` (`true`, ms, a
+  preset, `false`) overrides the app's; `all: false` leaves every list that does not ask on the ease.
+  Only trusted keys glide (adapter-tvstack: a key layer, which hears no wheel; adapter-solidtv: a
+  capture `keydown` on the window that skips `isTrusted === false`, so the wheel's synthetic keys
+  ease); the wheel, a drag, touch, a bar, a click, Back and `useFocus` scroll as before. In a page
+  whose grid holds all its rows in its own box (a few rows of a `CardGrid`), the grid does not scroll
+  itself (adapter-tvstack: `hooks.geometry` gives it no room to scroll; adapter-solidtv: its `scroll`
+  set to `"none"` in `listHooks.selected`; a list in a clip box shorter than its rows, `heldBy`, scrolls
+  itself and is one row of the page) and the page keeps the focused grid row (not only the card)
+  between its margins with `keepInMargin`, from where the page was going when the key came (the reveal
+  may since have moved it to show the whole grid), moving as little as it takes: a row out of the
+  margins is one row's step (row and gap), as rail to rail, so rail → grid → rail is one glide with no
+  still frame; a row in full view (a turn back, Left and Right) moves nothing, and the page never moves
+  against the key (v1 and v2 snapped the row to the margin on the key's side, which moved it 310 px the
+  wrong way on a turn and 587 px on Right). Its hooks:
+  adapter-tvstack's `hooks.scroll` (called by `setOffset` before it tweens; true takes the scroll over,
+  on the core's own animator) and `hooks.geometry`; adapter-solidtv's `listHooks.scrolling` (called
+  by `trailAtMost` before its catch-up). Specs `springScroll:` in `test/features.tsx`, and
+  `packages/adapter-solidtv/test/spring-scroll.test.ts` for the frames under adapter-solidtv.
 - The hover look: under a theme and once `usePointer` runs (it sets the look, so an app without a
   pointer carries none of its code), base `Focusable` adds to a style sheet without its own `$hover`
   a color change, never a ring (the ring is the focus's alone): a control with its own inner border

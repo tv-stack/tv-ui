@@ -95,7 +95,7 @@ import { focusMask } from "@tv-ui/component/list/focus-mask";
 - **Near the ends**, where the row cannot scroll further, and **as the focus enters the rail**, the ring slides to the card over the theme's `motion`.
 - **Back** shows the rail with the card at its place and the ring on it at once.
 - The wheel and a drag scroll the cards under the focus; the next key brings the focused card back to its place.
-- The ring hugs the artwork: drawn right outside its edge with no gap, its corners the card's radius plus the ring's width. It hides while the pointer is in use. Nothing scales.
+- The ring hugs the artwork: drawn around it with no gap, its corners concentric with the card's. It hides while the pointer is in use. Nothing scales.
 - **Holding Left or Right** never shows an empty place at either edge, and the row keeps up with the ring: its scroll trails a held key by two cards at most, however slow the TV's frames, so when the key is let go the ring is back on a card within one scroll.
 - **A next page appended** while the focus sits at the row's end leaves the row, the card and the ring where they are; the next key brings the next card to the place.
 

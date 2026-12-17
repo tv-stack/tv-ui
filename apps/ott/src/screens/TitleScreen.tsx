@@ -3,6 +3,7 @@ import { Button } from "@tv-ui/component";
 import { TitleDetail } from "@tv-ui/block/title-detail";
 import { EpisodeList } from "@tv-ui/block/episodes";
 import { ContentRail } from "@tv-ui/block/rail";
+import { focusMask } from "@tv-ui/component/list/focus-mask";
 import { ErrorState } from "@tv-ui/block/states";
 import { byId, factsOf, history, similarTo } from "../data";
 import { back, paths, push, watchPath } from "../router";
@@ -46,7 +47,7 @@ export function TitleScreen(props: { id: string }) {
             <Show when={t().seasons}>
               {(seasons) => <EpisodeList seasons={seasons()} width={stage.width - 2 * inset} cardWidth={360} onSelect={(e) => push(watchPath(t().id, String(e.id)))} />}
             </Show>
-            <ContentRail title="More like this" width={stage.width - 2 * inset} items={similarTo(t())} onSelect={(o) => push(paths.title(o.id))} />
+            <ContentRail focusMask={focusMask()} title="More like this" width={stage.width - 2 * inset} items={similarTo(t())} onSelect={(o) => push(paths.title(o.id))} />
           </TitleDetail>
         );
       }}

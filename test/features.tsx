@@ -17,9 +17,9 @@ import { LinkStatus } from "@tv-ui/base/link/status";
 import { dragToClose } from "@tv-ui/base/dialog/drag";
 import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
-import { darkTheme, desktopDarkTheme, Dialog as StyledDialog, ThemeProvider } from "@tv-ui/component";
+import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Dialog as StyledDialog, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
-import { ELLIPSIS, SCROLL_LAG, boundaries, type TextTruncate } from "@tv-ui/core";
+import { ELLIPSIS, SCROLL_LAG, boundaries, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 
 /** The address the links specs lead to. */
 const LINK_URL = "https://example.test/title/1";
@@ -45,6 +45,7 @@ export const FEATURES = [
   "scrollPastEnd",
   "scrollMargin",
   "truncate",
+  "springScroll",
   "liveViewport",
   "desktop",
 ] as const;
@@ -71,6 +72,7 @@ export const FEATURE_MODULES: Record<FeatureName, string> = {
   scrollPastEnd: "scroll-past-end",
   scrollMargin: "scroll-margin",
   truncate: "truncate",
+  springScroll: "spring-scroll",
   liveViewport: "live-viewport",
   desktop: "desktop",
 };
@@ -105,6 +107,16 @@ export interface FeatureApp {
    * once, and the adapter's own unit tests check its eases.
    */
   ease?(): void;
+  /**
+   * The next frame comes `ms` late (a long frame on a slow TV: images decoding), then it runs. Optional,
+   * with `ease`: where the probe's clock runs the eases.
+   */
+  longFrame?(ms: number): Promise<void>;
+  /**
+   * Every frame from now on takes `ms` on the probe's clock (a slow TV whose frames all run long; 16 by
+   * default), each still coming 16 ms apart in real time, so `wait(16)` is one frame. Optional, with `ease`.
+   */
+  frameTime?(ms: number): void;
   /**
    * The outer ring the renderer draws around `node` (a `border` with an `offset`), in stage pixels:
    * its outer edge and its outer corners' radius; `null` when it draws none.
@@ -1827,7 +1839,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
-    spec("fixedFocus: a Content Rail's focus mask hugs the focused card: its bounds plus the ring, its corners the card's plus the ring", async () => {
+    spec("fixedFocus: a Content Rail's focus mask hugs the focused card: its bounds plus the ring less its overlap, its corners concentric", async () => {
       const items = Array.from({ length: 30 }, (_, i) => ({ id: `h${i}`, title: `H ${i}` }));
       let rail: HostNode | undefined;
       const ui = () => (
@@ -1837,7 +1849,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       );
       const a = await mount(ui, ["fixedFocus", "reveal", "focusScope", "overlay"]);
       await settle(a);
-      const ring = darkTheme.focus.ringWidth;
+      const ring = darkTheme.focus.ringWidth - IMAGE_RING_OVERLAP;
       const mask = () => a.host().childNodes!(a.host().parentNode!(rail!)!)[1]!;
       for (let i = 0; i < 5; i++) {
         const card = a.host().activeNode!()!;
@@ -2070,9 +2082,9 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       return { refs, places, ui, mask, last: () => places[places.length - 1] };
     };
 
-    /** The mask rings `node` right on its edge: its bounds plus the ring, its corners `radius` plus the ring. */
+    /** The mask rings `node` with no gap: its bounds plus the ring, less what lies over its edge; its corners concentric. */
     const expectRinged = (a: FeatureApp, mask: HostNode, node: HostNode, radius: number) => {
-      const ring = darkTheme.focus.ringWidth;
+      const ring = darkTheme.focus.ringWidth - IMAGE_RING_OVERLAP;
       const b = a.host().bounds!(node);
       const drawn = a.ring(mask)!;
       expect(drawn).not.toBeNull();
@@ -2495,6 +2507,709 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    // A page of 20 rows, 300 tall, whose margins rest each focused row at the top: each key is a 300 px step.
+    const springPage = (springScroll?: boolean | number, margin: ScrollMargin = { start: 0, end: 780 }) => {
+      const refs = { list: undefined as HostNode | undefined, rows: [] as HostNode[] };
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (refs.list = n)} orientation="vertical" gap={0} width={1800} height={6000} scroll="edge" scrollMargin={margin} springScroll={springScroll}>
+            {Array.from({ length: 20 }, (_, i) => (
+              <Button ref={(n) => (refs.rows[i] = n)} label={`Row ${i}`} width={1800} height={300} />
+            ))}
+          </List>
+        </Box>
+      );
+      return { refs, ui };
+    };
+
+    spec("springScroll: a held key glides the page: no still frame and no throw per key, and once let go it rests on the focused row without passing it", async () => {
+      for (const ms of [100, 50]) {
+        const { refs, ui } = springPage();
+        const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+        await a.layout();
+        await a.focus(refs.rows[0]!);
+        const eases = !!a.ease;
+        a.ease?.();
+        const shown = () => -a.drawn(refs.rows[0]!).y;
+        const offset = () => a.host().listState!(refs.list!)!.offset;
+        const held: number[] = [];
+        for (let i = 0; i < 8; i++) {
+          await a.repeat("ArrowDown", 0);
+          for (let t = 0; t < ms; t += 16) {
+            await a.wait(16);
+            held.push(shown());
+          }
+        }
+        const target = offset();
+        expect(target).toBeCloseTo(8 * 300, 0);
+        const after: number[] = [];
+        for (let t = 0; t < 2000; t += 16) {
+          await a.wait(16);
+          after.push(shown());
+        }
+        expect(after.at(-1)!).toBeCloseTo(target, 0);
+        if (!eases) {
+          cleanup();
+          continue;
+        }
+        const frames = [...held, ...after];
+        // Every frame while the key is held moves the page on, and none jumps: a 300 px step every
+        // 50 ms is 96 px a frame, at most.
+        for (let i = 1; i < held.length; i++) {
+          expect(held[i]! - held[i - 1]!).toBeGreaterThan(0.5);
+          expect(held[i]! - held[i - 1]!).toBeLessThan(150);
+        }
+        // Let go, it slows down to the focused row and never passes it.
+        for (let i = 1; i < frames.length; i++) expect(frames[i]!).toBeGreaterThanOrEqual(frames[i - 1]! - 0.01);
+        expect(Math.max(...frames)).toBeLessThanOrEqual(target + 0.5);
+        cleanup();
+      }
+    });
+
+    spec("springScroll: a long frame moves the page no further than two frames would", async () => {
+      const { refs, ui } = springPage();
+      const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(refs.rows[0]!);
+      if (!a.ease || !a.longFrame) return void cleanup();
+      a.ease();
+      const shown = () => -a.drawn(refs.rows[0]!).y;
+      await a.repeat("ArrowDown", 0);
+      for (let i = 0; i < 4; i++) await a.wait(16);
+      const before = shown();
+      await a.wait(16);
+      const frame = shown() - before;
+      const from = shown();
+      await a.longFrame(250);
+      const long = shown() - from;
+      // 34 ms of the spring at most, where an uncapped one would move 250 ms of it.
+      expect(frame).toBeGreaterThan(1);
+      expect(long).toBeLessThan(frame * 2.5);
+      await a.wait(1500);
+      expect(shown()).toBeCloseTo(300, 0);
+      cleanup();
+    });
+
+    spec("springScroll: on a slow TV (100 ms frames) a held key keeps the page within maxLag of the focus, moving every frame with no throw, and it rests soon after the key is let go", async () => {
+      const { refs, ui } = springPage();
+      const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(refs.rows[0]!);
+      if (!a.ease || !a.frameTime) return void cleanup();
+      a.ease();
+      a.frameTime(100);
+      const shown = () => -a.drawn(refs.rows[0]!).y;
+      const offset = () => a.host().listState!(refs.list!)!.offset;
+      const lags: number[] = [];
+      const held: number[] = [];
+      // 16 keys 50 ms apart: two in each 100 ms frame.
+      for (let i = 0; i < 8; i++) {
+        const before = shown();
+        await a.repeat("ArrowDown", 0);
+        await a.repeat("ArrowDown", 0);
+        expect(shown()).toBeCloseTo(before, 1); // no throw: a key moves nothing before a frame
+        await a.wait(16);
+        held.push(shown());
+        lags.push(offset() - shown());
+      }
+      const target = offset();
+      expect(target).toBeCloseTo(16 * 300, 0);
+      // The app's maxLag is the default, 400. The pace of the keys is known from the second frame of
+      // keys on: until then the page trails by at most the bound plus that frame's two keys, then by
+      // no more than the bound.
+      expect(Math.max(...lags)).toBeLessThanOrEqual(400 + 2 * 300);
+      for (const lag of lags.slice(2)) expect(lag).toBeLessThanOrEqual(400);
+      for (let i = 1; i < held.length; i++) expect(held[i]! - held[i - 1]!).toBeGreaterThan(0.5);
+      let frames = 0;
+      while (Math.abs(shown() - target) > 0.5 && frames < 40) {
+        await a.wait(16);
+        frames++;
+      }
+      // Rested within half a second (frames of 100 ms), and never past the focused row.
+      expect(frames).toBeLessThanOrEqual(5);
+      expect(shown()).toBeLessThanOrEqual(target + 0.5);
+      a.frameTime(16);
+      cleanup();
+    });
+
+    spec("springScroll: a list's own springScroll overrides the app's, and the wheel's steps keep the default ease", async () => {
+      const run = async (own: boolean | number | undefined, wheel = false) => {
+        const { refs, ui } = springPage(own);
+        const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+        await a.layout();
+        await a.focus(refs.rows[0]!);
+        a.ease?.();
+        const shown = () => -a.drawn(refs.rows[0]!).y;
+        if (wheel) await a.wheel(600, 300, 0, 120);
+        else await a.repeat("ArrowDown", 0);
+        await a.wait(wheel ? 200 : 320);
+        const at = shown();
+        await a.wait(own === 3000 ? 5000 : 1500);
+        expect(shown()).toBeCloseTo(300, 0);
+        cleanup();
+        return { eases: !!a.ease, at };
+      };
+      const app = await run(undefined);
+      const slow = await run(3000);
+      // The default 250 ms ease is there by now; a 700 ms spring is still a few pixels short, a 100 ms one is there.
+      expect((await run(false)).at).toBeCloseTo(300, 0);
+      expect((await run(100)).at).toBeCloseTo(300, 0);
+      // The wheel steps the focus as an arrow does, with the default ease: a 3 s spring would still be on its way.
+      expect((await run(3000, true)).at).toBeCloseTo(300, 0);
+      if (app.eases) expect(app.at).toBeLessThan(299);
+      if (slow.eases) expect(slow.at).toBeLessThan(200);
+    });
+
+    // Rails 400 tall, a grid of 3 rows 237 tall (as tall as its rows: the page scrolls it), rails again;
+    // the page's gap and the grid's are 40, its margins 96 and 160, as on a TV app's Home. Row i's first
+    // button is `R{i}C0`; rows 3 to 5 are the grid's.
+    const gridPage = (margin: ScrollMargin = { start: 96, end: 160 }) => {
+      const refs = { list: undefined as HostNode | undefined, first: [] as HostNode[] };
+      // A row of 6 buttons; `first` keeps each row's first one.
+      const row = (i: number, height: number) => (
+        <List orientation="horizontal" gap={24} width={1920} height={height}>
+          {Array.from({ length: 6 }, (_, j) => (
+            <Button ref={(n) => j === 0 && (refs.first[i] = n)} label={`R${i}C${j}`} width={280} height={height} />
+          ))}
+        </List>
+      );
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (refs.list = n)} orientation="vertical" gap={40} width={1920} height={6000} scroll="edge" scrollMargin={margin}>
+            {row(0, 400)}
+            {row(1, 400)}
+            {row(2, 400)}
+            <List orientation="vertical" gap={40} width={1920} height={3 * 237 + 2 * 40}>
+              {row(3, 237)}
+              {row(4, 237)}
+              {row(5, 237)}
+            </List>
+            {row(6, 400)}
+            {row(7, 400)}
+            {row(8, 400)}
+          </List>
+        </Box>
+      );
+      return { refs, ui };
+    };
+
+    spec("springScroll: rails, then a grid whose rows fit the view, then rails: every key down moves the page on, and a held key glides through with no still frame and no throw", async () => {
+      const { refs, ui } = gridPage();
+      const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(refs.first[0]!);
+      const offset = () => a.host().listState!(refs.list!)!.offset;
+      // One key at a time: each one moves the page's target on, into, through and out of the grid.
+      const steps: number[] = [];
+      for (let i = 1; i <= 7; i++) {
+        const from = offset();
+        await a.key("ArrowDown");
+        expect(a.focused()).toBe(`R${i}C0`);
+        steps.push(offset() - from);
+      }
+      for (const step of steps.slice(2)) expect(step).toBeGreaterThan(50);
+      for (let i = 6; i >= 1; i--) {
+        const from = offset();
+        await a.key("ArrowUp");
+        expect(a.focused()).toBe(`R${i}C0`);
+        // Back up, the page moves only for a row above the margin: never the other way.
+        expect(from - offset()).toBeGreaterThanOrEqual(-0.5);
+      }
+      await a.key("ArrowUp");
+      // Held: every frame moves on, none jumps, and it rests where the focus is, never past it.
+      const eases = !!a.ease;
+      a.ease?.();
+      const shown = () => -a.drawn(refs.first[0]!).y;
+      const held: number[] = [];
+      for (let i = 0; i < 7; i++) {
+        await a.repeat("ArrowDown", 0);
+        for (let t = 0; t < 100; t += 16) {
+          await a.wait(16);
+          held.push(shown());
+        }
+      }
+      const target = offset();
+      const after: number[] = [];
+      for (let t = 0; t < 2000; t += 16) {
+        await a.wait(16);
+        after.push(shown());
+      }
+      expect(a.focused()).toBe("R7C0");
+      if (eases) {
+        const first = held.findIndex((y, i) => i > 0 && y - held[i - 1]! > 0.5);
+        for (let i = Math.max(1, first); i < held.length; i++) {
+          expect(held[i]! - held[i - 1]!).toBeGreaterThan(0.5);
+          expect(held[i]! - held[i - 1]!).toBeLessThan(150);
+        }
+        const frames = [...held, ...after];
+        for (let i = 1; i < frames.length; i++) expect(frames[i]!).toBeGreaterThanOrEqual(frames[i - 1]! - 0.01);
+        expect(after.at(-1)!).toBeCloseTo(target, 0);
+        expect(Math.max(...frames)).toBeLessThanOrEqual(target + 0.5);
+      }
+      cleanup();
+    });
+
+    // Rows start at 0, 440 and 880; the grid's at 1320, 1597 and 1874 (277 apart: a row and its gap);
+    // row 6 at 2151. Each key, the row it focuses and where the page goes: a row is kept between 96 from
+    // the view's top and 160 from its bottom, moving as little as it takes, as the rails are.
+    const gridMoves: [string, string, number][] = [
+      ["ArrowDown", "R1C0", 0],
+      ["ArrowDown", "R2C0", 360],
+      // Into the grid and through it: one row's step each.
+      ["ArrowDown", "R3C0", 637],
+      ["ArrowDown", "R4C0", 914],
+      // Down, Up, Down, Up: both rows show in full between the margins, so nothing moves.
+      ["ArrowUp", "R3C0", 914],
+      ["ArrowDown", "R4C0", 914],
+      ["ArrowUp", "R3C0", 914],
+      ["ArrowDown", "R4C0", 914],
+      // Down, Down, then Up: the last grid row, out of the grid, and back up into it in full view.
+      ["ArrowDown", "R5C0", 1191],
+      ["ArrowDown", "R6C0", 1631],
+      ["ArrowUp", "R5C0", 1631],
+      // Up, Up: rows above the margin come in by as little as it takes, then a rail as before.
+      ["ArrowUp", "R4C0", 1501],
+      ["ArrowUp", "R3C0", 1224],
+      ["ArrowUp", "R2C0", 784],
+      ["ArrowDown", "R3C0", 784],
+      // Right, Right, Left, Left in a grid row: the page stays.
+      ["ArrowRight", "R3C1", 784],
+      ["ArrowRight", "R3C2", 784],
+      ["ArrowLeft", "R3C1", 784],
+      ["ArrowLeft", "R3C0", 784],
+      ["ArrowDown", "R4C0", 914],
+    ];
+
+    spec("springScroll: in a grid in a gliding page, keys 1 s apart keep the focused row between the margins as rails do: a row out of them is one row's step, a row in full view moves nothing, a turn never moves the page the wrong way, Left and Right never move it", async () => {
+      const { refs, ui } = gridPage();
+      const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(refs.first[0]!);
+      const offset = () => a.host().listState!(refs.list!)!.offset;
+      for (const [key, focused, to] of gridMoves) {
+        await a.key(key);
+        expect(a.focused()).toBe(focused);
+        expect(offset()).toBeCloseTo(to, 0);
+      }
+      cleanup();
+    });
+
+    spec("springScroll: in a grid in a gliding page, keys 300 ms apart (each sent while the last one's glide runs) go to the same places: no key sends the page against it, Left and Right do not move it, and every frame moves toward the target, never past it", async () => {
+      const { refs, ui } = gridPage();
+      const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(refs.first[0]!);
+      const offset = () => a.host().listState!(refs.list!)!.offset;
+      const eases = !!a.ease;
+      a.ease?.();
+      const shown = () => -a.drawn(refs.first[0]!).y;
+      let target = offset();
+      for (const [key, focused, to] of gridMoves) {
+        const sign = key === "ArrowDown" ? 1 : key === "ArrowUp" ? -1 : 0;
+        await a.repeat(key, 0);
+        expect(a.focused()).toBe(focused);
+        expect(offset()).toBeCloseTo(to, 0);
+        if (sign) expect((to - target) * sign).toBeGreaterThanOrEqual(-0.5);
+        else expect(to).toBeCloseTo(target, 0);
+        target = to;
+        let prev = shown();
+        for (let t = 0; t < 300; t += 16) {
+          await a.wait(16);
+          const now = shown();
+          if (eases) expect(Math.abs(to - now)).toBeLessThanOrEqual(Math.abs(to - prev) + 0.01);
+          prev = now;
+        }
+      }
+      await a.wait(2000);
+      expect(shown()).toBeCloseTo(914, 0);
+      cleanup();
+    });
+
+    // The grid page centred: each row's middle at the view's (540), never before 0, and never further
+    // than the margins (96, 160) rest the last row (`NaN` below: where the margins alone rest it, at most
+    // 3431 - 920, read from the same page without centring). Rows 0 to 2 start at 0, 440, 880 (400 tall); the grid's at
+    // 1320, 1597, 1874 (237); rows 6 to 8 at 2151, 2591, 3031.
+    const centred: ScrollMargin = { start: 96, end: 160, align: "center" };
+    const centreMoves: [string, string, number][] = [
+      ["ArrowDown", "R1C0", 100],
+      ["ArrowDown", "R2C0", 540],
+      // Into the grid and through it: each grid row centred, a row and its gap apart.
+      ["ArrowDown", "R3C0", 898.5],
+      ["ArrowDown", "R4C0", 1175.5],
+      // Left and Right in a row: the page stays.
+      ["ArrowRight", "R4C1", 1175.5],
+      ["ArrowRight", "R4C2", 1175.5],
+      ["ArrowLeft", "R4C1", 1175.5],
+      ["ArrowLeft", "R4C0", 1175.5],
+      // Down Up Down: one row each way.
+      ["ArrowDown", "R5C0", 1452.5],
+      ["ArrowUp", "R4C0", 1175.5],
+      ["ArrowDown", "R5C0", 1452.5],
+      // Out of the grid, rows of their own height centred, to the end: the last row is not pulled up.
+      ["ArrowDown", "R6C0", 1811],
+      ["ArrowDown", "R7C0", 2251],
+      ["ArrowDown", "R8C0", NaN],
+      ["ArrowUp", "R7C0", 2251],
+      ["ArrowUp", "R6C0", 1811],
+      ["ArrowUp", "R5C0", 1452.5],
+      ["ArrowUp", "R4C0", 1175.5],
+      ["ArrowUp", "R3C0", 898.5],
+      ["ArrowUp", "R2C0", 540],
+      ["ArrowUp", "R1C0", 100],
+      // At the top the page stays at its start.
+      ["ArrowUp", "R0C0", 0],
+    ];
+
+    // Rails (0 and 440, 400 tall), a list of 10 rows (135 tall, 16 apart) with no height of its own in a
+    // clip box that shows 4 of them (880 to 1468), a grid of 3 rows (1508, 1785 and 2062, 237 tall), and
+    // rails again (2339 and on). The list scrolls itself in its box, by at most 906: 6 rows.
+    const clippedPage = (margin: ScrollMargin, fixed: boolean) => {
+      const refs = { page: undefined as HostNode | undefined, list: undefined as HostNode | undefined, clip: undefined as HostNode | undefined, first: undefined as HostNode | undefined };
+      const row = (label: string, height: number, ref?: (n: HostNode) => void) => (
+        <List orientation="horizontal" gap={24} width={1800} height={height}>
+          {Array.from({ length: 3 }, (_, j) => (
+            <Button ref={(n) => j === 0 && ref?.(n)} label={j ? `${label}.${j}` : label} width={280} height={height} />
+          ))}
+        </List>
+      );
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (refs.page = n)} orientation="vertical" gap={40} width={1920} height={6000} scroll="edge" scrollMargin={margin}>
+            {row("R0", 400, (n) => (refs.first = n))}
+            {row("R1", 400)}
+            <Box ref={(n) => (refs.clip = n)} width={1800} height={4 * 151 - 16} clip>
+              <List ref={(n) => (refs.list = n)} orientation="vertical" y={0} gap={16} scroll={fixed ? "edge" : "always"} fixedFocus={fixed || undefined}>
+                {Array.from({ length: 10 }, (_, i) => row(`L${i}`, 135))}
+              </List>
+            </Box>
+            <List orientation="vertical" gap={40} width={1920} height={3 * 237 + 2 * 40}>
+              {row("G0", 237)}
+              {row("G1", 237)}
+              {row("G2", 237)}
+            </List>
+            {row("R2", 400)}
+            {row("R3", 400)}
+            {row("R4", 400)}
+          </List>
+        </Box>
+      );
+      return { refs, ui };
+    };
+    // Each key, the row it focuses, where the page goes and where the list does.
+    type ClippedMove = [key: string, focused: string, page: number, list: number];
+    const clippedMoves = (center: boolean, fixed: boolean): ClippedMove[] => {
+      const moves: ClippedMove[] = [];
+      const go = (key: string, focused: string, page: number, list: number) => moves.push([key, focused, page, list]);
+      // Fixed focus keeps the row at the box's start until the list is at its end (row 6), and the focus
+      // then moves along the box; without it, `scroll="always"` brings every row to the box's start.
+      const at = (i: number) => (fixed ? Math.min(906, i * 151) : i * 151);
+      // Centred, the page follows the place the focused row shows at in the box; between margins the box
+      // is one row of the page, brought in whole, once: its end at 920 from above, its start at 96 from below.
+      const page = (i: number, offset: number, whole: number) => (center ? 880 + i * 151 - offset + 67.5 - 540 : whole);
+      go("ArrowDown", "R1", center ? 100 : 0, 0);
+      for (let i = 0; i <= 3; i++) go("ArrowDown", `L${i}`, page(i, at(i), 548), at(i));
+      // A turn in the list, and Right and Left in a row of it.
+      go("ArrowUp", "L2", page(2, at(2), 548), at(2));
+      go("ArrowDown", "L3", page(3, at(3), 548), at(3));
+      go("ArrowRight", "L3.1", page(3, at(3), 548), at(3));
+      go("ArrowLeft", "L3", page(3, at(3), 548), at(3));
+      for (let i = 4; i <= 9; i++) go("ArrowDown", `L${i}`, page(i, at(i), 548), at(i));
+      // Out of it, through the grid, and back up into it on its last row.
+      const grid = center ? [1086.5, 1363.5, 1640.5, 1999, 1640.5, 1363.5, 1086.5] : [825, 1102, 1379, 1819, 1819, 1689, 1412];
+      ["G0", "G1", "G2", "R2", "G2", "G1", "G0"].forEach((focused, i) => go(i < 4 ? "ArrowDown" : "ArrowUp", focused, grid[i]!, at(9)));
+      for (let i = 9; i >= 0; i--) go("ArrowUp", `L${i}`, page(i, at(i), 784), at(i));
+      go("ArrowUp", "R1", center ? 100 : 344, 0);
+      go("ArrowUp", "R0", 0, 0);
+      return moves;
+    };
+
+    for (const center of [true, false]) {
+      for (const fixed of [true, false]) {
+        for (const spring of [false, true]) {
+          // With fixed focus, the margins applied after it and before it: the order does not matter.
+          for (const first of fixed ? [false, true] : [false]) {
+            const extensions: FeatureName[] = [...(first ? (["springScroll", "scrollMargin"] as const) : []), ...(fixed ? (["fixedFocus"] as const) : []), "scrollMargin", ...(spring ? (["springScroll"] as const) : []), "reveal", "focusScope", "overlay"];
+            if (first && !spring) extensions.shift();
+            const margin: ScrollMargin = center ? centred : { start: 96, end: 160 };
+            const name = `${spring ? "springScroll" : "scrollMargin"}: a list in a clip box in a page (${center ? "centred" : "margins"}${fixed ? ", fixed focus" : ""}${first ? ", the margins applied first" : ""})`;
+            // Without the spring, a grid between margins is brought in whole, which is not this spec's matter.
+            const exact = (focused: string) => center || spring || focused.startsWith("L");
+            for (const pace of [1000, 300]) {
+              spec(`${name} scrolls itself and the page goes where the focused row shows, never to one the box hides; no key sends the page against it: keys ${pace} ms apart`, async () => {
+                const { refs, ui } = clippedPage(margin, fixed);
+                const a = await mount(ui, extensions);
+                await a.layout();
+                await a.focus(refs.first!);
+                const state = (n: HostNode) => a.host().listState!(n)!.offset;
+                a.ease?.();
+                let target = 0;
+                const got: ClippedMove[] = [];
+                const moves = clippedMoves(center, fixed);
+                for (const [key, focused, page] of moves) {
+                  await a.repeat(key, 0);
+                  await a.wait(pace);
+                  const now = state(refs.page!);
+                  got.push([key, a.focused()!, exact(focused) ? Math.round(now * 2) / 2 : page, Math.round(state(refs.list!))]);
+                }
+                expect(got).toEqual(moves);
+                for (const [key, , now] of got) {
+                  if (key === "ArrowDown") expect(now).toBeGreaterThanOrEqual(target - 0.5);
+                  else if (key === "ArrowUp") expect(now).toBeLessThanOrEqual(target + 0.5);
+                  else expect(now).toBeCloseTo(target, 0);
+                  target = now;
+                }
+                cleanup();
+              });
+            }
+            spec(`${name}: a held key goes through it, the page never turning back, and rests where single keys do`, async () => {
+              const { refs, ui } = clippedPage(margin, fixed);
+              const a = await mount(ui, extensions);
+              await a.layout();
+              await a.focus(refs.first!);
+              const eases = !!a.ease;
+              a.ease?.();
+              const shown = () => -a.drawn(refs.first!).y;
+              const moves = clippedMoves(center, fixed);
+              const run = async (key: string, times: number, focused: string) => {
+                const sign = key === "ArrowDown" ? 1 : -1;
+                let prev = shown();
+                for (let i = 0; i < times; i++) {
+                  await a.repeat(key, 0);
+                  for (let t = 0; t < 100; t += 16) {
+                    await a.wait(16);
+                    const now = shown();
+                    if (eases) expect((now - prev) * sign).toBeGreaterThanOrEqual(-0.5);
+                    prev = now;
+                  }
+                }
+                await a.wait(2000);
+                expect(a.focused()).toBe(focused);
+                const [, , page, list] = moves.filter((m) => m[0] === key && m[1] === focused).at(-1)!;
+                if (exact(focused)) expect(shown()).toBeCloseTo(page, 0);
+                expect(a.host().listState!(refs.list!)!.offset).toBeCloseTo(list, 0);
+              };
+              await run("ArrowDown", 11, "L9");
+              await run("ArrowDown", 4, "R2");
+              await run("ArrowUp", 13, "L0");
+              await run("ArrowUp", 2, "R0");
+              cleanup();
+            });
+          }
+        }
+      }
+    }
+
+    // A page of chips and a long Card Grid, which makes only the rows near the view: a held key reaches rows
+    // not made yet, whose stand-ins take the focus and hand it to the row's card once made.
+    const longGrid = (margin: ScrollMargin) => {
+      const refs = { page: undefined as HostNode | undefined, chip: undefined as HostNode | undefined };
+      const cards = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ id: `t${from + i}`, title: `Title ${from + i}` }));
+      const [items, setItems] = createSignal(cards(0, 160));
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (refs.page = n)} orientation="vertical" gap={24} width={1920} scroll="edge" scrollMargin={margin}>
+            <List orientation="horizontal" height={48}>
+              <Button ref={(n) => (refs.chip = n)} label="Chip" width={200} height={48} />
+            </List>
+            <CardGrid x={64} width={1792} columns={7} items={items()} fixedFocus focusMask={focusMask()} />
+          </List>
+        </Box>
+      );
+      return { refs, ui, more: (n: number) => setItems((all) => [...all, ...cards(all.length, n)]) };
+    };
+
+    for (const center of [true, false]) {
+      for (const pace of [100, 50]) {
+        spec(`springScroll: a key held ${pace} ms apart down a long Card Grid glides over rows not made yet, and as more come, with no jump, and rests on the focused row (${center ? "centred" : "margins"})`, async () => {
+          const { refs, ui, more } = longGrid(center ? centred : { start: 96, end: 160 });
+          const a = await mount(ui, ["fixedFocus", "scrollMargin", "springScroll", "reveal", "focusScope", "overlay"]);
+          await settle(a);
+          await a.focus(refs.chip!);
+          await a.key("ArrowDown");
+          await settle(a);
+          expect(a.focused()).toBe("Title 0");
+          const eases = !!a.ease;
+          a.ease?.();
+          const shown = () => -a.drawn(refs.page!).y - a.drawn(refs.chip!).y;
+          const offset = () => a.host().listState!(refs.page!)!.offset;
+          const start = shown();
+          let prev = start;
+          const steps: number[] = [];
+          const frame = async () => {
+            await a.wait(16);
+            const now = shown();
+            steps.push(now - prev);
+            prev = now;
+          };
+          for (let i = 0; i < 14; i++) {
+            await a.repeat("ArrowDown", 0);
+            if (i === 6) more(40);
+            for (let t = 0; t < pace; t += 16) await frame();
+          }
+          for (let t = 0; t < 2000; t += 16) await frame();
+          expect(a.focused()).toBe("Title 98");
+          expect(shown() - start).toBeCloseTo(offset(), 0);
+          if (eases) {
+            // A held key moves the page about a row per key: far less than a row in any one frame.
+            expect(Math.max(...steps)).toBeLessThan(240);
+            expect(Math.min(...steps)).toBeGreaterThanOrEqual(-0.5);
+          }
+          cleanup();
+        });
+      }
+    }
+
+    // Where the margins alone rest the grid page's last row.
+    const lastRest = async (extensions: readonly FeatureName[]) => {
+      const { refs, ui } = gridPage();
+      const a = await mount(ui, extensions);
+      await a.layout();
+      await a.focus(refs.first[0]!);
+      for (let i = 0; i < 8; i++) await a.key("ArrowDown");
+      expect(a.focused()).toBe("R8C0");
+      const end = a.host().listState!(refs.list!)!.offset;
+      cleanup();
+      return end;
+    };
+
+    for (const spring of [false, true]) {
+      spec(`scrollMargin: align "center" puts each focused row, a rail or a grid's row, at the view's middle${spring ? " with springScroll" : ""}: never before the page's start or past where the margins rest the last row, Left and Right never move it, a turn is one row each way`, async () => {
+        const extensions: FeatureName[] = spring ? ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"] : ["scrollMargin", "reveal", "focusScope", "overlay"];
+        const end = await lastRest(extensions);
+        expect(end).toBeLessThanOrEqual(3431 - 920 + 0.5);
+        const { refs, ui } = gridPage(centred);
+        const a = await mount(ui, extensions);
+        await a.layout();
+        await a.focus(refs.first[0]!);
+        const offset = () => a.host().listState!(refs.list!)!.offset;
+        expect(offset()).toBeCloseTo(0, 0);
+        for (const [key, focused, to] of centreMoves) {
+          await a.key(key);
+          expect(a.focused()).toBe(focused);
+          expect(offset()).toBeCloseTo(Number.isNaN(to) ? end : to, 0);
+        }
+        // Where the page is going is where it draws once the scroll ends.
+        await a.wait(2000);
+        expect(-a.drawn(refs.first[0]!).y).toBeCloseTo(0, 0);
+        cleanup();
+      });
+    }
+
+    for (const spring of [false, true]) {
+      spec(`scrollMargin: align "center" keeps the focused grid row in the middle when the grid lays out after the key (its rows grow), not where the reveal shows the whole grid${spring ? " with springScroll" : ""}`, async () => {
+        const first: HostNode[] = [];
+        let list: HostNode | undefined;
+        const [tall, setTall] = createSignal(200);
+        const row = (i: number, height: () => number) => (
+          <List orientation="horizontal" gap={24} width={1920} height={height()}>
+            {Array.from({ length: 4 }, (_, j) => (
+              <Button ref={(n) => j === 0 && (first[i] = n)} label={`R${i}C${j}`} width={280} height={height()} />
+            ))}
+          </List>
+        );
+        const ui = () => (
+          <Box width={1920} height={1080}>
+            <List ref={(n) => (list = n)} orientation="vertical" gap={40} width={1920} height={6000} scroll="edge" scrollMargin={centred}>
+              {row(0, () => 400)}
+              {row(1, () => 400)}
+              {row(2, () => 400)}
+              <List orientation="vertical" gap={40} width={1920} height={3 * tall() + 2 * 40}>
+                {row(3, tall)}
+                {row(4, tall)}
+                {row(5, tall)}
+              </List>
+              {row(6, () => 400)}
+              {row(7, () => 400)}
+            </List>
+          </Box>
+        );
+        const a = await mount(ui, spring ? ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"] : ["scrollMargin", "reveal", "focusScope", "overlay"]);
+        await a.layout();
+        await a.focus(first[0]!);
+        const offset = () => a.host().listState!(list!)!.offset;
+        for (let i = 0; i < 3; i++) await a.key("ArrowDown");
+        expect(a.focused()).toBe("R3C0");
+        // The grid starts at 1320; its first row, 200 tall, centred.
+        expect(offset()).toBeCloseTo(1320 + 100 - 540, 0);
+        setTall(237);
+        await a.layout();
+        await a.wait(1000);
+        expect(a.focused()).toBe("R3C0");
+        expect(offset()).toBeCloseTo(1320 + 118.5 - 540, 0);
+        cleanup();
+      });
+    }
+
+    spec('springScroll: with align "center" keys 300 ms apart go to the same places, no key sends the page against it, and every frame moves toward the target, never past it', async () => {
+      const end = await lastRest(["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+      const { refs, ui } = gridPage(centred);
+      const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(refs.first[0]!);
+      const offset = () => a.host().listState!(refs.list!)!.offset;
+      const eases = !!a.ease;
+      a.ease?.();
+      const shown = () => -a.drawn(refs.first[0]!).y;
+      let target = offset();
+      for (const [key, focused, at] of centreMoves) {
+        const to = Number.isNaN(at) ? end : at;
+        const sign = key === "ArrowDown" ? 1 : key === "ArrowUp" ? -1 : 0;
+        await a.repeat(key, 0);
+        expect(a.focused()).toBe(focused);
+        expect(offset()).toBeCloseTo(to, 0);
+        if (sign) expect((to - target) * sign).toBeGreaterThanOrEqual(-0.5);
+        else expect(to).toBeCloseTo(target, 0);
+        target = to;
+        let prev = shown();
+        for (let t = 0; t < 300; t += 16) {
+          await a.wait(16);
+          const now = shown();
+          if (eases) expect(Math.abs(to - now)).toBeLessThanOrEqual(Math.abs(to - prev) + 0.01);
+          prev = now;
+        }
+      }
+      cleanup();
+    });
+
+    spec('springScroll: with align "center" on a slow TV (100 ms frames) a held key keeps the page within maxLag of the focus, moving every frame with no throw, and it rests soon after the key is let go', async () => {
+      const { refs, ui } = springPage(undefined, { align: "center" });
+      const a = await mount(ui, ["springScroll", "scrollMargin", "reveal", "focusScope", "overlay"]);
+      await a.layout();
+      await a.focus(refs.rows[0]!);
+      if (!a.ease || !a.frameTime) return void cleanup();
+      a.ease();
+      a.frameTime(100);
+      const shown = () => -a.drawn(refs.rows[0]!).y;
+      const offset = () => a.host().listState!(refs.list!)!.offset;
+      const lags: number[] = [];
+      const held: number[] = [];
+      for (let i = 0; i < 8; i++) {
+        const before = shown();
+        await a.repeat("ArrowDown", 0);
+        await a.repeat("ArrowDown", 0);
+        expect(shown()).toBeCloseTo(before, 1);
+        await a.wait(16);
+        held.push(shown());
+        lags.push(offset() - shown());
+      }
+      const target = offset();
+      // Row 16 (at 4800, 300 tall) centred: 4800 + 150 - 540.
+      expect(target).toBeCloseTo(16 * 300 + 150 - 540, 0);
+      expect(Math.max(...lags)).toBeLessThanOrEqual(400 + 2 * 300);
+      for (const lag of lags.slice(2)) expect(lag).toBeLessThanOrEqual(400);
+      // Each frame moves on once the page leaves its start (rows 1 and 2 are centred at 0 and 60).
+      for (let i = 2; i < held.length; i++) expect(held[i]! - held[i - 1]!).toBeGreaterThan(0.5);
+      let frames = 0;
+      while (Math.abs(shown() - target) > 0.5 && frames < 40) {
+        await a.wait(16);
+        frames++;
+      }
+      expect(frames).toBeLessThanOrEqual(5);
+      expect(shown()).toBeLessThanOrEqual(target + 0.5);
+      a.frameTime(16);
+      cleanup();
+    });
+
     spec("scrollMargin: a key eases the page all the way to the margin, and so does a row that grows on the way: it never jumps", async () => {
       let list: HostNode | undefined;
       const rows: HostNode[] = [];
@@ -2648,7 +3363,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       const a = await mount(ui, ["scrollMargin", "fixedFocus", "reveal", "focusScope", "overlay"]);
       await settle(a);
       expect(a.focused()).toBe("M 0");
-      const ring = darkTheme.focus.ringWidth;
+      const ring = darkTheme.focus.ringWidth - IMAGE_RING_OVERLAP;
       for (let r = 1; r < 6; r++) {
         await a.key("ArrowDown");
         await settle(a);

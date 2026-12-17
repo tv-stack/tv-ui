@@ -31,3 +31,5 @@ jobs:
       - run: pnpm test
       # Bundles small apps against the built packages; needs the build above.
       - run: pnpm size
+      # A focused picture's ring touches it: reads the pixels of both renderers in headless Chrome.
+      - run: pnpm rings

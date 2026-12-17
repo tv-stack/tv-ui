@@ -83,8 +83,10 @@ files, not only the hunks.
       it at 1. The ring (or outline) and a fill or brightness change show focus clearly.
 - [ ] The focus look matches the kind of control (owner rule 12): a button-like control (button,
       menu or nav item, key, chip, tab) changes its background to the theme's focus fill, with no
-      ring; a content tile (card, poster, artwork) or any other focusable has an outer ring, outside
-      the element with a small offset and following its corner radius. A new inner-border focus
+      ring; a picture (card, poster, artwork, avatar) has an outer ring around it with no gap
+      (`imageRing`, never a border of its own at offset 0; `pnpm rings` passes), and any other focusable an outer ring outside the element with a small offset,
+      both following its corner radius. A picture ring with a gap, or a fixed-focus rail, grid or
+      list in an app without a focus mask, is blocking. A new inner-border focus
       look that is not a theme's opt-in, or a ring on a button-like control, is blocking.
 
 ### API and naming

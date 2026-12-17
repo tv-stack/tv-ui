@@ -93,7 +93,7 @@ import { focusMask } from "@tv-ui/component/list/focus-mask";
 - **Up and Down**, past the ring's row, scroll the rows by one, and the ring holds still: no slide, no flicker. Near the first and last rows, where the grid cannot scroll further, and **as the focus enters the grid**, the ring slides to the card.
 - **Back** shows the grid with its rows where they were and the ring on the card at once.
 - The wheel, a drag and the scroll bar scroll the rows under the focus, and the ring stays on its card; the next key brings the card back to the ring's row.
-- The ring hugs the artwork, not the title under it: drawn right outside its edge with no gap, its corners the card's radius plus the ring's width. It hides while the pointer is in use. Nothing scales.
+- The ring hugs the artwork, not the title under it: drawn around it with no gap, its corners concentric with the card's. It hides while the pointer is in use. Nothing scales.
 - **Holding any arrow** never shows an empty place: every row the scroll passed stays made until the focus settles.
 
 With `scrollPastEnd`, the rows scroll past the last row instead of stopping at it, so the ring holds its row down to the last one; it needs the adapter's `scrollPastEnd` extension (see [Every card at the start](/blocks/rail#every-card-at-the-start)).

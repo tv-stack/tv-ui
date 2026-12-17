@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { flush } from "solid-js";
 import { mount, type TestNode } from "@tv-ui/adapter-test";
-import { ThemeProvider, darkTheme } from "@tv-ui/component";
+import { ThemeProvider, IMAGE_RING_OVERLAP, darkTheme } from "@tv-ui/component";
 import { Artwork, Card, cardHeight, cardLabel, cardSize } from ".";
 import { artworkShimmer } from "./shimmer";
 
@@ -48,7 +48,8 @@ test("a poster card: focus draws the ring without scaling, Enter presses, progre
   const placeholder = (n: TestNode) => n.find((c) => c.props.color === darkTheme.colors.secondary && c.props.style !== undefined);
   const frame = placeholder(root)!;
   const sheet = frame.props.style as { $focus: { border: unknown } };
-  expect(sheet.$focus.border).toEqual({ width: darkTheme.focus.ringWidth, color: darkTheme.colors.ring, offset: 3 });
+  // The ring hugs the picture: its inner edge over the picture's, no gap (imageRing).
+  expect(sheet.$focus.border).toEqual({ width: darkTheme.focus.ringWidth, color: darkTheme.colors.ring, offset: -IMAGE_RING_OVERLAP });
   const image = root.find((n) => n.props.src === item.image)!;
   expect(image.props.style).toBe(sheet);
   // Once the image shows, the placeholder is let go: the card draws the image alone.

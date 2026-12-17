@@ -3,6 +3,7 @@
 // adapter it is handed. Not a public entry: an app imports the extensions, never this module.
 import { createContext, onCleanup, runWithOwner, type Accessor, type Element } from "solid-js";
 import { Node, type Renderer } from "@tv-stack/renderer";
+import type { Animator } from "@tv-stack/renderer/animation";
 import type { BoxProps, BoxStyle, HostAdapter, HostAdapterExtension, HostPointerEvent, HostPointerType, PointerOptions, TargetFilter } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 
@@ -343,6 +344,14 @@ export interface TvStackInternal {
      * reveal's `catchUp`). Called again, from the same start, when the change sends the list on further.
      */
     easing?(content: Node, axis: "x" | "y", previous: number, next: number): void;
+    /**
+     * An animated scroll of `list` is about to move its `content` along `axis` to `to`; `step` when a
+     * focus change sends it. Returning true takes it over (springScroll runs it on `animator`): the
+     * core then runs no tween of its own. Not called when motion is off.
+     */
+    scroll?(list: Node, content: Node, axis: "x" | "y", to: number, step: boolean, animator: Animator): boolean;
+    /** Where a list shows (see {@link ListGeometry}), as the core measured it: an extension may change it (springScroll). */
+    geometry?(list: Node, g: ListGeometry): ListGeometry;
   };
 }
 
@@ -419,4 +428,16 @@ export function onPointer(internal: TvStackInternal, start: (options: PointerOpt
     const stop = start(options);
     if (stop) onCleanup(stop);
   };
+}
+
+/**
+ * Whether a list whose rows reach `length` along its axis leaves its scrolling to `outer`, the list
+ * around it: its own box holds all its rows (a grid in a page, as tall as its rows), and no clip box
+ * between the two is shorter than them. A list in such a clip box shows only some of its rows there: it
+ * scrolls itself, and `outer` goes where its focused row shows.
+ */
+export function heldBy(list: Node, outer: Node, vertical: boolean, length: number): boolean {
+  if (length > (vertical ? list._h : list._w) + 0.5) return false;
+  for (let p = list.parent; p && p !== outer; p = p.parent) if (p._clip && length > (vertical ? p._h : p._w) + 0.5) return false;
+  return true;
 }

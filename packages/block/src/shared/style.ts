@@ -1,22 +1,23 @@
 // Looks every block shares, from theme tokens only. Internal: not a subpath of the package.
 import { createSignal } from "solid-js";
-import { focusFill, focusFills, focusRing, noRing, useFocusVisible } from "@tv-ui/component";
+import { focusFill, focusFills, focusRing, imageRing, noImageRing, noRing, useFocusVisible } from "@tv-ui/component";
 import type { BoxProps, BoxStyleSheet, Color, Motion, TextProps, ThemeTokens } from "@tv-ui/component";
 
 /** The theme's default transition. */
 export const motionOf = (theme: ThemeTokens): Motion => ({ duration: theme.motion.duration, easing: theme.motion.easing });
 
 /**
- * A focusable tile: the ring on focus (no scale unless the theme's `focus.scale` is above 1), 40% when disabled. Every key a state sets has a base
- * value, so leaving the state restores it.
+ * A focusable picture tile (a profile's avatar): the picture's ring on focus, around it with no
+ * gap ({@link imageRing}; no scale unless the theme's `focus.scale` is above 1), 40% when disabled.
+ * Every key a state sets has a base value, so leaving the state restores it.
  */
 export function tileStyle(theme: ThemeTokens, base: BoxStyleSheet = {}): BoxStyleSheet {
   return {
     scale: 1,
-    border: noRing(theme),
+    border: noImageRing(theme),
     alpha: 1,
     ...base,
-    $focus: { scale: theme.focus.scale, border: focusRing(theme) },
+    $focus: { scale: theme.focus.scale, border: imageRing(theme) },
     $disabled: { alpha: 0.4 },
   };
 }

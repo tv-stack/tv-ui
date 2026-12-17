@@ -123,7 +123,7 @@ Helpers: `cardSize(variant, width)` returns the artwork size, `cardHeight(theme,
 
 | State | Look |
 | --- | --- |
-| `$focus` | The artwork draws a `focus.ringWidth` ring in `colors.ring`. No scale: the size stays the same, so nothing around it moves. A theme with `focus.scale` above 1 makes it grow ([Theme](/components/theme)). |
+| `$focus` | The artwork draws a `focus.ringWidth` ring in `colors.ring`, around it with no gap (`imageRing`): it hugs the picture and its corners. No scale: the size stays the same, so nothing around it moves. A theme with `focus.scale` above 1 makes it grow ([Theme](/components/theme)). |
 | `$disabled` | 40% opacity; skipped by navigation. |
 | Started (`progress` between 0 and 1) | A bar along the artwork's bottom edge: `colors.secondary` track, `colors.ring` fill. |
 

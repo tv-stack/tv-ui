@@ -2,6 +2,7 @@ import { Button } from "@tv-ui/component";
 import { HeroBanner } from "@tv-ui/block/hero";
 import { ContinueWatchingRail } from "@tv-ui/block/continue-watching";
 import { ContentRail } from "@tv-ui/block/rail";
+import { focusMask } from "@tv-ui/component/list/focus-mask";
 import { factsOf, featured, genres, history, type HistoryItem, type Title } from "../data";
 import { paths, push, watchPath } from "../router";
 import { Shell } from "./Shell";
@@ -33,10 +34,10 @@ export function Home() {
           </>
         }
       />
-      <ContinueWatchingRail x={inset} width={stage.width - inset} items={history} onSelect={resume} />
-      <ContentRail x={inset} width={stage.width - inset} title="Trending now" items={featured.slice(1, 13)} onSelect={open} />
+      <ContinueWatchingRail focusMask={focusMask()} x={inset} width={stage.width - inset} items={history} onSelect={resume} />
+      <ContentRail focusMask={focusMask()} x={inset} width={stage.width - inset} title="Trending now" items={featured.slice(1, 13)} onSelect={open} />
       {genres.slice(0, 4).map((genre) => (
-        <ContentRail x={inset} width={stage.width - inset} title={genre} items={featured.filter((t) => t.genres.includes(genre))} onSelect={open} />
+        <ContentRail focusMask={focusMask()} x={inset} width={stage.width - inset} title={genre} items={featured.filter((t) => t.genres.includes(genre))} onSelect={open} />
       ))}
     </Shell>
   );

@@ -15,16 +15,16 @@
 // `@tv-ui/adapter-solidtv/scroll-margin`. It applies `reveal`. Without it, `scrollMargin` is ignored.
 import { createEffect, createRoot, runWithOwner } from "solid-js";
 import { ElementNode, activeElement } from "@solidtv/solid";
-import { keepInMargin, scrollMarginOf } from "@tv-ui/core";
+import { centerInMargin, keepInMargin, scrollMarginOf, type ScrollMargin } from "@tv-ui/core";
 import type { HostAdapterExtension } from "@tv-ui/base";
 import { listHooks } from "./list-hooks";
 import { withoutAnimation } from "./instant";
 import { clickOffset, restList, reveal } from "./reveal";
-import { axisOf, fixedSlot, isList, orientationOf, placeOf, restingMetrics, sizeOf, zones } from "./view";
+import { axisOf, fixedSlot, heldBy, isList, orientationOf, placeOf, restingMetrics, sizeOf, zones } from "./view";
 
 /** A list's margins, or `null` when it has none (or keeps its focus at a fixed place instead). */
-function marginOf(list: ElementNode): { start: number; end: number } | null {
-  const margin = (list as { scrollMargin?: number | { start?: number; end?: number } }).scrollMargin;
+function marginOf(list: ElementNode): { start: number; end: number; center: boolean } | null {
+  const margin = (list as { scrollMargin?: number | ScrollMargin }).scrollMargin;
   return margin === undefined || !isList(list) || fixedSlot(list) !== null ? null : scrollMarginOf(margin);
 }
 
@@ -74,6 +74,26 @@ function keep(list: ElementNode, child: ElementNode, focused: ElementNode, insta
   const max = Math.max(0, metrics.content - metrics.viewport);
   let at = (child[axis] as number) || 0;
   let length = (child[size] as number) || 0;
+  if (margin.center) {
+    // The row to centre: the innermost child of a list along this one's axis around the focus (a
+    // grid's row, else the child itself), so Left and Right in it keep the same place.
+    let row = child;
+    for (let n = focused; n.parent && n !== child; n = n.parent) {
+      if (isList(n.parent) && orientationOf(n.parent) === o) {
+        row = n;
+        break;
+      }
+    }
+    const kids = list.children.filter((c): c is ElementNode => c instanceof ElementNode);
+    const lastChild = kids[kids.length - 1];
+    const lastEnd = lastChild ? ((lastChild[axis] as number) || 0) + ((lastChild[size] as number) || 0) : 0;
+    const next = centerInMargin(placeOf(row, o) - placeOf(list, o), (row[size] as number) || 0, metrics.viewport, max, margin.start, margin.end, lastEnd);
+    placed.set(list, next);
+    if (Math.abs(next - metrics.offset) < 0.5) return;
+    if (instant) withoutAnimation(() => restList(list, o, next));
+    else restList(list, o, next);
+    return;
+  }
   if (length > metrics.viewport - margin.start - margin.end && focused !== child) {
     at = placeOf(focused, o) - placeOf(list, o);
     length = (focused[size] as number) || 0;
@@ -129,6 +149,22 @@ function watchFocus(): void {
   );
 }
 
+/**
+ * A list inside a centred one along the same axis whose own box holds all its rows (a grid in a page,
+ * as tall as its rows) does not scroll itself, even where the stage cuts it: the page centres its rows.
+ * One in a clip box shorter than its rows scrolls itself there.
+ * The host sets its scrolling again on each key: it is turned off just before it runs.
+ */
+function held(list: ElementNode): void {
+  if (list.scroll === "none") return;
+  const o = orientationOf(list);
+  for (let p = list.parent; p; p = p.parent)
+    if (isList(p) && orientationOf(p) === o && marginOf(p)?.center) {
+      if (heldBy(list, p, o)) list.scroll = "none";
+      return;
+    }
+}
+
 let hooked = false;
 
 /**
@@ -148,21 +184,32 @@ export const scrollMargin: HostAdapterExtension = (adapter) => {
   // focus, once it lands, moves the list.
   listHooks.selected = (list) => {
     selected?.(list);
+    held(list);
     if (!marginOf(list)) return;
     own(list);
     if (last && contains(list, last)) moved.add(list);
   };
   // Its children took their sizes: the focused child moved with them goes back between the margins,
   // unless the pointer scrolled the list since.
+  // Every list with margins around the focus is put back, not only the one that laid out: the reveal
+  // may move the page when a grid in it lays out (to show the whole grid).
   listHooks.laidOut = (list) => {
+    const focus = last && contains(list, last) ? last : undefined;
+    // The lists around the focus still where this extension placed them, before the other hooks run.
+    const kept: ElementNode[] = [];
+    for (let p = focus?.parent; p; p = p.parent) {
+      if (!marginOf(p)) continue;
+      const at = placed.get(p);
+      if (at === undefined || Math.abs(restingMetrics(p, orientationOf(p)).offset - at) < 0.5) kept.push(p);
+    }
     laidOut?.(list);
-    if (!marginOf(list)) return;
-    own(list);
-    const at = placed.get(list);
-    if (!last || !contains(list, last) || (at !== undefined && Math.abs(restingMetrics(list, orientationOf(list)).offset - at) >= 0.5)) return;
-    let child: ElementNode | undefined = last;
-    while (child && child.parent !== list) child = child.parent;
-    if (child) keep(list, child, last, lastInstant, false);
+    if (marginOf(list)) own(list);
+    if (!focus || last !== focus) return;
+    for (const p of kept) {
+      let child: ElementNode | undefined = focus;
+      while (child && child.parent !== p) child = child.parent;
+      if (child) keep(p, child, focus, lastInstant, false);
+    }
   };
   listHooks.pointerFocus = (node) => {
     pointerFocus?.(node);
