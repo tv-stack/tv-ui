@@ -201,6 +201,8 @@ export default defineConfig({
 });
 ```
 
+Một hàm mà script biến mã nguồn thành chuỗi, để chạy trong một worker hay ở bất kỳ đâu không có các tên của script (`"(" + main + ")()"`, `String(f)`, `f.toString()`, một template), được giữ nguyên văn bản: nếu bị hạ cú pháp, nó sẽ gọi các helper chỉ script mới có. @tv-stack/renderer giải mã ảnh trong một worker như vậy. Trình duyệt đó vẫn chạy văn bản ấy, chỉ không nhanh hơn.
+
 Nó chỉ chạy khi build, sau bước minify, và đặt `build.target` theo `target` của nó (mặc định `"chrome53"`). Script lớn hơn, khoảng 12% trước gzip so với bản build đã nhắm tới trình duyệt đó, nên chỉ đưa bản này cho các TV cần nó. Hai việc vẫn là của ứng dụng: các API trình duyệt đó thiếu (`globalThis`, `Object.fromEntries`), và một trang tải script không có `type="module"`, thứ chỉ có từ Chrome 61.
 
 Trong lưới phim của LinkFim trên Chromium 53, làm chậm 4 lần, lần giữ phím Xuống đầu tiên với một phím mỗi 100 ms đi từ 28 đến 30 trên 40 phím được nhận lên 39.

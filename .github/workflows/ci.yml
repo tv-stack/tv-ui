@@ -33,3 +33,5 @@ jobs:
       - run: pnpm size
       # A focused picture's ring touches it: reads the pixels of both renderers in headless Chrome.
       - run: pnpm rings
+      # A build lowered for an old TV keeps its pictures: the image worker runs functions of the script as text.
+      - run: pnpm old-tv

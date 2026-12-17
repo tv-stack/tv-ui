@@ -29,3 +29,36 @@ test("the build is for that browser, whatever the preset asked for", () => {
   (oldTv().configResolved as unknown as (config: unknown) => void)(config);
   expect(config.build.target).toBe("chrome53");
 });
+
+test("a function made a string runs where the script's helpers are not, as a worker's code does", async () => {
+  // As @tv-stack/renderer starts its image worker: the functions' source joined into one script.
+  const source = `(function () {
+    function decode(bytes, k = 1) {
+      const [w, h] = size(bytes);
+      function size(b) { return [b.length, 2]; }
+      let sum = 0;
+      for (const v of new Set(bytes)) sum += v;
+      return [w, h, sum * k, ...bytes].join();
+    }
+    const main = async (run) => { const [r] = [run([1, 2, 2], 3)]; return r; };
+    const named = function inner({ a }) { return a; };
+    const tpl = \`(\${named})({ a: 4 })\`;
+    const [x, ...rest] = [5, 6, 7];
+    const script = "(" + main + ")(" + decode + ")";
+    return { script, tpl, worker: String(decode), other: decode.toString(), here: decode([3, 4]) + x + rest.length };
+  })()`;
+  const out = await lowered(source);
+  const kept = runInNewContext(out) as Record<string, string>;
+  // Each runs alone, in a context with none of the script's names.
+  expect(await runInNewContext(kept.script!)).toBe("3,2,9,1,2,2");
+  expect(runInNewContext(kept.tpl!)).toBe(4);
+  expect(runInNewContext(`(${kept.worker})([1, 1])`)).toBe("2,2,1,1,1");
+  expect(kept.other).toBe(kept.worker);
+  expect(kept.here).toBe("2,2,7,3,452");
+  // The rest of the script is lowered, the functions made strings are not.
+  const texts = [/function decode[\s\S]*?\n {4}\}/, /async \(run\) => \{[^\n]*?return r; \}/, /function inner\(\{ a \}\) \{ return a; \}/].map((re) => source.match(re)![0]);
+  const outside = texts.reduce((rest, text) => rest.replace(text, ""), out);
+  expect(texts.every((text) => out.includes(text))).toBe(true);
+  expect(outside).not.toMatch(/\b(let|const)\b|\.\.\./);
+  expect(kept.worker).toContain("const [w, h] = size(bytes);");
+});

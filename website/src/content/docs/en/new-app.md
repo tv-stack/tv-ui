@@ -201,6 +201,8 @@ export default defineConfig({
 });
 ```
 
+A function whose source the script turns into a string, to run in a worker or anywhere the script's own names are not (`"(" + main + ")()"`, `String(f)`, `f.toString()`, a template), keeps its text as it is: lowered, it would call helpers only the script has. @tv-stack/renderer decodes its pictures in such a worker. That browser runs the text unchanged, only without the speed-up.
+
 It works on the build only, after the minifier, and sets `build.target` to its `target` (default `"chrome53"`). The scripts get larger, about 12% before gzip over a build that already targets that browser, so give this build to the TVs that need it. Two things stay the app's: the APIs that browser lacks (`globalThis`, `Object.fromEntries`), and a page that loads its scripts without `type="module"`, which came with Chrome 61.
 
 In LinkFim's movie grid on Chromium 53, slowed down 4 times, a first held Down with a key every 100 ms went from 28 to 30 of 40 keys heard to 39.

@@ -9,6 +9,7 @@
     "test": "vitest run",
     "size": "node scripts/size-check.mjs",
     "rings": "node scripts/ring-check.mjs",
+    "old-tv": "node scripts/old-tv-check.mjs",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix"
   },

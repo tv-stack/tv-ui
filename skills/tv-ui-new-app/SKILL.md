@@ -102,7 +102,10 @@ Not every app wants these, so they are subpaths an app imports, never defaults:
   extension in `add`; see the Live Texture docs page.
 - **A build for old TVs** (`@tv-ui/app/old-tv`): `plugins: [tvApp(), oldTv()]` in the Vite config of the
   build such a TV gets (Chrome 53, a 2018 TV), never of the build other devices get: it lowers the syntax
-  that browser compiles over and over, after the minifier, and makes the scripts larger. Needs
+  that browser compiles over and over, after the minifier, and makes the scripts larger. A function the
+  script turns into a string (a worker's code: `"(" + main + ")()"`, `String(f)`, `f.toString()`, a
+  template) keeps its text, since Babel's helpers are not where it runs; `pnpm old-tv` checks that the
+  renderer's image worker still decodes a picture. Needs
   `@babel/core` and `@babel/preset-env` as dev dependencies. Missing APIs and a page without module
   scripts stay the app's. Measure a held arrow on the TV itself (or Chromium 53 slowed down), the first
   one after a rest too: a later one runs on code already compiled.

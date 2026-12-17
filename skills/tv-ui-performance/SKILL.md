@@ -79,6 +79,8 @@ shape. In one held arrow the renderer's `writeNode` was compiled 8 times, about 
   switch 24 and 25, then 33 to 35. Not measured on the TV yet.
 - It costs about 12% more script (438 to 493 KB for LinkFim, before gzip), so other devices do not get it.
 - It must run after the minifier, which writes the short forms back.
+- A function made a string to run elsewhere (the renderer's image worker) keeps its text: lowered, it
+  called Babel's helpers, which the worker lacks, and every picture stayed blank. `pnpm old-tv` checks it.
 - Do not write old syntax by hand in the sources for this.
 
 ## What cards cost
