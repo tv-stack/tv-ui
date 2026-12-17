@@ -842,12 +842,9 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
           $pressed: !!props.states?.$pressed,
           $disabled: m.kind === "focusable" && isDisabled(m),
         };
-        const out: Partial<Record<StyleKey, unknown>> = {};
-        for (const key of STYLE_KEYS) {
-          let value = props[key] !== undefined ? props[key] : style[key];
-          for (const s of STATES) if (on[s] && style[s]?.[key] !== undefined) value = style[s][key];
-          out[key] = value;
-        }
+        const out: Record<string, unknown> = { ...style };
+        // The props over the style, then the looks of the states that are on (most often none).
+        for (const from of [props, ...STATES.map((s) => on[s] && style[s])]) if (from) for (const key of STYLE_KEYS) if (from[key] !== undefined) out[key] = from[key];
         return { out, transition: props.transition };
       },
       ({ out, transition }) => {

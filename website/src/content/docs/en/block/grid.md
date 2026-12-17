@@ -71,7 +71,7 @@ Give the grid the width between the screen's insets, and its columns fill it: th
 
 ### Fixed focus
 
-By default the ring moves with the focus and the rows scroll to keep the focused row in view. With `fixedFocus` and a focus mask, the ring stays on one row of the screen and the rows move under it. The grid's clip box cuts the rows only: the mask is drawn above it, so the ring of a card at the clip's edge shows whole:
+By default the ring moves with the focus and the rows scroll to keep the focused row in view. With `fixedFocus` and a focus mask, the ring stays on one row of the screen and the rows move under it. Without a `height`, in a page that scrolls the grid, it does the same: it stays where it is on the screen while the page scrolls the rows, and moves only where the focused card's place on the screen changes (near the page's start and end). The grid's clip box cuts the rows only: the mask is drawn above it, so the ring of a card at the clip's edge shows whole:
 
 <tv-preview name="block/grid/focusMaskGrid"></tv-preview>
 
@@ -102,7 +102,9 @@ A grid without a `height` does not scroll by itself: the page around it does, an
 
 ### Rows made near the view
 
-A long grid makes only the rows near the view: those that show, a row's height above and below them, and the rows next to the focused one, so an arrow always lands on a row that exists. Every other row is an empty box of the row's height, so the page is as long as the whole grid: the scroll bar's thumb is sized for every row, and the keys, the wheel, a drag and a swipe stop with the same space after the last row. Rows far behind are let go, and made again when they come back.
+A long grid makes only the rows near the view: those that show, a row's height above and below them, and the rows next to the focused one, so an arrow always lands on a row that exists. Every other row is an empty box of the row's height, so the page is as long as the whole grid: the scroll bar's thumb is sized for every row, and the keys, the wheel, a drag and a swipe stop with the same space after the last row. 
+
+The grid reuses its rows. A row that leaves the view stays made where it was, with its cards, until a row coming into view needs one; then the row farthest from the view takes the new row's items and moves to its place. A held key moves rows and gives their cards new items; it makes no card, so a slow TV keeps up with the keys. Once the focus rests, the grid makes the few more rows a held key needs (seven or eight rows in all where three show), one card a frame, so no key waits for a whole row. A short last row hides the cards it does not use. A reused card shows its new title at once and the skeleton color until its new picture is in, never the old one. With `renderItem`, which reads its item once, rows are made anew.
 
 - **On a TV**, the remote's scroll makes the rows that show at once, and the rows out of view (the buffer, the focused row's neighbours) once its scroll has ended, so the frames of the scroll stay free. Nothing runs per frame.
 - **A held key** sends the scroll on before it gets where it was going; the row never trails it by more than two rows (`SCROLL_LAG`), so the rows shown at the last three places it was sent to stay made and no empty row shows. Where the rows show is read again only when the grid or the page around it moved or was laid out, with a few `view` reads (a binary search over the rows).

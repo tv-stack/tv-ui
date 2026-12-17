@@ -3,11 +3,12 @@
 // ./features) have no GPU to look at.
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { Show, createSignal, flush, type Element } from "solid-js";
-import { Box, List, LiveTexture, createLiveSource, useHost, useViewport, type HostAdapter, type LiveTextureSource } from "@tv-ui/base";
+import { Box, Focusable, List, LiveTexture, createLiveSource, useHost, useViewport, type FocusPlace, type HostAdapter, type HostNode, type LiveTextureSource } from "@tv-ui/base";
+import { FocusMask } from "@tv-ui/base/list/focus-mask";
 import { fakeGl, fakePixels, type FakeGl } from "./fake-gl";
 
 export interface LiveProbe {
-  /** Starts the adapter's renderer on `canvas` with its `liveTexture`, `liveViewport` and `reveal` and renders `ui`. */
+  /** Starts the adapter's renderer on `canvas` with its `liveTexture`, `liveViewport`, `reveal`, `fixedFocus`, `scrollMargin`, `springScroll` and `overlay` and renders `ui`. */
   mount(ui: () => Element, canvas: HTMLCanvasElement): { dispose(): void };
 }
 
@@ -243,5 +244,62 @@ export function runLive(name: string, probe: LiveProbe): void {
       expect(seen).toHaveBeenCalled();
       off();
     });
+
+    for (const spring of [true, false]) {
+      test(`a focus mask in a page that scrolls its list stays still on the stage in every frame the page glides (${spring ? "springScroll" : "the default ease"})`, async () => {
+        let host!: HostAdapter;
+        const refs = { page: undefined as HostNode | undefined, mask: undefined as HostNode | undefined, rows: [] as HostNode[] };
+        const ui = () => {
+          host = useHost();
+          const [place, setPlace] = createSignal<FocusPlace | null>(null, { ownedWrite: true });
+          return (
+            <Box width={1920} height={1080}>
+              <List ref={(n) => (refs.page = n)} orientation="vertical" width={1920} height={4300} scroll="edge" scrollMargin={{ start: 96, end: 160, align: "center" }} springScroll={spring}>
+                <Box width={1920} height={4300}>
+                  <List orientation="vertical" gap={30} width={1920} height={4300} fixedFocus onFocusPlace={setPlace}>
+                    {Array.from({ length: 13 }, (_, i) => (
+                      <Focusable ref={(n) => (refs.rows[i] = n)} label={`Row ${i}`} width={400} height={300} autofocus={i === 0} />
+                    ))}
+                  </List>
+                  <FocusMask ref={(n: HostNode) => (refs.mask = n)} place={place()} />
+                </Box>
+              </List>
+            </Box>
+          );
+        };
+        const { frames } = await mount(ui);
+        // Read between two steps of the frame, where the page and the mask stand at the same one.
+        const path: { ring: number; page: number }[] = [];
+        let reading = false;
+        const unwatch = host.frames!(() => {
+          if (reading) path.push({ ring: host.bounds!(refs.mask!).y, page: host.bounds!(refs.rows[0]!).y });
+        });
+        const press = (name: string) => {
+          for (const target of [window, document]) {
+            const e = Object.assign(new Event("keydown", { cancelable: true }), { key: name, keyCode: name === "ArrowDown" ? 40 : 38 });
+            target.dispatchEvent(Object.defineProperty(e, "isTrusted", { value: true }));
+          }
+          flush();
+        };
+        for (let i = 0; i < 4; i++) {
+          press("ArrowDown");
+          await frames(100);
+        }
+        await frames(900);
+        expect(refs.rows.indexOf(host.activeNode!() as HostNode)).toBe(4);
+        expect(host.bounds!(refs.mask!).y).toBeCloseTo(390, 0);
+        // Down at two paces, then a turn on the way.
+        reading = true;
+        for (const [name, gap] of [["ArrowDown", 120], ["ArrowDown", 60], ["ArrowDown", 60], ["ArrowUp", 100], ["ArrowUp", 900]] as const) {
+          press(name);
+          await frames(gap);
+        }
+        unwatch();
+        const moved = new Set(path.map((f) => Math.round(f.page)));
+        expect(moved.size).toBeGreaterThan(10);
+        for (const f of path) expect(f.ring).toBeCloseTo(390, 1);
+        expect(host.bounds!(refs.rows[5]!).y).toBeCloseTo(390, 0);
+      });
+    }
   });
 }

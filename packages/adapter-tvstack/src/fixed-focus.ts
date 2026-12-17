@@ -7,8 +7,9 @@
 // Opt-in: `render(app, renderer, { extensions: [fixedFocus] })`, from `@tv-ui/adapter-tvstack/fixed-focus`.
 // Without it, `fixedFocus` is ignored (the list scrolls as its `scroll` says) and no place is reported.
 import type { Node } from "@tv-stack/renderer";
-import type { FocusPlace, HostAdapterExtension } from "@tv-ui/base";
+import type { FocusPlace, HostAdapter, HostAdapterExtension } from "@tv-ui/base";
 import { call as kitCall, contains, internalOf, metas, startOf, type Meta, type TvStackInternal } from "./kit";
+import { maskSlides } from "./mask-slide";
 import { fixedSlot, reveal } from "./reveal";
 
 export { fixedSlot };
@@ -63,18 +64,21 @@ function fixedAround(k: TvStackInternal, node: Node | null): [Node, Meta, number
   return out;
 }
 
-const applied = new WeakSet<TvStackInternal>();
+const applied = new WeakMap<TvStackInternal, NonNullable<HostAdapter["slideMask"]>>();
 
 /**
  * Turns on `fixedFocus` and `onFocusPlace` on the adapter's lists: the focus stays at the list's slot
- * while the list scrolls under it, and a focus mask hears where it shows. It applies `reveal` too.
+ * while the list scrolls under it, and a focus mask hears where it shows (and moves with the page around
+ * it: `slideMask`). It applies `reveal` too.
  */
 export const fixedFocus: HostAdapterExtension = (adapter) => {
   // As under adapter-solidtv, the reveal comes with it (`view`, `onScroll`, `listState`, `restoreList`).
   adapter = reveal(adapter);
   const k = internalOf(adapter);
-  if (applied.has(k)) return adapter;
-  applied.add(k);
+  const made = applied.get(k);
+  if (made) return { ...adapter, slideMask: made };
+  const slideMask = maskSlides(k);
+  applied.set(k, slideMask);
   // The focus as this extension last saw it: a list that scrolls while the focus has not moved was
   // moved by the pointer (the wheel, a drag, a bar), and its mask follows the focused child at once.
   let last: Node | null = null;
@@ -130,5 +134,5 @@ export const fixedFocus: HostAdapterExtension = (adapter) => {
     if (child && at !== undefined && Math.abs(startOf(child, m!.vertical) - m!.offset - at) < 0.5) return;
     hold(last, true);
   };
-  return adapter;
+  return { ...adapter, slideMask };
 };

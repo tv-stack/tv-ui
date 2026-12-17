@@ -1,4 +1,4 @@
-// Cards a windowed rail reuses as its window moves. A key that brings a card into view used to make
+// Cards a windowed rail (or rows of cards a windowed grid) reuses as its window moves. A key that brings a card into view used to make
 // it (a focusable, its artwork, its texts, a marquee) and drop the one that left: on a slow TV that
 // was most of a key's work. Here each card made once stays made, in the place (the box) it was made
 // for, until a place that comes into the window needs one: then the card farthest from the window is
@@ -34,14 +34,17 @@ const SPARE = 2;
  * Reuses the cards of a windowed row. `make(slot, autofocus)` makes a card for whatever place `slot()`
  * gives (it changes when the card moves): read the item and index through it. A card made for a place
  * that takes the focus (`window.enter`, focus given to a far card) is a new one, made with `autofocus`.
- * Call `slot` once per place, during its setup.
+ * Call `slot` once per place, during its setup. With `reserve`, that many cards are held once the focus
+ * rests (in the places after the window, else before it), so a held key finds them made.
  */
-export function useRecycler<S extends RecycleSlot>(window: RowWindow, make: (slot: Accessor<S>, autofocus: boolean) => Element): { slot(place: S): Recycled } {
+export function useRecycler<S extends RecycleSlot>(window: RowWindow, make: (slot: Accessor<S>, autofocus: boolean) => Element, reserve?: () => number): { slot(place: S): Recycled } {
   const owner = getOwner();
   const [places, setPlaces] = createSignal<ReadonlySet<S>>(new Set(), { ownedWrite: true });
   let ids = 0;
   // The most places the window needed at once.
   let most = 0;
+  // The cards `reserve` asked for.
+  let held = 0;
   // Which card (by id) each place holds. A place that leaves the window keeps its card until another
   // place needs one; the farthest from the window gives it up first.
   const assigned = createMemo<Map<S, number>>((prev) => {
@@ -62,6 +65,8 @@ export function useRecycler<S extends RecycleSlot>(window: RowWindow, make: (slo
       const r = place.index();
       return r < lo ? lo - r : r - hi;
     };
+    // The places after the window come first, the nearest first; then those before it.
+    const after = (place: S) => (place.index() > hi ? away(place) : all.size + away(place));
     const free = [...next.keys()].filter((place) => !near.has(place)).sort((a, b) => away(b) - away(a));
     for (const place of near) {
       if (next.has(place)) continue;
@@ -70,8 +75,14 @@ export function useRecycler<S extends RecycleSlot>(window: RowWindow, make: (slo
       if (from) next.delete(from);
       next.set(place, id);
     }
+    if (reserve && near.size && window.resting()) {
+      const spare = [...all].filter((place) => !next.has(place)).sort((a, b) => after(a) - after(b));
+      const n = reserve();
+      while (next.size < n && spare.length) next.set(spare.shift()!, ids++);
+      held = Math.max(held, n);
+    }
     most = Math.max(most, near.size);
-    while (next.size > most + SPARE && free.length) next.delete(free.shift()!);
+    while (next.size > Math.max(most + SPARE, held) && free.length) next.delete(free.shift()!);
     return next;
   });
   // The place each card is in.

@@ -270,6 +270,27 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       expect(tile.children().map((c) => c.fill())).toEqual(["#00000000", "#00000000"]);
     });
 
+    spec("a card given another item (a rail or a grid reuses it) shows the skeleton color and the new title until the new picture is in, never the old one", async () => {
+      const [item, setItem] = createSignal({ id: 1, title: "Night Train", image: "https://example.com/c.png" });
+      const { root, loadImage, settle } = await mount(() => (
+        <Box width={600} height={500}>
+          <Card showText item={item()} />
+        </Box>
+      ));
+      const card = root.children()[0]!;
+      const art = () => card.children()[0]!.children();
+      await loadImage(art()[1]!, 480, 720);
+      await settle();
+      expect(art()[0]!.fill()).toBe("#00000000");
+      setItem({ id: 2, title: "Harbor", image: "https://example.com/d.png" });
+      await settle();
+      expect(art()[0]!.fill()).toBe(skeletonColor(darkTheme).toLowerCase());
+      expect(card.children()[1]!.text()).toBe("Harbor");
+      await loadImage(art()[1]!, 480, 720);
+      await settle();
+      expect(art()[0]!.fill()).toBe("#00000000");
+    });
+
     spec("an Icon is an SVG image, white and tinted", async () => {
       const { root } = await mount(() => <Icon icon={{ body: '<path d="M4 12h16"/>' }} size={48} color="#22c55eff" />);
       const image = root.image()!;

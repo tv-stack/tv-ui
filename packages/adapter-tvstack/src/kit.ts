@@ -3,7 +3,7 @@
 // adapter it is handed. Not a public entry: an app imports the extensions, never this module.
 import { createContext, onCleanup, runWithOwner, type Accessor, type Element } from "solid-js";
 import { Node, type Renderer } from "@tv-stack/renderer";
-import type { Animator } from "@tv-stack/renderer/animation";
+import type { Animator, SpringOptions } from "@tv-stack/renderer/animation";
 import type { BoxProps, BoxStyle, HostAdapter, HostAdapterExtension, HostPointerEvent, HostPointerType, PointerOptions, TargetFilter } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 
@@ -265,6 +265,8 @@ export interface TvStackInternal {
   cancelClick(): void;
   /** Set by the extensions: forgets the focus last given, so a layout does not reveal it again (./reveal). */
   settle?(): void;
+  /** Set by spring-scroll: the spring that moves a list's `content` now, if one does (./mask-slide). */
+  spring?(content: Node): SpringOptions | undefined;
   /** Set by truncate: a Text's text as it shows; with a `width` and `maxLines`, cut to its lines (./truncate). */
   cut?(text: string, props: Record<string, any>): string;
   /**

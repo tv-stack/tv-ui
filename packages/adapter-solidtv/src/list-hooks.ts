@@ -21,4 +21,13 @@ export const listHooks: {
    * and returns true when it glides the list (the reveal's catch-up then leaves it alone).
    */
   scrolling?(list: ElementNode, axis: "x" | "y", next: number): boolean;
+  /** `list` is about to ease on, from `by` further than it drew (the reveal's catch-up; else 0) (./mask-slide). */
+  sent?(list: ElementNode, by: number): void;
+  /** Whether a list around `list` scrolls it, row by row (a grid in a page, as tall as its rows): it then never scrolls itself. */
+  held?(list: ElementNode): boolean;
+  /**
+   * Set by `springScroll`: moves `node` to `to` along `axis` on the spring that glides `like` now, and
+   * returns true; false when none does (or `like` is not given), and the node then has no glide of its own.
+   */
+  glide?(node: ElementNode, axis: "x" | "y", to: number, like?: ElementNode): boolean;
 } = {};

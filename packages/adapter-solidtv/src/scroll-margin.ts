@@ -155,14 +155,11 @@ function watchFocus(): void {
  * One in a clip box shorter than its rows scrolls itself there.
  * The host sets its scrolling again on each key: it is turned off just before it runs.
  */
-function held(list: ElementNode): void {
-  if (list.scroll === "none") return;
+function held(list: ElementNode): boolean {
   const o = orientationOf(list);
   for (let p = list.parent; p; p = p.parent)
-    if (isList(p) && orientationOf(p) === o && marginOf(p)?.center) {
-      if (heldBy(list, p, o)) list.scroll = "none";
-      return;
-    }
+    if (isList(p) && orientationOf(p) === o && marginOf(p)?.center) return heldBy(list, p, o);
+  return false;
 }
 
 let hooked = false;
@@ -175,7 +172,8 @@ export const scrollMargin: HostAdapterExtension = (adapter) => {
   adapter = reveal(adapter);
   if (hooked) return adapter;
   hooked = true;
-  const { made, selected, laidOut, pointerFocus, instant } = listHooks;
+  const { made, selected, laidOut, pointerFocus, instant, held: prevHeld } = listHooks;
+  listHooks.held = (list) => !!prevHeld?.(list) || held(list);
   listHooks.made = () => {
     made?.();
     watchFocus();
@@ -184,7 +182,7 @@ export const scrollMargin: HostAdapterExtension = (adapter) => {
   // focus, once it lands, moves the list.
   listHooks.selected = (list) => {
     selected?.(list);
-    held(list);
+    if (list.scroll !== "none" && held(list)) list.scroll = "none";
     if (!marginOf(list)) return;
     own(list);
     if (last && contains(list, last)) moved.add(list);

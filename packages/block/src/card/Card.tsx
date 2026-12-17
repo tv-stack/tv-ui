@@ -88,7 +88,7 @@ export const cardRadius = (theme: ThemeTokens): number => theme.radius.md;
  */
 export function Card(props: CardProps) {
   const theme = useTheme();
-  const rest = omit(props, "item", "variant", "width", "showText", "label", "ring", "artworkColor", "artworkLoading", "titleMarquee");
+  const rest = omit(props, "item", "variant", "width", "showText", "label", "ring", "artworkColor", "artworkLoading", "titleMarquee", "alpha");
   const marquee = untrack(() => props.titleMarquee)?.(props);
   const variant = () => props.variant ?? "poster";
   const size = () => cardSize(variant(), props.width);
@@ -110,7 +110,8 @@ export function Card(props: CardProps) {
     $hover: { border: imageRing(theme, theme.colors.mutedForeground, theme.borderWidth ?? Math.max(2, Math.round(theme.focus.ringWidth / 2))) },
   };
   return (
-    <Box direction="column" gap={theme.spacing.xs} width={size().width}>
+    // Disabled, a list's arrows skip the whole card (@solidtv/solid reads the list's own child; other adapters look inside).
+    <Box direction="column" gap={theme.spacing.xs} width={size().width} alpha={props.alpha} {...({ get skipFocus() { return !!props.disabled; } } as object)}>
       <Focusable
         style={tile}
         {...({ forwardStates: true } as object)}

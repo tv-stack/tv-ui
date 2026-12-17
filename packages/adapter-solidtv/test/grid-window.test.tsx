@@ -19,7 +19,7 @@ afterEach(() => {
   setKeyEntry(undefined);
 });
 
-const ROWS = 10;
+const ROWS = 14;
 const items = Array.from({ length: ROWS * 7 }, (_, i) => ({ id: `t${i}`, title: `Title ${i}` }));
 
 /** A screen's page list at the top of a 1080 stage, holding a flat grid of ten rows of seven. */
@@ -65,9 +65,10 @@ test("only the rows near the view are made; the others keep their height", async
   // Every row box is as tall as its row, made or not.
   expect(new Set(rows.slice(1).map((r) => r.height)).size).toBe(1);
   const shown = made(page);
-  // The rows that show in 1080 and those within a row's height below (the buffer), and no more.
+  // The rows that show in 1080 and those within a row's height below (the buffer); the first guess's rows stay for the next ones to use.
   const near = rows.flatMap((row, r) => (row.y < 1080 + rows[1]!.height ? [r] : []));
-  expect(shown).toEqual(near);
+  expect(shown).toEqual(expect.arrayContaining(near));
+  expect(shown.length).toBeLessThanOrEqual(near.length + 2);
   expect(shown.length).toBeLessThan(ROWS);
   // The page's length is the whole grid's: a scroll bar's thumb is sized for every row.
   expect(scrollMetrics(page, "vertical").content).toBe(total);
@@ -76,7 +77,7 @@ test("only the rows near the view are made; the others keep their height", async
 test("focus given to a far row makes it, focuses its card and scrolls the page to show it", async () => {
   const { page } = await mountGrid();
   const far = (page.children as ElementNode[])[8]!;
-  const standIn = far.children.at(-1) as ElementNode;
+  const standIn = far.children[0] as ElementNode;
   expect(standIn.children).toHaveLength(0);
   solidtv.focus(standIn);
   flush();

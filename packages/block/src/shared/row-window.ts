@@ -18,6 +18,15 @@ export interface RowWindow {
    * id, with items put in front). Call it during the row's setup: the box is forgotten with the row.
    */
   place(r: number | (() => number)): (node: HostNode) => void;
+  /**
+   * Whether row `r` must be whole now: it shows, or the next key can reach it. Another row that is
+   * near may be made little by little. Reactive.
+   */
+  shows(r: number): boolean;
+  /** Whether the rows were made a while ago and the focus has not moved in the last moments. Reactive. */
+  resting(): boolean;
+  /** How many rows show now. Reactive. */
+  showing(): number;
   /** Row `r` holds the focus: it and the rows next to it are created. */
   focus(r: number): void;
   /**
@@ -97,7 +106,10 @@ export function useRowWindow(options: {
     if (!untrack(moving)) setMoving(true);
     settle();
   };
-  onCleanup(() => clearTimeout(timer));
+  // Nothing is made ahead while a screen is being shown (Back gives its focus and scroll back then).
+  const [started, setStarted] = createSignal(false);
+  const starter = setTimeout(() => setStarted(true), SETTLE);
+  onCleanup(() => (clearTimeout(timer), clearTimeout(starter)));
 
   // What the last reading saw: the same first and last places, count and buffer read the same rows again.
   let seen = "";
@@ -183,11 +195,17 @@ export function useRowWindow(options: {
       if (!windowed) return true;
       const f = focused();
       if (r === f || within(r, shown())) return true;
-      if (!moving() && (within(r, buffered()) || Math.abs(r - f) <= 1)) return true;
+      const beside = Math.abs(r - f) <= 1;
+      if (!moving() && (within(r, buffered()) || beside)) return true;
+      // A grid's next row is there for the next key even where the view shows one row.
+      if (options.reused && o === "vertical" && beside) return true;
       if (options.reused) return passed().some((range) => within(r, range));
       const later = settled();
       return within(r, later.rows) || Math.abs(r - later.focus) <= 1 || passed().some((range) => within(r, range));
     },
+    shows: (r) => !windowed || within(r, shown()) || Math.abs(r - focused()) <= 1,
+    resting: () => !moving() && started(),
+    showing: () => shown()[1] - shown()[0] + 1,
     place: (r) => {
       const at = typeof r === "number" ? () => r : r;
       let box: HostNode | undefined;

@@ -53,6 +53,8 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   show a dropped row there. The rail reuses its cards (`useRecycler` in
   `packages/block/src/shared/recycle.ts`): a card that leaves the window stays made in its box until a
   box coming in needs one, then takes that box's item and moves there, so a held key mounts no card. A
+  `CardGrid` reuses whole rows the same way, holds at rest the rows a held key needs (`reserve`), and
+  fills a row made out of view a card a frame. A
   new block that windows heavy items along a row does the same: give `make(slot, autofocus)` the item
   through `slot()`, never a value read once, and keep every node in the stage tree.
 - New items never drop the focus. A block that draws focusables from an `items` prop keeps the
@@ -225,6 +227,11 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   with `fixedFocus`) slides the ring along the row and scrolls the rows under it. Give a fixed-focus
   List no length along its axis: it scrolls against its clipping parent (under @solidtv/solid a List
   moves its own box, which stops drawing once it leaves that parent).
+  In a page that scrolls the list (a grid or a list as tall as its rows) the mask holds still on the
+  screen too: the adapter's `slideMask` (in its `fixedFocus` extension, `src/mask-slide.ts`) gives it the
+  page's own motion (spring or ease), so only the difference shows; the pointer's scrolls take it along
+  with its card. Check it by the ring's place on the stage in every frame, not at rest (`fixedFocus:`
+  specs in `test/features.tsx`, `test/live.tsx` on the real renderers).
   `scrollPastEnd` (with `fixedFocus`; `ContentRail` and `CardGrid` pass it through) lets the list
   scroll past its last child, so the focus keeps its place to the end (`fixedFocus scrollPastEnd`:
   every item comes to the start) and the mask never slides there. It is its own extension,

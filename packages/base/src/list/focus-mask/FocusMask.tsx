@@ -1,5 +1,5 @@
-import { createMemo, omit } from "solid-js";
-import { Box, useFocusVisible, type BoxProps, type FocusPlace, type Motion, type OmitProps } from "../../host";
+import { createEffect, createMemo, omit } from "solid-js";
+import { Box, useFocusVisible, useHost, type BoxProps, type FocusPlace, type HostNode, type Motion, type OmitProps } from "../../host";
 import { useReducedMotion } from "../../motion";
 
 export type { FocusPlace } from "../../host";
@@ -29,7 +29,11 @@ const SAME = (a: FocusPlace | null, b: FocusPlace | null) =>
  * `direction`, the List at the mask's `x` and `y`). While the list scrolls under the focus, the place
  * does not change and the mask holds still: only the items move under it. When the place changes
  * (near the list's start or end, where it cannot scroll further, or as the focus enters it), the mask
- * slides there with `motion`; focus given back on Back puts it there at once. It hides while the focus
+ * slides there with `motion`; focus given back on Back puts it there at once. In a page that scrolls
+ * the list (a grid as tall as its rows), it takes the page's own motion instead (the adapter's
+ * `fixedFocus` extension, `slideMask`): the rows scroll under it while it stays where it is on the
+ * stage, and it moves only by as much as its place there changes. A scroll by the pointer takes it
+ * along with its item. It hides while the focus
  * is out of the list, and while the pointer is in use (`useFocusVisible`). Its look comes from its
  * props (`border`, `color`, `radius`); the items then draw no focus look of their own.
  */
@@ -42,17 +46,37 @@ export function FocusMask(props: FocusMaskProps) {
   const shown = createMemo<{ place: FocusPlace; slide: boolean } | null>(
     (before) => (props.place && !SAME(props.place, before?.place ?? null) ? { place: props.place, slide: !!before && !props.place.instant } : (before ?? null)),
   );
-  const transition = () => {
-    const motion = !shown()?.slide || reduced() ? { duration: 0 } : (props.motion ?? { duration: 200, easing: "ease-out" as const });
-    return { x: motion, y: motion, width: motion, height: motion };
-  };
+  const motion = (): Motion => (!shown()?.slide || reduced() ? { duration: 0 } : (props.motion ?? { duration: 200, easing: "ease-out" as const }));
   const place = () => shown()?.place;
+  const x = () => (props.x ?? 0) + (place()?.x ?? 0);
+  const y = () => (props.y ?? 0) + (place()?.y ?? 0);
+  // The adapter moves the mask along with the page around it; without it, the box's own transition does.
+  const slideMask = useHost().slideMask;
+  let node: HostNode | undefined;
+  if (slideMask)
+    createEffect(
+      () => ({ to: { x: x(), y: y() }, motion: motion() }),
+      (next) => void (node && slideMask(node, next.to, next.motion)),
+    );
+  const at = slideMask
+    ? {}
+    : {
+        get x() {
+          return x();
+        },
+        get y() {
+          return y();
+        },
+      };
   return (
     <Box
       {...rest}
-      transition={transition()}
-      x={(props.x ?? 0) + (place()?.x ?? 0)}
-      y={(props.y ?? 0) + (place()?.y ?? 0)}
+      {...at}
+      ref={(n: HostNode) => {
+        node = n;
+        (rest as { ref?: (n: HostNode) => void }).ref?.(n);
+      }}
+      transition={{ x: motion(), y: motion(), width: motion(), height: motion() }}
       width={props.width ?? place()?.width ?? 0}
       height={props.height ?? place()?.height ?? 0}
       alpha={props.place && visible() ? (props.alpha ?? 1) : 0}
