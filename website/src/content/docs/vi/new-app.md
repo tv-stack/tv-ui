@@ -183,6 +183,28 @@ Nó trả về stage dưới dạng accessor. Trên điện thoại, thay đổi
 
 Với `@tv-ui/adapter-solidtv`, lần đổi kích thước đầu tiên dựng lại các chương trình shader của renderer một lần; sau đó mỗi lần chỉ đặt lại vài con số. Shader tự viết đọc tỉ lệ pixel lúc đăng ký sẽ giữ giá trị cũ.
 
+## TV cũ
+
+TV đời 2018 chạy Chrome 53. Trình duyệt này hiểu `let`, destructuring, `for...of`, tham số mặc định và spread, nhưng engine của nó bỏ đi mã đã biên dịch cho các hàm dùng chúng rồi biên dịch lại, trong khi một phím đang đợi. `oldTv()` ghi các script đã build mà không dùng chúng:
+
+```bash
+pnpm add -D @babel/core @babel/preset-env
+```
+
+```ts
+// vite.config.ts
+import { tvApp } from "@tv-ui/app/vite";
+import { oldTv } from "@tv-ui/app/old-tv";
+
+export default defineConfig({
+  plugins: [tvApp(), ...(process.env.OLD_TV ? [oldTv()] : [])],
+});
+```
+
+Nó chỉ chạy khi build, sau bước minify, và đặt `build.target` theo `target` của nó (mặc định `"chrome53"`). Script lớn hơn, khoảng 12% trước gzip so với bản build đã nhắm tới trình duyệt đó, nên chỉ đưa bản này cho các TV cần nó. Hai việc vẫn là của ứng dụng: các API trình duyệt đó thiếu (`globalThis`, `Object.fromEntries`), và một trang tải script không có `type="module"`, thứ chỉ có từ Chrome 61.
+
+Trong lưới phim của LinkFim trên Chromium 53, làm chậm 4 lần, lần giữ phím Xuống đầu tiên với một phím mỗi 100 ms đi từ 28 đến 30 trên 40 phím được nhận lên 39.
+
 ## DOM bên cạnh canvas
 
 Ứng dụng có thể đặt các phần tử DOM của riêng nó lên trên canvas, chẳng hạn một trình soạn mã. `externalTarget()` cho ứng dụng biết sự kiện nào là của chúng:

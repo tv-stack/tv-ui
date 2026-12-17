@@ -20,6 +20,8 @@ adapters run, and a `tvstack-<extension>` size app measured against `plain-tvsta
 Packages under `@js-stack/*` follow the same shape for frameworks (owner rule 11): their core imports
 no UI framework, and each framework binding (Solid or another) is an optional subpath.
 
+Size is one cost; what a feature makes a TV do per card and per key is the other: `tv-ui-performance`.
+
 ## How the build makes it possible
 
 - Every package is ESM with `"sideEffects": false` (`packages/*/package.json`). A module that runs

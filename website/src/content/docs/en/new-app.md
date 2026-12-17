@@ -183,6 +183,28 @@ It returns the stage as an accessor. On a phone a change of the height alone is 
 
 Under `@tv-ui/adapter-solidtv` the first resize builds the renderer's shader programs once more; after it, a resize only sets numbers. A custom shader that reads the pixel ratio when it is registered keeps the one it had.
 
+## Old TVs
+
+A 2018 TV runs Chrome 53. It understands `let`, destructuring, `for...of`, default parameters and spread, but its engine throws away the code it compiles for functions that use them, and compiles them again while a key waits. `oldTv()` writes the built scripts without them:
+
+```bash
+pnpm add -D @babel/core @babel/preset-env
+```
+
+```ts
+// vite.config.ts
+import { tvApp } from "@tv-ui/app/vite";
+import { oldTv } from "@tv-ui/app/old-tv";
+
+export default defineConfig({
+  plugins: [tvApp(), ...(process.env.OLD_TV ? [oldTv()] : [])],
+});
+```
+
+It works on the build only, after the minifier, and sets `build.target` to its `target` (default `"chrome53"`). The scripts get larger, about 12% before gzip over a build that already targets that browser, so give this build to the TVs that need it. Two things stay the app's: the APIs that browser lacks (`globalThis`, `Object.fromEntries`), and a page that loads its scripts without `type="module"`, which came with Chrome 61.
+
+In LinkFim's movie grid on Chromium 53, slowed down 4 times, a first held Down with a key every 100 ms went from 28 to 30 of 40 keys heard to 39.
+
 ## DOM beside the canvas
 
 An app may lay DOM elements of its own over the canvas, a code editor for one. `externalTarget()` tells the app which events are theirs:

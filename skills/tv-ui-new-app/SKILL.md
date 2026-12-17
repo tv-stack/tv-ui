@@ -8,7 +8,7 @@ description: Create a new app with tv-ui (under apps/<name> or outside the repo)
 Read `AGENTS.md` first, then the docs page `website/src/content/docs/en/new-app.md` (the defaults and
 how to turn each off). `apps/ott` (routes, every default) and `apps/tvstack` (one screen on
 `@tv-ui/adapter-tvstack`) are built this way. For screens, routes and the gallery, follow the
-`tv-ui-app` skill after this one.
+`tv-ui-app` skill after this one, and `tv-ui-performance` for pages that stay fast on a slow TV.
 
 ## The rule
 
@@ -100,6 +100,12 @@ Not every app wants these, so they are subpaths an app imports, never defaults:
   canvas.
 - **Live pixels** (a canvas, a bitmap, a video in a box): `LiveTexture` with the adapter's `liveTexture`
   extension in `add`; see the Live Texture docs page.
+- **A build for old TVs** (`@tv-ui/app/old-tv`): `plugins: [tvApp(), oldTv()]` in the Vite config of the
+  build such a TV gets (Chrome 53, a 2018 TV), never of the build other devices get: it lowers the syntax
+  that browser compiles over and over, after the minifier, and makes the scripts larger. Needs
+  `@babel/core` and `@babel/preset-env` as dev dependencies. Missing APIs and a page without module
+  scripts stay the app's. Measure a held arrow on the TV itself (or Chromium 53 slowed down), the first
+  one after a rest too: a later one runs on code already compiled.
 
 ## Turning a default off
 
