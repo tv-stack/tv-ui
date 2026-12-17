@@ -8,7 +8,7 @@
 // `@tv-ui/adapter-solidtv/links`; `createLinks({ windows: false })` on a TV, which has no tabs.
 import { createSignal, runWithOwner } from "solid-js";
 import { activeElement, type ElementNode } from "@solidtv/solid";
-import { clickOpen, resolveHref } from "@tv-ui/core";
+import { clickOpen, resolveHref, globalScope } from "@tv-ui/core";
 import { domLinks, holdLinkKey, type HostAdapterExtension } from "@tv-ui/base";
 import { focusableAt, pointerExtension } from "./pointer-extension";
 import { pressTarget } from "./press";
@@ -31,7 +31,7 @@ export function createLinks(options: LinksOptions = {}): HostAdapterExtension {
     const listen = pointerExtension((root, pointer) => {
       const clip = pointer.respectClipping ?? false;
       const linkAt = (e: MouseEvent) => focusableAt(root, e.clientX, e.clientY, clip, "href");
-      const open = (href: string, how: "tab" | "window") => host.open(resolveHref(href, globalThis.location?.href), how);
+      const open = (href: string, how: "tab" | "window") => host.open(resolveHref(href, globalScope.location?.href), how);
       const ignored = (e: Event) => pointer.ignoreTarget?.(e.target);
       // The middle button's press would start the browser's scroll mode over a link: not on one.
       const onDown = (e: MouseEvent) => {

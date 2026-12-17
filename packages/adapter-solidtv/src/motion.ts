@@ -4,15 +4,16 @@
 // Without it, the kit steps its loops on a timer and assumes motion is on.
 import { createSignal, runWithOwner } from "solid-js";
 import type { HostAdapterExtension } from "@tv-ui/base";
+import { globalScope } from "@tv-ui/core";
 
 type Frame = (callback: (time: number) => void) => unknown;
 type Cancel = (handle: unknown) => void;
 
 /** Calls `callback` on every animation frame, with the frame's time, until the returned function is called. */
 export function animationFrames(callback: (time: number) => void): () => void {
-  const g = globalThis as { requestAnimationFrame?: Frame; cancelAnimationFrame?: Cancel };
-  const request: Frame = g.requestAnimationFrame?.bind(globalThis) ?? ((cb) => setTimeout(() => cb(Date.now()), 16));
-  const cancel: Cancel = g.cancelAnimationFrame?.bind(globalThis) ?? ((h) => clearTimeout(h as ReturnType<typeof setTimeout>));
+  const g = globalScope as { requestAnimationFrame?: Frame; cancelAnimationFrame?: Cancel };
+  const request: Frame = g.requestAnimationFrame?.bind(globalScope) ?? ((cb) => setTimeout(() => cb(Date.now()), 16));
+  const cancel: Cancel = g.cancelAnimationFrame?.bind(globalScope) ?? ((h) => clearTimeout(h as ReturnType<typeof setTimeout>));
   let handle: unknown;
   let running = true;
   const step = (time: number) => {

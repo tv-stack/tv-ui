@@ -1,16 +1,5 @@
 import { For, Show, createMemo, createSignal, omit, onCleanup, untrack, type Accessor, type Element } from "solid-js";
-import {
-  TREE_WORDS,
-  edgeIndex,
-  edgeKey,
-  flattenTree,
-  toggleTreeSelection,
-  treeNodeLabel,
-  treePath,
-  type Color,
-  type TreeRow,
-  type TreeSelectionMode,
-} from "@tv-ui/core";
+import { TREE_WORDS, edgeIndex, edgeKey, flattenTree, toggleTreeSelection, treeNodeLabel, treePath, type Color, type TreeRow, type TreeSelectionMode, microtask } from "@tv-ui/core";
 import {
   Box,
   Focusable,
@@ -192,7 +181,7 @@ export function TreeView(props: TreeViewProps): Element {
 
   const focusValue = (val: string | undefined) => {
     const n = val === undefined ? undefined : nodes.get(val);
-    if (n) queueMicrotask(() => focus(n));
+    if (n) microtask(() => focus(n));
   };
 
   const onRowKeyDown = (row: TreeRow<TreeViewItem>) => (e: HostKeyEvent): boolean => {

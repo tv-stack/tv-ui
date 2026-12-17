@@ -2,6 +2,7 @@
 // group, style sheets that follow a part's state, and slots of a focus list that never take focus.
 import { createComponent, createSignal, merge, type Accessor, type Element } from "solid-js";
 import { Focusable, type BoxStyleSheet, type FocusableProps } from "../host";
+import { microtask } from "@tv-ui/core";
 
 /** A row that fits what it holds: on every adapter a box without a size of its own may fill its parent. */
 export const FIT: BoxStyleSheet = { direction: "row", align: "center" };
@@ -28,7 +29,7 @@ export function createFocusWithin(): [within: Accessor<boolean>, onFocusChange: 
     (focused) => {
       count = Math.max(0, count + (focused ? 1 : -1));
       if (focused) setWithin(true);
-      else queueMicrotask(() => count === 0 && setWithin(false));
+      else microtask(() => count === 0 && setWithin(false));
     },
   ];
 }

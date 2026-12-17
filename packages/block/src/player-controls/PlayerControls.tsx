@@ -1,5 +1,5 @@
 import { Show, type Element } from "solid-js";
-import { withAlpha } from "@tv-ui/core";
+import { withAlpha, padStart } from "@tv-ui/core";
 import { Box, Button, Focusable, List, Text, useTheme, useViewport, type FocusableProps, type HostKeyEvent, focusRing, noRing } from "@tv-ui/component";
 import { isBack, lineOf, motionOf, textOf } from "../shared/style";
 
@@ -57,8 +57,8 @@ export function formatTime(seconds: number): string {
   const s = Math.max(0, Math.floor(seconds));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
-  const ss = String(s % 60).padStart(2, "0");
-  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
+  const ss = padStart(String(s % 60), 2, "0");
+  return h > 0 ? `${h}:${padStart(String(m), 2, "0")}:${ss}` : `${m}:${ss}`;
 }
 
 /**

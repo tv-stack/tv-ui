@@ -1,6 +1,6 @@
 import { For, Repeat, Show, createMemo, createRenderEffect, createSignal, flush, omit, onCleanup, untrack, type Accessor, type Element } from "solid-js";
 import { Box, Focusable, List, Text, ringReach, skeletonColor, useActiveNode, useFocus, useTheme, type Color, type FocusMaskFeature, type FocusMaskSlot, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
-import { SCROLL_LAG } from "@tv-ui/core";
+import { SCROLL_LAG, microtask } from "@tv-ui/core";
 import { Card, cardHeight, cardRadius, cardSize, type ArtworkLoading, type TitleMarquee, type CardItem, type CardVariant } from "../card";
 import { useRecycler, type RecycleSlot } from "../shared/recycle";
 import { useRowWindow } from "../shared/row-window";
@@ -157,7 +157,7 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
   let gone = false;
   onCleanup(() => (gone = true));
   const restore = () =>
-    queueMicrotask(() => {
+    microtask(() => {
       const count = untrack(rowCount);
       if (gone || count === 0) return;
       const r = Math.min(focusedRow, count - 1);
@@ -228,7 +228,7 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
       () => [place(), whole()] as const,
       ([p, all]) => {
         p.setWhole?.(all);
-        if (all && rowList && rowWindow.takesFocus(untrack(at))) queueMicrotask(() => !gone && rowList && focusNode(rowList));
+        if (all && rowList && rowWindow.takesFocus(untrack(at))) microtask(() => !gone && rowList && focusNode(rowList));
       },
     );
     const cells = createMemo<{ r: number; length: number; made: number }>((was) => {
@@ -295,8 +295,8 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
                   onCleanup(
                     () =>
                       activeNode() &&
-                      queueMicrotask(() =>
-                        queueMicrotask(() => {
+                      microtask(() =>
+                        microtask(() => {
                           if (activeNode()) return;
                           focusedRow = untrack(at);
                           restore();

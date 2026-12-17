@@ -23,6 +23,7 @@ import type { HostAdapterExtension } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 import { contains, internalOf, isDisabled, kitChildren, metas, type DomKey, type TvStackInternal } from "./kit";
 import { fixedSlot, viewOf } from "./reveal";
+import { microtask } from "@tv-ui/core";
 
 const sizeOf = (n: Node, o: Orientation) => (o === "vertical" ? n._h : n._w);
 
@@ -172,7 +173,7 @@ function entryFor(k: TvStackInternal) {
     const target = e.key.startsWith("Arrow") ? (nearestRow(moved, focused) ?? nearestAlong(moved, focused, e.key)) : undefined;
     if (!target) return false;
     e.preventDefault?.();
-    queueMicrotask(() => k.focusNode(target, "show"));
+    microtask(() => k.focusNode(target, "show"));
     return true;
   };
 }

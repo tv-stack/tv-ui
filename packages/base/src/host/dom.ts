@@ -2,7 +2,7 @@
 // clipboard, the files a paste carries, and the platform's text entry, a hidden DOM input (focusing one is what brings up a TV's or a phone's
 // on-screen keyboard, runs input methods and receives pastes). No renderer: plain DOM.
 import { runWithOwner } from "solid-js";
-import { LINK_LONG_PRESS, openFeatures } from "@tv-ui/core";
+import { LINK_LONG_PRESS, openFeatures, globalScope } from "@tv-ui/core";
 import type {
   FocusableProps,
   HostAdapterExtension,
@@ -64,7 +64,7 @@ export const TEXT_INPUT_ATTR = "data-tv-ui-text-input";
  * text field has the page's focus, so an app's shortcuts can leave the keys to it.
  */
 export function isEditingText(): boolean {
-  const active = globalThis.document?.activeElement as { tagName?: string; isContentEditable?: boolean } | null | undefined;
+  const active = globalScope.document?.activeElement as { tagName?: string; isContentEditable?: boolean } | null | undefined;
   return !!active && (!!active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/i.test(active.tagName ?? ""));
 }
 
@@ -331,7 +331,7 @@ export function domLinks(windows: boolean, hovered: () => string | null): HostLi
     windows,
     open(url, how) {
       if (how !== "self" && windows && typeof window.open === "function") return void window.open(url, "_blank", openFeatures(how));
-      globalThis.location?.assign?.(url);
+      globalScope.location?.assign?.(url);
     },
     canShare: () => typeof navigator !== "undefined" && typeof navigator.share === "function",
     share: (link) => navigator.share({ url: link.url, title: link.title }),

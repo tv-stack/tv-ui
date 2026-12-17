@@ -1,5 +1,5 @@
 import { createContext, omit, untrack, useContext, type Element } from "solid-js";
-import { isExternalHref, resolveHref, type LinkOpen, type LinkTarget } from "@tv-ui/core";
+import { isExternalHref, resolveHref, type LinkOpen, type LinkTarget, globalScope } from "@tv-ui/core";
 import { Focusable, useLinks, type FocusableProps, type HostKeyEvent, type HostNode, type OmitProps } from "../host";
 
 export type { LinkOpen, LinkTarget } from "@tv-ui/core";
@@ -90,12 +90,12 @@ export function useOpenLink(): (href: string, how: LinkOpen) => void {
   const handlers = useContext(LinkContext);
   const links = useLinks();
   return (href, how) => {
-    const base = handlers?.base ?? globalThis.location?.href;
+    const base = handlers?.base ?? globalScope.location?.href;
     const url = resolveHref(href, base);
     if (how === "self" && handlers?.navigate && !isExternalHref(href, base)) return handlers.navigate(href);
     if (handlers?.open?.(url, how) === true) return;
     if (links) return links.open(url, how);
-    globalThis.location?.assign?.(url);
+    globalScope.location?.assign?.(url);
   };
 }
 
@@ -121,7 +121,7 @@ export function Link(props: LinkProps): Element {
       return props.href;
     },
     get url() {
-      return resolveHref(props.href, handlers?.base ?? globalThis.location?.href);
+      return resolveHref(props.href, handlers?.base ?? globalScope.location?.href);
     },
     get text() {
       return text();

@@ -119,7 +119,8 @@ export function createNavigation(options: NavigationOptions): Navigation {
       history.back();
       return true;
     }
-    const match = options.match(location.pathname).at(-1);
+    const matches = options.match(location.pathname);
+    const match = matches[matches.length - 1];
     const parent = match?.info?.parent?.(match.params);
     if (parent === undefined) return false;
     go(root + parent, 0, true);

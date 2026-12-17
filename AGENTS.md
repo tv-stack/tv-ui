@@ -39,6 +39,7 @@ Other folders:
 - `.github/workflows/ci.yml` runs lint, build, typecheck, tests and the size check on every pull request. `.github/workflows/pages.yml` deploys the site, built with `BASE_PATH=/tv-ui`, to this repository's own Pages on every push to `main`: https://tv-stack.github.io/tv-ui/. The org's homepage (https://tv-stack.github.io/) and its apps gallery (`/apps`) live in the `tv-stack/tv-stack.github.io` repository, which this repository does not write to. See the `tv-ui-deploy` skill.
 - `scripts/ring-check.mjs` (`pnpm rings`) and `scripts/ring/`: the pixel check of a picture's focus ring, on both renderers in headless Chrome, with no browser driver (the page posts its result). CI runs it after the build.
 - `scripts/old-tv-check.mjs` (`pnpm old-tv`) and `scripts/old-tv/`: a page bundled, minified and lowered by `oldTv()` draws a picture through @tv-stack/renderer's image worker in headless Chrome. CI runs it after the build.
+- `scripts/legacy-check.mjs` (`pnpm legacy`): the built packages' code a browser gets calls no built-in newer than Chromium 53 (`oldTv()`'s target: LG webOS 4.5; Samsung Tizen 5.5 has 69), comments left out, and their CSS text has no `inset` and no `dvh`/`svh`/`lvh` without a `vh` before it (the Vite preset's page CSS). A text scan with an `ALLOWED` list (file and API, each with its reason). CI runs it after the build.
 - `scripts/size-check.mjs`, `scripts/size/*.tsx` and `scripts/size-baseline.json`: the bundle-size check. `plain-tvstack` is the plain Input on `@tv-ui/adapter-tvstack`, budgeted like the other plain apps and holding none of its extensions; each `tvstack-<extension>` app measures one extension against it. The `app-*` apps measure `@tv-ui/app` (its start, frame, router, and every default on each adapter: `app-solidtv`, `app-tvstack`; `app-fps` the opt-in FPS counter, which no other app may hold, `FPS`; `app-viewport` the opt-in live resize, `APP_VIEWPORT`) and are held to the baseline; no other app may hold its code.
 - `test/features.tsx`: the shared feature suite, `runFeatures(name, probe, { skip })`: every opt-in extension (overlay, focus scope, image, clipboard, paste files, motion, hover, right click, links (a middle click, Ctrl/Cmd+click and Shift+click open a new tab or window, OK held and a finger held open a link's own menu, the link chip), reveal with `view`/`onScroll` and CardGrid windowing, scroll with the wheel and a bar's thumb, drag scrolling, touch, `nearestVisible`, `focusVisible`, `fixedFocus` with a focus mask, `scrollPastEnd`, `scrollMargin` (room kept around the focused row), `truncate` (text cut after every character that fits), `springScroll` (the remote's scrolls on a spring), `liveViewport` (`setViewport`, reactive `useViewport()`), `desktop` (a held cursor, global scopes, a Tooltip on hover), instant focus, `activeNode` after unmount) driven by pointer, wheel and key events as a browser sends them. Both browser adapters run it (`packages/adapter-solidtv/test/features.test.ts`, `packages/adapter-tvstack/test/features.test.ts`, whose canvas and wheel events carry their fields as prototype getters, as a browser's do).
 - `test/live.tsx`: the shared suite of `liveTexture` and `liveViewport`, and of what only a real renderer's eases show (a focus mask held still in a gliding page), `runLive(name, probe)`, on each adapter's real renderer over a stand-in WebGL context that counts textures, uploads and frees (`test/fake-gl.ts`); run by `packages/adapter-solidtv/test/live.test.ts` and `packages/adapter-tvstack/test/live.test.ts`.
@@ -149,6 +150,9 @@ pnpm old-tv
 # Read the pixels between a focused picture and its ring (after `pnpm build`; CHROME_PATH if Chrome is elsewhere; --zoom <folder> saves the corners)
 pnpm rings
 
+# Shipped code calls no built-in, and writes no CSS, newer than Chromium 53 (after `pnpm build`)
+pnpm legacy
+
 # Record the current sizes of the plain apps, block-search and the app-* apps as the new baseline (only when growth is intended; commit scripts/size-baseline.json)
 # CI's gzip (Linux) comes out a little larger than a Mac's for the same bytes (min sizes match): when the gap matters, take the gzip sizes from the CI run's `pnpm size` log
 node scripts/size-check.mjs --write
@@ -213,6 +217,12 @@ does not cover it.
   `packages/component/src/tag/` mirrors it.
 - Each package's `src/index.ts` re-exports its folders (`export * from "./tag";`). After `host` and
   `theme`, the base and component lists follow the same order.
+- Shipped code runs on Chromium 53 (an old TV's browser; `oldTv()` lowers syntax only) with no polyfill:
+  never call `queueMicrotask`, `globalThis`, `.at()`, `flat`/`flatMap`, `matchAll`, `Object.entries`,
+  `values` or `fromEntries`, `padStart`/`padEnd`, `trimStart`/`trimEnd`, `Promise.prototype.finally` or
+  newer built-ins; use core's `compat` (`microtask`, `globalScope`, `padStart`, `matchAll`,
+  `packages/core/src/compat.ts`) or plain code. CSS the kit writes has no `inset` and puts a `vh` before a
+  `dvh`. `pnpm legacy` fails on them.
 - Core logic is one plain file per topic at `packages/core/src/<topic>.ts`, with
   `<topic>.test.ts` beside it, exported from `packages/core/src/index.ts`.
 - Optional features are subpath exports (`@tv-ui/component/select/search`,

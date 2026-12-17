@@ -1,4 +1,5 @@
 import type { Color } from "./tokens";
+import { padStart } from "./compat";
 
 /** True for an 8-digit `#rrggbbaa` string, the one form a {@link Color} takes. */
 export function isColor(value: unknown): value is Color {
@@ -14,7 +15,7 @@ export function colorToNumber(color: Color): number {
 /** `0xrrggbbaa` (or a `#rrggbbaa` string, returned as is) as a lowercase {@link Color}. */
 export function numberToColor(value: number | Color): Color {
   if (typeof value === "string") return value.toLowerCase() as Color;
-  return `#${(value >>> 0).toString(16).padStart(8, "0")}`;
+  return `#${padStart((value >>> 0).toString(16), 8, "0")}`;
 }
 
 /** The color's channels as `[r, g, b, a]`, each from 0 to 1, the form a GPU shader takes. */
@@ -31,7 +32,7 @@ export function colorToRgba(color: Color): [number, number, number, number] {
 export function withAlpha<C extends Color | number>(color: C, alpha: number): C {
   const a = Math.round(Math.max(0, Math.min(1, alpha)) * 255);
   if (typeof color === "number") return ((((color >>> 8) << 8) | a) >>> 0) as C;
-  return `${(color as string).slice(0, 7)}${a.toString(16).padStart(2, "0")}` as C;
+  return `${(color as string).slice(0, 7)}${padStart(a.toString(16), 2, "0")}` as C;
 }
 
 const channels = (v: Color | number) => (typeof v === "number" ? v >>> 0 : parseInt(v.slice(1), 16));

@@ -13,7 +13,7 @@
 import { createEffect, createRoot, runWithOwner } from "solid-js";
 import { ElementNode, activeElement } from "@solidtv/solid";
 import type { HostAdapterExtension } from "@tv-ui/base";
-import { keepInMargin, paceSpringScroll, scrollMarginOf, springScrollChase, springScrollOf, stepSpringScroll, type ScrollMargin, type SpringScrollPace, type SpringScrollSettle, type SpringScrollSpring, type SpringScrollState } from "@tv-ui/core";
+import { keepInMargin, paceSpringScroll, scrollMarginOf, springScrollChase, springScrollOf, stepSpringScroll, type ScrollMargin, type SpringScrollPace, type SpringScrollSettle, type SpringScrollSpring, type SpringScrollState, globalScope, microtask } from "@tv-ui/core";
 import { listHooks } from "./list-hooks";
 import { animationFrames, prefersReducedMotion } from "./motion";
 import { restList, reveal } from "./reveal";
@@ -127,7 +127,7 @@ function watchFocus(): void {
         hold = null;
         last = node;
         // Once the margins and the reveal placed the lists for this focus.
-        if (node && from && key) queueMicrotask(() => follow(node, from));
+        if (node && from && key) microtask(() => follow(node, from));
       }),
     ),
   );
@@ -159,7 +159,7 @@ const onKey = (e: Event) => {
 };
 /** Hears the window's keys, before the focus manager does (again for a window made since). */
 function listen(): void {
-  const target = (globalThis as { window?: EventTarget }).window;
+  const target = (globalScope as { window?: EventTarget }).window;
   if (!target || heard.has(target)) return;
   heard.add(target);
   target.addEventListener("keydown", onKey, true);
@@ -228,7 +228,7 @@ function scrolling(list: ElementNode, axis: "x" | "y", next: number): boolean {
   glides.set(list, glide);
   // The write that follows starts the list's transition: once it is made, hold the node where it draws
   // (a zero-length animation also ends the transition) for the spring to move on from.
-  queueMicrotask(() => {
+  microtask(() => {
     if (glides.get(list) !== glide) return;
     holdAt(lng, axis, (glide.written = glide.at));
   });

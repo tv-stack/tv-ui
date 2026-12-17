@@ -19,6 +19,7 @@ import { darkTheme } from "@tv-ui/component";
 import type { Element } from "solid-js";
 import { appRoot, setupBrowser, type BrowserOptions } from "./browser";
 import { hasTouch, stage as defaultStage, type Stage } from "./stage";
+import { globalScope } from "@tv-ui/core";
 
 /** The default extensions, by name, as on @tv-ui/adapter-solidtv (`SolidTVDefault`). */
 export type TvStackDefault = "focusScope" | "reveal" | "hover" | "scroll" | "dragScroll" | "nearestVisible" | "focusVisible" | "touch" | "truncate";
@@ -114,7 +115,7 @@ export async function startTvStack(options: TvStackStartOptions = {}) {
       adapterOptions,
     );
     // For end-to-end checks: the focused node.
-    Object.assign(globalThis, { __active: () => mounted.activeNode?.() ?? null, __app: mounted, __renderer: renderer });
+    Object.assign(globalScope, { __active: () => mounted.activeNode?.() ?? null, __app: mounted, __renderer: renderer });
     return mounted;
   };
   return { render, renderer, stage };

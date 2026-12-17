@@ -285,7 +285,7 @@ export function keyboardNearest(geometry: KeyboardGeometry, point: KeyPlace, pre
       (row) => row[0]?.y ?? 0,
       (row) => row[0]?.height ?? 0,
     ) && inColumn(rows[r.row]!, r, point.x);
-  const best = pick(rows.flat(), (r) => (under(r) ? -1 : Math.hypot(centerX(r) - point.x, centerY(r) - point.y)), span, prefer);
+  const best = pick(([] as KeyRect[]).concat(...rows), (r) => (under(r) ? -1 : Math.hypot(centerX(r) - point.x, centerY(r) - point.y)), span, prefer);
   return best ? { row: best.row, index: best.index } : null;
 }
 

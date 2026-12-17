@@ -1,5 +1,5 @@
 import { For, Match, Show, Switch, createEffect, createMemo, createSignal, omit, untrack, type Accessor, type Element } from "solid-js";
-import { TREE_WORDS, edgeIndex, edgeKey, flattenTree, treeItemLabel, treePath, type Color, type TreeRow, type TreeWords } from "@tv-ui/core";
+import { TREE_WORDS, edgeIndex, edgeKey, flattenTree, treeItemLabel, treePath, type Color, type TreeRow, type TreeWords, microtask } from "@tv-ui/core";
 import { Box, Focusable, HostList, Text, useFocus, type BoxProps, type HostKeyEvent, type HostNode, type OmitProps, useFocusVisible } from "../host";
 import { Inert, createFocusWithin, FIT, styleFor, type StyleFor } from "../navigation";
 
@@ -129,7 +129,7 @@ type Row = { kind: "group"; label: string } | ({ kind: "item" } & TreeRow<Sideba
 export function Sidebar(props: SidebarProps) {
   const focus = useFocus();
   const all = () => props.groups ?? [{ items: props.items ?? [] }];
-  const flatItems = () => all().flatMap((g) => g.items);
+  const flatItems = () => ([] as SidebarItem[]).concat(...all().map((g) => g.items));
   const [ownValue, setOwnValue] = createSignal(untrack(() => props.defaultValue));
   const value = () => props.value ?? ownValue();
   const [ownExpanded, setOwnExpanded] = createSignal<readonly string[]>(
@@ -151,10 +151,12 @@ export function Sidebar(props: SidebarProps) {
   const nodes = new Map<string, HostNode>();
 
   const rows = createMemo<Row[]>(() =>
-    all().flatMap((g) => [
-      ...(g.label ? [{ kind: "group" as const, label: g.label }] : []),
-      ...flattenTree(g.items, collapsed() ? [] : expanded()).map((r) => ({ kind: "item" as const, ...r })),
-    ]),
+    ([] as Row[]).concat(
+      ...all().map((g): Row[] => [
+        ...(g.label ? [{ kind: "group" as const, label: g.label }] : []),
+        ...flattenTree(g.items, collapsed() ? [] : expanded()).map((r) => ({ kind: "item" as const, ...r })),
+      ]),
+    ),
   );
   const items = () => rows().filter((r): r is Extract<Row, { kind: "item" }> => r.kind === "item");
   const enabled = (i: number) => !items()[i]?.item.disabled;
@@ -176,7 +178,7 @@ export function Sidebar(props: SidebarProps) {
   };
   const focusValue = (v: string | undefined) => {
     const node = v === undefined ? undefined : nodes.get(v);
-    if (node) queueMicrotask(() => focus(node));
+    if (node) microtask(() => focus(node));
   };
 
   const onKeyDown = (row: Extract<Row, { kind: "item" }>) => (e: HostKeyEvent) => {

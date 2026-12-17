@@ -8,6 +8,7 @@ import { toHostKey, type KeyLike } from "./text";
 import { textHooks } from "./text-hooks";
 import { modsOf, setPressTarget, takeOffered, type PressTarget } from "./press";
 import { listHooks } from "./list-hooks";
+import { microtask } from "@tv-ui/core";
 
 // The focus manager and the pointer call handlers under their owner, where Solid 2.0 refuses signal
 // writes; app callbacks run with none, as an ordinary event handler runs.
@@ -50,7 +51,7 @@ function relayoutOnResize(props: BoxProps): (node: ElementNode) => void {
     (_, previous) => {
       if (previous === undefined) return;
       // After the node has taken its new size (the props effects run in this same flush).
-      queueMicrotask(() => {
+      microtask(() => {
         const parent = node?.parent;
         if (parent && parent.rendered && parent.requiresLayout()) parent.updateLayout();
       });

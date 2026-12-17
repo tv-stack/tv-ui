@@ -2,6 +2,7 @@
 // remote's keys, the wheel and a resize gives way to the app's.
 import type { TargetFilter } from "@tv-ui/base";
 import { isTouch } from "./stage";
+import { globalScope } from "@tv-ui/core";
 
 /** How the user drives the app now: the remote's keys, or a mouse, a trackpad or a finger. */
 export type InputMode = "key" | "pointer";
@@ -123,6 +124,6 @@ export const BASE_GLOBAL = "__TV_UI_BASE__";
  * from any folder: a TV's local files) the folder of the page it loaded from. The router's root and
  * where the default font is.
  */
-export function appRoot(base: string = ((globalThis as Record<string, unknown>)[BASE_GLOBAL] as string | undefined) ?? "./"): string {
+export function appRoot(base: string = ((globalScope as Record<string, unknown>)[BASE_GLOBAL] as string | undefined) ?? "./"): string {
   return base.startsWith("/") ? base : location.pathname.replace(/[^/]*$/, "");
 }
