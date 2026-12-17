@@ -141,6 +141,8 @@ Under `@tv-ui/adapter-tvstack`, `startTvStack` takes the same extensions from th
 
 `off` leaves an extension out but keeps its code in the bundle. To keep the bytes out too, list the extensions yourself: `startSolidTV({ extensions: [focusScope, reveal] })` imports only those.
 
+An app may keep the screen it just left mounted and `hidden`, to show it again with nothing to make. Give `nav.Frame` the one shown, so the focus memory keeps and restores that screen alone: `<nav.Frame screen={() => current}>`. A screen that drops its far rows while it waits, and makes them again later, keeps their scroll with `keepLists(host, row)` from `@tv-ui/app/focus-memory`: it returns a function that puts the new row's lists back.
+
 The focus never scales: the defaults draw the theme's focus ring only. An app that wants a scale sets `focus.scale` in its theme.
 
 ## Live resize
@@ -180,6 +182,30 @@ The window's size and its pixel ratio (the page's zoom, another screen) then res
 It returns the stage as an accessor. On a phone a change of the height alone is ignored: the browser's bars and the on-screen keyboard come and go.
 
 Under `@tv-ui/adapter-solidtv` the first resize builds the renderer's shader programs once more; after it, a resize only sets numbers. A custom shader that reads the pixel ratio when it is registered keeps the one it had.
+
+## Old TVs
+
+A 2018 TV runs Chrome 53. It understands `let`, destructuring, `for...of`, default parameters and spread, but its engine throws away the code it compiles for functions that use them, and compiles them again while a key waits. `oldTv()` writes the built scripts without them:
+
+```bash
+pnpm add -D @babel/core @babel/preset-env
+```
+
+```ts
+// vite.config.ts
+import { tvApp } from "@tv-ui/app/vite";
+import { oldTv } from "@tv-ui/app/old-tv";
+
+export default defineConfig({
+  plugins: [tvApp(), ...(process.env.OLD_TV ? [oldTv()] : [])],
+});
+```
+
+A function whose source the script turns into a string, to run in a worker or anywhere the script's own names are not (`"(" + main + ")()"`, `String(f)`, `f.toString()`, a template), keeps its text as it is: lowered, it would call helpers only the script has. @tv-stack/renderer decodes its pictures in such a worker. That browser runs the text unchanged, only without the speed-up.
+
+It works on the build only, after the minifier, and sets `build.target` to its `target` (default `"chrome53"`). The scripts get larger, about 12% before gzip over a build that already targets that browser, so give this build to the TVs that need it. The kit's own code calls no built-in that browser lacks and writes no CSS it drops (`inset`, `dvh` without a `vh` before it): where it needs one, `@tv-ui/core` has a plain version (`microtask`, `globalScope`, `padStart`, `matchAll`), so no app pays for a polyfill, and tv-ui's CI checks it. Two things stay the app's: the APIs its own code and its other packages call that the browser lacks (`globalThis`, `queueMicrotask`, `Object.fromEntries`), and a page that loads its scripts without `type="module"`, which came with Chrome 61.
+
+In LinkFim's movie grid on Chromium 53, slowed down 4 times, a first held Down with a key every 100 ms went from 28 to 30 of 40 keys heard to 39.
 
 ## DOM beside the canvas
 

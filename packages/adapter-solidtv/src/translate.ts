@@ -52,7 +52,8 @@ function assign(out: Out, key: string, value: unknown): void {
 export function toNodeStyle(sheet: BoxStyleSheet | undefined): NodeStyles | undefined {
   if (!sheet) return undefined;
   const out: Out = {};
-  for (const [key, value] of Object.entries(sheet)) {
+  for (const key of Object.keys(sheet)) {
+    const value = (sheet as Record<string, unknown>)[key];
     if (key.startsWith("$")) out[key] = toNodeStyle(value as BoxStyle);
     else assign(out, key, value);
   }
@@ -63,7 +64,8 @@ export function toNodeStyle(sheet: BoxStyleSheet | undefined): NodeStyles | unde
 export function toNodeTransition(transition: { [P in TransitionProp]?: Motion } | undefined): NodeProps["transition"] {
   if (!transition) return undefined;
   const out: Out = {};
-  for (const [key, motion] of Object.entries(transition) as [string, Motion | undefined][]) {
+  for (const key of Object.keys(transition)) {
+    const motion = (transition as Record<string, Motion | undefined>)[key];
     if (!motion) continue;
     out[key] = motion.easing === undefined ? { duration: motion.duration } : { duration: motion.duration, easing: easingToCss(motion.easing) };
   }

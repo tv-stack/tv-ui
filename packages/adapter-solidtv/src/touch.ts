@@ -6,6 +6,7 @@
 // `@tv-ui/adapter-solidtv/touch`. Nothing runs until a finger touches the screen.
 import { createEffect, getOwner, onCleanup, runWithOwner } from "solid-js";
 import type { HostAdapterExtension, PointerOptions } from "@tv-ui/base";
+import { microtask } from "@tv-ui/core";
 
 /** A browser's mouse events after a touch come within this many ms of it. */
 const AFTER = 1000;
@@ -77,6 +78,6 @@ export const touch: HostAdapterExtension = (adapter) => ({
     }
     adapter.usePointer(options);
     // After the pointer's own canvas style (`manipulation`, which still lets the page pan and zoom).
-    queueMicrotask(lockAll);
+    microtask(lockAll);
   },
 });

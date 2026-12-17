@@ -1,0 +1,70 @@
+// Where the rails, the grids, the hero, a title's page and the search screen put their parts. The
+// blocks and their skeletons (`@tv-ui/block/skeleton`) both read it from here, so a placeholder sits
+// exactly where the content comes. Internal: not a subpath of the package.
+import type { ThemeTokens } from "@tv-ui/component";
+import { cardHeight, cardSize, type CardVariant } from "../card";
+import { lineOf } from "./style";
+
+/** What a row of cards is laid out from. */
+export interface CardsLayoutProps {
+  title?: string;
+  variant?: CardVariant;
+  cardWidth?: number;
+  showText?: boolean;
+}
+
+/** The height a rail's title takes above its cards, with the space under it. */
+export const railTop = (theme: ThemeTokens, title?: string): number => (title ? lineOf(theme, "md") + theme.spacing.xs : 0);
+
+/** The height of a rail's row of cards: the card with its text. */
+export const railRowHeight = (theme: ThemeTokens, p: CardsLayoutProps): number => cardHeight(theme, p.variant, p.cardWidth, p.showText);
+
+/** What a grid is laid out from. */
+export interface GridLayoutProps extends CardsLayoutProps {
+  width?: number;
+  columns?: number;
+}
+
+/** The space between a grid's columns. */
+export const gridGap = (theme: ThemeTokens): number => theme.spacing.md;
+
+/** The height a grid's title takes above its rows, with the space under it. */
+export const gridTop = (theme: ThemeTokens, title?: string): number => (title ? lineOf(theme, "md") + theme.spacing.sm : 0);
+
+/** How many cards a grid puts in a row: `columns`, else as many as fit its width. */
+export const gridColumns = (theme: ThemeTokens, p: GridLayoutProps): number =>
+  p.columns ?? (p.width !== undefined ? Math.max(1, Math.floor((p.width + gridGap(theme)) / ((p.cardWidth ?? cardSize(p.variant).width) + gridGap(theme)))) : p.variant === "landscape" ? 4 : 6);
+
+/** The width of a grid's cards: with a width, they fill it (no leftover after the last column). */
+export const gridCardWidth = (theme: ThemeTokens, p: GridLayoutProps): number | undefined => {
+  const columns = gridColumns(theme, p);
+  return p.width === undefined ? p.cardWidth : Math.max(p.cardWidth ?? cardSize(p.variant).width, (p.width - (columns - 1) * gridGap(theme)) / columns);
+};
+
+/** The height of a hero when the app gives none. */
+export const HERO_HEIGHT = 640;
+/** The width of a hero's text column: 960, or less on a narrow stage. */
+export const heroContentWidth = (theme: ThemeTokens, width: number, contentWidth?: number): number => contentWidth ?? Math.min(960, width - 2 * theme.spacing.xl);
+
+/** The height of a hero's or a title page's row of buttons. */
+export const actionsHeight = (theme: ThemeTokens): number => lineOf(theme, "md") + 2 * theme.spacing.xs;
+
+/** A title page's poster: 320, or a quarter of the width on a narrow stage (a phone's), so the text column keeps room for the actions. */
+export const detailPosterWidth = (width: number): number => Math.min(320, Math.round(width / 4));
+/** The width of a title page's text column, beside the poster when it has one. */
+export const detailTextWidth = (theme: ThemeTokens, width: number, poster: boolean): number => width - 2 * theme.spacing.xl - (poster ? detailPosterWidth(width) + theme.spacing.xl : 0);
+/** The widest a title page's description and credits run. */
+export const DETAIL_LINE = 1100;
+
+/** The size of a key of the search screen's keyboard, and the keys to a row of its default one. */
+export const SEARCH_KEY = 72;
+export const SEARCH_COLUMNS = 6;
+/** The height of the search screen when the app gives none. */
+export const SEARCH_HEIGHT = 952;
+/** The search screen's result cards: how many to a row, and their least width. */
+export const SEARCH_RESULTS = 4;
+export const searchCardWidth = (variant?: CardVariant): number => (variant === "landscape" ? 320 : 200);
+/** The width of the search screen's default keyboard. */
+export const searchKeyboardWidth = (theme: ThemeTokens): number => SEARCH_COLUMNS * SEARCH_KEY + (SEARCH_COLUMNS - 1) * theme.spacing.xs;
+/** The height of the search screen's query field. */
+export const searchFieldHeight = (theme: ThemeTokens): number => lineOf(theme, "lg") + 2 * theme.spacing.sm;

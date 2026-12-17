@@ -14,7 +14,7 @@ import { createComponent, createRenderEffect, createSignal, flush, mapArray, mer
 import { Node, runLayout, toRgba, type Renderer, type TextLayout } from "@tv-stack/renderer";
 import { createAnimator, type Animator } from "@tv-stack/renderer/animation";
 import { insert, liveRect, renderInto } from "@tv-stack/renderer/solid";
-import { easingToFunction, listStep, nextListIndex, type Direction, type Orientation } from "@tv-ui/core";
+import { easingToFunction, listStep, nextListIndex, type Direction, type Orientation, microtask } from "@tv-ui/core";
 import {
   HostProvider,
   extendAdapter,
@@ -811,16 +811,16 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     metas.set(node, m);
     untrack(() => {
       if (typeof props.ref === "function") props.ref(node);
-      if (props.autofocus) queueMicrotask(() => focusNode(node, "show"));
+      if (props.autofocus) microtask(() => focusNode(node, "show"));
       if (props.onLayout) {
         const listener = { node, props: props as BoxProps, last: "" };
         layoutListeners.add(listener);
         onCleanup(() => layoutListeners.delete(listener));
-        queueMicrotask(flushLayout);
+        microtask(flushLayout);
       }
     });
     onCleanup(() =>
-      queueMicrotask(() => {
+      microtask(() => {
         if (focused && contains(node, focused)) setFocus(null);
         if (hovered && contains(node, hovered)) hovered = null;
       }),

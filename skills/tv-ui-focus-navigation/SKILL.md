@@ -7,6 +7,7 @@ description: The focus and remote-key conventions of tv-ui - Focusable, List and
 
 A TV is driven by a remote: arrows, OK, Back, sometimes Home and End or number keys. A pointer
 (an LG Magic Remote, a mouse) and touch come second. Every control must work with the remote alone.
+For what may run while keys keep coming, and how to measure a held arrow, see `tv-ui-performance`.
 
 The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `FocusableProps`,
 `ListProps`, `FocusScopeProps` and `HostKeyEvent` before changing focus behavior.
@@ -54,7 +55,8 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   `packages/block/src/shared/recycle.ts`): a card that leaves the window stays made in its box until a
   box coming in needs one, then takes that box's item and moves there, so a held key mounts no card. A
   `CardGrid` reuses whole rows the same way, holds at rest the rows a held key needs (`reserve`), and
-  fills a row made out of view a card a frame. A
+  fills a row made out of view a card a frame; where cards are slow to make, a row a key needs at once
+  shows their places, with the card the focus lands on made first. A
   new block that windows heavy items along a row does the same: give `make(slot, autofocus)` the item
   through `slot()`, never a value read once, and keep every node in the stage tree.
 - New items never drop the focus. A block that draws focusables from an `items` prop keeps the

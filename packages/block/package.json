@@ -93,6 +93,10 @@
     "./states": {
       "types": "./dist/states/index.d.ts",
       "import": "./dist/states/index.js"
+    },
+    "./skeleton": {
+      "types": "./dist/skeleton/index.d.ts",
+      "import": "./dist/skeleton/index.js"
     }
   },
   "scripts": {

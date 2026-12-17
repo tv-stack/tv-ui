@@ -25,6 +25,8 @@ export interface RowWindow {
   shows(r: number): boolean;
   /** Whether the rows were made a while ago and the focus has not moved in the last moments. Reactive. */
   resting(): boolean;
+  /** Whether the focus moved in the last moments, in rows made a while ago (not as the focus is given back on a screen just shown). Reactive. */
+  moving(): boolean;
   /** How many rows show now. Reactive. */
   showing(): number;
   /** Row `r` holds the focus: it and the rows next to it are created. */
@@ -93,6 +95,7 @@ export function useRowWindow(options: {
   // at them stay made, and the rows it left behind are free for the ones ahead.
   const [passed, setPassed] = createSignal<readonly Range[]>([]);
   let wanted = -1;
+  let entered = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const settle = () => {
     clearTimeout(timer);
@@ -205,6 +208,7 @@ export function useRowWindow(options: {
     },
     shows: (r) => !windowed || within(r, shown()) || Math.abs(r - focused()) <= 1,
     resting: () => !moving() && started(),
+    moving: () => moving() && started(),
     showing: () => shown()[1] - shown()[0] + 1,
     place: (r) => {
       const at = typeof r === "number" ? () => r : r;
@@ -219,7 +223,10 @@ export function useRowWindow(options: {
       };
     },
     focus: (r) => {
-      if (untrack(focused) === r) return;
+      // The focus coming into rows made a while ago is a move too, more keys likely follow; not as a
+      // screen just shown gets its focus.
+      if (untrack(focused) === r && (entered || !untrack(started))) return;
+      entered = true;
       setFocused(r);
       moved();
     },

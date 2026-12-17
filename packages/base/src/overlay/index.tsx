@@ -28,6 +28,7 @@ import { type OmitProps,
   type HostNode,
   type Motion,
 } from "../host";
+import { microtask } from "@tv-ui/core";
 
 export type { CloseReason, DisclosureProps, Side, Align, SheetSide, Rect, Size, Placement } from "@tv-ui/core/overlay";
 
@@ -201,7 +202,7 @@ export function Layer(props: LayerProps): Element {
     const target = opener ?? props.returnFocusTo?.();
     if (!target) return;
     restored = true;
-    queueMicrotask(() => focus(target));
+    microtask(() => focus(target));
   };
   createEffect(active, (on, previous) => {
     if (on) notifyLayerOpen();
@@ -214,7 +215,7 @@ export function Layer(props: LayerProps): Element {
     const auto = props.autofocus ?? true;
     if (!auto) return;
     // After the content's own autofocus, which wins.
-    queueMicrotask(() => {
+    microtask(() => {
       if (within || !active()) return;
       const target = typeof auto === "function" ? auto() : null;
       if (target) focus(target);

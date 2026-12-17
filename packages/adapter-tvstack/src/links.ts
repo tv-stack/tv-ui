@@ -7,7 +7,7 @@
 // [links] })`, from `@tv-ui/adapter-tvstack/links`; `createLinks({ windows: false })` on a TV.
 import { createSignal, onCleanup } from "solid-js";
 import type { Node } from "@tv-stack/renderer";
-import { clickOpen, resolveHref, type LinkOpen } from "@tv-ui/core";
+import { clickOpen, resolveHref, type LinkOpen, globalScope } from "@tv-ui/core";
 import { domLinks, holdLinkKey, type FocusableProps, type HostAdapterExtension } from "@tv-ui/base";
 import { call, internalOf, metas } from "./kit";
 import { rightClick } from "./right-click";
@@ -30,7 +30,7 @@ export function createLinks(options: LinksOptions = {}): HostAdapterExtension {
       if (hovered() !== href) call(() => setHovered(href));
     };
     const host = domLinks(windows, hovered);
-    const open = (href: string, how: Exclude<LinkOpen, "self">) => host.open(resolveHref(href, globalThis.location?.href), how);
+    const open = (href: string, how: Exclude<LinkOpen, "self">) => host.open(resolveHref(href, globalScope.location?.href), how);
     // The keys held with the press under way (a pointer event carries them; the core's point does not).
     let held: { how: Exclude<LinkOpen, "self">; href: string } | null = null;
     let pending: { how: Exclude<LinkOpen, "self">; href: string } | null = null;

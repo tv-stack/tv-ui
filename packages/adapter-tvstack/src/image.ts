@@ -9,6 +9,7 @@ import { createRenderEffect, untrack, type Element } from "solid-js";
 import { Node } from "@tv-stack/renderer";
 import type { HostAdapter, HostAdapterExtension, HostImageProps } from "@tv-ui/base";
 import { KitNode, call, internalOf, probeImage } from "./kit";
+import { globalScope } from "@tv-ui/core";
 
 /** Adds `Image`: what the kit's Image, Avatar and Icon draw pictures with. */
 export const image: HostAdapterExtension = (adapter) => {
@@ -42,7 +43,7 @@ export const image: HostAdapterExtension = (adapter) => {
         const plain = /^#ffffff(ff)?$/i.test(tint);
         // An SVG is drawn at its box's size times the device pixels per stage pixel (never below 1),
         // as @solidtv/renderer draws one, so thin strokes stay sharp on a high-density screen.
-        const ratio = svg ? Math.max(1, k.stage.ratio ?? globalThis.devicePixelRatio ?? 1) : 1;
+        const ratio = svg ? Math.max(1, k.stage.ratio ?? globalScope.devicePixelRatio ?? 1) : 1;
         if (svg || !plain) picture.src = rasterize(img, svg ? Math.ceil(picture._w * ratio) : img.naturalWidth || picture._w, svg ? Math.ceil(picture._h * ratio) : img.naturalHeight || picture._h, plain ? null : tint) ?? src;
         else picture.src = src;
       };

@@ -266,7 +266,7 @@ export function Keyboard(props: KeyboardProps): Element {
   let initial: KeyRect[] | undefined;
   const rects = createMemo(() => {
     nodes = new Map();
-    const all = geometry().rows.flat();
+    const all = ([] as KeyRect[]).concat(...geometry().rows);
     initial ??= all;
     return all;
   });

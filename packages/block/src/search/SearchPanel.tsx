@@ -3,7 +3,8 @@ import { Box, List, Text, useTheme, useViewport, type ScrollBarFeature } from "@
 import type { CardItem, CardVariant, TitleMarquee } from "../card";
 import { CardGrid } from "../grid";
 import { OnScreenKeyboard } from "../keyboard";
-import { lineOf, textOf } from "../shared/style";
+import { textOf } from "../shared/style";
+import { SEARCH_HEIGHT, SEARCH_KEY, SEARCH_RESULTS, searchCardWidth, searchFieldHeight, searchKeyboardWidth } from "../shared/layout";
 
 /**
  * Another keyboard for `SearchPanel`, as `searchKeyboard(layouts)` from
@@ -65,11 +66,10 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
   const theme = useTheme();
   const viewport = useViewport();
   const width = () => props.width ?? viewport().width - 2 * theme.spacing.xl;
-  const height = () => props.height ?? 952;
-  const keySize = 72;
-  const custom = untrack(() => props.keyboard)?.(props, keySize);
-  const keyboardWidth = custom?.width ?? 6 * keySize + 5 * theme.spacing.xs;
-  const fieldHeight = lineOf(theme, "lg") + 2 * theme.spacing.sm;
+  const height = () => props.height ?? SEARCH_HEIGHT;
+  const custom = untrack(() => props.keyboard)?.(props, SEARCH_KEY);
+  const keyboardWidth = custom?.width ?? searchKeyboardWidth(theme);
+  const fieldHeight = searchFieldHeight(theme);
   const hasQuery = () => props.query.length > 0;
   return (
     <List orientation="horizontal" gap={theme.spacing.xl} width={width()} height={height()} align="start" scroll="none">
@@ -92,7 +92,7 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
           custom.view
         ) : (
           <OnScreenKeyboard
-            keySize={keySize}
+            keySize={SEARCH_KEY}
             autofocus={props.autofocus ?? true}
             onInput={(c) => props.onQueryChange(props.query + c)}
             onDelete={() => props.onQueryChange(props.query.slice(0, -1))}
@@ -105,8 +105,8 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
         title={props.resultsTitle ?? (hasQuery() ? `Results for "${props.query}"` : "Popular")}
         items={props.results}
         variant={props.variant}
-        columns={props.columns ?? 4}
-        cardWidth={props.cardWidth ?? (props.variant === "landscape" ? 320 : 200)}
+        columns={props.columns ?? SEARCH_RESULTS}
+        cardWidth={props.cardWidth ?? searchCardWidth(props.variant)}
         showText={props.showText ?? true}
         titleMarquee={props.titleMarquee}
         width={width() - keyboardWidth - theme.spacing.xl}

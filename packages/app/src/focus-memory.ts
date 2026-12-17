@@ -10,6 +10,7 @@
 // that has them.
 import { createEffect, onCleanup, untrack } from "solid-js";
 import { useHost, type HostAdapter, type HostNode } from "@tv-ui/base";
+import { microtask } from "@tv-ui/core";
 
 interface SavedList {
   path: number[];
@@ -67,6 +68,32 @@ const listenUser = (stop: () => void) => {
   };
 };
 
+/**
+ * Takes down where every list under `root` is (its scroll position and remembered item), for a part
+ * of a screen an app drops while it is out of view and makes again later (a page's far rows). Returns
+ * a function that puts the lists of the part made again, `root`'s new node, back there at once; it is
+ * `undefined` when every list is at its start or the adapter has no `listState`.
+ */
+export function keepLists(host: HostAdapter, root: HostNode): ((root: HostNode) => void) | undefined {
+  const { parentNode, childNodes, listState, restoreList } = host;
+  if (!parentNode || !childNodes || !listState || !restoreList) return undefined;
+  const tree: Tree = { parentNode, childNodes };
+  const saved: SavedList[] = [];
+  const walk = (node: HostNode, path: number[]) => {
+    const state = listState(node);
+    if (state && (state.offset >= 0.5 || state.selected !== 0)) saved.push({ path, offset: state.offset, selected: state.selected });
+    childNodes(node).forEach((child, i) => walk(child, [...path, i]));
+  };
+  walk(root, []);
+  if (!saved.length) return undefined;
+  return (again) => {
+    for (const item of saved) {
+      const { node } = follow(tree, again, item.path);
+      if (node) restoreList(node, { offset: item.offset, selected: item.selected });
+    }
+  };
+}
+
 /** How long a screen whose content comes later (a grid after its loading state, or paged rails) may take to restore. */
 export const FOCUS_MEMORY_WAIT = 2000;
 
@@ -104,6 +131,9 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
   const tree: Tree = { parentNode, childNodes };
   const focusable = (node: HostNode) => host.hasFocusable?.(node) ?? true;
   let pending: Pending | undefined;
+  // The entry whose record was read as it was shown: until then a focus belongs to no record, so that a
+  // focus given in the very update that changed the entry is not taken for one kept from before.
+  let shown: string | undefined;
 
   const slot = (key: string): Kept => {
     let record = kept.get(key);
@@ -184,7 +214,7 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
           // input: put the restored lists and focus right back before the next frame.
           if (pathKey(path) !== pending.focusKey) {
             const p = pending;
-            queueMicrotask(() => pending === p && p.attempt());
+            microtask(() => pending === p && p.attempt());
           }
           return;
         }
@@ -193,14 +223,27 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
         if (pathKey(path) !== pending.focusKey) pending.stop();
       }
       const key = untrack(entry);
-      slot(key).focus = path;
-      untrack(() => recordAncestors(key, r!, node!, pending?.lists));
+      if (key === shown) record(key, r!, node!, path);
     },
   );
+
+  const record = (key: string, r: HostNode, node: HostNode, path: number[]) => {
+    slot(key).focus = path;
+    untrack(() => recordAncestors(key, r, node, pending?.lists));
+  };
 
   createEffect(entry, (key) => {
     pending?.stop();
     const saved = kept.get(key);
+    shown = key;
+    // A focus given in the same update is recorded once that update is done.
+    if (!saved?.focus)
+      microtask(() => {
+        const node = untrack(activeNode);
+        const r = untrack(root);
+        const path = key === shown && !pending && node && r ? untrack(() => pathTo(tree, node, r)) : undefined;
+        if (path) record(key, r!, node!, path);
+      });
     if (!saved || (!saved.focus && (!restoreList || saved.lists.size === 0))) return;
     const focusPath = saved.focus;
     const focusKey = focusPath ? pathKey(focusPath) : undefined;
@@ -291,13 +334,13 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
           }
           return;
         }
-        queueMicrotask(() => pending === current && attempt());
+        microtask(() => pending === current && attempt());
         return;
       }
       confirm = 2;
       if (movedAny || microtasks > 0) {
         if (!movedAny) microtasks--;
-        queueMicrotask(() => pending === current && attempt());
+        microtask(() => pending === current && attempt());
       } else {
         schedule();
       }
@@ -318,10 +361,10 @@ export function useFocusMemory(root: () => HostNode | undefined, entry: () => st
     // Start after the screen's own mount microtasks (such as `autofocus` on a newly mounted list)
     // have run, still before the renderer draws its first frame, so `autofocus` never lands on a
     // restored stand-in and steals focus after we finish.
-    queueMicrotask(
+    microtask(
       () =>
         pending === current &&
-        queueMicrotask(() => {
+        microtask(() => {
           if (pending !== current) return;
           current.started = true;
           attempt();

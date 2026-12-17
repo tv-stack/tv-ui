@@ -29,6 +29,7 @@ import { boxForwardFocus, firstFocusable } from "./host";
 import { setKeyEntry } from "./scroll";
 import { fixedSlot, isList, orientationOf, placeOf, restingMetrics, sizeOf, view, zoneOf } from "./view";
 import type { Orientation } from "@tv-ui/core";
+import { microtask } from "@tv-ui/core";
 
 /** Whether giving `child` focus lands on something: a focusable itself, or one inside it. */
 const takesFocus = (child: ElementNode) => !child.skipFocus && (!!child.onEnter || !!firstFocusable(child) || (child.forwardFocus !== undefined && child.children.length > 0));
@@ -194,7 +195,7 @@ function entry(moved: Set<ElementNode>, e: KeyboardEvent): boolean {
   if (!target) return false;
   e.preventDefault();
   e.stopPropagation();
-  queueMicrotask(() => target.setFocus());
+  microtask(() => target.setFocus());
   return true;
 }
 

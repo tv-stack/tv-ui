@@ -1,14 +1,5 @@
 import { For, createMemo, createSignal, flush, omit, untrack, type Accessor, type Element } from "solid-js";
-import {
-  PAGINATION_WORDS,
-  clampPage,
-  pageLabel,
-  paginationItems,
-  paginationKey,
-  type Color,
-  type PaginationItem,
-  type PaginationWords,
-} from "@tv-ui/core";
+import { PAGINATION_WORDS, clampPage, pageLabel, paginationItems, paginationKey, type Color, type PaginationItem, type PaginationWords, microtask } from "@tv-ui/core";
 import { Focusable, HostList, Text, useFocus, type HostKeyEvent, type HostNode, type ListProps, type BoxProps, type OmitProps, useFocusVisible } from "../host";
 import { Inert, FIT, styleFor, type StyleFor } from "../navigation";
 
@@ -148,7 +139,7 @@ export function Pagination(props: PaginationProps) {
 
   /** After a change: focus the current page's button, or `keep` while it can still be pressed. */
   const refocus = (keep?: PaginationControl) =>
-    queueMicrotask(() => {
+    microtask(() => {
       flush();
       if (keep && !controlDisabled(keep) && controls[keep]) return focus(controls[keep]!);
       const slot = items().findIndex((i) => i.type === "page" && i.page === state.page());

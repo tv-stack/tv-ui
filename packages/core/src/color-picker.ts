@@ -1,6 +1,7 @@
 // HSV, HSL and Hex color conversion math for ColorPicker. Plain functions, no Solid.
 import type { Color } from "./tokens";
 import { colorToRgba } from "./color";
+import { padStart } from "./compat";
 
 /** Hue (`0..360`), Saturation (`0..1`), Value/Brightness (`0..1`), Alpha (`0..1`). */
 export interface HsvColor {
@@ -24,7 +25,7 @@ const wrapHue = (h: number) => {
   const m = h % 360;
   return m < 0 ? m + 360 : m;
 };
-const hex2 = (c: number) => Math.round(clamp01(c) * 255).toString(16).padStart(2, "0");
+const hex2 = (c: number) => padStart(Math.round(clamp01(c) * 255).toString(16), 2, "0");
 
 /** Converts normalized `[r, g, b, a]` channels (each `0..1`) to an 8-digit `#rrggbbaa` {@link Color}. */
 export function rgbaToColor(r: number, g: number, b: number, a = 1): Color {

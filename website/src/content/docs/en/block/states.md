@@ -32,6 +32,7 @@ import { EmptyState, ErrorState, LoadingState } from "@tv-ui/block/states";
 | `message` | `string` | | Up to three lines. |
 | `actionLabel` | `string` | | Shows a button that takes focus. |
 | `onAction` | `() => void` | | |
+| `autofocus` | `boolean` | `true` | Whether the button takes focus as it appears. |
 | `width` | `number` | the stage's width less 128 | `useViewport()` less the theme's `spacing.xl` on each side: 1792 on a TV. |
 | `height` | `number` | `600` | |
 
@@ -57,6 +58,7 @@ import { EmptyState, ErrorState, LoadingState } from "@tv-ui/block/states";
 | `onBack` | `() => void` | | Shows a second button. |
 | `backLabel` | `string` | `"Go back"` | |
 | `code` | `string` | | A code for support, drawn small. |
+| `autofocus` | `boolean` | `true` | Whether Retry (or Back without Retry) takes focus as it appears. `false` where the user may be elsewhere on the screen, such as in its navigation. |
 | `width`, `height` | `number` | the stage's width less 128, `600` | The width is `useViewport()` less the theme's `spacing.xl` on each side: 1792 on a TV. |
 
 ## LoadingState

@@ -4,6 +4,8 @@
 // atomic to everything that edits text: the caret steps over it, a selection takes all of it or
 // none, and Backspace deletes it whole. Pure: an opt-in module, `@tv-ui/core/text-tokens`.
 
+import { matchAll } from "../compat";
+
 /** A token: what it stands for, and the label it shows. */
 export interface TextToken {
   /** Its id within its kind: a person's or a document's id. */
@@ -116,7 +118,7 @@ export function toMarkup(value: string, table: TokenTable): string {
 export function fromMarkup(markup: string, table: TokenTable, resolve?: (token: TextToken) => TextToken | null | undefined): string {
   let out = "";
   let last = 0;
-  for (const m of markup.matchAll(MARKUP)) {
+  for (const m of matchAll(markup, MARKUP)) {
     out += stripTokenChars(markup.slice(last, m.index));
     last = m.index! + m[0].length;
     const ref = unescape(m[2]!);
@@ -217,10 +219,10 @@ export function deriveTokens(value: string, caret: number, rules: readonly Token
     let next = "";
     let last = 0;
     let moved = at;
-    for (const m of out.matchAll(new RegExp(rule.pattern.source, flags))) {
+    for (const m of matchAll(out, new RegExp(rule.pattern.source, flags))) {
       const start = m.index!;
       const end = start + m[0].length;
-      if (!m[0] || [...m[0]].some(isTokenChar) || (at > start && at <= end)) continue;
+      if (!m[0] || Array.from(m[0]).some(isTokenChar) || (at > start && at <= end)) continue;
       const token = rule.token(m as RegExpExecArray);
       if (!token) continue;
       next += out.slice(last, start) + table.charFor(token);

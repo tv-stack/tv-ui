@@ -141,6 +141,8 @@ Với `@tv-ui/adapter-tvstack`, `startTvStack` lấy đúng các extension đó 
 
 `off` bỏ một extension nhưng mã của nó vẫn nằm trong bundle. Để bỏ cả số byte, tự liệt kê các extension: `startSolidTV({ extensions: [focusScope, reveal] })` chỉ import những cái đó.
 
+App có thể giữ màn hình vừa rời ở trạng thái mount và `hidden`, để hiện lại mà không phải dựng gì. Đưa cho `nav.Frame` màn hình đang hiện, để bộ nhớ tiêu điểm chỉ giữ và khôi phục màn hình đó: `<nav.Frame screen={() => current}>`. Màn hình bỏ bớt các hàng ở xa trong lúc chờ rồi dựng lại sau thì giữ vị trí cuộn của chúng bằng `keepLists(host, row)` từ `@tv-ui/app/focus-memory`: nó trả về một hàm đặt các danh sách của hàng mới về chỗ cũ.
+
 Tiêu điểm không bao giờ phóng to: các mặc định chỉ vẽ viền tiêu điểm của theme. Ứng dụng muốn phóng to thì đặt `focus.scale` trong theme của nó.
 
 ## Đổi kích thước trực tiếp
@@ -180,6 +182,30 @@ Khi đó kích thước cửa sổ và tỉ lệ pixel của nó (mức zoom c�
 Nó trả về stage dưới dạng accessor. Trên điện thoại, thay đổi chỉ ở chiều cao bị bỏ qua: các thanh của trình duyệt và bàn phím ảo hiện rồi ẩn liên tục.
 
 Với `@tv-ui/adapter-solidtv`, lần đổi kích thước đầu tiên dựng lại các chương trình shader của renderer một lần; sau đó mỗi lần chỉ đặt lại vài con số. Shader tự viết đọc tỉ lệ pixel lúc đăng ký sẽ giữ giá trị cũ.
+
+## TV cũ
+
+TV đời 2018 chạy Chrome 53. Trình duyệt này hiểu `let`, destructuring, `for...of`, tham số mặc định và spread, nhưng engine của nó bỏ đi mã đã biên dịch cho các hàm dùng chúng rồi biên dịch lại, trong khi một phím đang đợi. `oldTv()` ghi các script đã build mà không dùng chúng:
+
+```bash
+pnpm add -D @babel/core @babel/preset-env
+```
+
+```ts
+// vite.config.ts
+import { tvApp } from "@tv-ui/app/vite";
+import { oldTv } from "@tv-ui/app/old-tv";
+
+export default defineConfig({
+  plugins: [tvApp(), ...(process.env.OLD_TV ? [oldTv()] : [])],
+});
+```
+
+Một hàm mà script biến mã nguồn thành chuỗi, để chạy trong một worker hay ở bất kỳ đâu không có các tên của script (`"(" + main + ")()"`, `String(f)`, `f.toString()`, một template), được giữ nguyên văn bản: nếu bị hạ cú pháp, nó sẽ gọi các helper chỉ script mới có. @tv-stack/renderer giải mã ảnh trong một worker như vậy. Trình duyệt đó vẫn chạy văn bản ấy, chỉ không nhanh hơn.
+
+Nó chỉ chạy khi build, sau bước minify, và đặt `build.target` theo `target` của nó (mặc định `"chrome53"`). Script lớn hơn, khoảng 12% trước gzip so với bản build đã nhắm tới trình duyệt đó, nên chỉ đưa bản này cho các TV cần nó. Mã của bộ kit không gọi hàm dựng sẵn nào trình duyệt đó thiếu và không viết CSS nó bỏ qua (`inset`, `dvh` không có `vh` đứng trước): chỗ nào cần, `@tv-ui/core` có bản viết thường (`microtask`, `globalScope`, `padStart`, `matchAll`), nên không ứng dụng nào phải trả cho polyfill, và CI của tv-ui kiểm tra điều đó. Hai việc vẫn là của ứng dụng: các API mà mã của chính nó và các gói khác của nó gọi nhưng trình duyệt thiếu (`globalThis`, `queueMicrotask`, `Object.fromEntries`), và một trang tải script không có `type="module"`, thứ chỉ có từ Chrome 61.
+
+Trong lưới phim của LinkFim trên Chromium 53, làm chậm 4 lần, lần giữ phím Xuống đầu tiên với một phím mỗi 100 ms đi từ 28 đến 30 trên 40 phím được nhận lên 39.
 
 ## DOM bên cạnh canvas
 

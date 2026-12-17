@@ -5,7 +5,7 @@
 // has no file at a deep URL (GitHub Pages) serves its 404 page, which comes back to the root with
 // `?route=<path>`: `restoreRoute` puts the URL back before the router reads it.
 import { useLocation, useNavigate, type Navigator } from "@solidjs/router";
-import { runWithOwner, type Element } from "solid-js";
+import { omit, runWithOwner, type Element } from "solid-js";
 import type { HostNode } from "@tv-ui/base";
 import { LinkProvider } from "@tv-ui/base/link";
 import { AppFrame, type AppFrameProps } from "./frame";
@@ -63,7 +63,17 @@ export interface Navigation {
    * every entry shown again. Render it as the router's child: `<Router>{(p) => <nav.Frame>{p.children}</nav.Frame>}</Router>`.
    * A `Link` below it with a path of the app's own goes there by {@link push}, a screen on the stack.
    */
-  Frame(props: Omit<AppFrameProps, "onBack" | "ref">): Element;
+  Frame(props: NavigationFrameProps): Element;
+}
+
+/** {@link Navigation.Frame}'s props: the app frame's, and the screen shown. */
+export interface NavigationFrameProps extends Omit<AppFrameProps, "onBack" | "ref"> {
+  /**
+   * The node of the screen shown, for an app that keeps another screen mounted (hidden) beside it: the
+   * focus memory then keeps and gives back what is in this one alone, wherever it sits among the
+   * others. Default: the whole frame.
+   */
+  screen?: () => HostNode | undefined;
 }
 
 const entryKey = (pathname: string, depth: number) => `${depth} ${pathname}`;
@@ -87,19 +97,19 @@ export function createNavigation(options: NavigationOptions): Navigation {
   };
   const replace = (to: string | { toString(): string }, at = depth()) => go(String(to), at, true);
 
-  function Frame(props: Omit<AppFrameProps, "onBack" | "ref">): Element {
+  function Frame(props: NavigationFrameProps): Element {
     navigate = useNavigate();
     const location = useLocation();
     let frame: HostNode | undefined;
     useFocusMemory(
-      () => frame,
+      () => (props.screen ? props.screen() : frame),
       () => entryKey(location.pathname, ((location.state as Record<string, unknown> | null)?.[DEPTH_KEY] as number | undefined) ?? depth()),
     );
     // Key handlers can run under an owner where Solid refuses signal writes: navigate with none.
     const onBack = () => runWithOwner(null, back) as boolean;
     return (
       <LinkProvider navigate={(to) => runWithOwner(null, () => push(to))}>
-        <AppFrame {...props} ref={(n: HostNode) => (frame = n)} onBack={onBack} />
+        <AppFrame {...omit(props, "screen")} ref={(n: HostNode) => (frame = n)} onBack={onBack} />
       </LinkProvider>
     );
   }
@@ -109,7 +119,8 @@ export function createNavigation(options: NavigationOptions): Navigation {
       history.back();
       return true;
     }
-    const match = options.match(location.pathname).at(-1);
+    const matches = options.match(location.pathname);
+    const match = matches[matches.length - 1];
     const parent = match?.info?.parent?.(match.params);
     if (parent === undefined) return false;
     go(root + parent, 0, true);

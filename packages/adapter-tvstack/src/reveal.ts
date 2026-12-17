@@ -15,7 +15,7 @@
 // The `scroll` extension applies it too.
 import type { Node } from "@tv-stack/renderer";
 import type { HostAdapterExtension, HostListState, HostView } from "@tv-ui/base";
-import { catchUp, type Orientation } from "@tv-ui/core";
+import { catchUp, type Orientation, microtask } from "@tv-ui/core";
 import { contains, internalOf, metas, startOf, type Meta, type TvStackInternal } from "./kit";
 
 const applied = new WeakSet<TvStackInternal>();
@@ -158,7 +158,7 @@ export const reveal: HostAdapterExtension = (adapter) => {
     if (list) dirty.add(list);
     if (queued || listeners.size === 0) return;
     queued = true;
-    queueMicrotask(() => {
+    microtask(() => {
       queued = false;
       const batch = dirty.size ? [...dirty] : undefined;
       dirty.clear();

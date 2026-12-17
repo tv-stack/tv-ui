@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { mount } from "@tv-ui/adapter-test";
+import { Button, List } from "@tv-ui/component";
 import { EmptyState, ErrorState, LoadingState } from ".";
 
 afterEach(() => vi.useRealTimers());
@@ -27,6 +28,21 @@ test("ErrorState: announced; Retry has focus, Back beside it", async () => {
   expect(host.focused()!.label).toBe("Go back");
   host.key("enter");
   expect(onBack).toHaveBeenCalledOnce();
+});
+
+test("autofocus={false}: the buttons wait for the focus to come to them", async () => {
+  const { host } = await mount(() => (
+    <List orientation="vertical">
+      <Button autofocus>Menu</Button>
+      <ErrorState autofocus={false} onBack={() => {}} />
+      <ErrorState autofocus={false} onRetry={() => {}} />
+      <EmptyState autofocus={false} title="Your list is empty" actionLabel="Browse" />
+    </List>
+  ));
+  await Promise.resolve();
+  expect(host.focused()!.label).toBe("Menu");
+  host.key("down");
+  expect(host.focused()!.label).toBe("Go back");
 });
 
 test("LoadingState: skeleton cards that pulse, announced once; pulse={false} keeps still", async () => {

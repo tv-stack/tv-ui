@@ -2,7 +2,8 @@ import { Show, createSignal, type Element } from "solid-js";
 import { withAlpha, type ScrollMargin } from "@tv-ui/core";
 import { Box, List, Text, useScrollBar, useTheme, useViewport, type HostNode, type ScrollBarFeature } from "@tv-ui/component";
 import { Artwork } from "../card";
-import { lineOf, textOf } from "../shared/style";
+import { textOf } from "../shared/style";
+import { DETAIL_LINE, actionsHeight, detailPosterWidth, detailTextWidth } from "../shared/layout";
 
 export interface TitleDetailProps {
   title: string;
@@ -61,9 +62,8 @@ export function TitleDetail(props: TitleDetailProps) {
   const width = () => props.width ?? viewport().width;
   const height = () => props.height ?? viewport().height;
   const inset = theme.spacing.xl;
-  // 320, or a quarter of the width on a narrow stage (a phone's), so the text column keeps room for the actions.
-  const posterWidth = () => Math.min(320, Math.round(width() / 4));
-  const textWidth = () => width() - 2 * inset - (props.poster ? posterWidth() + theme.spacing.xl : 0);
+  const posterWidth = () => detailPosterWidth(width());
+  const textWidth = () => detailTextWidth(theme, width(), !!props.poster);
   const bar = useScrollBar(() => props.scrollBar);
   // The page, for a scroll bar to follow.
   const [page, setPage] = createSignal<HostNode | undefined>(undefined, { ownedWrite: true });
@@ -88,17 +88,17 @@ export function TitleDetail(props: TitleDetailProps) {
               <Text {...textOf(theme, "sm", theme.colors.mutedForeground)}>{props.tags!.join(", ")}</Text>
             </Show>
             <Show when={props.description}>
-              <Text {...textOf(theme, "md")} width={Math.min(textWidth(), 1100)} maxLines={4}>
+              <Text {...textOf(theme, "md")} width={Math.min(textWidth(), DETAIL_LINE)} maxLines={4}>
                 {props.description}
               </Text>
             </Show>
             <Show when={props.credits}>
-              <Text {...textOf(theme, "sm", theme.colors.mutedForeground)} width={Math.min(textWidth(), 1100)} maxLines={2}>
+              <Text {...textOf(theme, "sm", theme.colors.mutedForeground)} width={Math.min(textWidth(), DETAIL_LINE)} maxLines={2}>
                 {props.credits}
               </Text>
             </Show>
             <Show when={props.actions}>
-              <List orientation="horizontal" height={lineOf(theme, "md") + 2 * theme.spacing.xs} align="center">
+              <List orientation="horizontal" height={actionsHeight(theme)} align="center">
                 {props.actions}
               </List>
             </Show>

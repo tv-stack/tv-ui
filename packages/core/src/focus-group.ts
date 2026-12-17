@@ -35,7 +35,7 @@ export function typeaheadIndex(
   const start = cycle === q && q.length > 1 ? from : from + 1;
   for (let n = 0; n < count; n++) {
     const index = (((start + n) % count) + count) % count;
-    const label = labels[index]?.trimStart().toLocaleLowerCase();
+    const label = labels[index]?.replace(/^\s+/, "").toLocaleLowerCase();
     if (label?.startsWith(cycle) && enabled(index)) return index;
   }
   return null;

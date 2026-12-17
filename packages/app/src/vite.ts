@@ -73,10 +73,12 @@ function head(adapter: string, background: string, base: string, viewport: boole
     tag: "style",
     injectTo: "head",
     children: [
-      // An app, not a page: the canvas covers the window and the document never scrolls.
-      `html, body { margin: 0; width: 100%; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: ${background}; }`,
-      // A phone: fixed, so no swipe moves or bounces the page, nor pulls to refresh.
-      "body { position: fixed; inset: 0; }",
+      // An app, not a page: the canvas covers the window and the document never scrolls. 100vh first: an old
+      // TV's browser (Chromium 53, 69) drops dvh and keeps it; a phone takes dvh, the height its bars leave.
+      `html, body { margin: 0; width: 100%; height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none; background: ${background}; }`,
+      // A phone: fixed, so no swipe moves or bounces the page, nor pulls to refresh. Four sides, not inset
+      // (Chromium 87).
+      "body { position: fixed; top: 0; right: 0; bottom: 0; left: 0; }",
       // Every touch gesture is the app's: no pan or zoom, no text selection, no callout on a long press, no grey flash on a tap.
       "canvas { display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }",
       // Key mode hides the cursor (setupBrowser); moving the mouse brings it back. Over the cursor the adapter sets on the canvas.

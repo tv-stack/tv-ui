@@ -129,6 +129,8 @@ const BLOCK_DEPS = {
   "profile-picker": ["profile-picker"],
   "settings-list": ["settings-list"],
   states: ["states", "card"],
+  // Opt-in: in no other block's list, so a block that imported a skeleton would fail here.
+  skeleton: ["skeleton", "card"],
   "root-hero": ["hero", "card"],
   "player-controls-pointer-seek": ["player-controls"],
   "search-keyboard": ["search", "grid", "keyboard", "card"],
@@ -207,7 +209,9 @@ for (const file of apps) {
     const mask = block.endsWith("-focus-mask");
     const shimmer = name === "block-card-shimmer";
     const marquee = name === "block-card-marquee";
-    const leaked = paths.filter((m) => FEATURE.test(m) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
+    // The pages' placeholders are a folder named as the base Skeleton's is.
+    const places = name === "block-skeleton";
+    const leaked = paths.filter((m) => FEATURE.test(m) && !(places && m.includes("/block/dist/skeleton/")) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
     if (leaked.length) errors.push(`${name} contains opt-in Input modules:\n    ${leaked.join("\n    ")}`);
   }
   if (!feature.startsWith("drag-scroll") && !DEFAULTS.test(name)) {

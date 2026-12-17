@@ -6,6 +6,7 @@ import { Node, type Renderer } from "@tv-stack/renderer";
 import type { Animator, SpringOptions } from "@tv-stack/renderer/animation";
 import type { BoxProps, BoxStyle, HostAdapter, HostAdapterExtension, HostPointerEvent, HostPointerType, PointerOptions, TargetFilter } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
+import { globalScope } from "@tv-ui/core";
 
 /** What the adapter needs of a renderer: a {@link Renderer}, or a stand-in with these (tests run without WebGL). */
 export type Stage = Pick<Renderer, "root" | "width" | "height" | "measureText" | "addTicker" | "onFrame" | "requestFrame"> & {
@@ -399,8 +400,8 @@ export const isVertical = (o: Orientation) => o === "vertical";
 
 /** Loads `src` in the browser to learn its size, or that it fails: the renderer reports neither. */
 export function probeImage(src: string, loaded: (img: HTMLImageElement) => void, failed: () => void): void {
-  if (typeof globalThis.Image !== "function") return;
-  const img = new globalThis.Image();
+  if (typeof globalScope.Image !== "function") return;
+  const img = new globalScope.Image();
   img.crossOrigin = "anonymous";
   img.addEventListener("load", () => loaded(img), { once: true });
   img.addEventListener("error", failed, { once: true });

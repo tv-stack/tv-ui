@@ -326,6 +326,8 @@ fails `pnpm test`.
 
 ## Checking scroll motion
 
+For held arrows, page switches and keys lost on a slow TV, see `tv-ui-performance` (Measure).
+
 Unit specs prove the rules; how a scroll looks is measured in a browser, then on a TV. An FPS counter
 is no help here: it averages over a second, so a page that jumps 300 px at each key still reads 55 or
 60. Log what is drawn instead:

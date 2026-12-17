@@ -5,6 +5,7 @@
 import { ElementNode } from "@solidtv/solid";
 import type { HostView } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
+import { microtask } from "@tv-ui/core";
 
 /** What @solidtv/solid's list scrolling (withScrolling) keeps on a Row or a Column. */
 export interface ListNode extends ElementNode {
@@ -148,7 +149,7 @@ export function scrolled(list?: ElementNode): void {
   if (list) dirty.add(list);
   if (queued || listeners.size === 0) return;
   queued = true;
-  queueMicrotask(() => {
+  microtask(() => {
     queued = false;
     const batch = dirty.size ? [...dirty] : undefined;
     dirty.clear();

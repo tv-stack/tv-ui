@@ -20,6 +20,8 @@ adapters run, and a `tvstack-<extension>` size app measured against `plain-tvsta
 Packages under `@js-stack/*` follow the same shape for frameworks (owner rule 11): their core imports
 no UI framework, and each framework binding (Solid or another) is an optional subpath.
 
+Size is one cost; what a feature makes a TV do per card and per key is the other: `tv-ui-performance`.
+
 ## How the build makes it possible
 
 - Every package is ESM with `"sideEffects": false` (`packages/*/package.json`). A module that runs
@@ -160,7 +162,8 @@ passed in through a prop such as `timelineExtensions`; `@tv-ui/block/search/keyb
 `searchKeyboard(layouts)` goes in `SearchPanel`'s `keyboard`; `@tv-ui/block/card/shimmer`, whose
 `artworkShimmer()` goes in a `Card`'s, `ContentRail`'s or `CardGrid`'s `artworkLoading` and an
 `Artwork`'s `loading`; `@tv-ui/block/card/marquee`, whose `titleMarquee()` goes in their
-`titleMarquee`). The size check bundles one app per block,
+`titleMarquee`). A block of its own can be opt-in too (`@tv-ui/block/skeleton`: in
+no other block's `BLOCK_DEPS`, and left out of the package root). The size check bundles one app per block,
 `scripts/size/block-<name>.tsx`:
 
 - A block app may contain only that block's modules, those of the blocks it is built from

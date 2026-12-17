@@ -10,7 +10,7 @@
 import type { Node } from "@tv-stack/renderer";
 import type { Animation, SpringOptions } from "@tv-stack/renderer/animation";
 import type { HostAdapterExtension } from "@tv-ui/base";
-import { SPRING_SCROLL_MAX_STEP, SPRING_SCROLL_PRECISION, keepInMargin, paceSpringScroll, scrollMarginOf, springScrollChase, springScrollOf, type ScrollMargin, type SpringScrollPace, type SpringScrollSettle, type SpringScrollSpring } from "@tv-ui/core";
+import { SPRING_SCROLL_MAX_STEP, SPRING_SCROLL_PRECISION, keepInMargin, paceSpringScroll, scrollMarginOf, springScrollChase, springScrollOf, type ScrollMargin, type SpringScrollPace, type SpringScrollSettle, type SpringScrollSpring, microtask } from "@tv-ui/core";
 import { contains, heldBy, internalOf, metas, type TvStackInternal } from "./kit";
 import { reveal } from "./reveal";
 
@@ -65,7 +65,7 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
         const m = metas.get(list);
         if (m?.content && m.vertical) before.set(list, m.offset);
       }
-      queueMicrotask(() => (key = false));
+      microtask(() => (key = false));
     });
     // The spring each list's content runs now, and how fast keys move its target.
     const gliding = new WeakMap<Node, { run: Animation; on: SpringOptions }>();
@@ -123,7 +123,7 @@ export function springScroll(options: SpringScrollOptions = {}): HostAdapterExte
       if (!node || !from || !key || byPointer || instant) return;
       // Once every other extension placed the lists for this focus (the margins, the reveal), in
       // whatever order they were applied.
-      queueMicrotask(() => {
+      microtask(() => {
         if (k.focused() !== node || !contains(k.app, from)) return;
         // The row: the child, nearest the focus, of a vertical list inside the gliding one.
         let row: Node | null = null;

@@ -1,9 +1,10 @@
 import { For, Show, createSignal, omit, untrack, type Accessor, type Element } from "solid-js";
 import { Box, Focusable, List, Text, useTheme, type Color, type FocusMaskFeature, type FocusMaskSlot, type HostNode, type ListProps, type OmitProps, type ScrollBarFeature, useScrollBar } from "@tv-ui/component";
-import { Card, cardHeight, cardRadius, cardSize, type ArtworkLoading, type TitleMarquee, type CardItem, type CardVariant } from "../card";
+import { Card, cardRadius, cardSize, type ArtworkLoading, type TitleMarquee, type CardItem, type CardVariant } from "../card";
 import { useRowWindow } from "../shared/row-window";
 import { useRecycler } from "../shared/recycle";
-import { lineOf, textOf } from "../shared/style";
+import { textOf } from "../shared/style";
+import { railRowHeight, railTop } from "../shared/layout";
 
 export interface ContentRailProps<T extends CardItem = CardItem> extends OmitProps<ListProps, "children" | "orientation" | "height"> {
   /** Heading above the row. */
@@ -64,8 +65,8 @@ export function ContentRail<T extends CardItem = CardItem>(props: ContentRailPro
   // Its own scroll bar, else the app's default (ScrollBarProvider's `bar`), else none.
   const bar = useScrollBar(() => props.scrollBar);
   const rest = omit(props, "title", "items", "variant", "cardWidth", "showText", "artworkColor", "artworkLoading", "titleMarquee", "onSelect", "onFocusItem", "renderItem", "height", "width", "x", "y", "scrollBar", "focusMask", "ref");
-  const rowHeight = () => props.height ?? cardHeight(theme, props.variant, props.cardWidth, props.showText);
-  const titleHeight = () => (props.title ? lineOf(theme, "md") + theme.spacing.xs : 0);
+  const rowHeight = () => props.height ?? railRowHeight(theme, props);
+  const titleHeight = () => railTop(theme, props.title);
   const cardWidth = () => cardSize(props.variant, props.cardWidth).width;
   // The cards near the view, the focused one and those next to it are made; the others are empty boxes
   // of a card's width, so the row is as long as all its cards. Under an adapter without `view` and

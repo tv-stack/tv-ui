@@ -55,6 +55,10 @@
       "types": "./dist/vite.d.ts",
       "import": "./dist/vite.js"
     },
+    "./old-tv": {
+      "types": "./dist/old-tv.d.ts",
+      "import": "./dist/old-tv.js"
+    },
     "./fonts/*": "./fonts/*"
   },
   "scripts": {
@@ -68,6 +72,8 @@
     "@tv-ui/core": "workspace:*"
   },
   "peerDependencies": {
+    "@babel/core": ">=8",
+    "@babel/preset-env": ">=8",
     "@solidjs/router": "^2.0.1",
     "@solidtv/renderer": "^2.1.0",
     "@solidtv/solid": "^2.0.0-1",
@@ -78,6 +84,12 @@
     "vite": ">=7"
   },
   "peerDependenciesMeta": {
+    "@babel/core": {
+      "optional": true
+    },
+    "@babel/preset-env": {
+      "optional": true
+    },
     "@solidjs/router": {
       "optional": true
     },
@@ -101,6 +113,8 @@
     }
   },
   "devDependencies": {
+    "@babel/core": "^8.1.8",
+    "@babel/preset-env": "^8.1.5",
     "@solidjs/router": "2.0.1",
     "@solidjs/universal": "^2.0.5",
     "@solidjs/web": "^2.0.5",

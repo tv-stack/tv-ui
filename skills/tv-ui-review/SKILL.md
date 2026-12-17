@@ -63,6 +63,12 @@ files, not only the hunks.
       `tv-ui-focus-navigation`). A change to scroll motion reports per-frame numbers, not an FPS figure
       (`tv-ui-testing`, Checking scroll motion).
 
+### Speed on a slow TV (see `tv-ui-performance`)
+
+- [ ] Nothing is made, trimmed or added to a list in a key's handler or between the keys of a held arrow.
+- [ ] A change to a card, a row, a grid or a windowed block gives held-arrow numbers before and after at the
+      same slowdown: the first hold after a rest and a later one, and says what no TV measured.
+
 ### Theme
 
 - [ ] Every color, size, radius, spacing and duration in `packages/component` comes from
