@@ -1,6 +1,6 @@
 ---
 name: tv-ui-performance
-description: Keep an app built with tv-ui fast on a slow TV - page switches made in steps behind a skeleton, held arrows that never wait for a card, row and card reuse, what may run while keys keep coming, the build for an old browser, the costs found in profiles, and how to measure on a TV, on Chromium 53 and on a desktop. Use when building or changing a page, a row, a grid or a component that a TV draws, when the remote feels slow, when keys are lost, or before giving a performance number in a PR.
+description: Keep an app built with tv-ui fast on a slow TV - page switches made in steps behind a skeleton, held arrows that never wait for a card, row and card reuse, what may run while keys keep coming, pages loaded ahead by time with skeletons at the end and retries, the build for an old browser, the costs found in profiles, and how to measure on a TV, on Chromium 53 and on a desktop. Use when building or changing a page, a row, a grid or a component that a TV draws, when the remote feels slow, when keys are lost, or before giving a performance number in a PR.
 ---
 
 # Fast on a slow TV
@@ -67,6 +67,41 @@ short steps after a frame within a time budget, and others that wait until the r
   `SPRING_SCROLL_MAX_STEP` ms of motion, so a stall is a small delay and not a jump.
 - `fixedFocus` with `focusMask()` draws one ring that stays still while the cards move under it: no ring
   per card to animate. Scrolling moves one node; anything that sets a value per card per frame is wrong.
+
+## Loading ahead
+
+A row or grid read page by page must never make the remote, the wheel or a finger wait at its end while
+pages are left.
+
+- **Count from the farthest point**: the focus, or the last card in view, whichever is further. The wheel,
+  a drag, touch with its glide and a bar scroll without moving the focus. Read the last card in view from
+  the host: a rail's `listState(node).offset` in `onScroll` (it fires for a key's scroll, each pointer
+  frame and a layout), a grid's `view(node, "vertical").end` (a grid a page scrolls has no offset of its
+  own). Before the first scroll, take the first view's last card as the point: a jump from the focus to
+  it reads as a flight and asks for pages nobody needs.
+- **By time, not by a count of cards.** Keep what the point goes through while a page is asked for and
+  added: its pace (items a second over the last second, over at least 250 ms so two keys are not a
+  flight) times the time of an answer (a running average of the list's own, a guess before the first)
+  plus the time to add it, plus a few cards. A held key at 50 ms is 20 cards a second; a fixed 6 cards
+  ahead lasts 300 ms. A point that does not move asks for nothing.
+- **Ask early, add late.** While keys keep coming, ask for twice that and keep the pages aside; add them
+  only when fewer are left than the least that is needed, or once the remote rests. A page added lays a
+  row out again and costs a slow TV a key.
+- **No burst at start.** Ask for no later page of a row nobody is in: 30 rows asking for their second
+  page at once are 30 requests and 30 pages of cards on a TV's heap. Once the remote rests, the row that
+  holds the focus may get its next page; the others wait for the point to come.
+- **Skeletons at the end.** If the end is reached all the same (a slow connection), cards of the same
+  size and place stand after the last item while pages are left, and the focus and a held key go on
+  through them. Keep the cards by place (the card at place `i` has id `i`, a placeholder its own), so
+  the item that comes takes the same card: 0 px shift, the focus and the scroll stay. A grid whose page
+  centres the focused row also needs a row's place below its last one, or the page moves when rows come.
+  Add places past the first view a few at a time (a step each), never a page's twenty at once.
+- **Retries by themselves.** A later page that fails keeps what the row has and shows no message: ask for
+  it again after growing pauses (1, 3 and 9 s), then once each time the point nears the end, not more
+  often than every few seconds. Never an endless loop. The first page's error is the screen's to show.
+- **Measure** with trusted keys at 100 and 50 ms, the wheel, a drag and a touch flick, with answers
+  delayed by 0, 300 and 1000 ms and one page failing: stops at the end and the longest, the shift in px
+  when skeleton cards become cards, and the requests a page makes in its first 10 s, before and after.
 
 ## Old browsers
 
@@ -145,6 +180,8 @@ A new row or grid:
 - [ ] It makes what is near the view, reuses it, and reads its item through `slot()`.
 - [ ] A place not made yet takes the focus, and hands it over once made.
 - [ ] More data does not rebuild what is there, and is added while the remote rests.
+- [ ] Its next pages are asked for by time from the farthest of the focus and the last card in view, with
+      skeleton cards at its end while pages are left, and a failed page tried again by itself.
 
 A new component or a change to a card:
 
