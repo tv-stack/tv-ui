@@ -331,7 +331,7 @@ The drag is its own module: an app that does not import `@tv-ui/component/dialog
 
 ### Centered title
 
-`titleAlign="center"` centers the title and description across the full header width (when `closeButton` is shown without an `icon`, a matching spacer balances the × button on the left). It pairs naturally with `drag={dragToClose()}`:
+`titleAlign="center"` centers the title and description across the full header width, each line on its own, so a long description wraps into centered lines (when `closeButton` is shown without an `icon`, a matching spacer balances the × button on the left). It pairs naturally with `drag={dragToClose()}`:
 
 <tv-preview name="component/dialog/centeredTitle"></tv-preview>
 

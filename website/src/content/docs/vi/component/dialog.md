@@ -331,7 +331,7 @@ Phần kéo là một module riêng: ứng dụng không import `@tv-ui/componen
 
 ### Tiêu đề căn giữa
 
-`titleAlign="center"` căn giữa tiêu đề và mô tả theo toàn bộ chiều rộng phần đầu (khi có `closeButton` mà không có `icon`, một khoảng đệm tương ứng ở bên trái cân bằng với nút ×). Nó đi cùng `drag={dragToClose()}` rất gọn gàng:
+`titleAlign="center"` căn giữa tiêu đề và mô tả theo toàn bộ chiều rộng phần đầu, từng dòng một, nên mô tả dài xuống thành các dòng căn giữa (khi có `closeButton` mà không có `icon`, một khoảng đệm tương ứng ở bên trái cân bằng với nút ×). Nó đi cùng `drag={dragToClose()}` rất gọn gàng:
 
 <tv-preview name="component/dialog/centeredTitle"></tv-preview>
 

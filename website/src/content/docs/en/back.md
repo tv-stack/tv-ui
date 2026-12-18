@@ -38,10 +38,12 @@ The Return key reaches the page without `registerKey` (only the media and color 
 
 ## Asking before it exits
 
-Back on the first screen of a TV's app opens a question before the app leaves: a [Dialog](/components/dialog) with a title and a description, centered, and two buttons centered under them, **Exit** and **Cancel**. The focus is on Cancel, so a Back pressed once too often does not close the app:
+Back on the first screen of a TV's app opens a question before the app leaves: an [Alert Dialog](/components/alert-dialog) as it looks by default, a dark rounded panel with its title and description centered (a long description wraps, each line centered), and two buttons side by side under them, as wide as the panel together: **Cancel** on the left in gray, **Exit** on the right in the theme's text color (white with dark text on the dark theme). There is no drag pill, on a TV, a desktop or a touch screen. The focus is on Cancel, so a Back pressed once too often does not close the app; focus shows as the ring around the button, never a scale:
 
 - OK on Cancel, or Back again, closes the question, and the focus goes back to where it was (the card on the first screen).
-- Left moves to Exit; OK on it leaves the app (`exit`).
+- Right moves to Exit; OK on it leaves the app (`exit`).
+
+<tv-preview name="app/back/exitConfirm"></tv-preview>
 
 It shows where the app can exit: on LG webOS and Samsung Tizen with the default `exit` (`canExit()` from `@tv-ui/app/back`), and anywhere with an `exit` of the app's own. In a browser, Back on the first screen goes on to the browser, unasked. It is drawn above the app with the adapter's `overlay` extension, which `startSolidTV` and `startTvStack` turn on; under an adapter without one the app exits at once, as with `confirmExit: false`.
 
@@ -64,8 +66,8 @@ export const nav = createNavigation({
 
 | Text | Default |
 | --- | --- |
-| `title` | `Exit the app?` |
-| `description` | `You can open it again from the home screen.` |
+| `title` | `Exit` |
+| `description` | `Are you sure you want to exit?` |
 | `exit` | `Exit` |
 | `cancel` | `Cancel` |
 

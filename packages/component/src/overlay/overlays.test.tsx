@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { createSignal, flush } from "solid-js";
-import { mount, type TestNode } from "@tv-ui/adapter-test";
+import { mount, testMeasureText, type TestNode } from "@tv-ui/adapter-test";
 import { Box, List, Text } from "@tv-ui/base";
 import { Button } from "../button";
-import { ThemeProvider, darkTheme, desktopDarkTheme, lightTheme } from "../theme";
+import { ThemeProvider, darkTheme, desktopDarkTheme, focusRing, lightTheme } from "../theme";
 import { Dialog } from "../dialog";
 import { dragToClose } from "../dialog/drag";
 import { AlertDialog } from "../alert-dialog";
@@ -133,12 +133,13 @@ describe("styled Dialog", () => {
     // Column horizontal center matches the header's horizontal center.
     const columnStart = spacer!.props.width + gap;
     expect(columnStart + column!.props.width / 2).toBe(innerWidth / 2);
-    // Short title and description take their own measured width so align="center" centers them.
+    // Title and description are a centered column of lines, each line its own width, so every line is centered.
     const [titleNode, descNode] = column!.children;
-    expect(titleNode!.text).toBe("Settings");
-    expect(titleNode!.props.width).toBeUndefined();
-    expect(descNode!.text).toBe("Short subtitle");
-    expect(descNode!.props.width).toBeUndefined();
+    expect(titleNode!.props.align).toBe("center");
+    expect(titleNode!.children.map((l) => l.text)).toEqual(["Settings"]);
+    expect(titleNode!.children[0]!.props.width).toBeUndefined();
+    expect(descNode!.children.map((l) => l.text)).toEqual(["Short subtitle"]);
+    expect(descNode!.children[0]!.props.width).toBeUndefined();
   });
 
   test("titleAlign=\"center\" without closeButton uses the full header width without a left spacer", async () => {
@@ -158,8 +159,8 @@ describe("styled Dialog", () => {
     expect(column!.props.align).toBe("center");
     expect(column!.props.width).toBe(innerWidth);
     expect(column!.props.width / 2).toBe(innerWidth / 2);
-    expect(column!.children[0]!.props.width).toBeUndefined();
-    expect(column!.children[1]!.props.width).toBeUndefined();
+    expect(column!.children[0]!.children[0]!.props.width).toBeUndefined();
+    expect(column!.children[1]!.children[0]!.props.width).toBeUndefined();
   });
 
   test("titleAlign=\"center\" wraps long title/description at textWidth and adds no left spacer when icon is present", async () => {
@@ -179,8 +180,13 @@ describe("styled Dialog", () => {
     const [, column, close] = header.children;
     expect(column!.props.align).toBe("center");
     expect(close!.label).toBe("Close");
-    expect(column!.children[0]!.props.width).toBe(column!.props.width);
-    expect(column!.children[1]!.props.width).toBe(column!.props.width);
+    // Wrapped a line at a time: every line fits the column and is centered on its own.
+    for (const part of column!.children) {
+      expect(part.props.align).toBe("center");
+      expect(part.children.length).toBeGreaterThan(1);
+      expect(part.children.map((l) => l.text).join(" ")).toBe(longText);
+      for (const l of part.children) expect(testMeasureText(l.text, { fontSize: l.props.fontSize })).toBeLessThanOrEqual(column!.props.width);
+    }
   });
 
   test("dragToClose() pill renders cleanly with zero-radius theme alongside closeButton and titleAlign=\"center\"", async () => {
@@ -313,7 +319,9 @@ describe("styled AlertDialog", () => {
     const del = host.focused()!;
     expect(del.label).toBe("Delete");
     expect(del.props.style.color).toBe(darkTheme.colors.destructive);
-    expect(del.get("color")).toBe(darkTheme.colors.focus);
+    // Its own fill stays; the ring shows the focus.
+    expect(del.get("color")).toBe(darkTheme.colors.destructive);
+    expect(del.get("border")).toEqual(focusRing(darkTheme));
     host.key("enter");
     expect(onConfirm).toHaveBeenCalledOnce();
     expect(host.overlays).toHaveLength(2);
@@ -367,8 +375,46 @@ describe("styled AlertDialog", () => {
     const [column] = header.children;
     expect(column!.props.align).toBe("center");
     expect(column!.props.width).toBe(720 - 2 * darkTheme.spacing.lg);
-    expect(column!.children[0]!.props.width).toBeUndefined();
-    expect(column!.children[1]!.props.width).toBeUndefined();
+    expect(column!.children[0]!.children[0]!.props.width).toBeUndefined();
+    expect(column!.children[1]!.children[0]!.props.width).toBeUndefined();
+  });
+
+  test("by default its header is centered and Cancel and the action share the panel's width, Cancel first, each with the ring for focus", async () => {
+    const { host } = await mount(() => (
+      <ThemeProvider theme={darkTheme}>
+        <AlertDialog defaultOpen animated={false} title="Sign out" description="Viewed history might be lost. Continue to sign out?" confirmLabel="Confirm" />
+      </ThemeProvider>
+    ));
+    await settle();
+    const header = host.overlays[1]!.children[0]!.children[0]!.children[0]!;
+    expect(header.children[0]!.props.align).toBe("center");
+    const inner = 720 - 2 * darkTheme.spacing.lg;
+    expect(host.focused()?.label).toBe("Cancel");
+    const cancel = host.focused()!;
+    host.key("right");
+    const confirm = host.focused()!;
+    expect(confirm.label).toBe("Confirm");
+    expect([cancel.props.width, confirm.props.width]).toEqual([(inner - darkTheme.spacing.sm) / 2, (inner - darkTheme.spacing.sm) / 2]);
+    expect(cancel.props.height).toBe(darkTheme.typography.md.lineHeight + 2 * darkTheme.spacing.sm);
+    expect(cancel.get("color")).toBe(darkTheme.colors.secondary);
+    expect(confirm.get("color")).toBe(darkTheme.colors.foreground);
+    expect(confirm.get("border")).toEqual(focusRing(darkTheme));
+    expect(confirm.get("scale")).toBe(1);
+  });
+
+  test("its main action takes the theme's text color as its fill whatever the brand's primary, and the background's as its text", async () => {
+    const brand = { ...lightTheme, colors: { ...lightTheme.colors, primary: "#14b8a6ff" as const } };
+    const { host } = await mount(() => (
+      <ThemeProvider theme={brand}>
+        <AlertDialog defaultOpen animated={false} title="Exit" confirmLabel="Exit" focusConfirm />
+      </ThemeProvider>
+    ));
+    await settle();
+    const exit = host.focused()!;
+    expect(exit.label).toBe("Exit");
+    expect(exit.get("color")).toBe(brand.colors.foreground);
+    const label = (node: TestNode): TestNode | undefined => (node.text === "Exit" ? node : node.children.map(label).find(Boolean));
+    expect(label(exit)?.get("color")).toBe(brand.colors.background);
   });
 
   test("desktopDarkTheme AlertDialog with dragToClose() keeps the pill close above the title and slides down on pill click", async () => {

@@ -114,7 +114,7 @@ Rules the OTT app follows:
   `info.parent` (`@tv-ui/app/router` augments `RouteInfo`), found with the `match` you give
   `createNavigation`.
   On a screen without a parent (Home, the profiles) the frame asks first where the app can exit
-  (`ExitConfirm` from `@tv-ui/app/exit-confirm`: Exit and Cancel centered, the focus on Cancel; give
+  (`ExitConfirm` from `@tv-ui/app/exit-confirm`: the styled AlertDialog, Cancel and Exit side by side, the focus on Cancel; give
   its texts in the app's language with `createNavigation({ confirmExit: () => ({ title, description,
   exit, cancel }) })`, never a dialog of the app's own), then calls `exit` (default `exitApp` from
   `@tv-ui/app/back`: webOS's `platformBack`, Tizen's `exit`; elsewhere it returns `false` and the key

@@ -1590,9 +1590,9 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
-    spec("back: on the first screen Back asks before the app exits, the focus on Cancel; Back again or Cancel keeps the app open and gives the focus back; Exit leaves", async () => {
+    spec("back: on the first screen Back asks before the app exits, the focus on Cancel; Back again or Cancel keeps the app open and gives the focus back; Right then OK on Exit leaves", async () => {
       const exit = vi.fn(() => true);
-      const b = await backApp({ exit, confirmExit: () => ({ title: "Thoát ứng dụng?", exit: "Thoát", cancel: "Hủy" }) });
+      const b = await backApp({ exit, confirmExit: () => ({ title: "Thoát", description: "Bạn có chắc muốn thoát?", exit: "Thoát", cancel: "Hủy" }) });
       await b.a.wait(50);
       await b.a.key("ArrowRight");
       expect(b.a.focused()).toBe("Card 2");
@@ -1605,7 +1605,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(b.keyDown("GoBack", 461)).toBe(true);
       await b.a.wait(300);
       expect(b.a.focused()).toBe("Card 2");
-      // Cancel closes it too; Left goes to Exit, and OK on it leaves.
+      // Cancel closes it too; Right goes to Exit, and OK on it leaves.
       b.keyDown("Escape", 27);
       await b.a.wait(50);
       expect(b.a.focused()).toBe("Hủy");
@@ -1615,7 +1615,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(exit).not.toHaveBeenCalled();
       b.keyDown("Backspace", 8);
       await b.a.wait(50);
-      await b.a.key("ArrowLeft");
+      await b.a.key("ArrowRight");
       expect(b.a.focused()).toBe("Thoát");
       await b.a.key("Enter");
       expect(exit).toHaveBeenCalledTimes(1);
@@ -1640,7 +1640,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         expect(tv.keyDown("GoBack", 461)).toBe(true);
         await tv.a.wait(50);
         expect(tv.a.focused()).toBe("Cancel");
-        await tv.a.key("ArrowLeft");
+        await tv.a.key("ArrowRight");
         expect(tv.a.focused()).toBe("Exit");
         await tv.a.key("Enter");
         expect(platformBack).toHaveBeenCalledTimes(1);
@@ -1779,7 +1779,8 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         const headerBounds = a.host().bounds!(headerScope);
         const headerChildren = a.host().childNodes!(headerScope);
         const titleColumn = closeButton ? headerChildren[1]! : headerChildren[0]!;
-        const [titleNode, descNode] = a.host().childNodes!(titleColumn);
+        // Each part is a column of lines, each line centered on its own: read the first line.
+        const [titleNode, descNode] = a.host().childNodes!(titleColumn).map((part) => a.host().childNodes!(part)[0]!);
         const titleBounds = a.host().bounds!(titleNode!);
         const descBounds = a.host().bounds!(descNode!);
         const headerCenter = headerBounds.x + headerBounds.width / 2;
