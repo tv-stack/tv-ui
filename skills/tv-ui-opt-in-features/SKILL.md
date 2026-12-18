@@ -119,7 +119,8 @@ When you add an optional feature:
    `scripts/size/context-menu.tsx` (an Input extension), `scripts/size/tooltip.tsx` (an overlay) or
    `scripts/size/dialog-drag.tsx` (a feature of an overlay, `drag={dragToClose()}`; a rule in
    `scripts/size-check.mjs`, `DIALOG_DRAG`, keeps it out of every other app, the plain Dialog's
-   included).
+   included; `scripts/size/dialog-resize.tsx`, `resize={dialogResize()}`, is the same with
+   `DIALOG_RESIZE`).
 2. Add the feature's module paths to `FEATURE` (or to `UNUSED` for a component a plain app does not
    render) in `scripts/size-check.mjs`, so a leak into a plain app fails the check.
 3. Run:

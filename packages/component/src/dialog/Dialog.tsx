@@ -33,7 +33,7 @@ export interface DialogProps extends OmitProps<BaseDialogProps, "children" | "sc
   bodyLabel?: string;
   /** Dims the app behind it. Default `true`. */
   scrim?: boolean;
-  /** Its enter and exit: `false` for none. Default: the theme's motion. */
+  /** Its enter and exit (and, with `resize`, a change of its height): `false` for none. Default: the theme's motion. */
   animated?: boolean;
 }
 
@@ -41,7 +41,9 @@ export interface DialogProps extends OmitProps<BaseDialogProps, "children" | "sc
  * A styled dialog: a surface panel centered over a dimmed app, with a title, a description, a close
  * button, a body and a row of buttons. The remote moves between them with the arrows (Up and Down
  * between the header, the body and the buttons); Back, a press outside or the close button closes
- * it, and focus goes back to what opened it. It fades in and out with the theme's motion.
+ * it, and focus goes back to what opened it. It fades in and out with the theme's motion; with
+ * `resize={dialogResize()}` (from `@tv-ui/component/dialog/resize`) it eases to a new height when its
+ * content changes while it is open.
  */
 export function Dialog(props: DialogProps) {
   const theme = useTheme();

@@ -71,11 +71,13 @@ Every [Dialog](/base/dialog#props) prop except `x`, `y`, `width`, `height`, `top
 | --- | --- | --- | --- |
 | `side` | `"left" \| "right" \| "top" \| "bottom"` | `"right"` | The edge it lies along and slides in from. |
 | `size` | `number` | `640` across, `400` down | Its width (left, right) or height (top, bottom). |
+| `exitMotion` | `Motion` | `motion` | Its exit, when it leaves on another curve or time than it came (speeding off its edge after it slowed into place). Set on the panel once it is in, so every adapter eases the exit with it. |
+| `scrimMotion` | `Motion` | the panel's | The scrim's fade, both ways. |
 | `drag` | `DialogDrag` | | Drag to close on a touch screen or with a mouse: `dragToClose()` from `@tv-ui/base/dialog/drag`. With its pill, it is a bottom sheet whatever its `side` (its `size` kept 48 below the stage's top), with a pill to drag down. See [Dialog](/base/dialog#drag-to-close). Read once. |
 
 ## States
 
-As [Dialog](/base/dialog#states); with a `motion`, the panel's offset runs from outside the stage to its place, and the scrim fades. Under reduced motion it fades in and out in place instead.
+As [Dialog](/base/dialog#states); with a `motion`, the panel's offset runs from outside the stage to its place, and the scrim fades. It leaves on `exitMotion` when given one (the styled Sheet passes the theme's `motion.sheet.exit`), its scrim on `scrimMotion`. Under reduced motion it fades in and out in place instead.
 
 ## Focus and remote keys
 

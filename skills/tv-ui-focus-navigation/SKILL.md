@@ -158,6 +158,12 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   mouse (a Dialog stays centered); never on a TV with only its remote. The first focus still goes to
   the content: it sits in a box that `autofocus` targets, never the pill. OK on the pill closes, like
   a tap or a click; while it has the focus the pill (not the strip) takes the focus fill.
+- Overlay motion comes from the theme: a dialog on `motion` (in and out; its height eased while open
+  with the opt-in `resize={dialogResize()}`), a side sheet on `motion.sheet` (`enter`, `exit`, `scrim`;
+  the styled Sheet's fallback is 300 ms in, 200 ms out), each scrim on `colors.overlay` /
+  `colors.sheetOverlay`. Give a hand-built overlay the same tokens (`exitMotion`, `scrimMotion` on the
+  base Sheet), never literal durations or curves; move only `x`/`y`, `scale` and `alpha`, and let reduced
+  motion fade it.
 - An overlay's close reason says why it closed: Back, a press outside, a timer, or its × button (see
   `packages/core/src/overlay/index.ts`).
 - Overlay components need the adapter's `overlay` and `focus-scope` extensions. See the
