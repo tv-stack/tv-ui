@@ -1,4 +1,5 @@
 import type { Color, ThemeTokens } from "./tokens";
+import { withAlpha } from "./color";
 
 /** The gap between an outer focus ring and the control's edge when the theme sets none. */
 export const DEFAULT_RING_OFFSET = 3;
@@ -77,3 +78,23 @@ export const fieldFocus = (theme: ThemeTokens, color: Color = theme.colors.ring)
 
 /** The width of a focused field's own border: the theme's `borderWidth` when it sets one, else `focus.ringWidth`. */
 export const fieldFocusWidth = (theme: ThemeTokens): number => theme.borderWidth ?? theme.focus.ringWidth;
+
+/** How opaque the hover ring's default color is: `colors.foreground` at this alpha, when the theme sets no `colors.hover`. */
+export const HOVER_ALPHA = 0.4;
+
+/** The hover ring's color: `colors.hover`, else `colors.foreground` at {@link HOVER_ALPHA}. */
+export const hoverColor = (theme: ThemeTokens): Color => theme.colors.hover ?? withAlpha(theme.colors.foreground, HOVER_ALPHA);
+
+/** The hover ring's width: half the focus ring's, at least 1, so hover reads lighter than focus. */
+export const hoverWidth = (theme: ThemeTokens): number => Math.max(1, Math.round(theme.focus.ringWidth / 2));
+
+/**
+ * The pointer's hover look on a control as a host `border`: an outer ring like the focus ring (outside
+ * the box `focus.ringOffset` away, corners following its radius, taking no room and moving nothing),
+ * thinner ({@link hoverWidth}) and in {@link hoverColor}. Always outside, whatever `focus.ring` says.
+ */
+export const hoverRing = (theme: ThemeTokens, width: number = hoverWidth(theme)): RingBorder => ({
+  width,
+  color: hoverColor(theme),
+  offset: theme.focus.ringOffset ?? DEFAULT_RING_OFFSET,
+});

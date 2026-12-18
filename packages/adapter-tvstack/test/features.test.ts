@@ -158,7 +158,11 @@ runFeatures("tvstack", {
         return f ? metaOf(f)?.props.label : undefined;
       },
       focusLook: (node) => !!metaOf(node as Node)?.focused() && k.focusLook(),
-      hovered: (node) => !!metaOf(node as Node)?.hovered(),
+      // The $hover state as the style sheet takes it: never on the node that holds the focus.
+      hovered: (node) => {
+        const m = metaOf(node as Node);
+        return !!m?.hovered() && !m.focused();
+      },
       // The app's and the overlays' (a menu draws above the app).
       labels: () => [...labels(adapter.app), ...labels(k.overlayRoot)],
       async key(name) {

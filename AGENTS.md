@@ -405,25 +405,31 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   under the pointer (`packages/adapter-solidtv/src/pointer.ts`); it never moves, steals or clears
   the focus or a list's `selected`, and a real key clears it. A click or a tap focuses what it hits
   (each list around it selects it, `focusNode` in `packages/adapter-solidtv/src/press.ts`) and
-  presses it. The hover look is shared and is a color change, never a ring (the ring is the
-  focus's alone): under a theme and once `usePointer` runs (it sets the look, so an app without a
-  pointer carries none of its code), base `Focusable` (`packages/base/src/host/components.ts`) gives a
-  style sheet without its own `$hover` its frame's color when it has its own inner border (a
-  Select: `colors.mutedForeground` at the same width, nothing thicker, no second border), else its
-  fill tinted `HOVER_TINT` (12%) toward `colors.foreground`, or `colors.background` for a fill
-  already near the foreground (`hoverTint` in `packages/core/src/color.ts`; a transparent fill
-  becomes a faint foreground), else nothing. So a pressable gives its fill through `style`, never
-  as a bare `color` prop, or the hover look never reaches it (a Menu's items: `hoverColor`,
-  `destructiveHoverColor`, a faint `destructive` in the styled kit). A drag handle shows `grab`
-  over it and holds `grabbing` (`host.setCursor`) while it drags (the dialog's pill strip). Cards
-  keep their own hover ring (`Card`'s artwork: a tint would not show over a picture). Never make
-  hover move focus.
+  presses it. The node that holds the focus never takes `$hover`, whether its focus look shows or
+  the pointer hides it (`focusVisible`): a focused control looks the same hovered or not (solidtv:
+  `holds` and an effect on `activeElement` in `src/pointer.ts`, which also takes the look off a hovered
+  node the focus comes to; tvstack: `$hover` and a forwarded hover are off while `m.focused()`). The
+  hover look is shared and is the hover ring: under a theme and once `usePointer` runs (it sets the
+  look, so an app without a pointer carries none of its code), base `Focusable`
+  (`packages/base/src/host/components.ts`) gives a style sheet without its own `$hover` core's
+  `hoverRing(theme)`: an outer ring like the focus ring (outside the box `focus.ringOffset` away,
+  corners following its radius, no room taken, nothing moved or resized), `hoverWidth` (half the focus
+  ring's, at least 1) in `hoverColor` (the optional `colors.hover` token, else `colors.foreground` at
+  `HOVER_ALPHA`, 40%), so hover and focus never look alike; its base value (width 0) takes it off
+  again. A control with its own inner border (a Select) turns that border `colors.mutedForeground` at
+  the same width instead, nothing thicker, no second border. Rows in a panel keep a faint fill (a
+  ring would cross the rows beside them): a Menu's and an Input edit menu's items (`hoverColor`,
+  `destructiveHoverColor`, `HOVER_TINT` 12% through `hoverTint`), Tree View and Accordion rows. Pictures
+  (`Card`'s artwork, the hero's thumbnails) take an `imageRing` in `hoverColor` at `hoverWidth`, tight to
+  the picture as the focus ring is. A drag handle shows `grab` over it and holds `grabbing`
+  (`host.setCursor`) while it drags (the dialog's pill strip). Spec "hover: the hover ring shows
+  outside a control the focus is not on…" in `test/features.tsx`. Never make hover move focus.
 - The focus look under the pointer is opt-in: the adapter's `focusVisible`
   (`@tv-ui/adapter-solidtv/focus-visible`, a pointer extension, so it runs only with `usePointer`)
   takes the `$focus` state off the focused node while the mouse moves, a button goes down, the wheel
   turns or a finger touches, and puts it back at the next real key other than Shift, Control, Alt or
   Meta, before the key acts (an arrow moves on in the same press). The focus itself and every list's
-  `selected` stay; hover then shows on the focused node too, and focus a click gives lands without the
+  `selected` stay; the focused node still takes no hover look, and focus a click gives lands without the
   look. The adapter's optional `focusVisible()` turns `false` meanwhile (`HostAdapter.focusVisible`),
   and every component that draws a focus look from its own focus state reads it through
   `useFocusVisible()` (`packages/base/src/host/components.ts`; always `true` without the extension):

@@ -828,7 +828,8 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       () => {
         const style = (props.style ?? {}) as Record<string, any>;
         const on: Record<StateName, boolean> = {
-          $hover: m.hovered() || !!forwarded?.hovered(),
+          // The node that holds the focus shows its focus look alone, even while the pointer hides it.
+          $hover: (m.hovered() && !m.focused()) || !!forwarded?.hovered(),
           // The focus look hides while the pointer is in use (the focus-visible extension).
           $focus: (m.focused() || !!forwarded?.focused()) && focusLook(),
           $pressed: !!props.states?.$pressed,
@@ -928,7 +929,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         if ("src" in props) boxImage(node, m, props);
         styleBox(node, m, props);
         // A focusable's states reach the boxes inside it only with @solidtv/solid's `forwardStates`.
-        const forward = kind === "focusable" ? (props.forwardStates ? { focused: () => m.focused() && focusLook(), hovered: m.hovered } : null) : useContext(Forward);
+        const forward = kind === "focusable" ? (props.forwardStates ? { focused: () => m.focused() && focusLook(), hovered: () => m.hovered() && !m.focused() } : null) : useContext(Forward);
         insert(node, () =>
           createComponent(Forward, {
             value: forward,

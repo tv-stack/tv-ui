@@ -1,5 +1,5 @@
 import { Show, createMemo, omit, untrack, type Component } from "solid-js";
-import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, type ThemeTokens, imageRing, noImageRing } from "@tv-ui/component";
+import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, type ThemeTokens, hoverColor, hoverWidth, imageRing, noImageRing } from "@tv-ui/component";
 import { motionOf, textOf } from "../shared/style";
 import { CardArtwork, type ArtworkLoading } from "./Artwork";
 
@@ -109,7 +109,8 @@ export function Card(props: CardProps) {
   const frame = createMemo(() => ({
     border: noImageRing(theme),
     $focus: { border: ring ? imageRing(theme) : noImageRing(theme) },
-    $hover: { border: imageRing(theme, theme.colors.mutedForeground, theme.borderWidth ?? Math.max(2, Math.round(theme.focus.ringWidth / 2))) },
+    // The hover ring hugs the picture as the focus ring does, thinner and in the hover color.
+    $hover: { border: imageRing(theme, hoverColor(theme), hoverWidth(theme)) },
   }));
   return (
     // Disabled, a list's arrows skip the whole card (@solidtv/solid reads the list's own child; other adapters look inside).
