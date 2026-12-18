@@ -1,6 +1,6 @@
 ---
 title: Back
-description: How Back works on every platform a tv-ui app runs on - the remote's Back on LG webOS and Samsung Tizen, Escape and Backspace, the browser's Back, the mouse's back button, the desktop's shortcuts, a phone's Back gesture - as one path from @tv-ui/app/router - the open layer closes first, then the screen goes back, and on the first screen a TV's app exits.
+description: How Back works on every platform a tv-ui app runs on - the remote's Back on LG webOS and Samsung Tizen, Escape and Backspace, the browser's Back, the mouse's back button, the desktop's shortcuts, a phone's Back gesture - as one path from @tv-ui/app/router - the open layer closes first, then the screen goes back, and on the first screen a TV's app asks, then exits.
 group: Guide
 order: 1.55
 ---
@@ -10,7 +10,7 @@ Every platform has its own ways to go back: a remote's Back key, a keyboard's Es
 1. The focused control, which keeps a key it uses: a field that is editing keeps Backspace and closes its keyboard on Back.
 2. The open layer: a dialog, a sheet, a menu, a popover, a full-screen viewer or player drawn as a `Layer`. It closes and gives the focus back to what opened it.
 3. The screen: `nav.back()` goes to the previous history entry, or to the route's `info.parent` on the entry the app was opened at (a deep link). The focus comes back to the card that opened the screen, on the first frame.
-4. On the first screen: `exit` (below). A TV's app exits; anywhere else the key is left unhandled.
+4. On the first screen: a TV's app asks before it exits ([below](#asking-before-it-exits)), then calls `exit`; anywhere else the key is left unhandled.
 
 Nothing to wire: `nav.Frame` does it. Nothing runs per frame, and a TV pays one key test per key.
 
@@ -18,8 +18,8 @@ Nothing to wire: `nav.Frame` does it. Nothing runs per frame, and a TV pays one 
 
 | Platform | Ways to go back | On the first screen |
 | --- | --- | --- |
-| LG webOS | The remote's Back (`GoBack`, key code 461; an old engine sends the code alone). | `webOS.platformBack()` (`PalmSystem.platformBack()` without webOSTV.js): back to where the app was opened from. |
-| Samsung Tizen | The remote's Return (`XF86Back`, key code 10009). It needs no `tizen.tvinputdevice.registerKey`. Exit is the TV's own and closes the app. | `tizen.application.getCurrentApplication().exit()`. |
+| LG webOS | The remote's Back (`GoBack`, key code 461; an old engine sends the code alone). | Asks, then `webOS.platformBack()` (`PalmSystem.platformBack()` without webOSTV.js): back to where the app was opened from. |
+| Samsung Tizen | The remote's Return (`XF86Back`, key code 10009). It needs no `tizen.tvinputdevice.registerKey`. Exit is the TV's own and closes the app. | Asks, then `tizen.application.getCurrentApplication().exit()`. |
 | Android TV, Fire TV, other boxes | Back as the app's shell or browser sends it to the page: Escape (the `tvs` phone shell), `GoBack` or `BrowserBack`. | Left unhandled: the shell closes the app. |
 | A browser on a desktop | Escape; Backspace (not while text is typed); the browser's Back button; Alt+Left, and Cmd+[ or Cmd+Left on a Mac (not while text is typed); the mouse's back button. | Nothing: the app stays on its first screen. |
 | A browser on a phone or a tablet | Android's Back button or gesture, iOS's swipe from the edge: the browser's Back (`popstate`). | The browser leaves the app's page, as on any site. |
@@ -36,6 +36,41 @@ Set `"disableBackHistoryAPI": true` in the app's `appinfo.json` (the `tvs` CLI's
 
 The Return key reaches the page without `registerKey` (only the media and color keys need it). Keep `hwkey-event="enable"` in `config.xml` (the `tvs` CLI's Tizen package sets it).
 
+## Asking before it exits
+
+Back on the first screen of a TV's app opens a question before the app leaves: a [Dialog](/components/dialog) with a title and a description, centered, and two buttons centered under them, **Exit** and **Cancel**. The focus is on Cancel, so a Back pressed once too often does not close the app:
+
+- OK on Cancel, or Back again, closes the question, and the focus goes back to where it was (the card on the first screen).
+- Left moves to Exit; OK on it leaves the app (`exit`).
+
+It shows where the app can exit: on LG webOS and Samsung Tizen with the default `exit` (`canExit()` from `@tv-ui/app/back`), and anywhere with an `exit` of the app's own. In a browser, Back on the first screen goes on to the browser, unasked. It is drawn above the app with the adapter's `overlay` extension, which `startSolidTV` and `startTvStack` turn on; under an adapter without one the app exits at once, as with `confirmExit: false`.
+
+Its texts are English by default. Give them in the app's language, as an object or as a function read each time it opens, so a language switch shows:
+
+```tsx
+import { createNavigation } from "@tv-ui/app/router";
+import { t } from "./i18n";
+
+export const nav = createNavigation({
+  match: (path) => Router.match(path),
+  confirmExit: () => ({
+    title: t("exit.title"),
+    description: t("exit.description"),
+    exit: t("exit.exit"),
+    cancel: t("exit.cancel"),
+  }),
+});
+```
+
+| Text | Default |
+| --- | --- |
+| `title` | `Exit the app?` |
+| `description` | `You can open it again from the home screen.` |
+| `exit` | `Exit` |
+| `cancel` | `Cancel` |
+
+The question is `ExitConfirm` from `@tv-ui/app/exit-confirm` (`open`, `onOpenChange`, `onExit`, `text`), for an app that builds its own frame.
+
 ## Options
 
 ```tsx
@@ -43,8 +78,8 @@ import { createNavigation } from "@tv-ui/app/router";
 
 export const nav = createNavigation({
   match: (path) => Router.match(path),
-  // Ask before leaving: open a dialog of the app's own and take the key.
-  exit: () => (setAskExit(true), true),
+  // Exit at once, without the question.
+  confirmExit: false,
   // Leave the mouse's back button and Alt+Left to the browser.
   backButtons: false,
 });
@@ -52,10 +87,11 @@ export const nav = createNavigation({
 
 | Option | What it does | Default |
 | --- | --- | --- |
-| `exit` | Called with Back on the first screen (no entry the app added and no `info.parent`). Return `true` when it took the key. `false` leaves the key unhandled everywhere. | `exitApp`: webOS's `platformBack`, Tizen's `exit`, elsewhere nothing (the key goes on) |
+| `exit` | Leaves the app, from Back on the first screen (no entry the app added and no `info.parent`), once the question is answered. Return `true` when it did. `false` leaves the key unhandled everywhere. | `exitApp`: webOS's `platformBack`, Tizen's `exit`, elsewhere nothing (the key goes on) |
+| `confirmExit` | The question before `exit`: its texts (an object, or a function read each time it opens). `false` exits at once. | on, in English, where the app can exit |
 | `backButtons` | The mouse's back button (`mouse`) and the desktop's Back shortcuts (`shortcuts`), sent down the same path. `false`, or `{ mouse: false }` and `{ shortcuts: false }`, leaves them to the browser. | both on |
 
-`exitApp`, `sendBack` (Back down the focus path as an Escape key, returning whether something took it) and `listenBackButtons` are exported from `@tv-ui/app/back` for an app without the router: `AppFrame`'s `onBack` returns `false` on its first screen, and the app calls `exitApp()` there.
+`exitApp`, `canExit`, `sendBack` (Back down the focus path as an Escape key, returning whether something took it) and `listenBackButtons` are exported from `@tv-ui/app/back` for an app without the router: `AppFrame`'s `onBack` returns `false` on its first screen, and the app calls `exitApp()` there.
 
 ## In a component
 
@@ -63,4 +99,4 @@ A layer closes on Back by itself (`Layer`'s `onBack`, which a Dialog, a Sheet, a
 
 ## Check it
 
-On every platform: open a card, open a dialog on its screen, press Back once (the dialog closes, the screen stays), press it again (the screen goes back and the card that opened it is focused), and press it on the first screen (a TV's app exits). In a browser do the same with its Back button and with the mouse's back button. The shared feature suite runs these specs on both adapters (`back:` in `test/features.tsx`).
+On every platform: open a card, open a dialog on its screen, press Back once (the dialog closes, the screen stays), press it again (the screen goes back and the card that opened it is focused), and press it on the first screen (a TV's app asks: Back again keeps it open, Exit leaves). In a browser do the same with its Back button and with the mouse's back button. The shared feature suite runs these specs on both adapters (`back:` in `test/features.tsx`).

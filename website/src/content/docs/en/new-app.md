@@ -126,19 +126,20 @@ Each default, what it does, and how to turn it off. The adapters columns say whe
 | Scroll bars | Every list a block or a screen scrolls draws a bar on a desktop (drags with a press) and on a touch screen (shows while it scrolls); none on a TV. | `AppFrame` with `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` hides them at runtime (`createScrollBarSetting()` keeps the user's choice) | yes | yes |
 | Focus and scroll given back | Back to a screen restores the focus and the scroll position and remembered item of every list on the screen (every rail, vertical list, and the page itself), shown at once on the first frame with no scroll or focus animation, including windowed rails and paged rails whose restored offset is past the first page. | `nav.Frame` (`useFocusMemory`) | Use `AppFrame` with your own `onBack` | yes | yes |
 | Routes for a remote | One history entry per screen: the remote's Back and the browser's Back are one step; a deep link's Back opens the route's `info.parent`; a static host's 404 page comes back through `?route=`. | `createNavigation` | Do not import `@tv-ui/app/router` | yes | yes |
-| Back everywhere | The remote's Back (webOS 461, Tizen 10009), Escape, Backspace, the browser's Back (`popstate`: its button, a phone's gesture), the mouse's back button and Alt+Left or Cmd+[ take one path: the open layer closes first, then the screen goes back; on the first screen webOS's `platformBack` or Tizen's `exit` ([Back](/docs/back)). | `nav.Frame` (`@tv-ui/app/back`) | `createNavigation({ exit: false, backButtons: false })` | yes | yes |
+| Back everywhere | The remote's Back (webOS 461, Tizen 10009), Escape, Backspace, the browser's Back (`popstate`: its button, a phone's gesture), the mouse's back button and Alt+Left or Cmd+[ take one path: the open layer closes first, then the screen goes back; on the first screen a TV's app asks (Exit / Cancel, the focus on Cancel), then webOS's `platformBack` or Tizen's `exit` ([Back](/docs/back)). | `nav.Frame` (`@tv-ui/app/back`, `@tv-ui/app/exit-confirm`) | `createNavigation({ exit: false, backButtons: false })`; `confirmExit: false` exits unasked | yes | yes |
 | Links | A [`Link`](/base/link) with a path of the app's own goes there as a screen on the stack (`push`), so Back comes back. | `nav.Frame` (a `LinkProvider`) | Put your own `LinkProvider` inside the frame | yes | yes |
 | Focus reveal | Focus that lands far away is scrolled into view, and an item a click focuses that a list cuts at its edge just far enough to show in full; a long grid makes only the rows near the view, a long rail only the cards; `listState` and `restoreList` let focus memory restore every list's scroll on Back. | `reveal` extension | `off: ["reveal"]` | yes | yes |
 | Hover, scroll, drag | Hover looks; the wheel and the bars scroll lists; a press or a swipe drags any list that scrolls, with a bar or without one (a row of chips, a rail). | `hover`, `scroll`, `dragScroll` extensions | `off: ["hover", "scroll", "dragScroll"]` | yes | yes |
 | Nearest visible | After the pointer scrolled a list, a key into it, or an arrow along it, lands on what shows instead of scrolling back. | `nearestVisible` extension | `off: ["nearestVisible"]` | yes | yes |
 | Focus visible | The focus ring hides while the pointer is in use and comes back at the next key. | `focusVisible` extension | `off: ["focusVisible"]` | yes | yes |
 | Precise text cut | Text cut by `maxLines` (a card's title) keeps every character that fits before `…`, not only whole words, measured once per change with the renderer's font. | `truncate` extension | `off: ["truncate"]` | yes | yes |
+| Overlay | Dialogs, menus, popovers and selects drawn above the app (the exit question among them). | `overlay` extension | `off: ["overlay"]` (the app then exits unasked) | yes | yes |
 | Touch | On anything with a touch screen: a tap presses with no hover, a swipe scrolls and glides, the page never pans or zooms. | `touch` extension, the preset's CSS | `off: ["touch"]` | yes | yes |
 | Page | No page zoom or scroll, the canvas takes every gesture, the body fixed on a phone, the build's base for `appRoot()`, and WebGL or the Canvas2D fallback for `@solidtv/renderer`. | `tvApp` | `tvApp({ html: false })` | yes | yes |
 | Lean router | The router's server-functions client (about 13 KB) swapped for a no-op module: an app on a static host has no server. | `tvApp` | Alias `@solidjs/web/server-functions` yourself | yes | yes |
 | Base URL | `APP_BASE`, else `<BASE_PATH>/apps/<name>/preview/` in the docs site's build, else relative, so the build runs from any folder (a TV's local files). | `tvApp` | `base` in your Vite config wins | yes | yes |
 
-Under `@tv-ui/adapter-tvstack`, `startTvStack` takes the same extensions from the adapter's subpaths of the same names (`tvStackDefaults(off)`), with the same `off`, `extensions` and `add` options. The adapter's other extensions (`overlay`, `image`, `clipboard`, `motion`, `right-click`, `paste-files`, `live-texture`, `live-viewport`, `desktop`) are the app's to add: `startTvStack({ add: [overlay, image] })`, as on `@tv-ui/adapter-solidtv`.
+Under `@tv-ui/adapter-tvstack`, `startTvStack` takes the same extensions from the adapter's subpaths of the same names (`tvStackDefaults(off)`), with the same `off`, `extensions` and `add` options. The adapter's other extensions (`image`, `clipboard`, `motion`, `right-click`, `paste-files`, `live-texture`, `live-viewport`, `desktop`) are the app's to add: `startTvStack({ add: [image, motion] })`, as on `@tv-ui/adapter-solidtv`.
 
 `off` leaves an extension out but keeps its code in the bundle. To keep the bytes out too, list the extensions yourself: `startSolidTV({ extensions: [focusScope, reveal] })` imports only those.
 
@@ -238,9 +239,9 @@ From the [size check](https://github.com/tv-stack/tv-ui/blob/main/scripts/size-c
 | --- | --- |
 | `@tv-ui/app` (`stage`, `setupBrowser`) | about 0.6 KB |
 | `@tv-ui/app/frame` (`AppFrame`, the scroll bars) | about 2.4 KB |
-| `@tv-ui/app/router` (`createNavigation`, the frame, the focus memory, [Back](/docs/back) on every platform) | about 4.9 KB |
-| `@tv-ui/app/solidtv` (every default extension) and the frame | about 9.5 KB |
-| `@tv-ui/app/tvstack` (every default extension) and the frame, over an app with one styled Input on `@tv-ui/adapter-tvstack` | about 7.4 KB |
+| `@tv-ui/app/router` (`createNavigation`, the frame, the focus memory, [Back](/docs/back) on every platform and its exit question) | about 9.8 KB |
+| `@tv-ui/app/solidtv` (every default extension) and the frame | about 10.0 KB |
+| `@tv-ui/app/tvstack` (every default extension) and the frame, over an app with one styled Input on `@tv-ui/adapter-tvstack` | about 7.6 KB |
 | `@tv-ui/app/viewport` and the adapter's `liveViewport` (the opt-in [live resize](#live-resize)) | about 2.3 KB |
 | The adapter's `desktop` extension, with the focus scope | about 1.5 KB on solidtv, 0.9 KB on tvstack |
 | `@tv-ui/app/fps` (the opt-in [FPS counter](/docs/fps), with its graph), over the frame | about 1.1 KB |

@@ -1,6 +1,6 @@
 ---
 title: Quay lại
-description: Quay lại hoạt động thế nào trên mọi nền tảng một ứng dụng tv-ui chạy - phím Back của remote trên LG webOS và Samsung Tizen, Escape và Backspace, nút Back của trình duyệt, nút lùi của chuột, phím tắt trên máy tính, cử chỉ Back trên điện thoại - qua một đường duy nhất từ @tv-ui/app/router - lớp đang mở đóng trước, rồi màn hình lùi lại, và ở màn hình đầu ứng dụng TV thoát.
+description: Quay lại hoạt động thế nào trên mọi nền tảng một ứng dụng tv-ui chạy - phím Back của remote trên LG webOS và Samsung Tizen, Escape và Backspace, nút Back của trình duyệt, nút lùi của chuột, phím tắt trên máy tính, cử chỉ Back trên điện thoại - qua một đường duy nhất từ @tv-ui/app/router - lớp đang mở đóng trước, rồi màn hình lùi lại, và ở màn hình đầu ứng dụng TV hỏi rồi mới thoát.
 group: Guide
 order: 1.55
 ---
@@ -10,7 +10,7 @@ Mỗi nền tảng có cách quay lại riêng: phím Back của remote, Escape 
 1. Điều khiển đang có focus, giữ lại phím mà nó dùng: một ô đang nhập giữ Backspace và đóng bàn phím của nó khi Back.
 2. Lớp đang mở: dialog, sheet, menu, popover, trình xem hay trình phát toàn màn hình vẽ bằng `Layer`. Nó đóng lại và trả focus về chỗ đã mở nó.
 3. Màn hình: `nav.back()` về mục lịch sử trước, hoặc về `info.parent` của route khi đang ở mục ứng dụng được mở (một deep link). Focus trở về đúng thẻ đã mở màn hình, ngay khung hình đầu.
-4. Ở màn hình đầu: `exit` (xem dưới). Ứng dụng TV thoát; ở nơi khác phím được để lại, không xử lý.
+4. Ở màn hình đầu: ứng dụng TV hỏi trước khi thoát ([xem dưới](#hỏi-trước-khi-thoát)), rồi gọi `exit`; ở nơi khác phím được để lại, không xử lý.
 
 Không cần nối gì: `nav.Frame` làm việc này. Không có gì chạy mỗi khung hình, và TV chỉ tốn một phép kiểm tra cho mỗi phím.
 
@@ -18,8 +18,8 @@ Không cần nối gì: `nav.Frame` làm việc này. Không có gì chạy mỗ
 
 | Nền tảng | Cách quay lại | Ở màn hình đầu |
 | --- | --- | --- |
-| LG webOS | Phím Back của remote (`GoBack`, mã 461; engine cũ chỉ gửi mã). | `webOS.platformBack()` (`PalmSystem.platformBack()` khi không có webOSTV.js): về nơi đã mở ứng dụng. |
-| Samsung Tizen | Phím Return của remote (`XF86Back`, mã 10009). Không cần `tizen.tvinputdevice.registerKey`. Phím Exit do TV xử lý và đóng ứng dụng. | `tizen.application.getCurrentApplication().exit()`. |
+| LG webOS | Phím Back của remote (`GoBack`, mã 461; engine cũ chỉ gửi mã). | Hỏi, rồi `webOS.platformBack()` (`PalmSystem.platformBack()` khi không có webOSTV.js): về nơi đã mở ứng dụng. |
+| Samsung Tizen | Phím Return của remote (`XF86Back`, mã 10009). Không cần `tizen.tvinputdevice.registerKey`. Phím Exit do TV xử lý và đóng ứng dụng. | Hỏi, rồi `tizen.application.getCurrentApplication().exit()`. |
 | Android TV, Fire TV, các box khác | Back như shell hay trình duyệt của ứng dụng gửi vào trang: Escape (shell điện thoại của `tvs`), `GoBack` hoặc `BrowserBack`. | Để lại không xử lý: shell đóng ứng dụng. |
 | Trình duyệt trên máy tính | Escape; Backspace (không khi đang gõ chữ); nút Back của trình duyệt; Alt+Left, và Cmd+[ hoặc Cmd+Left trên Mac (không khi đang gõ chữ); nút lùi của chuột. | Không làm gì: ứng dụng ở lại màn hình đầu. |
 | Trình duyệt trên điện thoại, máy tính bảng | Nút hoặc cử chỉ Back của Android, vuốt từ mép của iOS: nút Back của trình duyệt (`popstate`). | Trình duyệt rời trang của ứng dụng, như với mọi trang web. |
@@ -36,6 +36,41 @@ Nút Back của chính trình duyệt (nút bấm, cử chỉ trên điện tho�
 
 Phím Return tới trang mà không cần `registerKey` (chỉ các phím media và phím màu cần). Giữ `hwkey-event="enable"` trong `config.xml` (gói Tizen của CLI `tvs` đặt sẵn).
 
+## Hỏi trước khi thoát
+
+Back ở màn hình đầu của ứng dụng TV mở một câu hỏi trước khi ứng dụng rời đi: một [Dialog](/components/dialog) có tiêu đề và mô tả căn giữa, cùng hai nút căn giữa bên dưới, **Exit** và **Cancel**. Focus nằm ở Cancel, nên bấm Back thừa một lần không đóng ứng dụng:
+
+- OK trên Cancel, hoặc Back lần nữa, đóng câu hỏi, và focus trở về chỗ cũ (thẻ trên màn hình đầu).
+- Phím trái sang Exit; OK trên đó rời ứng dụng (`exit`).
+
+Nó hiện ở nơi ứng dụng thoát được: trên LG webOS và Samsung Tizen với `exit` mặc định (`canExit()` từ `@tv-ui/app/back`), và ở mọi nơi khi ứng dụng có `exit` riêng. Trong trình duyệt, Back ở màn hình đầu đi tiếp tới trình duyệt, không hỏi. Nó được vẽ phía trên ứng dụng bằng extension `overlay` của adapter, mà `startSolidTV` và `startTvStack` bật sẵn; với adapter không có nó, ứng dụng thoát ngay, như khi `confirmExit: false`.
+
+Chữ của nó mặc định là tiếng Anh. Hãy đưa chúng theo ngôn ngữ của ứng dụng, dạng object hoặc hàm được đọc mỗi lần nó mở, để đổi ngôn ngữ là thấy ngay:
+
+```tsx
+import { createNavigation } from "@tv-ui/app/router";
+import { t } from "./i18n";
+
+export const nav = createNavigation({
+  match: (path) => Router.match(path),
+  confirmExit: () => ({
+    title: t("exit.title"),
+    description: t("exit.description"),
+    exit: t("exit.exit"),
+    cancel: t("exit.cancel"),
+  }),
+});
+```
+
+| Chữ | Mặc định |
+| --- | --- |
+| `title` | `Exit the app?` |
+| `description` | `You can open it again from the home screen.` |
+| `exit` | `Exit` |
+| `cancel` | `Cancel` |
+
+Câu hỏi là `ExitConfirm` từ `@tv-ui/app/exit-confirm` (`open`, `onOpenChange`, `onExit`, `text`), cho ứng dụng tự dựng khung của mình.
+
 ## Tùy chọn
 
 ```tsx
@@ -43,8 +78,8 @@ import { createNavigation } from "@tv-ui/app/router";
 
 export const nav = createNavigation({
   match: (path) => Router.match(path),
-  // Hỏi trước khi rời: mở dialog riêng của ứng dụng và nhận phím.
-  exit: () => (setAskExit(true), true),
+  // Thoát ngay, không hỏi.
+  confirmExit: false,
   // Để nút lùi của chuột và Alt+Left cho trình duyệt.
   backButtons: false,
 });
@@ -52,10 +87,11 @@ export const nav = createNavigation({
 
 | Tùy chọn | Tác dụng | Mặc định |
 | --- | --- | --- |
-| `exit` | Được gọi khi Back ở màn hình đầu (không có mục nào ứng dụng thêm và không có `info.parent`). Trả về `true` khi đã nhận phím. `false` để phím lại không xử lý ở mọi nơi. | `exitApp`: `platformBack` của webOS, `exit` của Tizen, nơi khác không làm gì (phím đi tiếp) |
+| `exit` | Rời ứng dụng, từ Back ở màn hình đầu (không có mục nào ứng dụng thêm và không có `info.parent`), sau khi câu hỏi được trả lời. Trả về `true` khi đã rời. `false` để phím lại không xử lý ở mọi nơi. | `exitApp`: `platformBack` của webOS, `exit` của Tizen, nơi khác không làm gì (phím đi tiếp) |
+| `confirmExit` | Câu hỏi trước `exit`: chữ của nó (object, hoặc hàm được đọc mỗi lần nó mở). `false` thoát ngay. | bật, tiếng Anh, ở nơi ứng dụng thoát được |
 | `backButtons` | Nút lùi của chuột (`mouse`) và các phím tắt Back trên máy tính (`shortcuts`), gửi xuống cùng đường. `false`, hoặc `{ mouse: false }` và `{ shortcuts: false }`, để chúng cho trình duyệt. | bật cả hai |
 
-`exitApp`, `sendBack` (gửi Back xuống đường focus dưới dạng phím Escape, trả về có gì nhận nó không) và `listenBackButtons` được export từ `@tv-ui/app/back` cho ứng dụng không dùng router: `onBack` của `AppFrame` trả về `false` ở màn hình đầu, và ứng dụng gọi `exitApp()` ở đó.
+`exitApp`, `canExit`, `sendBack` (gửi Back xuống đường focus dưới dạng phím Escape, trả về có gì nhận nó không) và `listenBackButtons` được export từ `@tv-ui/app/back` cho ứng dụng không dùng router: `onBack` của `AppFrame` trả về `false` ở màn hình đầu, và ứng dụng gọi `exitApp()` ở đó.
 
 ## Trong một component
 
@@ -63,4 +99,4 @@ Một lớp tự đóng khi Back (`onBack` của `Layer`, mà Dialog, Sheet, Men
 
 ## Kiểm tra
 
-Trên mọi nền tảng: mở một thẻ, mở một dialog trên màn hình đó, bấm Back một lần (dialog đóng, màn hình giữ nguyên), bấm lần nữa (màn hình lùi lại và thẻ đã mở nó có focus), rồi bấm ở màn hình đầu (ứng dụng TV thoát). Trong trình duyệt làm lại với nút Back của nó và với nút lùi của chuột. Bộ kiểm thử tính năng dùng chung chạy các spec này trên cả hai adapter (`back:` trong `test/features.tsx`).
+Trên mọi nền tảng: mở một thẻ, mở một dialog trên màn hình đó, bấm Back một lần (dialog đóng, màn hình giữ nguyên), bấm lần nữa (màn hình lùi lại và thẻ đã mở nó có focus), rồi bấm ở màn hình đầu (ứng dụng TV hỏi: Back lần nữa giữ nó mở, Exit thì rời). Trong trình duyệt làm lại với nút Back của nó và với nút lùi của chuột. Bộ kiểm thử tính năng dùng chung chạy các spec này trên cả hai adapter (`back:` trong `test/features.tsx`).

@@ -17,6 +17,15 @@ interface PlatformGlobals {
 }
 
 /**
+ * Whether {@link exitApp} can leave the app here: LG webOS or Samsung Tizen. The exit confirmation
+ * shows only where it can (a browser's Back on the first screen leaves the page, unasked).
+ */
+export function canExit(): boolean {
+  const g = globalScope as PlatformGlobals;
+  return !!(g.webOS?.platformBack || g.PalmSystem?.platformBack || g.tizen?.application?.getCurrentApplication);
+}
+
+/**
  * Leaves the app the way its platform does on Back from the first screen: LG webOS goes back to where
  * the app was opened from (`webOS.platformBack()`, or `PalmSystem.platformBack()` without webOSTV.js),
  * Samsung Tizen exits (`tizen.application.getCurrentApplication().exit()`). Returns `false` on any other

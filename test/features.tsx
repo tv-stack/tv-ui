@@ -21,7 +21,7 @@ import { linkMenu } from "@tv-ui/base/link/menu";
 import { LinkStatus } from "@tv-ui/base/link/status";
 import { dragToClose } from "@tv-ui/base/dialog/drag";
 import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
-import { createNavigation } from "@tv-ui/app/router";
+import { createNavigation, type NavigationOptions } from "@tv-ui/app/router";
 import { createRouter } from "@solidjs/router";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
 import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Dialog as StyledDialog, ThemeProvider } from "@tv-ui/component";
@@ -1075,9 +1075,9 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
     /**
      * An app on @tv-ui/app's navigation over a browser's history (a stand-in that fires `popstate` as
      * a browser does, after the step): Home with three cards, each opening /title/<n>, whose "More"
-     * opens a Dialog. `exit` is the navigation's.
+     * opens a Dialog. `exit` and `confirmExit` are the navigation's.
      */
-    const backApp = async (exit?: () => boolean | void) => {
+    const backApp = async (options: Pick<NavigationOptions, "exit" | "confirmExit"> = {}) => {
       const url = new URL("http://tv.test/");
       const stack: { state: unknown; href: string }[] = [{ state: null, href: url.href }];
       let at = 0;
@@ -1136,7 +1136,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         vi.stubGlobal("history", browser);
         vi.stubGlobal("location", url);
         Object.assign(window, { history: browser, location: url, scrollTo() {} });
-        nav = createNavigation({ root: "/", match: (path) => Router.match(path), exit });
+        nav = createNavigation({ root: "/", match: (path) => Router.match(path), ...options });
         const Router = createRouter({
           base: "/",
           scrollRestoration: false,
@@ -1251,10 +1251,70 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
-    spec("back: on the first screen Back calls the navigation's exit (a TV's app exits); without one taking it the key goes on to the platform", async () => {
+    spec("back: on the first screen Back asks before the app exits, the focus on Cancel; Back again or Cancel keeps the app open and gives the focus back; Exit leaves", async () => {
+      const exit = vi.fn(() => true);
+      const b = await backApp({ exit, confirmExit: () => ({ title: "Thoát ứng dụng?", exit: "Thoát", cancel: "Hủy" }) });
+      await b.a.wait(50);
+      await b.a.key("ArrowRight");
+      expect(b.a.focused()).toBe("Card 2");
+      // Back: the question, on Cancel.
+      expect(b.keyDown("GoBack", 461)).toBe(true);
+      await b.a.wait(50);
+      expect(exit).not.toHaveBeenCalled();
+      expect(b.a.focused()).toBe("Hủy");
+      // Back again closes it: the focus goes back to the card.
+      expect(b.keyDown("GoBack", 461)).toBe(true);
+      await b.a.wait(300);
+      expect(b.a.focused()).toBe("Card 2");
+      // Cancel closes it too; Left goes to Exit, and OK on it leaves.
+      b.keyDown("Escape", 27);
+      await b.a.wait(50);
+      expect(b.a.focused()).toBe("Hủy");
+      await b.a.key("Enter");
+      await b.a.wait(300);
+      expect(b.a.focused()).toBe("Card 2");
+      expect(exit).not.toHaveBeenCalled();
+      b.keyDown("Backspace", 8);
+      await b.a.wait(50);
+      await b.a.key("ArrowLeft");
+      expect(b.a.focused()).toBe("Thoát");
+      await b.a.key("Enter");
+      expect(exit).toHaveBeenCalledTimes(1);
+      expect(b.url.pathname).toBe("/");
+      cleanup();
+    });
+
+    spec("back: the exit question shows where the app can exit (webOS, Tizen); in a browser Back on the first screen goes on to the browser, unasked", async () => {
+      const g = globalThis as { webOS?: { platformBack: () => void } };
+      const b = await backApp();
+      await b.a.wait(50);
+      // A browser: no platform to exit to, nothing asks.
+      expect(b.keyDown("Escape", 27)).toBe(false);
+      await b.a.wait(50);
+      expect(b.a.focused()).toBe("Card 1");
+      cleanup();
+      const platformBack = vi.fn();
+      g.webOS = { platformBack };
+      try {
+        const tv = await backApp();
+        await tv.a.wait(50);
+        expect(tv.keyDown("GoBack", 461)).toBe(true);
+        await tv.a.wait(50);
+        expect(tv.a.focused()).toBe("Cancel");
+        await tv.a.key("ArrowLeft");
+        expect(tv.a.focused()).toBe("Exit");
+        await tv.a.key("Enter");
+        expect(platformBack).toHaveBeenCalledTimes(1);
+      } finally {
+        delete g.webOS;
+      }
+      cleanup();
+    });
+
+    spec("back: with confirmExit false Back on the first screen calls the navigation's exit at once; when it does not take it the key goes on to the platform", async () => {
       let takes = true;
       const exit = vi.fn(() => takes);
-      const b = await backApp(exit);
+      const b = await backApp({ exit, confirmExit: false });
       await b.a.wait(50);
       expect(b.keyDown("GoBack", 461)).toBe(true);
       expect(exit).toHaveBeenCalledTimes(1);

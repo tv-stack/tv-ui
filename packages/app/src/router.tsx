@@ -6,15 +6,17 @@
 // `?route=<path>`: `restoreRoute` puts the URL back before the router reads it. Every way to go back
 // takes one path (./back): the remote's Back, Escape and Backspace, the browser's Back (`popstate`:
 // its button, a phone's Back gesture, a shortcut), the mouse's back button and the desktop's shortcuts
-// close an open layer first, then go back a screen; on the first screen a TV's app exits.
+// close an open layer first, then go back a screen; on the first screen a TV's app asks, then exits
+// (./exit-confirm).
 import { useBeforeLeave, useLocation, useNavigate, type Navigator } from "@solidjs/router";
-import { omit, onCleanup, runWithOwner, type Element } from "solid-js";
-import type { HostNode } from "@tv-ui/base";
+import { createSignal, omit, onCleanup, runWithOwner, type Element } from "solid-js";
+import { useHost, type HostNode } from "@tv-ui/base";
 import { LinkProvider } from "@tv-ui/base/link";
 import { AppFrame, type AppFrameProps } from "./frame";
 import { forgetFocus, useFocusMemory } from "./focus-memory";
 import { appRoot } from "./browser";
-import { exitApp, listenBackButtons, sendBack, type BackButtonOptions } from "./back";
+import { canExit, exitApp, listenBackButtons, sendBack, type BackButtonOptions } from "./back";
+import { ExitConfirm, type ExitConfirmText } from "./exit-confirm";
 
 export { appRoot };
 
@@ -44,13 +46,20 @@ export interface NavigationOptions {
   /** The router's matches for a path, deepest last: `(path) => Router.match(path)`. */
   match: (path: string) => readonly { info?: { parent?: (params: Record<string, string | undefined>) => string }; params: Record<string, string | undefined> }[];
   /**
-   * Called with Back on the first screen (no entry the app added, no `info.parent`): return `true` when
-   * it took the key. Default {@link exitApp}: LG webOS goes back to where the app was opened from,
-   * Samsung Tizen exits, and anywhere else the key goes on unhandled (a phone shell then closes the
-   * app). `false` leaves the key unhandled everywhere. An app that asks before it exits opens its
-   * dialog here and returns `true`.
+   * Leaves the app, from Back on the first screen (no entry the app added, no `info.parent`) once
+   * {@link confirmExit} is answered: return `true` when it did. Default {@link exitApp}: LG webOS goes
+   * back to where the app was opened from, Samsung Tizen exits, and anywhere else the key goes on
+   * unhandled (a phone shell then closes the app). `false` leaves the key unhandled everywhere.
    */
   exit?: (() => boolean | void) | false;
+  /**
+   * Back on the first screen asks before the app exits ({@link ExitConfirm}: the question, Exit and
+   * Cancel, the focus on Cancel; Back again or Cancel keeps the app open), where the app can exit: on
+   * webOS and Tizen with the default `exit` (`canExit`), anywhere with an `exit` of the app's own.
+   * Give its texts in the app's language here, or a function read each time it opens (i18n). `false`
+   * exits at once. Default: on, in English.
+   */
+  confirmExit?: ExitConfirmText | (() => ExitConfirmText) | false;
   /**
    * The mouse's back button and the desktop's Back shortcuts (Alt+Left; Cmd+[ and Cmd+Left on a Mac,
    * never while text is typed), heard by the frame and sent down the same path as the remote's Back,
@@ -134,7 +143,17 @@ export function createNavigation(options: NavigationOptions): Navigation {
     );
     // Key handlers can run under an owner where Solid refuses signal writes: navigate with none.
     const exit = options.exit ?? exitApp;
-    const onBack = () => (runWithOwner(null, back) as boolean) || (!fromHistory && !!exit && exit() === true);
+    const confirm = options.confirmExit ?? {};
+    // The question needs the adapter's Overlay; without one the app exits at once, as before.
+    const asks = confirm !== false && !!exit && !!useHost().Overlay && (!!options.exit || canExit());
+    const [asking, setAsking] = createSignal(false);
+    const leave = () => {
+      if (!exit) return false;
+      if (!asks) return exit() === true;
+      runWithOwner(null, () => setAsking(true));
+      return true;
+    };
+    const onBack = () => (runWithOwner(null, back) as boolean) || (!fromHistory && leave());
     // The browser's Back (its button, a phone's Back gesture, a shortcut it runs itself): the same
     // Back down the focus path. A layer or a screen that takes it keeps the entry (the router steps
     // forward again); one that reaches back() lets the router show the entry the browser went to.
@@ -159,7 +178,20 @@ export function createNavigation(options: NavigationOptions): Navigation {
       );
     return (
       <LinkProvider navigate={(to) => runWithOwner(null, () => push(to))}>
-        <AppFrame {...omit(props, "screen")} ref={(n: HostNode) => (frame = n)} onBack={onBack} />
+        <AppFrame {...omit(props, "screen", "children")} ref={(n: HostNode) => (frame = n)} onBack={onBack}>
+          {props.children}
+          {asks && (
+            <ExitConfirm
+              open={asking()}
+              onOpenChange={(open) => setAsking(open)}
+              onExit={() => {
+                setAsking(false);
+                if (exit) exit();
+              }}
+              text={typeof confirm === "function" ? confirm() : confirm || undefined}
+            />
+          )}
+        </AppFrame>
       </LinkProvider>
     );
   }

@@ -113,9 +113,12 @@ Rules the OTT app follows:
   step. At depth 0 (a deep link), open the route's parent in place: each route names it in
   `info.parent` (`@tv-ui/app/router` augments `RouteInfo`), found with the `match` you give
   `createNavigation`.
-  On a screen without a parent (Home, the profiles) the frame calls `createNavigation`'s `exit`
-  (default `exitApp` from `@tv-ui/app/back`: webOS's `platformBack`, Tizen's `exit`; elsewhere it
-  returns `false` and the key goes on to the platform, so a phone shell closes the app).
+  On a screen without a parent (Home, the profiles) the frame asks first where the app can exit
+  (`ExitConfirm` from `@tv-ui/app/exit-confirm`: Exit and Cancel centered, the focus on Cancel; give
+  its texts in the app's language with `createNavigation({ confirmExit: () => ({ title, description,
+  exit, cancel }) })`, never a dialog of the app's own), then calls `exit` (default `exitApp` from
+  `@tv-ui/app/back`: webOS's `platformBack`, Tizen's `exit`; elsewhere it returns `false` and the key
+  goes on to the platform, so a phone shell closes the app).
 - **Back on every platform** (`packages/app/src/back.ts`, wired by `nav.Frame`; docs page `back.md`):
   the browser's Back (`popstate`, a phone's Back gesture) is heard through the router's
   `useBeforeLeave` and sent down the focus path as an Escape key (`sendBack`): an open layer that

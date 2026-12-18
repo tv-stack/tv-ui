@@ -1,7 +1,16 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { exitApp, isBackShortcut, listenBackButtons, sendBack } from "./back";
+import { canExit, exitApp, isBackShortcut, listenBackButtons, sendBack } from "./back";
 
 afterEach(() => vi.unstubAllGlobals());
+
+test("canExit: only where exitApp can leave the app (webOS, Tizen)", () => {
+  expect(canExit()).toBe(false);
+  vi.stubGlobal("PalmSystem", { platformBack() {} });
+  expect(canExit()).toBe(true);
+  vi.unstubAllGlobals();
+  vi.stubGlobal("tizen", { application: { getCurrentApplication: () => ({}) } });
+  expect(canExit()).toBe(true);
+});
 
 test("exitApp: LG webOS goes back to where the app was opened from, Samsung Tizen exits, anywhere else it does nothing", () => {
   expect(exitApp()).toBe(false);

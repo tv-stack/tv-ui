@@ -39,6 +39,10 @@
       "types": "./dist/router.d.ts",
       "import": "./dist/router.js"
     },
+    "./exit-confirm": {
+      "types": "./dist/exit-confirm.d.ts",
+      "import": "./dist/exit-confirm.js"
+    },
     "./back": {
       "types": "./dist/back.d.ts",
       "import": "./dist/back.js"
