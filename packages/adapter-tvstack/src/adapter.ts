@@ -588,17 +588,6 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
   };
 
   addLayer({
-    order: 5,
-    // A press outside an overlay's box reaches its `onPressOutside`.
-    down(p) {
-      const { overlay } = target(p.x, p.y);
-      for (const o of [...overlayRoot.children]) {
-        if (o === overlay || metas.get(o)?.props.inert) continue;
-        call(() => metas.get(o)?.props.onPressOutside?.());
-      }
-    },
-  });
-  addLayer({
     order: 20,
     down(p) {
       if (p.type === "touch") lastTouch = Date.now();
@@ -644,8 +633,9 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       if (!clicking) return;
       clicking = false;
       if (canceled) return;
-      // The click lands where the press ends, as a page's click does: focused there, then pressed.
-      const node = pressableAt(p.x, p.y);
+      // The click lands where the press ends, as a page's click does (in the layer it went down on,
+      // with the overlay extension): focused there, then pressed.
+      const node = hooks.click ? hooks.click(p.x, p.y) : pressableAt(p.x, p.y);
       if (!node) return;
       if (focused !== node) focusNode(node, "none");
       press(node);
@@ -1169,6 +1159,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     addLayer,
     addKeyLayer,
     pressableAt,
+    hitIn: (node, x, y) => (runLayout(stage.root), hit(node, x, y)),
     local,
     eventAt,
     cursor,

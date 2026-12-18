@@ -232,7 +232,18 @@ Khi nó mở, focus đi tới điểm dừng focus đầu tiên bên trong (ho�
 
 ## Chuột và con trỏ
 
-Khi [`usePointer`](/base/pointer) đang chạy, lần nhấn và rê chuột chỉ tới nội dung của dialog. Một lần nhấn lên lớp phủ, hoặc bất kỳ đâu ngoài bảng, gọi `onPressOutside` (đóng nó trừ khi `closeOnPressOutside` là `false`); khi không có lớp phủ, ứng dụng vẫn không nhận lần nhấn nào khi nó đang mở.
+Khi [`usePointer`](/base/pointer) đang chạy, lần nhấn và rê chuột chỉ tới nội dung của dialog: dialog là modal. Một lần nhấn lên lớp phủ, hoặc bất kỳ đâu ngoài bảng, gọi `onPressOutside` (đóng nó trừ khi `closeOnPressOutside` là `false`); khi không có lớp phủ, ứng dụng vẫn không nhận lần nhấn nào khi nó đang mở.
+
+Lớp phủ giữ mọi thao tác con trỏ trên ứng dụng, từ lúc dialog mở tới khi nó rời đi xong:
+
+- **Không gì phía sau bị nhấn.** Lần nhấn đóng dialog dừng ở đó: cú click của nó, và thao tác kéo theo sau, không tới được gì phía sau, dù dialog đã đóng (hoặc đang rời đi) khi nút chuột được nhả. Một lần nhấn rơi vào lớp mà nó bắt đầu.
+- **Không rê chuột, không con trỏ chuột** phía sau, **không click phải** (click phải lên lớp phủ không đóng dialog và không mở menu phía sau), và **không con lăn, kéo hay vuốt**: màn hình phía sau giữ nguyên vị trí cuộn, khi dialog đang mở và sau khi nó đóng.
+- **Khi đang rời đi**, bảng cho con trỏ đi qua nhưng lớp phủ vẫn giữ nó, nên cú click thứ hai lúc nó mờ dần cũng không nhấn gì.
+- **Các lớp chồng nhau.** Một lần nhấn lên lớp phủ trên cùng chỉ tới các lớp phía trên nó: dialog trên một sheet tự đóng một mình, sheet ở lại tới khi có lần nhấn lên lớp phủ của chính nó.
+
+Một [Popover](/base/popover) không có lớp phủ và không phải modal: một lần nhấn bên ngoài đóng nó và đi tiếp tới thứ nằm dưới.
+
+`Layer` làm điều tương tự cho một lớp phủ của riêng bạn khi nó có `scrim` (`"#00000000"` cho một lớp modal không làm tối).
 
 ## Cảm ứng
 

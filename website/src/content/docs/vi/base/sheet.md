@@ -83,7 +83,7 @@ Như [Dialog](/base/dialog#focus-và-phím-remote). Mặc định sheet giữ c�
 
 ## Chuột và con trỏ
 
-Như [Dialog](/base/dialog#chuột-và-con-trỏ): một lần nhấn lên lớp phủ đóng nó.
+Như [Dialog](/base/dialog#chuột-và-con-trỏ): một lần nhấn lên lớp phủ đóng nó mà không nhấn gì phía sau, và một dialog trên sheet tự đóng một mình.
 
 ## Cảm ứng
 

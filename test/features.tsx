@@ -24,7 +24,7 @@ import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 import { createNavigation, type NavigationOptions } from "@tv-ui/app/router";
 import { createRouter } from "@solidjs/router";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
-import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Dialog as StyledDialog, ThemeProvider } from "@tv-ui/component";
+import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Dialog as StyledDialog, Popover as StyledPopover, Sheet as StyledSheet, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
 import { ELLIPSIS, SCROLL_LAG, boundaries, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 
@@ -694,6 +694,238 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(behind.get().offset).toBe(0);
       expect(a.focused()).toBe("Body");
       behind.stop();
+      cleanup();
+    });
+
+    spec("modal: under an open dialog the pointer reaches nothing behind it: no click, hover, cursor, right click, tap, drag or wheel; the arrows stay in it", async () => {
+      const page = { list: undefined as HostNode | undefined, rail: undefined as HostNode | undefined, rows: [] as HostNode[], chips: [] as HostNode[] };
+      const pressed = vi.fn();
+      const menu = vi.fn();
+      const [open, setOpen] = createSignal(true);
+      const ui = () => (
+        <ThemeProvider theme={darkTheme}>
+          <Box width={1920} height={1080}>
+            <List ref={(n) => (page.list = n)} orientation="vertical" gap={0} width={1800} height={2400} scroll="edge">
+              <List ref={(n) => (page.rail = n)} gap={0} width={4000} height={400} scroll="auto">
+                {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                  <Button ref={(n) => (page.chips[i] = n)} label={`Chip ${i}`} width={500} height={400} onPress={pressed} onContextMenu={menu} />
+                ))}
+              </List>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Button ref={(n) => (page.rows[i] = n)} label={`Row ${i}`} width={1800} height={400} onPress={pressed} onContextMenu={menu} />
+              ))}
+            </List>
+            <StyledDialog open={open()} onOpenChange={setOpen} closeOnPressOutside={false} animated={false} title="Settings" width={600}>
+              <Button label="Inside" autofocus width={400} height={80} />
+            </StyledDialog>
+          </Box>
+        </ThemeProvider>
+      );
+      const a = await mount(ui, ["overlay", "focusScope", "scroll", "dragScroll", "touch", "rightClick", "hover"]);
+      await a.wait(50);
+      await a.layout();
+      const behind = metricsOf(a, page.list!);
+      const rail = metricsOf(a, page.rail!, "horizontal");
+      expect(a.focused()).toBe("Inside");
+      // (100, 200): over a chip of the rail behind the scrim, left of the panel.
+      const [x, y] = [100, 200];
+      await a.mouseMove(x, y);
+      expect(a.hovered(page.chips[0]!)).toBe(false);
+      expect(a.cursor()).toBe("");
+      await a.click(x, y);
+      await a.wait(50);
+      expect(pressed).not.toHaveBeenCalled();
+      expect(a.focused()).toBe("Inside");
+      await a.contextMenu(x, y);
+      expect(menu).not.toHaveBeenCalled();
+      await a.touchStart(x, y);
+      await a.touchEnd(x, y);
+      await a.wait(50);
+      expect(pressed).not.toHaveBeenCalled();
+      expect(a.focused()).toBe("Inside");
+      // A drag and a swipe over the scrim move neither list behind it.
+      await a.mouseDown(x, 700);
+      await a.mouseDrag(x, 650);
+      await a.mouseDrag(x, 550);
+      await a.mouseDrag(x, 450);
+      await a.mouseUp(x, 450);
+      await a.touchStart(x, 200);
+      await a.touchMove(x + 0, 200);
+      await a.touchMove(x + 100, 200);
+      await a.touchMove(x + 200, 200);
+      await a.touchEnd(x + 200, 200);
+      await a.mouseMove(x, 700);
+      await a.wheel(x, 700, 0, 400);
+      await a.wait(1200);
+      expect(behind.get().offset).toBe(0);
+      expect(rail.get().offset).toBe(0);
+      expect(pressed).not.toHaveBeenCalled();
+      expect(a.focused()).toBe("Inside");
+      // The arrows stay in the dialog: its button and its close button.
+      for (const k of ["ArrowUp", "ArrowUp", "ArrowLeft", "ArrowRight", "ArrowDown", "ArrowDown", "ArrowLeft"]) {
+        await a.key(k);
+        expect(["Inside", "Close"]).toContain(a.focused());
+      }
+      expect(behind.get().offset).toBe(0);
+      // Closed, the page is where it was and takes the pointer again.
+      setOpen(false);
+      await a.wait(100);
+      expect(behind.get().offset).toBe(0);
+      await a.click(x, y);
+      await a.wait(50);
+      expect(pressed).toHaveBeenCalledTimes(1);
+      behind.stop();
+      rail.stop();
+      cleanup();
+    });
+
+    /** A page of buttons behind a modal: each press counted by label. */
+    const modalPage = () => {
+      const pressed: string[] = [];
+      const page = { list: undefined as HostNode | undefined };
+      const behind = () => (
+        <List ref={(n) => (page.list = n)} orientation="vertical" gap={0} width={1800} height={2000} scroll="edge">
+          {[0, 1, 2, 3, 4].map((i) => (
+            <Button label={`Row ${i}`} width={1800} height={400} onPress={() => pressed.push(`Row ${i}`)} />
+          ))}
+        </List>
+      );
+      return { pressed, page, behind };
+    };
+
+    for (const animated of [false, true]) {
+      spec(`modal: a click or a tap on the scrim closes the dialog and presses nothing behind it${animated ? ", while it leaves too" : ""}; a right click does neither`, async () => {
+        const { pressed, page, behind } = modalPage();
+        const [open, setOpen] = createSignal(true);
+        const menu = vi.fn();
+        // A slow exit (2 s), so a click lands while it runs.
+        const theme = animated ? { ...darkTheme, motion: { ...darkTheme.motion, duration: 2000 } } : darkTheme;
+        const ui = () => (
+          <ThemeProvider theme={theme}>
+            <Box width={1920} height={1080}>
+              {behind()}
+              <StyledDialog open={open()} onOpenChange={setOpen} animated={animated} title="Settings" width={600}>
+                <Button label="Inside" autofocus width={400} height={80} onContextMenu={menu} />
+              </StyledDialog>
+            </Box>
+          </ThemeProvider>
+        );
+        const a = await mount(ui, ["overlay", "focusScope", "scroll", "dragScroll", "touch", "rightClick"]);
+        const settle = animated ? 2200 : 300;
+        await a.wait(settle);
+        await a.layout();
+        const list = metricsOf(a, page.list!);
+        expect(a.focused()).toBe("Inside");
+        // A right click on the scrim (over Row 0) keeps the dialog open and opens no menu behind it.
+        await a.mouseMove(100, 200);
+        await a.contextMenu(100, 200);
+        await a.wait(50);
+        expect(open()).toBe(true);
+        // A click there closes it; the click presses nothing behind it.
+        await a.click(100, 200);
+        await a.wait(50);
+        expect(open()).toBe(false);
+        expect(pressed).toEqual([]);
+        if (animated) {
+          // While it leaves, its scrim still holds the pointer: a second click presses nothing either.
+          await a.click(100, 200);
+          await a.wait(50);
+          expect(pressed).toEqual([]);
+        }
+        await a.wait(settle);
+        // Gone, the page takes the pointer again; it has not scrolled.
+        expect(list.get().offset).toBe(0);
+        setOpen(true);
+        await a.wait(settle);
+        await a.layout();
+        expect(a.focused()).toBe("Inside");
+        await a.touchStart(100, 200);
+        await a.touchEnd(100, 200);
+        await a.wait(50);
+        expect(open()).toBe(false);
+        expect(pressed).toEqual([]);
+        await a.wait(settle);
+        await a.click(100, 200);
+        await a.wait(50);
+        expect(pressed).toEqual(["Row 0"]);
+        expect(list.get().offset).toBe(0);
+        list.stop();
+        cleanup();
+      });
+    }
+
+    spec("modal: a dialog over a sheet: a click on the dialog's scrim closes the dialog alone, then one on the sheet's scrim the sheet; nothing behind is pressed", async () => {
+      const { pressed, behind } = modalPage();
+      const [sheet, setSheet] = createSignal(true);
+      const [dialog, setDialog] = createSignal(false);
+      let inSheet: HostNode | undefined;
+      const ui = () => (
+        <ThemeProvider theme={darkTheme}>
+          <Box width={1920} height={1080}>
+            {behind()}
+            <StyledSheet open={sheet()} onOpenChange={setSheet} animated={false} side="right" title="Filters" size={600}>
+              <Button ref={(n) => (inSheet = n)} label="In sheet" autofocus width={400} height={80} onPress={() => setDialog(true)} />
+            </StyledSheet>
+            <StyledDialog open={dialog()} onOpenChange={setDialog} animated={false} title="Confirm" width={500}>
+              <Button label="In dialog" autofocus width={300} height={80} />
+            </StyledDialog>
+          </Box>
+        </ThemeProvider>
+      );
+      const a = await mount(ui, ["overlay", "focusScope", "scroll", "touch"]);
+      await a.wait(50);
+      await a.layout();
+      expect(a.focused()).toBe("In sheet");
+      await a.key("Enter");
+      await a.wait(50);
+      await a.layout();
+      expect(a.focused()).toBe("In dialog");
+      // Over Row 0, on the dialog's scrim (the sheet's below it): only the dialog closes.
+      await a.click(100, 200);
+      await a.wait(50);
+      expect(dialog()).toBe(false);
+      expect(sheet()).toBe(true);
+      expect(pressed).toEqual([]);
+      // A tap does the same.
+      await a.focus(inSheet!);
+      await a.key("Enter");
+      await a.wait(50);
+      await a.layout();
+      expect(dialog()).toBe(true);
+      await a.touchStart(100, 200);
+      await a.touchEnd(100, 200);
+      await a.wait(50);
+      expect(dialog()).toBe(false);
+      expect(sheet()).toBe(true);
+      expect(pressed).toEqual([]);
+      await a.touchStart(100, 200);
+      await a.touchEnd(100, 200);
+      await a.wait(50);
+      expect(sheet()).toBe(false);
+      expect(pressed).toEqual([]);
+      cleanup();
+    });
+
+    spec("modal: a popover is not modal: a press outside closes it and goes on to what is under it, as before", async () => {
+      const { pressed, behind } = modalPage();
+      const [open, setOpen] = createSignal(true);
+      const ui = () => (
+        <ThemeProvider theme={darkTheme}>
+          <Box width={1920} height={1080}>
+            {behind()}
+            <StyledPopover open={open()} onOpenChange={setOpen} point={{ x: 1000, y: 100 }}>
+              <Button label="In popover" autofocus width={300} height={80} />
+            </StyledPopover>
+          </Box>
+        </ThemeProvider>
+      );
+      const a = await mount(ui, ["overlay", "focusScope", "scroll"]);
+      await a.wait(300);
+      await a.layout();
+      await a.click(100, 200);
+      await a.wait(50);
+      expect(open()).toBe(false);
+      expect(pressed).toEqual(["Row 0"]);
       cleanup();
     });
 

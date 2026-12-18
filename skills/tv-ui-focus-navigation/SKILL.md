@@ -352,6 +352,13 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   the foreground (`hoverTint`, `packages/core/src/color.ts`; a transparent fill becomes a faint foreground); one with neither gets none. The focused node shows
   no hover look (its `$focus`, added later, wins). Give a style sheet its own `$hover` to change it
   (`Card` keeps a ring on its artwork, the theme's `borderWidth` wide, where a tint would not show).
+- A layer with a scrim (Dialog, AlertDialog, Sheet, your own `Layer` with `scrim`) is modal: until
+  its exit ends, nothing behind it takes a press, hover, cursor, right click, drag, wheel or touch. A
+  press lands in the layer it went down on, so the click of a press on a scrim that closes its dialog
+  presses nothing behind it; `onPressOutside` reaches only the layers above the one pressed (a dialog
+  over a sheet closes alone), for the main button only. Never add a full-stage Focusable or a listener
+  of your own to block the app: give the layer a scrim (`"#00000000"` to not dim). A Popover, with no
+  scrim, lets a press outside go on after it closes. Specs `modal:` in `test/features.tsx`.
 - With the adapter's `scroll` extension and a Scroll Bar on a list (`scrollBar` prop or
   `<ScrollBar target>`), the wheel and the trackpad scroll that list by pixels instead, and focus
   stays where it was: the innermost list that can still move along the wheel's axis takes the

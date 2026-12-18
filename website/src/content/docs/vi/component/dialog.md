@@ -418,7 +418,7 @@ Khi [`usePointer`](/base/pointer) đang chạy:
 
 - **Rê chuột** đánh dấu nút dưới con trỏ, chỉ bên trong dialog; click chuyển focus tới nó và bấm nó.
 - **Click** nhấn một nút; một ô nhập bắt đầu chỉnh sửa.
-- **Click bên ngoài** bảng sẽ đóng dialog (`reason` là `"outside"`), trừ khi `closeOnPressOutside` là `false`. Ứng dụng phía sau không nhận rê chuột hay lần nhấn nào khi một dialog đang mở, dù có lớp phủ hay không.
+- **Click bên ngoài** bảng sẽ đóng dialog (`reason` là `"outside"`), trừ khi `closeOnPressOutside` là `false`. Cú click đó không nhấn gì phía sau, và click phải lên vùng bị làm tối không làm gì. Ứng dụng phía sau không nhận rê chuột, con trỏ chuột hay lần nhấn nào khi một dialog đang mở, dù có lớp phủ hay không, kể cả khi nó đang rời đi; dialog trên một sheet tự đóng một mình (xem [Base: Chuột và con trỏ](/base/dialog#chuột-và-con-trỏ)).
 - **Con lăn**, trackpad và **kéo** cuộn một phần thân cuộn theo từng pixel, và thanh cuộn của nó (thanh cuộn mặc định của ứng dụng) kéo được. Chúng chỉ tới dialog: màn hình phía sau không bao giờ cuộn, và con lăn trên vùng bị làm tối không cuộn gì.
 
 ## Cảm ứng
