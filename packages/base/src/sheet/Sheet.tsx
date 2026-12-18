@@ -1,6 +1,6 @@
-import { omit, type Element } from "solid-js";
+import { createEffect, createSignal, omit, type Element } from "solid-js";
 import { sheetRect, type SheetSide } from "@tv-ui/core/overlay";
-import { type OmitProps, useViewport } from "../host";
+import { type Motion, type OmitProps, useViewport } from "../host";
 import { Layer, OverlayProvider } from "../overlay";
 import { DIALOG_OWN, createDialogState, type DialogProps } from "../dialog";
 
@@ -9,6 +9,13 @@ export interface SheetProps extends OmitProps<DialogProps, "x" | "y" | "width" |
   side?: SheetSide;
   /** Its width (left, right) or height (top, bottom). Default 640 across, 400 down. */
   size?: number;
+  /**
+   * Its exit, when it leaves on another curve or in another time than it came (speeding off its edge
+   * after it slowed into place). Set on the panel once it is in. Default: `motion`.
+   */
+  exitMotion?: Motion;
+  /** The scrim's fade, both ways. Default: the panel's own motion. */
+  scrimMotion?: Motion;
 }
 
 /**
@@ -22,7 +29,7 @@ export function Sheet(props: SheetProps): Element {
   const state = createDialogState(props);
   // With the pill (a touch screen, or a mouse to drag it): a bottom sheet.
   const docked = state.handle;
-  const rest = omit(props as SheetProps & DialogProps, ...DIALOG_OWN, "side", "size");
+  const rest = omit(props as SheetProps & DialogProps, ...DIALOG_OWN, "side", "size", "exitMotion", "scrimMotion");
   // Docked: a bottom sheet, its size kept off the stage's top.
   const side = () => (docked ? "bottom" : (props.side ?? "right"));
   const own = () => props.size ?? (side() === "left" || side() === "right" ? 640 : 400);
@@ -38,7 +45,20 @@ export function Sheet(props: SheetProps): Element {
     const s = side();
     return { x: s === "left" ? -r.width : s === "right" ? r.width : 0, y: (s === "top" ? -r.height : s === "bottom" ? r.height : 0) + d.y };
   };
-  const motion = () => props.motion ?? { duration: 0 };
+  // In once its enter has run: from then on it is eased by its exit, set before it leaves, so every
+  // adapter takes the exit's curve with the move (a transition set in the same flush as the value it
+  // eases may be applied after it). Back to its enter as it opens, a frame before it shows.
+  const [entered, setEntered] = createSignal(false);
+  createEffect(state.disclosure.open, (on) => {
+    if (on) setEntered(false);
+  });
+  createEffect(state.presence.shown, (on) => {
+    if (!on || !props.exitMotion) return;
+    const timer = setTimeout(() => setEntered(true), props.motion?.duration ?? 0);
+    return () => clearTimeout(timer);
+  });
+  /** The panel's motion now: its enter until it is in, then its exit. */
+  const motion = (): Motion => (entered() && props.exitMotion) || props.motion || { duration: 0 };
   const transition = () => {
     const m = motion();
     const own = !props.motion ? undefined : slides() ? { x: m, y: m } : { alpha: m };
@@ -61,7 +81,7 @@ export function Sheet(props: SheetProps): Element {
             offset={offset()}
             scrim={props.scrim === false ? "#00000000" : (props.scrim ?? "#000000b3")}
             scrimAlpha={state.presence.shown() ? 1 : 0}
-            scrimTransition={state.drag().dismiss && state.drag().motion ? state.drag().motion : motion()}
+            scrimTransition={state.drag().dismiss && state.drag().motion ? state.drag().motion : (props.motion && props.scrimMotion) || motion()}
             active={state.disclosure.open()}
             returnFocusTo={state.returnFocusTo}
             trap={props.trap ?? true}

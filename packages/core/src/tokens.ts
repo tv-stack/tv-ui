@@ -1,5 +1,11 @@
 import type { Easing } from "./easing";
 
+/** One motion of the theme: how long it runs, in milliseconds, and on which curve. */
+export interface MotionToken {
+  duration: number;
+  easing: Easing;
+}
+
 /** A color as a full hex string with alpha, e.g. `"#3b82f6ff"`. Adapters convert it to what their renderer takes. */
 export type Color = `#${string}`;
 
@@ -39,8 +45,17 @@ export interface ThemeTokens {
     warningForeground?: Color;
     info?: Color;
     infoForeground?: Color;
-    /** The scrim drawn over the app behind a dialog or a sheet. Optional: default black at 70%. */
+    /**
+     * The scrim drawn over the app behind a dialog (and a sheet, without `sheetOverlay`). Optional:
+     * the styled overlays use black at 80% without it (the desktop themes set 70%).
+     */
     overlay?: Color;
+    /**
+     * The scrim behind a sheet that slides in from a side, lighter than a dialog's: the app beside
+     * the panel still reads. Optional: default `overlay`, else black at 60% (the desktop themes set
+     * 70%).
+     */
+    sheetOverlay?: Color;
     /**
      * The fill of a focused button-like control (a button, a tab, a key, a menu or nav item) when it
      * shows focus with a fill (`focus.buttons`, `"fill"` by default), and the text on it. Optional:
@@ -93,6 +108,15 @@ export interface ThemeTokens {
      * adapter reports it, applies either way.
      */
     reduced?: boolean;
+    /**
+     * How a sheet that slides in from a side comes and goes: `enter` decelerates it into place,
+     * `exit` speeds it off its edge, and `scrim` fades the scrim, both ways (default: with the
+     * panel). Optional: without it the styled Sheet comes in over 300 ms on `[0.05, 0.7, 0.1, 1]`,
+     * leaves over 200 ms on `[0.3, 0, 0.8, 0.15]`, its scrim 200 ms `"ease-in-out"`; the desktop
+     * themes set 250 ms `"ease-out"` both ways. A sheet docked at the bottom (drag to close) uses
+     * `duration` and `easing`, as a dialog does.
+     */
+    sheet?: { enter: MotionToken; exit: MotionToken; scrim?: MotionToken };
   };
   /**
    * The text caret of every Input. Optional: without it a caret blinks every 500 ms. An Input's own

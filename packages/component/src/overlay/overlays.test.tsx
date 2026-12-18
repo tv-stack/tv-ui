@@ -44,7 +44,7 @@ describe("styled Dialog", () => {
     ));
     await settle();
     const [scrim, layer] = host.overlays;
-    expect(scrim!.children[0]!.get("color")).toBe("#000000b3");
+    expect(scrim!.children[0]!.get("color")).toBe("#000000cc");
     const panel = layer!.children[0]!;
     expect(panel.get("color")).toBe(lightTheme.colors.surface);
     expect(panel.get("radius")).toBe(lightTheme.radius.lg);
@@ -465,6 +465,50 @@ test("styled Sheet: along the right edge in the theme's surface; top and bottom 
   setSide("bottom");
   flush();
   expect([layer.props.y, layer.props.width, layer.props.height]).toEqual([1080 - 400, 1920, 400]);
+});
+
+test("styled Sheet: from a side it comes in slowing into place and leaves speeding off, over a lighter scrim; an editor theme keeps its own", async () => {
+  vi.useFakeTimers();
+  // Without the theme's motion.sheet and sheetOverlay.
+  const enter = { duration: 300, easing: [0.05, 0.7, 0.1, 1] };
+  const exit = { duration: 200, easing: [0.3, 0, 0.8, 0.15] };
+  const scrim = { duration: 200, easing: "ease-in-out" };
+  const [open, setOpen] = createSignal(false);
+  const { host } = await mount(() => (
+    <Box>
+      <Sheet open={open()} onOpenChange={setOpen} title="Filters">
+        <Button>Apply</Button>
+      </Sheet>
+    </Box>
+  ));
+  setOpen(true);
+  await vi.advanceTimersByTimeAsync(20);
+  flush();
+  const fill = () => host.overlays[0]!.children[0]!;
+  expect(fill().get("color")).toBe("#00000099");
+  expect(fill().props.transition?.alpha).toEqual(scrim);
+  expect(panelOf(host).props.transition?.x).toEqual(enter);
+  await vi.advanceTimersByTimeAsync(enter.duration);
+  flush();
+  expect(panelOf(host).props.transition?.x).toEqual(exit);
+  setOpen(false);
+  flush();
+  expect(panelOf(host).get("x")).toBe(640);
+  await vi.advanceTimersByTimeAsync(Math.max(exit.duration, scrim.duration) + 10);
+  expect(host.overlays).toHaveLength(0);
+  // The desktop themes set an even sheet, 250 ms ease-out both ways, and black at 70%.
+  const desk = await mount(() => (
+    <ThemeProvider theme={desktopDarkTheme}>
+      <Sheet defaultOpen title="Filters">
+        <Button>Apply</Button>
+      </Sheet>
+    </ThemeProvider>
+  ));
+  await vi.advanceTimersByTimeAsync(400);
+  flush();
+  const motion = { duration: 250, easing: "ease-out" };
+  expect(desk.host.overlays[0]!.children[0]!.get("color")).toBe("#000000b3");
+  expect(panelOf(desk.host).props.transition?.x).toEqual(motion);
 });
 
 test("styled Sheet: titleAlign=\"center\" balances CloseButton and centers the header", async () => {

@@ -23,8 +23,11 @@ import {
 import type { Color, ThemeTokens } from "@tv-ui/core";
 import { useTheme } from "../theme";
 
-/** The scrim's color: the theme's `colors.overlay`, else black at 70%. */
-export const scrimColor = (theme: ThemeTokens): Color => theme.colors.overlay ?? "#000000b3";
+/** The scrim's color: the theme's `colors.overlay`, else black at 80%. */
+export const scrimColor = (theme: ThemeTokens): Color => theme.colors.overlay ?? "#000000cc";
+
+/** A side sheet's scrim: the theme's `colors.sheetOverlay`, else its `colors.overlay`, else black at 60%. */
+export const sheetScrimColor = (theme: ThemeTokens): Color => theme.colors.sheetOverlay ?? theme.colors.overlay ?? "#00000099";
 
 /**
  * Moves the remote's focus between the parts of a panel (its header, body and footer) with Up and

@@ -30,6 +30,10 @@
       "types": "./dist/dialog/drag/index.d.ts",
       "import": "./dist/dialog/drag/index.js"
     },
+    "./dialog/resize": {
+      "types": "./dist/dialog/resize/index.d.ts",
+      "import": "./dist/dialog/resize/index.js"
+    },
     "./input/tokens": {
       "types": "./dist/input/tokens/index.d.ts",
       "import": "./dist/input/tokens/index.js"
