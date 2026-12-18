@@ -226,7 +226,7 @@ does not cover it.
 - Core logic is one plain file per topic at `packages/core/src/<topic>.ts`, with
   `<topic>.test.ts` beside it, exported from `packages/core/src/index.ts`.
 - Optional features are subpath exports (`@tv-ui/component/select/search`,
-  `@tv-ui/base/input/context-menu`, `@tv-ui/component/dialog/drag`, `@tv-ui/core/icons`, `@tv-ui/component/keyboard/layouts`,
+  `@tv-ui/base/input/context-menu`, `@tv-ui/component/dialog/drag`, `@tv-ui/component/dialog/resize`, `@tv-ui/core/icons`, `@tv-ui/component/keyboard/layouts`,
   `@tv-ui/component/scroll-bar`, `@tv-ui/component/list/focus-mask`, `@tv-ui/component/tabs/indicator`, `@tv-ui/component/link/menu`, `@tv-ui/adapter-solidtv/image`). Each one
   is listed in `exports` of its `package.json`, and the build reads its entry points from there (see
   `packageConfig` in `rolldown.shared.js`). Every package is `"sideEffects": false`. See the
@@ -313,10 +313,29 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   activated, `Tooltip` cancels any pending delay, hides immediately (no `closeDelay`, fade linger,
   or `skipDelay` carry-over), and stays suppressed while the same focus/hover persists until a fresh
   focus-in or hover-in.
-- Overlay motion: Dialog and AlertDialog (styled) fade in growing from 96% and Sheet slides in, over
-  the theme's `motion` (200 ms, ease-out), the scrim fading with them, and leave in reverse; under
-  reduced motion (`useReducedMotion`) they only fade (`packages/base/src/dialog/Dialog.tsx`,
-  `packages/base/src/sheet/Sheet.tsx`). Drag to close is opt-in: `drag={dragToClose()}` from
+- Overlay motion: Dialog and AlertDialog (styled) fade in growing from 96% over the theme's `motion`
+  (200 ms, ease-out), the scrim (`scrimColor`: `colors.overlay`, else black at 80%) fading with them,
+  and leave in reverse (200 ms ease-out back to 96%). A styled Sheet from a side comes in over 300 ms on
+  `[0.05, 0.7, 0.1, 1]` and leaves over 200 ms on `[0.3, 0, 0.8, 0.15]`, its scrim (`sheetScrimColor`:
+  `colors.sheetOverlay`, else `colors.overlay`, else black at 60%) fading 200 ms `"ease-in-out"`: the
+  optional `motion.sheet` token (`{ enter, exit, scrim? }`, `MotionToken`s in
+  `packages/core/src/tokens.ts`), with those values as the styled Sheet's fallback (`SHEET_MOTION`), so
+  `darkTheme` and `lightTheme` carry none of it and a plain app pays nothing; the desktop themes set 70%
+  scrims and 250 ms `"ease-out"` both ways. Docked at the bottom (drag to close) a Sheet or Dialog moves
+  on `motion`, as a dialog. The base Sheet takes `exitMotion` and `scrimMotion`: its transition turns to
+  the exit once the enter has run (`entered`), so the exit's curve is set before the value it eases
+  changes (an adapter may apply a transition after a value set in the same flush), and the presence
+  (`createDialogState`) holds it mounted for the longer of the exit and the scrim. Under reduced motion
+  (`useReducedMotion`) they only fade (`packages/base/src/dialog/Dialog.tsx`,
+  `packages/base/src/sheet/Sheet.tsx`). Only `x`/`y`, `scale` and `alpha` move: no blur (a TV pays for it
+  every frame). A Dialog's height eased while it is open is opt-in: `resize={dialogResize()}` from
+  `@tv-ui/base/dialog/resize` (styled: `@tv-ui/component/dialog/resize`; the base Dialog knows only the
+  `DialogResize` type and an `AT_ONCE` default): its content lays out in a box it measures, the panel's
+  height and place step on the adapter's frame clock (`createElapsed`) from where they stand to the new
+  height, centered from the middle and docked from the bottom, the panel clipping meanwhile; nothing runs
+  at rest, and only the panel lays out per frame. Size app `dialog-resize`, the only one allowed to hold it
+  (`DIALOG_RESIZE` in `scripts/size-check.mjs`). Specs `a sheet comes in on its motion…` and `a dialog whose
+  content grows…` in `test/live.tsx` read the place in every frame on both real renderers. Drag to close is opt-in: `drag={dragToClose()}` from
   `@tv-ui/base/dialog/drag` (styled: `@tv-ui/component/dialog/drag`) docks a Dialog, AlertDialog
   or Sheet at the stage's bottom on a touch screen (`(pointer: coarse)`, never the user agent), and
   with a mouse (`pointer`: `(any-pointer: fine)`) keeps a Dialog centered with the pill (a Sheet

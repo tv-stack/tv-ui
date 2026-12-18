@@ -86,7 +86,8 @@ Hai theme dùng chung mọi thứ trừ màu sắc.
 | `typography.fontFamily` | `"Roboto"` (tải font trong ứng dụng theo cách adapter của bạn yêu cầu; với adapter-solidtv là `loadFonts` của @solidtv/solid) |
 | `typography.sm` / `md` / `lg` | 24/32, 30/40, 40/52 (cỡ chữ / chiều cao dòng) |
 | `focus` | `ringWidth` 4, `ring` `"outer"`, `ringOffset` 3, `buttons` `"fill"`, `scale` 1 (không phóng to khi focus) |
-| `motion` | `duration` 200 ms, `easing` `"ease-out"`; `reduced` không đặt. Đặt `reduced: true` để giảm chuyển động ở mọi chỉ báo đang tải ([Progress](/components/progress), [Spinner](/components/spinner), [Skeleton](/components/skeleton), [Shimmer](/components/shimmer)). |
+| `motion` | `duration` 200 ms, `easing` `"ease-out"`; `reduced` không đặt. Đặt `reduced: true` để giảm chuyển động ở mọi chỉ báo đang tải ([Progress](/components/progress), [Spinner](/components/spinner), [Skeleton](/components/skeleton), [Shimmer](/components/shimmer)). [Dialog](/components/dialog#chuyển-động) lớn dần từ 96% và hiện dần theo `duration` và `easing`, cả lúc mở lẫn lúc đóng, và đổi chiều cao mượt theo chúng. |
+| `motion.sheet` | không đặt: [Sheet](/components/sheet#chuyển-động) từ cạnh bên vào trong 300 ms theo `[0.05, 0.7, 0.1, 1]` (chậm dần vào chỗ) và ra trong 200 ms theo `[0.3, 0, 0.8, 0.15]` (nhanh dần ra khỏi cạnh), lớp phủ mờ dần 200 ms `"ease-in-out"` cả hai chiều. Đặt `{ enter, exit, scrim }` (mỗi cái gồm `duration` và `easing`; `scrim` không bắt buộc, thiếu thì theo bảng) để dùng chuyển động khác. Các theme desktop đặt 250 ms `"ease-out"` cả hai chiều. |
 | `borderWidth` | không đặt: khung (ô nhập, menu, popover, hộp thoại, sheet, các biến thể viền) dày 2 pixel và ô nhập đang focus vẽ vòng focus. Các theme desktop đặt 1: khung là đường mảnh, và ô nhập đang focus chỉ đổi viền sang `colors.ring`, nên focus và hover không bao giờ làm viền dày lên hay thêm viền thứ hai. |
 | `caret` | không đặt: con trỏ nhấp nháy 500 ms mỗi pha. Đặt `caret: { blink: false }` để con trỏ đứng yên trong mọi [Input](/components/input#nhấp-nháy-con-trỏ). `caret.width` (mặc định 3) và `caret.color` (mặc định `colors.ring`) tạo kiểu cho nó; các theme desktop đặt con trỏ 1 pixel màu `colors.foreground`. |
 
@@ -108,6 +109,10 @@ Hai theme dùng chung mọi thứ trừ màu sắc.
 | `ring` | `#3b82f6ff` | `#2563ebff` |
 | `focus` | `#2563ebff` | `#1d4ed8ff` |
 | `focusForeground` | `#ffffffff` | `#ffffffff` |
+| `overlay` | không đặt | không đặt |
+| `sheetOverlay` | không đặt | không đặt |
+
+`overlay` là lớp phủ phía sau [Dialog](/components/dialog) và [Alert Dialog](/components/alert-dialog) (và sheet neo ở đáy), đen 80% khi theme không đặt; `sheetOverlay` là lớp nhạt hơn phía sau [Sheet](/components/sheet) từ cạnh bên, để ứng dụng bên cạnh vẫn đọc được: là `overlay` khi chỉ có nó, nếu không thì đen 60%. Các theme desktop đặt cả hai là đen 70%.
 
 ## Focus và phím remote
 

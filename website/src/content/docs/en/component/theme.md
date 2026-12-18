@@ -86,7 +86,8 @@ Both themes share everything except colors.
 | `typography.fontFamily` | `"Roboto"` (load it in your app as your adapter requires; with adapter-solidtv, @solidtv/solid's `loadFonts`) |
 | `typography.sm` / `md` / `lg` | 24/32, 30/40, 40/52 (font size / line height) |
 | `focus` | `ringWidth` 4, `ring` `"outer"`, `ringOffset` 3, `buttons` `"fill"`, `scale` 1 (no scale on focus) |
-| `motion` | `duration` 200 ms, `easing` `"ease-out"`; `reduced` not set. Set `reduced: true` for less motion in every loading indicator ([Progress](/components/progress), [Spinner](/components/spinner), [Skeleton](/components/skeleton), [Shimmer](/components/shimmer)). |
+| `motion` | `duration` 200 ms, `easing` `"ease-out"`; `reduced` not set. Set `reduced: true` for less motion in every loading indicator ([Progress](/components/progress), [Spinner](/components/spinner), [Skeleton](/components/skeleton), [Shimmer](/components/shimmer)). A [Dialog](/components/dialog#motion) grows from 96% and fades on `duration` and `easing`, both ways, and eases to a new height on them. |
+| `motion.sheet` | not set: a [Sheet](/components/sheet#motion) from a side comes in over 300 ms on `[0.05, 0.7, 0.1, 1]` (it slows into place) and leaves over 200 ms on `[0.3, 0, 0.8, 0.15]` (it speeds off its edge), its scrim fading 200 ms `"ease-in-out"` both ways. Set `{ enter, exit, scrim }` (each a `duration` and an `easing`; `scrim` optional, else with the panel) for other ones. The desktop themes set 250 ms `"ease-out"` both ways. |
 | `borderWidth` | not set: frames (fields, menus, popovers, dialogs, sheets, outlines) are 2 pixels and a focused field draws the focus ring. The desktop themes set 1: frames are hairlines, and a focused field only turns its border `colors.ring`, so focus and hover never thicken a border or add a second one. |
 | `caret` | not set: a caret blinks 500 ms per phase. Set `caret: { blink: false }` for a steady caret in every [Input](/components/input#caret-blink). `caret.width` (default 3) and `caret.color` (default `colors.ring`) style it; the desktop themes set a 1-pixel caret in `colors.foreground`. |
 
@@ -108,6 +109,10 @@ Both themes share everything except colors.
 | `ring` | `#3b82f6ff` | `#2563ebff` |
 | `focus` | `#2563ebff` | `#1d4ed8ff` |
 | `focusForeground` | `#ffffffff` | `#ffffffff` |
+| `overlay` | not set | not set |
+| `sheetOverlay` | not set | not set |
+
+`overlay` is the scrim behind a [Dialog](/components/dialog) and an [Alert Dialog](/components/alert-dialog) (and a sheet docked at the bottom), black at 80% when the theme leaves it unset; `sheetOverlay` the lighter one behind a [Sheet](/components/sheet) from a side, so the app beside it still reads: `overlay` when only that is set, else black at 60%. The desktop themes set both to black at 70%.
 
 ## Focus and remote keys
 
