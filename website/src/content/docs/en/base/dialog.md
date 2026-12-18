@@ -104,7 +104,7 @@ const [open, setOpen] = createSignal(false);
 
 ### Scrolling body
 
-`ScrollBody` is a focus stop that clips its content to its height and scrolls it: **Up** and **Down** by `step` (80), **Page Up** and **Page Down** by a page, the wheel and a drag. At either end the arrow goes on to the next focus stop, so the buttons below stay in reach. `thumbColor` draws a scroll thumb:
+`ScrollBody` is a focus stop that clips its content to its height and scrolls it: **Up** and **Down** by `step` (80), **Page Up** and **Page Down** by a page, the wheel and a drag. At either end the arrow goes on to the next focus stop, so the buttons below stay in reach. Its content sits in a List the adapter scrolls, so with the adapter's `scroll` extension the wheel and the trackpad scroll it by pixels and its scroll bar drags it (the app's default bar, from `ScrollBarProvider`, or its own `scrollBar`), and with `dragScroll` a mouse or a finger drags it and it glides on. The wheel, a drag and a bar reach only the topmost layer under the pointer: the dialog's own lists, never the screen behind it, and nothing over the scrim. Without a bar (a TV), `thumbColor` draws a scroll thumb:
 
 <tv-preview name="base/dialog/scrolling"></tv-preview>
 
@@ -209,7 +209,7 @@ import { dragToClose } from "@tv-ui/base/dialog/drag";
 
 ### `ScrollBody`
 
-Every [Focusable](/base/host#focusable) prop except the key and pointer handlers, plus `width` and `height` (required: the clip), `step` (`80`), `thumbColor`, `onScroll(y)` and `children`.
+Every [Focusable](/base/host#focusable) prop except the key and pointer handlers, plus `width` and `height` (required: the clip), `step` (`80`), `thumbColor` (drawn when no bar is), `scrollBar` (default: the app's, from `ScrollBarProvider`), `onScroll(y)` and `children`.
 
 ### `Layer`
 

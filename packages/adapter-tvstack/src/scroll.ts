@@ -61,12 +61,37 @@ export interface WheelArea {
 const changed = (a: HostScrollMetrics | undefined, b: HostScrollMetrics) =>
   !a || Math.abs(a.content - b.content) >= 0.5 || Math.abs(a.viewport - b.viewport) >= 0.5 || Math.abs(a.offset - b.offset) >= 0.5;
 
-/** The lists under a stage point that take the wheel or a drag, innermost (smallest) first. */
+/**
+ * The layer a stage point is over: the topmost overlay whose box holds it (one that lets presses
+ * through passed over), else the app. The wheel, a drag and a scroll bar reach only its lists.
+ */
+export function layerAt(k: TvStackInternal, x: number, y: number): Node {
+  const overlays = k.overlayRoot.children;
+  for (let i = overlays.length - 1; i >= 0; i--) {
+    const o = overlays[i]!;
+    if (metas.get(o)?.props.inert) continue;
+    const r = k.rect(o);
+    if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return o;
+  }
+  return k.app;
+}
+
+/** Whether `node` is `layer` or inside it. */
+export function within(node: Node, layer: Node): boolean {
+  for (let n: Node | null = node; n; n = n.parent) if (n === layer) return true;
+  return false;
+}
+
+/**
+ * The lists under a stage point that take the wheel or a drag, innermost (smallest) first, in the
+ * topmost layer there (`layerAt`: a dialog's lists, or none over its scrim, never the app's behind it).
+ */
 export function areasAt<A extends { node: Node }>(k: TvStackInternal, areas: Iterable<A>, x: number, y: number): A[] {
   const size = (a: A) => a.node._w * a.node._h;
+  const layer = layerAt(k, x, y);
   return [...areas]
     .filter((a) => {
-      if (!a.node.parent || !shown(a.node)) return false;
+      if (!a.node.parent || !shown(a.node) || !within(a.node, layer)) return false;
       const r = k.rect(a.node);
       return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
     })
@@ -150,8 +175,9 @@ export const scroll: HostAdapterExtension = (base) => {
     pointing = on;
   };
   const barAt = (x: number, y: number) => {
+    const layer = layerAt(k, x, y);
     for (const bar of bars) {
-      if (!shown(bar.node)) continue;
+      if (!shown(bar.node) || !within(bar.node, layer)) continue;
       const r = k.rect(bar.node);
       if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return bar;
     }

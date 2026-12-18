@@ -105,7 +105,7 @@ const [open, setOpen] = createSignal(false);
 
 ### Phần thân cuộn
 
-`ScrollBody` là một điểm dừng focus cắt nội dung của nó theo chiều cao và cuộn nó: **Up** và **Down** theo `step` (80), **Page Up** và **Page Down** theo một trang, con lăn và thao tác kéo. Ở hai đầu, phím mũi tên đi tiếp tới điểm dừng focus kế tiếp, nên các nút bên dưới vẫn trong tầm với. `thumbColor` vẽ một thanh cuộn:
+`ScrollBody` là một điểm dừng focus cắt nội dung của nó theo chiều cao và cuộn nó: **Up** và **Down** theo `step` (80), **Page Up** và **Page Down** theo một trang, con lăn và thao tác kéo. Ở hai đầu, phím mũi tên đi tiếp tới điểm dừng focus kế tiếp, nên các nút bên dưới vẫn trong tầm với. Nội dung của nó nằm trong một List mà adapter cuộn, nên với extension `scroll` của adapter, con lăn và trackpad cuộn nó theo từng pixel và thanh cuộn của nó kéo được (thanh cuộn mặc định của ứng dụng, từ `ScrollBarProvider`, hoặc `scrollBar` riêng của nó), còn với `dragScroll`, chuột hay ngón tay kéo được nó và nó trôi tiếp sau khi thả. Con lăn, thao tác kéo và thanh cuộn chỉ tới lớp trên cùng dưới con trỏ: các danh sách của chính dialog, không bao giờ là màn hình phía sau, và không gì khi con trỏ ở trên lớp phủ. Khi không có thanh cuộn (trên TV), `thumbColor` vẽ một thanh cuộn:
 
 <tv-preview name="base/dialog/scrolling"></tv-preview>
 
@@ -210,7 +210,7 @@ import { dragToClose } from "@tv-ui/base/dialog/drag";
 
 ### `ScrollBody`
 
-Mọi prop của [Focusable](/base/host#focusable) trừ các trình xử lý phím và con trỏ, cộng thêm `width` và `height` (bắt buộc: vùng cắt), `step` (`80`), `thumbColor`, `onScroll(y)` và `children`.
+Mọi prop của [Focusable](/base/host#focusable) trừ các trình xử lý phím và con trỏ, cộng thêm `width` và `height` (bắt buộc: vùng cắt), `step` (`80`), `thumbColor` (vẽ khi không có thanh cuộn), `scrollBar` (mặc định: của ứng dụng, từ `ScrollBarProvider`), `onScroll(y)` và `children`.
 
 ### `Layer`
 

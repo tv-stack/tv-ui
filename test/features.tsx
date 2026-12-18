@@ -7,7 +7,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { createSignal, Show, type Element } from "solid-js";
 import { Box, Button, Focusable, FocusScope, List, Marquee, Tabs, Text, Tooltip, createMarqueeTrigger, useCursor, useHost, useMeasureText, useViewport, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostPointerEvent, type HostScrollMetrics, type HostWheelEvent } from "@tv-ui/base";
-import { ScrollBar, scrollBar } from "@tv-ui/base/scroll-bar";
+import { ScrollBar, ScrollBarProvider, scrollBar } from "@tv-ui/base/scroll-bar";
 import { tabsIndicator } from "@tv-ui/base/tabs/indicator";
 import { CardGrid } from "@tv-ui/block/grid";
 import { HeroBanner } from "@tv-ui/block/hero";
@@ -587,6 +587,113 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(v.end).toBeGreaterThanOrEqual(400);
       expect(heard).toHaveBeenCalled();
       stop();
+      cleanup();
+    });
+
+    spec("scroll: a dialog's scrolling body takes the wheel, its bar, a drag, a swipe and the keys; the lists behind the dialog never scroll", async () => {
+      const page = { list: undefined as HostNode | undefined };
+      const rows: HostNode[] = [];
+      // Behind: a page of five 400-tall rows with its bar. In front: a 400-tall body of ten 100-tall rows (1000, 600 to scroll).
+      const ui = () => (
+        <ThemeProvider theme={darkTheme}>
+          <ScrollBarProvider bar={scrollBar({ drag: true, show: "always" })}>
+            <Box width={1920} height={1080}>
+              <List ref={(n) => (page.list = n)} orientation="vertical" gap={0} width={1800} height={2000} scroll="edge">
+                {[0, 1, 2, 3, 4].map((i) => (
+                  <Button label={`Page ${i}`} y={i * 400} width={1800} height={400} />
+                ))}
+              </List>
+              <ScrollBar target={() => page.list} x={1904} y={0} height={1080} show="always" />
+              <StyledDialog defaultOpen animated={false} title="Projects" width={800} bodyHeight={400} bodyLabel="Body">
+                <Box direction="column" width={700}>
+                  {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
+                    <Focusable ref={(n) => (rows[i] = n)} label={`Row ${i}`} width={700} height={100} />
+                  ))}
+                </Box>
+              </StyledDialog>
+            </Box>
+          </ScrollBarProvider>
+        </ThemeProvider>
+      );
+      const a = await mount(ui, ["overlay", "focusScope", "scroll", "dragScroll", "touch"]);
+      await a.wait(50);
+      await a.layout();
+      const behind = metricsOf(a, page.list!);
+      const top = a.drawn(rows[0]!).y;
+      // A point over the body's second row, wherever the dialog lays it out.
+      const at = a.host().bounds!(rows[1]!);
+      const x = at.x + 300;
+      const y = at.y + 50;
+      const moved = () => top - a.drawn(rows[0]!).y;
+      // The wheel over the body scrolls it by pixels; the page behind stays.
+      await a.mouseMove(x, y);
+      await a.wheel(x, y, 0, 200);
+      await a.wait(400);
+      expect(moved()).toBeCloseTo(200, 0);
+      expect(behind.get().offset).toBe(0);
+      // At its end it stops, and the gesture never goes on to the page behind.
+      await a.wheel(x, y, 0, 5000);
+      await a.wait(400);
+      expect(moved()).toBeCloseTo(600, 0);
+      await a.wait(300);
+      await a.wheel(x, y, 0, 5000);
+      await a.wait(400);
+      expect(behind.get().offset).toBe(0);
+      // Over the scrim, the wheel scrolls nothing behind the dialog either.
+      await a.mouseMove(100, 100);
+      await a.wheel(100, 100, 0, 300);
+      await a.wait(400);
+      expect(behind.get().offset).toBe(0);
+      expect(a.focused()).toBe("Body");
+      // The keys scroll it as before: Up a step, PageUp a view.
+      await a.key("ArrowUp");
+      await a.wait(400);
+      expect(moved()).toBeCloseTo(520, 0);
+      await a.key("PageUp");
+      await a.wait(400);
+      expect(moved()).toBeCloseTo(120, 0);
+      // Its bar, at the body's right edge, drags it; the press reaches nothing under it.
+      await a.key("PageUp");
+      await a.wait(400);
+      expect(moved()).toBeCloseTo(0, 0);
+      let frame = a.host().parentNode!(rows[0]!);
+      while (frame && a.host().bounds!(frame).height !== 400) frame = a.host().parentNode!(frame);
+      // That is the body's List; the body, which holds the bar, is around it.
+      const b = a.host().bounds!(a.host().parentNode!(frame!)!);
+      await a.mouseMove(b.x + b.width - 6, b.y + 50);
+      await a.mouseDown(b.x + b.width - 6, b.y + 50);
+      await a.mouseDrag(b.x + b.width - 6, b.y + 110);
+      await a.mouseUp(b.x + b.width - 6, b.y + 110);
+      await a.wait(400);
+      expect(moved()).toBeGreaterThan(100);
+      expect(a.focused()).toBe("Body");
+      // A press that moves drags the body itself and glides on after the release.
+      await a.key("PageUp");
+      await a.wait(400);
+      expect(moved()).toBeCloseTo(0, 0);
+      await a.mouseMove(x, y + 200);
+      await a.mouseDown(x, y + 200);
+      await a.mouseDrag(x, y + 150);
+      await a.mouseDrag(x, y + 100);
+      await a.mouseDrag(x, y + 50);
+      await a.mouseUp(x, y + 50);
+      await a.wait(1500);
+      expect(moved()).toBeGreaterThan(150);
+      // A finger's swipe scrolls it too, gliding on after the finger lifts.
+      await a.key("PageUp");
+      await a.key("PageUp");
+      await a.wait(400);
+      expect(moved()).toBeCloseTo(0, 0);
+      await a.touchStart(x, y + 200);
+      await a.touchMove(x, y + 140);
+      await a.touchMove(x, y + 80);
+      await a.touchMove(x, y + 20);
+      await a.touchEnd(x, y + 20);
+      await a.wait(1500);
+      expect(moved()).toBeGreaterThan(180);
+      expect(behind.get().offset).toBe(0);
+      expect(a.focused()).toBe("Body");
+      behind.stop();
       cleanup();
     });
 

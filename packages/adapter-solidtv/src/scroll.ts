@@ -8,6 +8,7 @@ import { smoothScrollAt, wheelAlong, wheelKind, wheelPixels } from "@tv-ui/core/
 import type { HostAdapterExtension, HostScroll, HostScrollBarInput, HostScrollMetrics, HostWheelEvent, PointerOptions, TargetFilter } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 import { clearCursor, holdCursor } from "./cursor";
+import { inTopLayer } from "./layer";
 import { animationFrames, prefersReducedMotion } from "./motion";
 import { reveal, restingOffset, settleFocus } from "./reveal";
 import { absOf, axisOf, contentOf, listView, orientationOf, restOf, scrolled, type ListNode } from "./view";
@@ -147,7 +148,7 @@ function moveList(node: ElementNode, o: Orientation, offset: number, smooth = fa
 let pointerSignal: ReturnType<typeof createSignal<boolean>> | undefined;
 const pointer = () => (pointerSignal ??= runWithOwner(null, () => createSignal(false))!);
 
-interface Bar {
+export interface Bar {
   node: ElementNode;
   o: Orientation;
   input: HostScrollBarInput;
@@ -174,6 +175,12 @@ export const inside = (node: ElementNode, x: number, y: number) => {
   const top = (node.lng.absY as number) || 0;
   return x >= left && x <= left + (node.width || 0) && y >= top && y <= top + (node.height || 0);
 };
+
+/** The scroll bar under a stage point, in the topmost layer there; drag scrolling leaves a press on it to the bar. */
+export function barAt(x: number, y: number): Bar | undefined {
+  for (const bar of bars) if (shown(bar.node) && inside(bar.node, x, y) && inTopLayer(bar.node, x, y)) return bar;
+  return undefined;
+}
 
 const along = (bar: Bar, x: number, y: number) => (bar.o === "vertical" ? y - absOf(bar.node, "vertical") : x - absOf(bar.node, "horizontal"));
 
@@ -202,10 +209,6 @@ function listen(ignoreTarget?: TargetFilter): () => void {
     pointing = on;
   };
 
-  const barAt = (x: number, y: number) => {
-    for (const bar of bars) if (shown(bar.node) && inside(bar.node, x, y)) return bar;
-    return undefined;
-  };
   const call = (fn: () => void) => runWithOwner(null, fn);
 
   const onMove = (e: MouseEvent) => {
@@ -295,9 +298,10 @@ function listen(ignoreTarget?: TargetFilter): () => void {
       return;
     }
     latch(undefined);
-    // Innermost first: the smallest viewport under the pointer.
+    // Innermost first: the smallest viewport under the pointer, in the topmost layer there (a dialog's
+    // lists, or none over its scrim: never the app's behind it).
     const under = [...areas]
-      .filter((a) => (!ctrl || a.ctrl) && a.node.parent && shown(a.node) && inside(a.node.parent, x, y))
+      .filter((a) => (!ctrl || a.ctrl) && a.node.parent && shown(a.node) && inside(a.node.parent, x, y) && inTopLayer(a.node, x, y))
       .sort((a, b) => (a.node.parent!.width || 0) * (a.node.parent!.height || 0) - (b.node.parent!.width || 0) * (b.node.parent!.height || 0));
     let along = false;
     for (const area of under) {

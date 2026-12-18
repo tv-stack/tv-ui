@@ -419,7 +419,7 @@ With [`usePointer`](/base/pointer) running:
 - **Hover** marks the button under the pointer, inside the dialog only; a click focuses and presses it.
 - **Click** presses a button; a field starts editing.
 - **Click outside** the panel closes the dialog (`reason` `"outside"`), unless `closeOnPressOutside` is `false`. The app behind takes no hover and no press while a dialog is open, with or without a scrim.
-- **Wheel** and **drag** scroll a scrolling body.
+- **Wheel**, the trackpad and **drag** scroll a scrolling body by pixels, and its scroll bar (the app's default bar) drags it. They reach only the dialog: the screen behind it never scrolls, and the wheel over the dimmed area scrolls nothing.
 
 ## Touch
 
