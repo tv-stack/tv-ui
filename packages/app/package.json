@@ -31,6 +31,10 @@
       "types": "./dist/fps.d.ts",
       "import": "./dist/fps.js"
     },
+    "./i18n": {
+      "types": "./dist/i18n.d.ts",
+      "import": "./dist/i18n.js"
+    },
     "./viewport": {
       "types": "./dist/viewport.d.ts",
       "import": "./dist/viewport.js"

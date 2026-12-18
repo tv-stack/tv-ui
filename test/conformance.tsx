@@ -83,6 +83,7 @@ import { HeroBanner } from "@tv-ui/block/hero";
 import { heroSlides } from "@tv-ui/block/hero/slides";
 import { titleMarquee } from "@tv-ui/block/card/marquee";
 import { FPS_METER_WIDTH, FpsMeter, fpsMeterHeight } from "@tv-ui/app/fps";
+import { createI18n } from "@tv-ui/app/i18n";
 
 /** A style property as the probe reports it: colors as lowercase `#rrggbbaa`. */
 /** `clip`: whether the node cuts its children off at its bounds. */
@@ -593,6 +594,88 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       expect(statuses.length).toBe(loads);
       await app.focus(card!);
       expect((card!.children()[0]!.children()[0]!.style("border") as { color: string }).color.toLowerCase()).toBe(lightTheme.colors.ring.toLowerCase());
+    });
+
+    spec("a language and theme switch change text and colors in place: the scroll, the focus, an open dialog and text being typed stay", async () => {
+      const en = { row: "Row {{n}}", settings: "Settings", name: "Name", close: "Close" };
+      const i18n = createI18n<"en" | "vi", keyof typeof en>({
+        fallback: "en",
+        messages: en,
+        languages: { vi: async () => ({ row: "Hàng {{n}}", settings: "Cài đặt", name: "Tên", close: "Đóng" }) },
+      });
+      const [light, setLight] = createSignal(false, { ownedWrite: true });
+      const [open, setOpen] = createSignal(false, { ownedWrite: true });
+      let host: ReturnType<typeof useHost> | undefined;
+      let list!: HostNode;
+      let field!: TextField;
+      let made = 0;
+      const { t } = i18n;
+      function Row(props: { n: number }) {
+        // Counts the rows made: a switch that draws the app again makes them all again.
+        made++;
+        return <StyledButton label={t("row", { n: props.n })} width={400} height={100}>{t("row", { n: props.n })}</StyledButton>;
+      }
+      function Probe() {
+        host = useHost();
+        return (
+          <Box width={1920} height={1080}>
+            <List orientation="vertical" width={400} height={300} gap={10} ref={(n: HostNode) => (list = n)}>
+              {Array.from({ length: 12 }, (_, i) => <Row n={i} />)}
+            </List>
+            <StyledDialog open={open()} onOpenChange={setOpen} animated={false} title={t("settings")}>
+              <Input label={t("name")} width={300} fieldRef={(f) => (field = f)} autofocus />
+              <StyledButton>{t("close")}</StyledButton>
+            </StyledDialog>
+          </Box>
+        );
+      }
+      const app = await mount(() => (
+        <ThemeProvider theme={liveTheme(() => (light() ? lightTheme : darkTheme))}>
+          <Probe />
+        </ThemeProvider>
+      ));
+      await app.settle();
+      const rows = app.root.children()[0]!;
+      await app.focus(rows!);
+      for (let i = 0; i < 5; i++) await app.key("down");
+      await app.settle();
+      expect(app.focused()).toBe("Row 5");
+      const offset = host!.listState?.(list)?.offset;
+      expect(made).toBe(12);
+      // Phase one: the scrolled list keeps its place, its focus and its nodes; the focused label reads in the new language.
+      setLight(true);
+      await app.settle();
+      await i18n.setLang("vi");
+      await app.settle();
+      expect(app.focused()).toBe("Hàng 5");
+      expect(made).toBe(12);
+      if (offset !== undefined) expect(host!.listState!(list)!.offset).toBeCloseTo(offset, 0);
+      expect(rows!.children()[0]!.fill()).toBe(lightTheme.colors.primary.toLowerCase());
+      // Phase two: a dialog open with text being typed keeps both through a switch back.
+      setOpen(true);
+      await app.settle();
+      expect(app.focused()).toMatch(/^Tên/);
+      await app.key("enter");
+      for (const name of ["A", "d", "a"]) await app.keyDown(name);
+      const overlays = app.overlays().length;
+      const texts = () => {
+        const all: string[] = [];
+        const walk = (n: ProbeNode) => (n.text() && all.push(n.text()), n.children().forEach(walk));
+        app.overlays().forEach(walk);
+        return all;
+      };
+      expect(texts()).toContain("Cài đặt");
+      await i18n.setLang("en");
+      setLight(false);
+      await app.settle();
+      expect(app.overlays().length).toBe(overlays);
+      expect(texts()).toContain("Settings");
+      expect(texts()).not.toContain("Cài đặt");
+      expect(field.editing()).toBe(true);
+      expect(field.value()).toBe("Ada");
+      await app.keyDown("Escape");
+      expect(app.focused()).toBe("Name, text field, Ada");
+      expect(made).toBe(12);
     });
 
     spec("a border with an offset is an outer ring: drawn outside the box, it moves and resizes nothing", async () => {

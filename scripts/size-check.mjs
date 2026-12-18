@@ -115,6 +115,8 @@ const DIALOG_RESIZE = /\/dialog\/resize\//;
 // without `indicator` must not.
 const TABS_INDICATOR = /\/tabs\/indicator\//;
 const LIVE_THEME = /\/theme\/live\//;
+// The app's languages (`@tv-ui/app/i18n`): only app-i18n may hold it.
+const APP_I18N = /\/app\/dist\/i18n\.js$/;
 // Growth of a plain app that still counts as noise: 1% of its baseline. The plain Input carries the
 // extension point itself (the `extensions` loop, the props an extension adds to the focusable, the
 // paste data argument, a caret blink that follows its prop); every feature lives in its own module.
@@ -328,6 +330,10 @@ for (const file of apps) {
   if (name !== "tabs-indicator") {
     const held = r.modules.filter((m) => TABS_INDICATOR.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains the tabs indicator it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (name !== "app-i18n") {
+    const held = r.modules.filter((m) => APP_I18N.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains the language switch it does not import:\n    ${held.join("\n    ")}`);
   }
   if (name !== "theme-live") {
     const held = r.modules.filter((m) => LIVE_THEME.test(m.replaceAll("\\", "/")));

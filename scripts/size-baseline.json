@@ -23,6 +23,10 @@
     "min": 28756,
     "gzip": 10918
   },
+  "app-i18n": {
+    "min": 29461,
+    "gzip": 11220
+  },
   "app-pixel-ratio": {
     "min": 24282,
     "gzip": 9411
