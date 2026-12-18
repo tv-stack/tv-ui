@@ -657,7 +657,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   bottom edge (its rows scroll right down to it, as LinkFim's search results do) gives the screen's
   inset as `endPadding`, so scrolled to its end its last row rests that far above the edge. A
   `SearchPanel` puts as many result cards in a row as fit at `cardWidth`, at most 5 (`searchColumns`
-  in `packages/block/src/shared/layout.ts`, read by its skeleton too). The compact TV keyboard
+  in `packages/block/src/shared/layout.ts`, read by its skeleton too). Its results title and the grid's
+  height are read where they draw, never as the grid is made: a new title (another query, another language)
+  changes the heading in place and keeps the grid, its cards and the focus (spec "search: a new results
+  title…" in `test/features.tsx`). The compact TV keyboard
   (`compactLayouts`, `compactVietnameseLayouts` in `packages/core/src/keyboard-layouts/compact.ts`: six
   square keys a row, Space, Delete, Clear and the page keys on top, a to z, the digits; in Vietnamese an
   `ăá` page of ă â đ ê ô ơ ư and the tones) is as narrow as the panel's default keyboard. With

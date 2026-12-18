@@ -116,9 +116,11 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
     const at = node && bounds(node);
     return !!at && enter(at.y + at.height / 2);
   };
-  const results = (heading: string | undefined, gridHeight: number) => (
+  // The heading and the grid's height are read where they draw, never as the grid is made: a new title
+  // (another query, another language) changes the heading in place and keeps the grid, its cards and the focus.
+  const results = (heading: () => string | undefined, gridHeight: () => number) => (
     <CardGrid
-      title={heading}
+      title={heading()}
       items={props.results}
       variant={props.variant}
       columns={searchColumns(theme, resultsWidth(), props)}
@@ -126,7 +128,7 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
       showText={props.showText ?? true}
       titleMarquee={props.titleMarquee}
       width={resultsWidth()}
-      height={gridHeight}
+      height={gridHeight()}
       endPadding={props.endPadding}
       onSelect={props.onSelect}
       scrollBar={props.scrollBar}
@@ -175,11 +177,14 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
             <Box height={searchFiltersHeight(theme)} width={resultsWidth()}>
               {filters}
             </Box>
-            {results(undefined, height() - gridTop(theme, title()) - searchFiltersHeight(theme) - searchFiltersBelow(theme))}
+            {results(
+              () => undefined,
+              () => height() - gridTop(theme, title()) - searchFiltersHeight(theme) - searchFiltersBelow(theme),
+            )}
           </List>
         </Box>
       ) : (
-        results(title(), height())
+        results(title, height)
       )}
       </FocusScope>
     </List>

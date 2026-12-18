@@ -1348,6 +1348,49 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    spec("search: a new results title (another query, another language) changes the heading in place and keeps the grid, its cards and the focus, with filters or without", async () => {
+      const items = Array.from({ length: 15 }, (_, i) => ({ id: i, title: `M ${i}` }));
+      for (const filters of [false, true]) {
+        const [title, setTitle] = createSignal("Popular");
+        const ui = () => (
+          <Box width={1920} height={1080}>
+            <Box x={64} y={40}>
+              <SearchPanel
+                width={1792}
+                height={1000}
+                query=""
+                onQueryChange={() => {}}
+                results={items}
+                resultsTitle={title()}
+                keyboard={searchKeyboard(compactLayouts)}
+                filters={filters ? <SearchFilters items={[{ value: "all", label: "All" }, { value: "movie", label: "Movies" }]} value="all" /> : undefined}
+              />
+            </Box>
+          </Box>
+        );
+        const a = await mount(ui, ["focusScope", "overlay"]);
+        await a.layout();
+        // Space is the first key; Right along the action row to the results (their chips first), then a card of the second row.
+        for (let i = 0; i < 4; i++) await a.key("ArrowRight");
+        if (filters) await a.key("ArrowDown");
+        expect(a.focused()).toBe("M 0");
+        await a.key("ArrowDown");
+        await a.key("ArrowRight");
+        await a.layout();
+        expect(a.focused()).toBe("M 6");
+        const node = a.host().activeNode!()!;
+        const label = a.focused();
+        const where = a.host().bounds!(node);
+        setTitle("Phổ biến");
+        await a.layout();
+        expect(a.host().activeNode!()).toBe(node);
+        expect(a.focused()).toBe(label);
+        expect(a.host().bounds!(node)).toEqual(where);
+        expect(a.labels()).toContain("M 0");
+      }
+      cleanup();
+    });
+
     spec("focus scope: Left from the search results' first column lands on the compact keyboard's key at the same height", async () => {
       const items = Array.from({ length: 15 }, (_, i) => ({ id: i, title: `M ${i}` }));
       const ui = () => (
