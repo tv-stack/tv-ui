@@ -41,7 +41,7 @@ const write = process.argv.includes("--write");
 // app that does not use one must not ship any of them. So do the navigation components (a folder in
 // base and component, a file in core), and @tv-ui/app (the app setup), which only the app-* apps import.
 const FEATURE =
-  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|number-input\/scrub|number-scrub|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|highlight|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask|marquee|link|split-pane|collapsible|color-picker|tree-view|live-texture)\/|\/dist\/(icon|avatar|badge|highlight|highlight-mark|image|carousel|grid)\.js$|\/(progress|loop|motion|marquee|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|mask-slide|scroll-past-end|scroll-margin|spring-scroll|truncate|live-viewport|live-texture|desktop)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/adapter-(solidtv|tvstack)\/dist\/links\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group|split-pane|collapsible|color-picker)\.js|\/(packages|@tv-ui)\/app\/dist\//;
+  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|number-input\/scrub|number-scrub|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|highlight|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask|marquee|link|split-pane|collapsible|color-picker|tree-view|live-texture)\/|\/dist\/(icon|avatar|badge|highlight|highlight-mark|image|carousel|grid)\.js$|\/(progress|loop|motion|marquee|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|mask-slide|scroll-past-end|scroll-margin|spring-scroll|truncate|live-viewport|live-texture|desktop|pointer-target)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/adapter-(solidtv|tvstack)\/dist\/links\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group|split-pane|collapsible|color-picker)\.js|\/(packages|@tv-ui)\/app\/dist\//;
 // Paths of components a plain app does not use: their modules must be shaken out.
 const UNUSED = /\/(radio|slider|rating|select|number-input|otp-input|keyboard)\/|\/core\/dist\/(range|slider|choice|select|number|otp|keyboard)\.js$|\/component\/dist\/theme\/desktop\.js$/;
 // The opt-in keyboard layouts: only an app named keyboard-<something> may hold them (keyboard.tsx,
@@ -88,6 +88,9 @@ const FPS = /\/app\/dist\/fps\.js$|\/core\/dist\/fps\.js$/;
 // The adapter's desktop extension and what both share of it in base (a held cursor, the input method
 // beside the caret, global key scopes): only desktop and tvstack-desktop may hold it.
 const DESKTOP = /\/adapter-(solidtv|tvstack)\/dist\/desktop\.js$|\/base\/dist\/host\/desktop\.js$/;
+// The adapter's pointer-target extension (a press on a box that is no focusable, a dialog's title
+// region): only pointer-target and tvstack-pointer-target may hold it.
+const POINTER_TARGET = /\/adapter-(solidtv|tvstack)\/dist\/pointer-target\.js$/;
 // Live resize (`live-viewport`): only live-viewport, tvstack-live-viewport and app-viewport may hold it.
 const LIVE_VIEWPORT = /\/adapter-(solidtv|tvstack)\/dist\/live-viewport\.js$/;
 // Live pixels in a box (the LiveTexture component and the adapters' `live-texture`): only live-texture
@@ -276,6 +279,10 @@ for (const file of apps) {
   if (feature !== "desktop") {
     const held = r.modules.filter((m) => DESKTOP.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains desktop code it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (feature !== "pointer-target") {
+    const held = r.modules.filter((m) => POINTER_TARGET.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains pointer-target code it does not import:\n    ${held.join("\n    ")}`);
   }
   if (feature !== "live-texture") {
     const held = r.modules.filter((m) => LIVE_TEXTURE.test(m.replaceAll("\\", "/")));

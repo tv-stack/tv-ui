@@ -221,7 +221,7 @@ Với `bodyHeight`, phần thân cuộn bằng **Up** và **Down**, con lăn và
 
 ### Kéo để đóng
 
-`drag={dragToClose()}`, từ `@tv-ui/component/dialog/drag`, biến sheet thành bottom sheet trên màn hình cảm ứng (con trỏ chính là loại thô) hoặc khi có chuột (con trỏ loại mịn), bất kể `side`: nó trượt lên từ cạnh dưới, rộng hết stage, trong 200 ms (`motion` của theme, không phải 300 ms của sheet cạnh bên) với một pill ở đầu, đi theo ngón tay hoặc chuột kéo pill xuống, và đóng khi thả ra đủ xa hoặc hất nhanh xuống; nếu không thì bật về. Trên TV chỉ có remote nó vẫn ở cạnh của nó. Các tùy chọn giống [Dialog](/components/dialog#kéo-để-đóng). Preview truyền `touch: true` để giao diện cảm ứng hiện trên mọi màn hình:
+`drag={dragToClose()}`, từ `@tv-ui/component/dialog/drag`, biến sheet thành bottom sheet trên màn hình cảm ứng (con trỏ chính là loại thô) hoặc khi có chuột (con trỏ loại mịn), bất kể `side`: nó trượt lên từ cạnh dưới, rộng hết stage, trong 200 ms (`motion` của theme, không phải 300 ms của sheet cạnh bên) với một pill ở đầu, đi theo ngón tay hoặc chuột kéo pill xuống, và đóng khi thả ra đủ xa hoặc hất nhanh xuống; nếu không thì bật về. Trên TV chỉ có remote nó vẫn ở cạnh của nó. Các tùy chọn giống [Dialog](/components/dialog#kéo-để-đóng). Với extension `pointerTarget` của adapter, vùng tiêu đề cũng kéo được nó ([Vùng tiêu đề](/components/dialog#vùng-tiêu-đề)). Preview truyền `touch: true` để giao diện cảm ứng hiện trên mọi màn hình:
 
 <tv-preview name="component/sheet/drag"></tv-preview>
 

@@ -28,15 +28,18 @@ import { scrollMargin } from "../src/scroll-margin";
 import { truncate } from "../src/truncate";
 import { springScroll } from "../src/spring-scroll";
 import { desktop } from "../src/desktop";
+import { pointerTarget } from "../src/pointer-target";
 import { liveViewport } from "../src/live-viewport";
 import { scrolled } from "../src/view";
 
-const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, links, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate, liveViewport, desktop, springScroll: springScroll({ settle: 700 }) };
+const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, links, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate, liveViewport, desktop, pointerTarget, springScroll: springScroll({ settle: 700 }) };
 
 const CODES: Record<string, number> = { Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ContextMenu: 93 };
 
 /** Writes the place a flex layout gives each child of a row or a column, and its length when it has none (the harness lays out without it). */
 function flexLayout(node: ElementNode): void {
+  // Inside out, as the renderer sizes them: a box's children have their sizes before it adds them up.
+  for (const child of node.children) if (child instanceof ElementNode) flexLayout(child);
   if (node.display === "flex") {
     const vertical = node.flexDirection === "column";
     let at = 0;
@@ -54,7 +57,6 @@ function flexLayout(node: ElementNode): void {
     if (!node[size] && at > 0) node[size] = at - (node.gap ?? 0);
     if (!node[crossKey] && cross > 0) node[crossKey] = cross;
   }
-  for (const child of node.children) if (child instanceof ElementNode) flexLayout(child);
 }
 
 /** Calls each flex node's `onLayout`, as the renderer does once it has laid the node out. */

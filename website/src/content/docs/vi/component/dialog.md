@@ -327,6 +327,16 @@ Khi có chuột mà không có màn hình cảm ứng (ở đây là `touch: fal
 
 <tv-preview name="component/dialog/dragDesktop"></tv-preview>
 
+### Vùng tiêu đề
+
+Với extension `pointerTarget` của adapter (`@tv-ui/adapter-solidtv/pointer-target` hoặc `@tv-ui/adapter-tvstack/pointer-target`), vùng tiêu đề (box của header: icon, tiêu đề và mô tả) cũng kéo được dialog, như pill: con trỏ là `grab` khi ở trên nó và `grabbing` khi đang kéo, và cùng khoảng cách hay cú vuốt đó sẽ đóng nó. Chạm vào đó không đóng gì (chỉ chạm vào pill mới đóng). Các nút và ô nhập trong header giữ cách nhấn và con trỏ của chúng: nhấn vào × là của ×. Nó chỉ dành cho con trỏ: phím không bao giờ tới nó, và focus không dừng ở đó. Không có extension thì chỉ pill kéo được.
+
+```tsx
+import { pointerTarget } from "@tv-ui/adapter-solidtv/pointer-target";
+
+const { render } = createRendererWith([overlay, pointerTarget]);
+```
+
 Phần kéo là một module riêng: ứng dụng không import `@tv-ui/component/dialog/drag` thì không mang theo chút nào của nó. Focus vẫn như khi không có nó: khi mở, focus đi vào nội dung của dialog (không phải pill), và quay về trigger ngay khi nó bắt đầu đóng, nên không gì đang rời đi còn giữ focus. Khi giảm chuyển động, phần kéo vẫn theo ngón tay, nhưng dialog đóng và bật về ngay lập tức.
 
 ### Tiêu đề căn giữa

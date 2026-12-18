@@ -22,6 +22,10 @@
       "types": "./dist/right-click.d.ts",
       "import": "./dist/right-click.js"
     },
+    "./pointer-target": {
+      "types": "./dist/pointer-target.d.ts",
+      "import": "./dist/pointer-target.js"
+    },
     "./links": {
       "types": "./dist/links.d.ts",
       "import": "./dist/links.js"
