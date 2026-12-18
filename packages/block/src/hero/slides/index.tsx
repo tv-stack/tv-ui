@@ -1,10 +1,11 @@
 // Slides for a HeroBanner: dots, a row of thumbnails, swipes and turning on by itself. Opt-in: an app
 // that shows one featured title ships none of it.
 import { For, Show, createEffect, createSignal, untrack, type Element } from "solid-js";
-import { stateLabel, withAlpha } from "@tv-ui/core";
+import { imageRing, noImageRing, stateLabel, withAlpha } from "@tv-ui/core";
 import { Box, Focusable, List, useActiveNode, useFocus, useHost, useTheme, type HostNode, type HostPointerEvent } from "@tv-ui/component";
 import { Artwork } from "../../card";
-import { imageProps, tileStyle } from "../../shared/style";
+import { tileStyle } from "../../shared/style";
+import { HeroPicture } from "../picture";
 import { heroThumbSize } from "../../shared/layout";
 import type { HeroSlidesContext, HeroSlidesFeature, HeroSlidesParts } from "../HeroBanner";
 
@@ -26,8 +27,8 @@ const TURN = 64;
 /**
  * Slides for a {@link HeroBanner}: give it as `slides={heroSlides()}` with the banner's `thumbnails`
  * (or `count`), `index` / `onIndexChange` and the app's props for the slide shown. Adds the dots, a
- * row of thumbnails (Down from the actions; OK or a click turns to a slide; the current one framed in
- * the accent), swipes, a backdrop that keeps the last picture until the next one is in, and, with the
+ * row of thumbnails (Down from the actions; OK or a click turns to a slide; the current one ringed in
+ * the accent, the focused one in the focus ring alone), swipes, a backdrop that keeps the last picture until the next one is in, and, with the
  * banner's `interval`, turning on by itself while the focus is not in the banner (it needs the
  * adapter's `parentNode` and `activeNode`, from its `focusScope` extension, to tell; `@tv-ui/app`
  * turns it on). Options are read once.
@@ -76,22 +77,22 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
 
   const thumb = heroThumbSize(theme);
   const label = (i: number) => stateLabel(options.label?.(i, count()) ?? `Slide ${i + 1} of ${count()}`, i === index(), "selected");
-  const frame = Math.max(2, theme.focus.ringWidth - 1);
+  // One look at a time: the focus ring on the focused thumbnail, else the hover ring under the pointer,
+  // else the accent ring on the current slide's. Each is the picture's own ring, tight to it, in one
+  // style sheet, so two never show together.
+  const hover = imageRing(theme, theme.colors.mutedForeground, theme.borderWidth ?? Math.max(2, Math.round(theme.focus.ringWidth / 2)));
+  const sheet = (current: boolean) => ({ ...tileStyle(theme, { border: current ? imageRing(theme, c.accent()) : noImageRing(theme) }), $hover: { border: hover } });
   const thumbnails = () => (
     <List align="center" gap={theme.spacing.sm} height={thumb.height} selected={index()}>
       <For each={props.thumbnails}>
         {(src, i) => (
-          <Focusable width={thumb.width} height={thumb.height} radius={theme.radius.sm} style={tileStyle(theme)} label={label(i())} onPress={() => select(i())}>
+          <Focusable width={thumb.width} height={thumb.height} radius={theme.radius.sm} style={sheet(i() === index())} label={label(i())} onPress={() => select(i())}>
             <Artwork src={src} width={thumb.width} height={thumb.height} radius={theme.radius.sm} />
-            <Show when={i() === index()}>
-              <Box width={thumb.width} height={thumb.height} radius={theme.radius.sm} border={{ width: frame, color: c.accent() }} />
-            </Show>
           </Focusable>
         )}
       </For>
     </List>
   );
-
   const dot = theme.spacing.xs;
   const dots = () => (
     <Box direction="row" align="center" gap={dot} height={dot}>
@@ -135,21 +136,19 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
   const backdrop = (
     <Box width={c.width()} height={c.height()} color={theme.colors.surface}>
       <Show when={under()}>
-        <Box width={c.width()} height={c.height()} color="#ffffffff" {...imageProps(under)} />
+        <HeroPicture src={under()} width={c.width()} height={c.height()} position={props.imagePosition} />
       </Show>
       <Show when={props.image}>
-        <Box
+        <HeroPicture
+          src={props.image}
           width={c.width()}
           height={c.height()}
-          color="#ffffffff"
-          {...imageProps(
-            () => props.image,
-            (src) => {
-              if (!src) return;
-              shown = src;
-              setUnder(undefined);
-            },
-          )}
+          position={props.imagePosition}
+          onShown={(src) => {
+            if (!src) return;
+            shown = src;
+            setUnder(undefined);
+          }}
         />
       </Show>
     </Box>

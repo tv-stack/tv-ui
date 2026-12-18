@@ -1,7 +1,7 @@
 import { For, Show, untrack, type Element } from "solid-js";
 import { withAlpha } from "@tv-ui/core";
 import { Box, List, Text, useTheme, useViewport, type Color } from "@tv-ui/component";
-import { Artwork } from "../card";
+import { HeroPicture, type HeroImagePosition } from "./picture";
 import { textOf } from "../shared/style";
 import { HERO_HEIGHT, actionsHeight, heroContentWidth } from "../shared/layout";
 
@@ -35,8 +35,19 @@ export type HeroSlidesFeature = (context: HeroSlidesContext) => HeroSlidesParts;
 export interface HeroBannerProps {
   /** The title, drawn big (up to two lines) unless `logo` is set. */
   title: string;
-  /** Backdrop image URL (16:9). */
+  /**
+   * Backdrop image URL. It covers the banner with its own shape kept (never stretched), cut where it
+   * overflows, the part at `imagePosition` kept in view.
+   */
   image?: string;
+  /** The point of the backdrop kept in view when the banner cuts it: `{ x, y }`, 0 to 1 from its left and top edges. Default `{ x: 1, y: 0 }`, its top right. */
+  imagePosition?: HeroImagePosition;
+  /**
+   * Drawn over the banner's top, its backdrop reaching up under it with a scrim from the top edge:
+   * the screen's menu bar (`NavLayout`'s `first`), so the picture fills the screen's top. Up from the
+   * banner's content goes to it, Down comes back.
+   */
+  header?: Element;
   /** Drawn in place of `image`, under the scrims: a muted trailer (a `LiveTexture` of a video). */
   backdrop?: Element;
   /** A short line above the title: "New season", "Featured". */
@@ -150,7 +161,14 @@ export function HeroBanner(props: HeroBannerProps) {
   );
   return (
     <Box width={width()} height={height()}>
-      <Show when={slides?.backdrop ?? props.backdrop} fallback={<Artwork src={props.image} width={width()} height={height()} radius={0} color={theme.colors.surface} />}>
+      <Show
+        when={slides?.backdrop ?? props.backdrop}
+        fallback={
+          <Box width={width()} height={height()} color={theme.colors.surface}>
+            <HeroPicture src={props.image} width={width()} height={height()} position={props.imagePosition} />
+          </Box>
+        }
+      >
         {slides?.backdrop ?? props.backdrop}
       </Show>
       {/*
@@ -164,7 +182,18 @@ export function HeroBanner(props: HeroBannerProps) {
       <For each={STEPS}>
         {(i) => <Box y={height() - ((i + 1) * theme.spacing.lg) / 2} width={width()} height={((i + 1) * theme.spacing.lg) / 2} color={withAlpha(theme.colors.background, 0.065)} />}
       </For>
-      {slides ? slides.wrap(content) : content}
+      <Show when={props.header} fallback={slides ? slides.wrap(content) : content}>
+        {/* The header's own scrim, from the top edge; the header takes no room, so the content stays where it rests. */}
+        <For each={STEPS}>{(i) => <Box width={width()} height={((i + 1) * theme.spacing.lg) / 2} color={withAlpha(theme.colors.background, 0.065)} />}</For>
+        <List orientation="vertical" width={width()} height={height()}>
+          <Box width={width()} height={0}>
+            {props.header}
+          </Box>
+          <Box width={width()} height={height()}>
+            {slides ? slides.wrap(content) : content}
+          </Box>
+        </List>
+      </Show>
     </Box>
   );
 }
