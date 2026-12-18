@@ -162,7 +162,8 @@ When you add an optional feature:
 `@tv-ui/block` has one subpath per block (`@tv-ui/block/rail`), each listed in `exports`, and
 optional block behavior is a subpath of its block (`@tv-ui/block/player-controls/pointer-seek`,
 passed in through a prop such as `timelineExtensions`; `@tv-ui/block/search/keyboard`, whose
-`searchKeyboard(layouts)` goes in `SearchPanel`'s `keyboard`; `@tv-ui/block/card/shimmer`, whose
+`searchKeyboard(layouts)` goes in `SearchPanel`'s `keyboard`; `@tv-ui/block/search/filters`, whose
+`<SearchFilters>` chips (a styled Tabs bar) go in `SearchPanel`'s `filters`; `@tv-ui/block/card/shimmer`, whose
 `artworkShimmer()` goes in a `Card`'s, `ContentRail`'s or `CardGrid`'s `artworkLoading` and an
 `Artwork`'s `loading`; `@tv-ui/block/card/marquee`, whose `titleMarquee()` goes in their
 `titleMarquee`; `@tv-ui/block/hero/slides`, whose `heroSlides()` goes in a `HeroBanner`'s `slides`;

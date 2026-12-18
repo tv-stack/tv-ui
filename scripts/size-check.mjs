@@ -12,9 +12,10 @@
 // - Each block app (block-<name>.tsx) imports one block of @tv-ui/block: it may contain only that
 //   block's modules and those of the blocks it is built from (BLOCK_DEPS), and no opt-in Input
 //   module. block-root-hero imports the hero from the package root, to show the root tree-shakes the same.
-//   An opt-in module of a block (pointer-seek, search/keyboard, card/shimmer, card/marquee, hero/button, hero/parts,
-//   hero/slides) may appear only in the app named after it (block-player-controls-pointer-seek, block-search-keyboard,
-//   block-card-shimmer, block-card-marquee, block-hero-button, block-hero-parts, block-hero-slides), and a
+//   An opt-in module of a block (pointer-seek, search/keyboard, search/filters, card/shimmer, card/marquee, hero/button,
+//   hero/parts, hero/slides) may appear only in the app named after it (block-player-controls-pointer-seek,
+//   block-search-keyboard, block-search-filters, block-card-shimmer, block-card-marquee, block-hero-button,
+//   block-hero-parts, block-hero-slides), and a
 //   block's scroll bar only in a block app named <block>-scroll-bar.
 // - plain-tvstack is the plain styled Input on @tv-ui/adapter-tvstack: it holds none of that adapter's
 //   extensions (one opt-in subpath each) and is held to the baseline too. Each tvstack-<name> app adds
@@ -144,6 +145,7 @@ const BLOCK_DEPS = {
   "root-hero": ["hero", "card"],
   "player-controls-pointer-seek": ["player-controls"],
   "search-keyboard": ["search", "grid", "keyboard", "card"],
+  "search-filters": ["search", "grid", "keyboard", "card"],
   "rail-scroll-bar": ["rail", "card"],
   "rail-focus-mask": ["rail", "card"],
   "card-shimmer": ["card"],
@@ -152,8 +154,10 @@ const BLOCK_DEPS = {
   "hero-parts": ["hero", "card"],
   "hero-slides": ["hero", "card"],
 };
+// What the opt-in search filters bring: the Tabs (base, styled, core), allowed only in block-search-filters.
+const TABS_CODE = /\/dist\/(tabs|navigation)\/|\/core\/dist\/(tabs|focus-group)\.js$/;
 // Opt-in modules inside a block: absent from every block app but the one named after it.
-const BLOCK_OPT_IN = /\/block\/dist\/(?:player-controls\/(pointer-seek)|search\/(keyboard)|card\/(shimmer|marquee)|hero\/(button|parts|slides))\//;
+const BLOCK_OPT_IN = /\/block\/dist\/(?:player-controls\/(pointer-seek)|search\/(keyboard|filters)|card\/(shimmer|marquee)|hero\/(button|parts|slides))\//;
 // What a block's scroll bar brings (the bar, the adapter's scroll module, the reduced-motion check):
 // allowed only in a block app named <block>-scroll-bar.
 const SCROLL_BAR_CODE = /\/scroll-bar\/|\/adapter-solidtv\/dist\/(scroll|motion|reveal|view)\.js$|\/base\/dist\/motion\//;
@@ -221,6 +225,8 @@ for (const file of apps) {
     const bar = block.endsWith("-scroll-bar");
     // The opt-in search keyboard's app imports a layout of its own.
     const layouts = name === "block-search-keyboard";
+    // The opt-in search filters are a styled Tabs bar.
+    const tabs = name === "block-search-filters";
     // A focus mask brings the adapter's fixed focus (with its reveal) and the reduced-motion check.
     const mask = block.endsWith("-focus-mask");
     const shimmer = name === "block-card-shimmer";
@@ -229,7 +235,7 @@ for (const file of apps) {
     const heroIcons = name === "block-hero-button" || name === "block-hero-parts";
     // The pages' placeholders are a folder named as the base Skeleton's is.
     const places = name === "block-skeleton";
-    const leaked = paths.filter((m) => FEATURE.test(m) && !(places && m.includes("/block/dist/skeleton/")) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(heroIcons && ICON_CODE_ANY.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
+    const leaked = paths.filter((m) => FEATURE.test(m) && !(places && m.includes("/block/dist/skeleton/")) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(tabs && TABS_CODE.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(heroIcons && ICON_CODE_ANY.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
     if (leaked.length) errors.push(`${name} contains opt-in Input modules:\n    ${leaked.join("\n    ")}`);
   }
   if (!feature.startsWith("drag-scroll") && !DEFAULTS.test(name)) {

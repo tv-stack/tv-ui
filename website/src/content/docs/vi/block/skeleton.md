@@ -53,7 +53,7 @@ Chữ của hero tựa trên hàng nút, nên nút, dòng thông tin và mô t�
 | `GridSkeleton` | [`CardGrid`](/blocks/grid) | `x`, `y`, `width`, `title`, `variant`, `columns`, `cardWidth`, `showText`, `rowGap`; `rows` (mặc định 2). |
 | `HeroSkeleton` | [`HeroBanner`](/blocks/hero) | `width`, `height`, `contentWidth`; `lines`: số dòng mô tả (mặc định 3), `actions`: bề rộng các nút. |
 | `TitleDetailSkeleton` | [`TitleDetail`](/blocks/title-detail) | `width`, `height`, `poster`; những gì app đã biết: `title`, `meta`, `tags`, `description`, `renderPoster(width, height)`; `credits`: số dòng, `actions`: bề rộng nút; con: một `RailSkeleton`. |
-| `SearchSkeleton` | [`SearchPanel`](/blocks/search) | `width`, `height`, `placeholder`, `resultsTitle`, `variant`, `columns`, `cardWidth`, `showText`, `rows`; `layouts`: các bố cục đưa cho `searchKeyboard`. |
+| `SearchSkeleton` | [`SearchPanel`](/blocks/search) | `width`, `height`, `placeholder`, `resultsTitle`, `variant`, `columns`, `cardWidth`, `showText`, `rows`; `layouts`: các bố cục đưa cho `searchKeyboard`; `filters`: nhãn các chip `SearchFilters` của nó. |
 | `SearchResultsSkeleton` | phần kết quả của màn hình tìm kiếm | Như trên, đặt vào `empty` trong lúc đang tìm. |
 | `ActionsSkeleton` | một hàng nút | `x`, `y`, `widths`: cho `actions` của hero hoặc trang phim. |
 | `TextSkeleton` | các dòng chữ | `x`, `y`, `width`, `size`, `lines`. |

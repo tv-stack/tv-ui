@@ -16,6 +16,7 @@ import { HeroAside, HeroChip, HeroChips, HeroLogo, HeroRank } from "@tv-ui/block
 import { heroSlides } from "@tv-ui/block/hero/slides";
 import { ContentRail } from "@tv-ui/block/rail";
 import { SearchPanel } from "@tv-ui/block/search";
+import { SearchFilters } from "@tv-ui/block/search/filters";
 import { CardPlace, GridSkeleton, HeroSkeleton, RailSkeleton, SearchSkeleton, TitleDetailSkeleton } from "@tv-ui/block/skeleton";
 import { TitleDetail } from "@tv-ui/block/title-detail";
 import { Dialog } from "@tv-ui/base/dialog";
@@ -4488,6 +4489,19 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           () => <TitleDetailSkeleton width={1920} height={1080} title="Title" meta={["2026"]} tags={["Action"]} description="One line" actions={[180]} />,
         ],
         search: [() => <SearchPanel width={1792} height={900} query="" onQueryChange={() => {}} results={items} />, () => <SearchSkeleton width={1792} height={900} placeholder="Search titles" resultsTitle="Popular" />],
+        "search with filters": [
+          () => (
+            <SearchPanel
+              width={1792}
+              height={900}
+              query=""
+              onQueryChange={() => {}}
+              results={items}
+              filters={<SearchFilters items={["All", "Movies", "TV shows"].map((label) => ({ value: label, label }))} defaultValue="All" />}
+            />
+          ),
+          () => <SearchSkeleton width={1792} height={900} placeholder="Search titles" resultsTitle="Popular" filters={["All", "Movies", "TV shows"]} />,
+        ],
       };
       for (const [name, [real, skeleton]] of Object.entries(pairs)) {
         let [block, places]: (HostNode | undefined)[] = [];

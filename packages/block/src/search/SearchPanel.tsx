@@ -4,7 +4,7 @@ import type { CardItem, CardVariant, TitleMarquee } from "../card";
 import { CardGrid } from "../grid";
 import { OnScreenKeyboard } from "../keyboard";
 import { textOf } from "../shared/style";
-import { SEARCH_HEIGHT, SEARCH_KEY, SEARCH_RESULTS, searchCardWidth, searchFieldHeight, searchKeyboardWidth } from "../shared/layout";
+import { SEARCH_HEIGHT, SEARCH_KEY, gridTop, searchCardWidth, searchColumns, searchFieldHeight, searchFiltersBelow, searchFiltersHeight, searchKeyboardWidth } from "../shared/layout";
 
 /**
  * Another keyboard for `SearchPanel`, as `searchKeyboard(layouts)` from
@@ -36,7 +36,10 @@ export interface SearchPanelProps<T extends CardItem = CardItem> {
   /** Back or Escape on a key of the keyboard. */
   onBack?: () => void;
   variant?: CardVariant;
-  /** Result cards per row. Default 4. */
+  /**
+   * Result cards per row. Default: as many as fit the results' width at `cardWidth`, at most 5 (on a
+   * 1920 stage, 5 posters beside the default keyboard; fewer on a phone's narrower stage).
+   */
   columns?: number;
   /** Artwork width of the result cards. Default 200 (poster) or 320 (landscape). */
   cardWidth?: number;
@@ -46,8 +49,24 @@ export interface SearchPanelProps<T extends CardItem = CardItem> {
   titleMarquee?: TitleMarquee;
   /** Default: The stage's width less the theme's `spacing.xl` on each side: 1792 on a 1920 TV stage. */
   width?: number;
-  /** Default 952. */
+  /**
+   * Default 952. A panel that reaches the stage's bottom edge (the results scroll right down to it)
+   * gives the screen's inset as `endPadding`.
+   */
   height?: number;
+  /**
+   * The space kept under the last row of results when they are scrolled to their end, on top of the
+   * room for the focus ring: the screen's inset when the panel reaches the stage's bottom edge, so the
+   * last row rests as far above the edge as a page's last row does. Default 0.
+   */
+  endPadding?: number;
+  /**
+   * Chips under the heading that filter the results (All, Movies, TV shows…): `<SearchFilters>` from
+   * `@tv-ui/block/search/filters`, a styled Tabs bar of `variant="chip"`. Down goes from the chips to the
+   * results and Up back; Left from the first chip goes to the keyboard. The results take the rest of the
+   * height. Its own module, so a panel without chips carries none of the Tabs. Read once. Default none.
+   */
+  filters?: Element;
   /** The keyboard takes focus when the panel mounts. Default `true`. */
   autofocus?: boolean;
   /**
@@ -60,7 +79,8 @@ export interface SearchPanelProps<T extends CardItem = CardItem> {
 
 /**
  * A search screen: the query in a field above an on-screen keyboard, the results in a grid beside
- * it. Right from the keyboard's last column goes to the results, Left from their first column back.
+ * it, with chips that filter them under their heading when `filters` is given. Right from the
+ * keyboard's last column goes to the results (or the chips), Left from their first column back.
  */
 export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelProps<T>) {
   const theme = useTheme();
@@ -71,6 +91,30 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
   const keyboardWidth = custom?.width ?? searchKeyboardWidth(theme);
   const fieldHeight = searchFieldHeight(theme);
   const hasQuery = () => props.query.length > 0;
+  const filters = untrack(() => props.filters);
+  const title = () => props.resultsTitle ?? (hasQuery() ? `Results for "${props.query}"` : "Popular");
+  const resultsWidth = () => width() - keyboardWidth - theme.spacing.xl;
+  const results = (heading: string | undefined, gridHeight: number) => (
+    <CardGrid
+      title={heading}
+      items={props.results}
+      variant={props.variant}
+      columns={searchColumns(theme, resultsWidth(), props)}
+      cardWidth={props.cardWidth ?? searchCardWidth(props.variant)}
+      showText={props.showText ?? true}
+      titleMarquee={props.titleMarquee}
+      width={resultsWidth()}
+      height={gridHeight}
+      endPadding={props.endPadding}
+      onSelect={props.onSelect}
+      scrollBar={props.scrollBar}
+      fallback={
+        <Show when={props.empty} fallback={<Text {...textOf(theme, "md", theme.colors.mutedForeground)}>{`No results for "${props.query}"`}</Text>}>
+          {props.empty}
+        </Show>
+      }
+    />
+  );
   return (
     <List orientation="horizontal" gap={theme.spacing.xl} width={width()} height={height()} align="start" scroll="none">
       <Box direction="column" gap={theme.spacing.md} width={keyboardWidth}>
@@ -101,24 +145,19 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
           />
         )}
       </Box>
-      <CardGrid
-        title={props.resultsTitle ?? (hasQuery() ? `Results for "${props.query}"` : "Popular")}
-        items={props.results}
-        variant={props.variant}
-        columns={props.columns ?? SEARCH_RESULTS}
-        cardWidth={props.cardWidth ?? searchCardWidth(props.variant)}
-        showText={props.showText ?? true}
-        titleMarquee={props.titleMarquee}
-        width={width() - keyboardWidth - theme.spacing.xl}
-        height={height()}
-        onSelect={props.onSelect}
-        scrollBar={props.scrollBar}
-        fallback={
-          <Show when={props.empty} fallback={<Text {...textOf(theme, "md", theme.colors.mutedForeground)}>{`No results for "${props.query}"`}</Text>}>
-            {props.empty}
-          </Show>
-        }
-      />
+      {filters ? (
+        <Box width={resultsWidth()} height={height()}>
+          <Text {...textOf(theme, "md")}>{title()}</Text>
+          <List orientation="vertical" y={gridTop(theme, title())} gap={searchFiltersBelow(theme)} width={resultsWidth()} scroll="none">
+            <Box height={searchFiltersHeight(theme)} width={resultsWidth()}>
+              {filters}
+            </Box>
+            {results(undefined, height() - gridTop(theme, title()) - searchFiltersHeight(theme) - searchFiltersBelow(theme))}
+          </List>
+        </Box>
+      ) : (
+        results(title(), height())
+      )}
     </List>
   );
 }
