@@ -997,7 +997,11 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 - `HeroBanner` (`packages/block/src/hero/HeroBanner.tsx`) draws a featured title: backdrop (`image`, or
   `backdrop`, an element: a muted trailer), scrims, `header` (drawn over the banner's top after the picture, under
   a scrim of its own: the screen's menu bar, handed by `NavLayout`'s `first(bar)`, so a billboard's picture runs up
-  under the menu; Up from the content goes to it), `eyebrow`, then its slots in a column resting on
+  under the menu; Up from the content goes to it; its box is as tall as the header and the content's box starts
+  under it, drawn up by as much, and with slides the swipe surface wraps both, so a click or a tap reaches the
+  header's controls on both adapters (a pointer only looks inside a box that holds its point under adapter-solidtv,
+  and takes the later sibling first under both), while the header's focus does not pause the slides: spec "hero
+  slides: a click or a tap on the header's controls…"), `eyebrow`, then its slots in a column resting on
   the banner's bottom inset: `rank`, `logo` (in place of the title), `meta`, `chips`, `description`
   (`descriptionLines`, 3 by default), the actions' row (`actions`, and `aside` at its end: the row then
   spans the banner and is one horizontal `List`, so Right from the last action goes to what the aside

@@ -5543,6 +5543,69 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    spec("hero slides: a click or a tap on the header's controls over the banner presses them and focuses them; the slides still turn while the focus is there", async () => {
+      const [index, setIndex] = createSignal(0);
+      const pressed: string[] = [];
+      const item = (label: string) => <HeroButton label={label} onPress={() => void pressed.push(label)}>{label}</HeroButton>;
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <HeroBanner
+            width={1920}
+            height={1080}
+            title={`Title ${index()}`}
+            slides={heroSlides()}
+            thumbnails={["t0.jpg", "t1.jpg", "t2.jpg"]}
+            index={index()}
+            onIndexChange={setIndex}
+            interval={600}
+            header={
+              <List height={88} align="center" gap={24}>
+                {item("Home")}
+                {item("Explore")}
+                {item("Settings")}
+              </List>
+            }
+            autofocus
+            actions={<HeroButton label="Watch now">Watch now</HeroButton>}
+          />
+        </Box>
+      );
+      const a = await mount(ui, ["focusScope", "overlay", "touch"]);
+      await a.layout();
+      expect(a.focused()).toBe("Watch now");
+      // Each item's middle, where the adapter lays it out, read with the remote's focus on it.
+      const places = new Map<string, { x: number; y: number }>();
+      await a.key("ArrowUp");
+      for (const label of ["Home", "Explore", "Settings"]) {
+        expect(a.focused()).toBe(label);
+        const box = a.host().bounds!(a.host().activeNode!()!);
+        places.set(label, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+        await a.key("ArrowRight");
+      }
+      const middle = (label: string) => places.get(label)!;
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Watch now");
+      for (const label of ["Explore", "Settings", "Home"]) {
+        const at = middle(label);
+        await a.click(at.x, at.y);
+        await a.layout();
+        expect(pressed.pop()).toBe(label);
+        expect(a.focused()).toBe(label);
+      }
+      const at = middle("Explore");
+      await a.wait(1100);
+      await a.touchStart(at.x, at.y);
+      await a.touchEnd(at.x, at.y);
+      await a.layout();
+      expect(pressed.pop()).toBe("Explore");
+      expect(a.focused()).toBe("Explore");
+      // The header's focus is not the banner's: the slides go on turning.
+      const before = index();
+      await a.wait(700);
+      expect(index()).not.toBe(before);
+      cleanup();
+    });
+
     spec("hero slides: the mouse over a thumbnail marks it (no focus moved, the pointer cursor), and a click turns to its slide", async () => {
       const [index, setIndex] = createSignal(0);
       const ui = () => (

@@ -55,8 +55,13 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
 
   let root: HostNode | undefined;
   let last: HostNode | undefined;
+  // Inside the banner, the header (the menu bar over it) left out: its focus does not stop the slides.
   const within = (node: HostNode | null) => {
-    for (let n = node; n; n = host.parentNode?.(n) ?? null) if (n === root) return true;
+    const header = c.header();
+    for (let n = node; n; n = host.parentNode?.(n) ?? null) {
+      if (n === root) return true;
+      if (n === header) return false;
+    }
     return false;
   };
   const [pressed, setPressed] = createSignal(false, { ownedWrite: true });
