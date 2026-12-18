@@ -270,9 +270,9 @@ runFeatures("tvstack", {
         pointer("pointerdown", x, y, 1, "touch");
         flush();
       },
-      async touchMove(x, y) {
+      async touchMove(x, y, ms = 32) {
         pointer("pointermove", x, y, 1, "touch");
-        await wait(32);
+        await wait(ms);
       },
       async touchEnd(x, y) {
         pointer("pointerup", x, y, 0, "touch");
