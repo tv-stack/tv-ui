@@ -110,8 +110,9 @@ export interface TvStackAdapter extends HostAdapter {
 
 const STYLE_KEYS = ["x", "y", "width", "height", "direction", "gap", "padding", "justify", "align", "grow", "color", "gradient", "colorEnd", "radius", "border", "alpha", "scale", "rotation", "clip", "hidden"] as const;
 type StyleKey = (typeof STYLE_KEYS)[number];
-// A later state wins: the focus look over the hover look, the press's over both, disabled over everything.
-const STATES: StateName[] = ["$hover", "$focus", "$pressed", "$active", "$disabled"];
+// A later state wins: the press over the hover look, the focus look over both (a focused control keeps
+// its focus fill and takes the press's fade), disabled over everything.
+const STATES: StateName[] = ["$hover", "$active", "$focus", "$pressed", "$disabled"];
 const LAYOUT_KEYS = new Set<StyleKey>(["gap", "padding", "justify", "align"]);
 // What a key goes back to when no prop or state sets it, so leaving a state restores it.
 const DEFAULTS: Partial<Record<StyleKey, unknown>> = { color: 0, radius: 0, border: null, alpha: 1, scale: 1, clip: false, hidden: false, gap: 0, padding: 0, justify: "start", align: "start", grow: 0 };

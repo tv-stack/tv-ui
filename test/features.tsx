@@ -1765,6 +1765,38 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    spec("press: a control with no fill of its own takes the press fill, and a focused one keeps its focus fill under the press", async () => {
+      const refs: HostNode[] = [];
+      const sheet = { color: "#00000000", alpha: 1, $focus: { color: "#ffffffff" }, $active: { alpha: 0.5, color: "#444444ff" } } as const;
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List x={100} y={100} gap={40}>
+            <Focusable ref={(n) => (refs[0] = n)} label="A" width={200} height={80} style={sheet} />
+            <Focusable ref={(n) => (refs[1] = n)} label="B" width={200} height={80} style={sheet} />
+          </List>
+        </Box>
+      );
+      const a = await mount(ui, ["touch"]);
+      await a.layout();
+      await a.focus(refs[0]!);
+      // B, not focused: the press fill.
+      await a.touchStart(440, 140);
+      expect(a.active(refs[1]!)).toBe(true);
+      expect(a.fill(refs[1]!)).toBe("#444444ff");
+      await a.touchEnd(440, 140);
+      await a.wait(1500);
+      expect(a.focused()).toBe("B");
+      expect(a.fill(refs[1]!)).toBe("#ffffffff");
+      // B, focused: the focus fill stays under the press (only the fade shows).
+      await a.touchStart(440, 140);
+      expect(a.active(refs[1]!)).toBe(true);
+      expect(a.fill(refs[1]!)).toBe("#ffffffff");
+      await a.touchEnd(440, 140);
+      expect(a.active(refs[1]!)).toBe(false);
+      expect(a.fill(refs[1]!)).toBe("#ffffffff");
+      cleanup();
+    });
+
     spec("press: the mouse's main button shows the press look while it is held, on the hovered control too; a drag takes it off", async () => {
       const onPress = vi.fn();
       const { refs, ui } = pressRows(onPress);

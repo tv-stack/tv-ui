@@ -382,8 +382,10 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   adapter-solidtv: `pressHooks.cancel`, called by `dragScroll`, `touch` and a scroll bar's press). `$pressed`
   stays a component's own on state (a Switch that is on). Under a theme, once `usePointer` runs, base
   `Focusable` adds to a style sheet without its own `$active` a fade: `alpha` at `pressAlpha(theme)`
-  (`focus.pressAlpha`, else `PRESS_ALPHA` 0.72) of its own, with the base `alpha` it falls back to. It
-  shows over `$hover` and `$focus` (states order: hover, focus, pressed, active, disabled), never scales.
+  (`focus.pressAlpha`, else `PRESS_ALPHA` 0.72) of its own, with the base `alpha` it falls back to, and
+  to one with no fill of its own (`isClear(color)`) the fill `pressFill(theme)` (`colors.pressed`, else
+  `secondary`). States order on both adapters: hover, active, focus, pressed, disabled, so a focused
+  control keeps its focus fill and only fades. Never scales.
   Specs `press:` in `test/features.tsx` (the probes' `active(node)` and `touchCancel`).
 - A layer with a scrim (Dialog, AlertDialog, Sheet, your own `Layer` with `scrim`) is modal: until
   its exit ends, nothing behind it takes a press, hover, cursor, right click, drag, wheel or touch. A

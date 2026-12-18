@@ -104,3 +104,10 @@ export const PRESS_ALPHA = 0.72;
 
 /** How opaque a control is while the pointer presses it: `focus.pressAlpha`, else {@link PRESS_ALPHA}. */
 export const pressAlpha = (theme: ThemeTokens): number => theme.focus.pressAlpha ?? PRESS_ALPHA;
+
+/** The fill a control with no fill of its own takes while pressed: `colors.pressed`, else `colors.secondary`. */
+export const pressFill = (theme: ThemeTokens): Color => theme.colors.pressed ?? theme.colors.secondary;
+
+/** Whether a fill is fully clear (`#rrggbb00`, or `0xrrggbb00` as a build may write it): a control with no fill of its own. */
+export const isClear = (color: Color | number | undefined): boolean =>
+  color !== undefined && (typeof color === "number" ? (color & 255) === 0 : color.slice(-2) === "00");

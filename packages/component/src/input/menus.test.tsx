@@ -53,7 +53,7 @@ describe("the styled menus", () => {
     await settle();
     const second = host.overlays[0]!.children[0]!.children[0]!.children[1]!;
     const c = lightTheme.colors;
-    expect(second.props.style).toEqual({ color: "#00000000", $hover: { color: hoverTint("#00000000", c.foreground, c.background, HOVER_TINT) }, alpha: 1, $active: { alpha: PRESS_ALPHA } });
+    expect(second.props.style).toEqual({ color: "#00000000", $hover: { color: hoverTint("#00000000", c.foreground, c.background, HOVER_TINT) }, alpha: 1, $active: { alpha: PRESS_ALPHA, color: c.secondary } });
   });
 
   test("the touch menu takes the theme's look", async () => {

@@ -1,5 +1,5 @@
 import { createComponent, merge, untrack, type Component, type Element } from "solid-js";
-import { hoverRing, pressAlpha, type ThemeTokens } from "@tv-ui/core";
+import { hoverRing, isClear, pressAlpha, pressFill, type ThemeTokens } from "@tv-ui/core";
 import { useProvidedTheme } from "../theme/Theme";
 import { useHost } from "./context";
 import { isEditingText } from "./dom";
@@ -57,9 +57,11 @@ const themeHover = (style: BoxStyleSheet, theme: ThemeTokens): BoxStyleSheet => 
 const themeLook = (style: BoxStyleSheet, theme: ThemeTokens, alpha: number | undefined): BoxStyleSheet => {
   const hovered = style.$hover ? style : themeHover(style, theme);
   if (style.$active) return hovered;
-  // Pressed, the whole control fades a step (its ring and content too); its base value gives it back.
+  // Pressed, the whole control fades a step (its ring and content too), and one with no fill of its
+  // own takes the press fill, which a focus fill wins over (states order); its base values give them back.
   const base = style.alpha ?? alpha ?? 1;
-  return { ...hovered, alpha: base, $active: { alpha: base * pressAlpha(theme) } };
+  const faded = base * pressAlpha(theme);
+  return { ...hovered, alpha: base, $active: isClear(style.color) ? { alpha: faded, color: pressFill(theme) } : { alpha: faded } };
 };
 
 /**
@@ -73,8 +75,9 @@ const themeLook = (style: BoxStyleSheet, theme: ThemeTokens, alpha: number | und
  *
  * A style sheet without an `$active` look gets the theme's press look too: while the pointer presses
  * the control (a finger down, the mouse's main button held; the adapter's `$active` state), the whole
- * control shows at `focus.pressAlpha` of its alpha (core's `pressAlpha`, 0.72 by default), over its
- * hover and focus looks, so a focused control still shows the press. It goes when the press ends, is
+ * control shows at `focus.pressAlpha` of its alpha (core's `pressAlpha`, 0.72 by default), and one with
+ * no fill of its own (its `color` fully clear: a nav item, a ghost button) takes `colors.pressed` (else
+ * `secondary`) meanwhile. A focused control keeps its focus fill and still fades, so it shows the press. It goes when the press ends, is
  * cancelled or turns into a drag or a swipe. Nothing scales or moves.
  */
 export function Focusable(props: FocusableProps): Element {

@@ -10,6 +10,10 @@ import { modsOf, setPressTarget, takeOffered, type PressTarget } from "./press";
 import { appSelected, listHooks } from "./list-hooks";
 import { microtask } from "@tv-ui/core";
 
+// A later state wins, as under every adapter: the press over the hover look, the focus look over both (a
+// focused control keeps its focus fill and takes the press's fade), disabled over everything.
+const STATE_ORDER: `$${string}`[] = ["$hover", "$active", "$focus", "$pressed", "$disabled"];
+
 // The focus manager and the pointer call handlers under their owner, where Solid 2.0 refuses signal
 // writes; app callbacks run with none, as an ordinary event handler runs.
 const call = <A extends unknown[]>(fn: ((...args: A) => void) | undefined, ...args: A) => {
@@ -167,6 +171,7 @@ export function Focusable(props: FocusableProps): Element {
       skipFocus={!!props.disabled}
       announce={props.label}
       states={{ ...props.states, $disabled: !!props.disabled }}
+      stateOrder={STATE_ORDER}
       onEnter={function (this: ElementNode, ...args: unknown[]) {
         // A handler of the app's own (a @solidtv/solid prop) runs first and may consume Enter.
         if ((props.onEnter as Function | undefined)?.apply(this, args)) return true;

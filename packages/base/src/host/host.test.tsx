@@ -71,7 +71,7 @@ test("under usePointer and a theme, a Focusable's style sheet gets the hover loo
 });
 
 test("under usePointer and a theme, a Focusable's press look is the theme's pressAlpha of its own alpha, unless its sheet has its own `$active`", async () => {
-  const theme = { colors: { mutedForeground: "#a3a3a3ff", foreground: "#ffffffff", background: "#000000ff" }, focus: { ringWidth: 4, ringOffset: 3, scale: 1, pressAlpha: 0.5 } } as unknown as ThemeTokens;
+  const theme = { colors: { mutedForeground: "#a3a3a3ff", foreground: "#ffffffff", background: "#000000ff", secondary: "#262626ff" }, focus: { ringWidth: 4, ringOffset: 3, scale: 1, pressAlpha: 0.5 } } as unknown as ThemeTokens;
   const { root } = await mount(() => {
     usePointer();
     return (
@@ -80,12 +80,15 @@ test("under usePointer and a theme, a Focusable's press look is the theme's pres
           <Focusable label="A" style={{ alpha: 0.8, $focus: { color: "#ffffffff" } }} />
           <Focusable label="B" alpha={0.6} style={{ color: "#000000ff" }} />
           <Focusable label="C" style={{ $hover: {}, $active: { color: "#111111ff" } }} />
+          <Focusable label="D" style={{ color: "#00000000", $focus: { color: "#ffffffff" } }} />
         </Box>
       </ThemeProvider>
     );
   });
-  const [a, b, c] = root.children;
+  const [a, b, c, d] = root.children;
   expect(a!.props.style).toMatchObject({ alpha: 0.8, $active: { alpha: 0.4 } });
+  // No fill of its own (a nav item, a ghost button): the press fill too, `colors.pressed` else `secondary`.
+  expect(d!.props.style).toMatchObject({ alpha: 1, $active: { alpha: 0.5, color: "#262626ff" } });
   expect(b!.props.style).toMatchObject({ alpha: 0.6, $active: { alpha: 0.3 } });
   expect(c!.props.style).toEqual({ $hover: {}, $active: { color: "#111111ff" } });
 });

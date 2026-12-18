@@ -443,8 +443,12 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   component's own on state (a Switch that is on). The look: under a theme and once `usePointer` runs,
   base `Focusable` gives a style sheet without its own `$active` a fade of the whole control, `alpha` at
   `pressAlpha(theme)` (the optional `focus.pressAlpha`, else `PRESS_ALPHA`, 0.72, core's
-  `focus-look.ts`) of its own alpha, with that base `alpha` to fall back to. It shows over the hover ring
-  and the focus look (a focused control still shows it), never scales, and `$disabled` wins over it.
+  `focus-look.ts`) of its own alpha, with that base `alpha` to fall back to, and a control with no fill
+  of its own (`isClear(color)`: a nav item, a ghost button, a menu row) also the fill `pressFill(theme)`
+  (the optional `colors.pressed`, else `secondary`). States order on both adapters: hover, active, focus,
+  pressed, disabled (adapter-tvstack's `STATES`, adapter-solidtv's `STATE_ORDER` as the Focusable's
+  `stateOrder`): the press fill wins over a hover tint, a focused control keeps its focus fill and still
+  fades, never scales, and `$disabled` wins over it.
   Specs `press:` in `test/features.tsx` (the probes' `active(node)` and `touchCancel`). The press code
   is in the core pointer of each adapter (about 100 B gzip in a plain app with a pointer).
 - The focus look under the pointer is opt-in: the adapter's `focusVisible`
@@ -863,7 +867,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 - `ThemeTokens` (`packages/core/src/tokens.ts`) are semantic: `colors.primary`, `colors.surface`,
   `colors.ring`, `colors.focus`, `radius.sm`, `spacing.md`, `typography.md`, `focus.scale`,
   `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `focus.pressAlpha`, `motion.duration`, `motion.easing`, `borderWidth`. A component reads meanings; it never adds a token field of its
-  own. Optional tokens (`success`, `warning`, `info`, `overlay`, `caret`, `scrollBar`) need a fallback
+  own. Optional tokens (`success`, `warning`, `info`, `overlay`, `caret`, `scrollBar`, `colors.pressed`, `focus.pressAlpha`) need a fallback
   in the component (see `toneColors`; the focus tokens through `packages/core/src/focus-look.ts`).
 - A frame's border (a field, a menu, a popover, a dialog, a sheet, a tooltip's key chip, a color
   picker's panel, hex input, preview and swatches, so a swatch the panel's color still shows, every
