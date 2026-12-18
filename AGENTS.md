@@ -20,7 +20,7 @@ below it:
 
 | Package                     | Folder                     | What it holds                                                                                                                                                                                                                                                                     |
 | --------------------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@tv-ui/core`               | `packages/core`            | Pure logic with no dependencies: theme token types (`src/tokens.ts`), easing, color, toggle, list, range, select, number, OTP, on-screen keyboard (`src/keyboard.ts`: layouts as data, key geometry, focus by position, accents; opt-in layouts in `src/keyboard-layouts`), focus-group and overlay state, accessibility labels (`src/a11y.ts`), text annotation geometry and SVGs (`src/highlight-mark.ts`), the icon set (`src/icons`), desktop editor helpers (`src/split-pane.ts`, `src/collapsible.ts`, `src/color-picker.ts`, `src/tree.ts`, opt-in `src/number-scrub`). Plain functions. |
+| `@tv-ui/core`               | `packages/core`            | Pure logic with no dependencies: theme token types (`src/tokens.ts`), easing, color, toggle, list, range, select, number, OTP, on-screen keyboard (`src/keyboard.ts`: layouts as data, key geometry, focus by position, accents; opt-in layouts in `src/keyboard-layouts`), focus-group and overlay state, accessibility labels (`src/a11y.ts`), a narrow stage's side inset and larger text (`src/narrow.ts`: `sideInset`, `isNarrow`, `narrowTheme`), text annotation geometry and SVGs (`src/highlight-mark.ts`), the icon set (`src/icons`), desktop editor helpers (`src/split-pane.ts`, `src/collapsible.ts`, `src/color-picker.ts`, `src/tree.ts`, opt-in `src/number-scrub`). Plain functions. |
 | `@tv-ui/base`               | `packages/base`            | Unstyled behavior: focus, keys, state, accessibility and the host contract (`src/host`), with the DOM helpers every browser adapter shares (`src/host/dom.ts`: `toHostKey`, `openTextInput`, `isEditingText`, `externalTarget`; `src/host/desktop.ts`: what both adapters' `desktop` extension shares). Its components draw only through host components (`Box`, `Text`, `Focusable`, `HostList`, …). Includes desktop-ready controls (`SplitPane`, `Collapsible`, `Accordion`, `ColorPicker`, `TreeView`, `LiveTexture` with `createLiveSource` (`src/live-texture`: a live canvas, bitmap or video in a box), opt-in `@tv-ui/base/number-input/scrub`, hover-triggered `Tooltip`). Their look comes from the props you pass.                                                  |
 | `@tv-ui/component`          | `packages/component`       | The styled kit: each base component with the theme's look (`darkTheme`, `lightTheme`, `useTheme` in `src/theme/Theme.tsx`, plus opt-in compact `desktopDarkTheme` / `desktopLightTheme` in `src/theme/desktop.ts`).                                                                                                                                                       |
 | `@tv-ui/block`              | `packages/block`           | OTT screen blocks built from the styled components: `Card`, `ContentRail`, `HeroBanner`, `CardGrid`, `TopNav`, `SideNav`, `NavLayout` (a screen's frame with its menu at the top or on the left, from one `position` prop; a menu item's `icon` is a text glyph or a `NavIcon`, a vector icon the app draws in the color and size the menu gives, which shows whatever fonts a TV has), `TitleDetail`, `EpisodeList`, `PlayerControls`, `SearchPanel`, `ProfilePicker`, `SettingsList`, states. One subpath per block (`@tv-ui/block/rail`); opt-in parts are subpaths of their block (`@tv-ui/block/player-controls/pointer-seek`, `@tv-ui/block/search/keyboard`, `@tv-ui/block/search/filters` (a search's filter chips: a styled Tabs bar of `variant="chip"`), `@tv-ui/block/card/shimmer`, `@tv-ui/block/card/marquee`, `@tv-ui/block/nav-layout/rail` (`navRail()`, NavLayout's `rail`: the left menu as a rail collapsed to its icons with the logo mark and the items centered top to bottom and a toggle at the bottom, which opens over the page under a scrim with its labels, never moving the page; Left from the page, the toggle, a click or a tap open it, Right, Back, the scrim close it; `NavRailButton` for `end`; see the focus skill), and the hero's `@tv-ui/block/hero/slides`, `@tv-ui/block/hero/parts` and `@tv-ui/block/hero/button`: see Hero below), and the pages' placeholders are `@tv-ui/block/skeleton`. |
@@ -567,7 +567,9 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   keep their end (`holdWhileFits`, `max`): in a clipping parent with no end padding they still stop
   the last child at the parent's end. Columns keep the end above.
   A list at the stage's edge that needs room after its last row gets end `padding`. A screen's page
-  list (at the top of the stage) gets the screen's side inset (`spacing.xl`, 64) as its end padding,
+  list (at the top of the stage) gets the screen's side inset (`sideInset(theme, width)`, `packages/core/src/narrow.ts`:
+  the widest spacing step at most a thirtieth of the stage's width, `spacing.xl` (64) at 1920, `lg` on a tablet,
+  `md` on a phone held upright) as its end padding,
   so at the page's end the space below the last row is the space on its sides (`TitleDetail`, the
   OTT app's `Shell`); a page that fits does not scroll.
 - A long grid makes only the rows near the view (`useRowWindow` in
@@ -840,7 +842,12 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   fraction of a pixel and puts it on whole pixels once it holds still, so a slow scroll does not move
   in 1, 0, 1, 0 pixel steps. A
   finger's press becomes a drag past 10 CSS pixels (`TOUCH_SLOP`, whatever the stage's scale) and
-  glides with a phone's time constant (`TOUCH_INERTIA_TIME`). `@tv-ui/app` turns it on on the
+  glides with a phone's time constant (`TOUCH_INERTIA_TIME`). A phone's touches come off the frames'
+  beat, so a finger's list moves once a frame (`drag.follow`, on the adapter's `frames`) to where the
+  finger was a sample's interval back (core's `resample`, `RESAMPLE_DELAY` at most), timed on
+  `performance.now` (`drag.track`), and the glide makes up that lag (`inertia`'s `behind`); a mouse's
+  drag still moves at each event. Spec "drag-scroll: a finger's touches that come off the frames' beat…";
+  the solidtv harnesses mock `performance.now` to their frame clock. `@tv-ui/app` turns it on on the
   desktop and on every touch screen (`defaultScrollBar` in `packages/app/src/scroll-bars.ts`).
 - Touch is opt-in: the adapter's `touch` extension after `scroll` and `dragScroll`
   (`@tv-ui/adapter-solidtv/touch`). It drops the mouse events a browser sends after a tap (all
@@ -1113,7 +1120,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   the banner's bottom inset: `rank`, `logo` (in place of the title), `meta`, `chips`, `description`
   (`descriptionLines`, 3 by default), the actions' row (`actions`, and `aside` at its end: the row then
   spans the banner and is one horizontal `List`, so Right from the last action goes to what the aside
-  holds). The parts are elements from opt-in subpaths, never strings the banner draws itself, so a plain
+  holds; on a narrow stage, `isNarrow`, the aside follows the actions a `spacing.lg` gap after them). The parts are elements from opt-in subpaths, never strings the banner draws itself, so a plain
   banner carries none of their code (the slots and the slides' hooks cost the hero block about 200 B
   gzip): `@tv-ui/block/hero/parts` (`HeroRank`: a badge in the accent and a line; `HeroLogo`: the title's
   art fitted in its box on its bottom left corner, shown once its size is known, the title again without
@@ -1145,7 +1152,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 - Slides are the feature `slides={heroSlides()}` (`packages/block/src/hero/slides/index.tsx`), with the
   banner's `thumbnails` (or `count`), `index` / `defaultIndex` / `onIndexChange` and `interval`; the app
   draws the other props for the slide shown. It adds the dots (the current one a pill in `accent`,
-  default `colors.ring`), the thumbnails (a `List` under the actions' row, in one vertical `List` with
+  default `colors.ring`; `heroDotSize`, `spacing.xs` tall, on a line of their own under the actions and the
+  thumbnails, at the banner's left inset, which the skeleton's bottom reads too), the thumbnails (a `List` under the actions' row, in one vertical `List` with
   it: Down from the actions, Up back; OK or a click turns to a slide; one ring each: the focused one the picture's
   ring, the current one an `imageRing` in the accent while not focused, never both; `$hover` a thin ring in
   `mutedForeground`), the backdrop's crossfade (at most two pictures, keyed by id: the next one loads under the shown

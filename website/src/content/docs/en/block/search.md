@@ -130,7 +130,7 @@ A panel that reaches the stage's bottom edge (its `height` the stage's less wher
 | `showText` | `boolean` | `true` | Titles under the result cards. |
 | `titleMarquee` | `TitleMarquee` | none | Moves a result's title too long for its card sideways while the card is focused or hovered: `titleMarquee()` from `@tv-ui/block/card/marquee`, see [Card](/blocks/card#title-marquee). |
 | `autofocus` | `boolean` | `true` | The keyboard takes focus on mount. |
-| `width` | `number` | the stage's width less 128 | `useViewport()` less the theme's `spacing.xl` on each side: 1792 on a TV. |
+| `width` | `number` | the stage's width less its side insets | `useViewport()` less the screen's side inset (`sideInset`) on each side: 1792 on a TV. |
 | `height` | `number` | `952` | |
 | `endPadding` | `number` | `0` | The space kept under the last row of results scrolled to their end, on top of the focus ring's room: the screen's inset when the panel reaches the stage's bottom edge. |
 | `filters` | `Element` | none | Chips under the heading that filter the results: `<SearchFilters>` from `@tv-ui/block/search/filters`. Read once. |

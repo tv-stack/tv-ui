@@ -147,6 +147,22 @@ App có thể giữ màn hình vừa rời ở trạng thái mount và `hidden`,
 
 Tiêu điểm không bao giờ phóng to: các mặc định chỉ vẽ viền tiêu điểm của theme. Ứng dụng muốn phóng to thì đặt `focus.scale` trong theme của nó.
 
+## Điện thoại cầm dọc
+
+Điện thoại cầm dọc dàn trang theo một stage rộng khoảng 960, vẽ ở nửa pixel CSS cho mỗi pixel của stage. Hai hàm của `@tv-ui/core` giữ cho màn hình như vậy dễ đọc, đều từ chính các token của theme, và không đổi gì trên TV, máy tính hay máy tính bảng:
+
+- `sideInset(theme, width)` là khoảng một màn hình chừa ở hai bên trái phải: bước spacing rộng nhất của theme không quá một phần ba mươi bề rộng (`INSET_SHARE`). Đó là `spacing.xl` (64) trên stage rộng từ 1920, `spacing.lg` trên máy tính bảng hay điện thoại cầm ngang, và `spacing.md` trên điện thoại cầm dọc (stage rộng dưới 1200). Các block đọc nó cho bề rộng và lề mặc định của mình (chữ của hero, thanh menu, padding cuối của trang, bảng tìm kiếm), nên hãy cho các hàng và lưới của bạn cùng khoảng lề đó, và một hàng cuộn tới cuối giữ đúng khoảng ấy sau mục cuối. `isNarrow(theme, width)` cho biết lề có phải là `spacing.md` không.
+- `narrowTheme(theme, width)` trả về theme với mọi cỡ chữ (`typography.sm`, `md`, `lg`) lớn hơn `NARROW_TEXT` (1.25) lần trên stage hẹp, khoảng một bậc của thang chữ, và chính theme đó trên các stage khác. Truyền cho nó bề rộng của stage, đọc một lần lúc khởi động:
+
+```tsx
+import { narrowTheme, sideInset } from "@tv-ui/core";
+import { darkTheme } from "@tv-ui/component";
+import { stage } from "@tv-ui/app";
+
+export const theme = narrowTheme(darkTheme, stage.width);
+export const inset = sideInset(theme, stage.width);
+```
+
 ## Đổi kích thước trực tiếp
 
 Ứng dụng trên TV không bao giờ đổi kích thước, nên stage được đọc một lần và việc đổi cửa sổ trên máy tính sẽ tải lại trang. Ứng dụng cần giữ trạng thái, chẳng hạn một trình biên tập, có thể đi theo cửa sổ. Nó thêm extension `liveViewport` của adapter, tắt việc tải lại và gọi `createViewport()` bên trong ứng dụng:

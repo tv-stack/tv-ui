@@ -1789,7 +1789,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.focus(refs.cards[0]![0]!);
       const m = metricsOf(a, refs.lists[0]!, "horizontal");
       // The page's clock is the frames' (the probe's); a touch that comes `late` ms after a frame reads that much later.
-      const probeNow = vi.isMockFunction(performance.now) ? performance.now.getMockImplementation()! : performance.now.bind(performance);
+      const probeNow = vi.isMockFunction(performance.now) ? vi.mocked(performance.now).getMockImplementation()! : performance.now.bind(performance);
       let late = 0;
       const spy = vi.spyOn(performance, "now").mockImplementation(() => probeNow() + late);
       try {

@@ -115,7 +115,7 @@ const rail = navRail({
 - **Top**: Up from the first row goes to the bar, Down from the bar comes back; Left and Right move along the tabs and on to `end`.
 - **Left**: Left from the content's first column opens the menu (it widens to show the labels and pushes the page aside), Right goes back to the content; Up and Down move along the items and on to `end`, which keeps the menu open.
 - **Left, with `rail`**: Left from the content's first column opens the rail over the page on the current item; Up and Down move along the items, on to `end` and to the toggle; Right, Back or the toggle close it and give the focus back to the page.
-- The page scrolls with the focus and ends with the screen's side inset (`spacing.xl`) below its last row. With `scrollMargin` the focused row stops that far from the screen's top and bottom: `scrollMargin={{ start: 96, end: 160 }}` keeps the row above's last line and a peek of the row below in view.
+- The page scrolls with the focus and ends with the screen's side inset (`sideInset` from `@tv-ui/core`: `spacing.xl` at 1920 wide, `lg` on a tablet, `md` on a phone) below its last row. With `scrollMargin` the focused row stops that far from the screen's top and bottom: `scrollMargin={{ start: 96, end: 160 }}` keeps the row above's last line and a peek of the row below in view.
 
 ## Mouse and pointer
 

@@ -453,7 +453,7 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   the same end (`trail`) and lives in the opt-in module so plain apps do not pay for it. Change the
   two together. The list's own end `padding` adds to it: a list at the stage's edge or in a
   clipping box that needs space after its last row gets end `padding` (as `TitleDetail` and the OTT
-  app's page list do). A screen's page list ends with the screen's side inset (`spacing.xl`, 64),
+  app's page list do). A screen's page list ends with the screen's side inset (`sideInset`: `spacing.xl`, 64, on a 1920 stage),
   so the space below its last row at the end is the space on its sides, by every input. Test both ends (`packages/adapter-solidtv/test/scroll.test.tsx`).
   For the pointer a row also leaves after its last child at least the gap before its first, measured
   from where its view starts (its nearest clipping ancestor's start, else the stage's): its inset and
@@ -477,7 +477,10 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   one end; never move the list from the drag code itself. Its listeners are in the bubble phase, so a field's or a bar's press (taken in
   the capture phase) never becomes a drag. It works for mouse, touch and pen; a wheel or a key
   stops a glide (`packages/adapter-solidtv/src/drag-scroll.ts`). A finger's slop is 10 CSS pixels
-  (`TOUCH_SLOP`, counted on the screen, not the stage) and its glide uses `TOUCH_INERTIA_TIME`; a
+  (`TOUCH_SLOP`, counted on the screen, not the stage) and its glide uses `TOUCH_INERTIA_TIME`. A finger's list moves once a
+  frame to where the finger was a sample's interval back (core's `resample`, timed on
+  `performance.now`), since a phone's touches come off the frames' beat, and the glide makes up that
+  lag (`inertia`'s `behind`); a mouse's drag moves at each event. A
   finger's drag holds no cursor (only a mouse or a pen shows `grabbing`).
 - The mouse cursor follows the pointer as on a web page (`packages/adapter-solidtv/src/cursor.ts`):
   `pointer` over the node hover marks (whatever a click presses) and over a scroll bar, `grab` over

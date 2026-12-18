@@ -130,7 +130,7 @@ Panel chạm mép dưới của stage (`height` bằng chiều cao stage trừ c
 | `showText` | `boolean` | `true` | Tên phim dưới thẻ kết quả. |
 | `titleMarquee` | `TitleMarquee` | không có | Cho tên phim dài hơn thẻ chạy ngang khi thẻ được focus hoặc hover: `titleMarquee()` từ `@tv-ui/block/card/marquee`, xem [Card](/blocks/card#title-marquee). |
 | `autofocus` | `boolean` | `true` | Bàn phím nhận focus khi gắn vào. |
-| `width` | `number` | bề rộng stage trừ 128 | `useViewport()` trừ `spacing.xl` của theme ở mỗi bên: 1792 trên TV. |
+| `width` | `number` | bề rộng stage trừ lề hai bên | `useViewport()` trừ lề hai bên của màn hình (`sideInset`) ở mỗi bên: 1792 trên TV. |
 | `height` | `number` | `952` | |
 | `endPadding` | `number` | `0` | Khoảng chừa dưới hàng kết quả cuối khi cuộn tới cuối, cộng thêm chỗ cho vòng focus: khoảng lề của màn hình khi panel chạm mép dưới của stage. |
 | `filters` | `Element` | không có | Các chip lọc kết quả dưới tiêu đề: `<SearchFilters>` từ `@tv-ui/block/search/filters`. Chỉ đọc một lần. |

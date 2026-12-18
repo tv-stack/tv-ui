@@ -1,5 +1,5 @@
 import { Show, createSignal, untrack, type Element } from "solid-js";
-import { withAlpha } from "@tv-ui/core";
+import { isNarrow, sideInset, withAlpha } from "@tv-ui/core";
 import { Box, List, Text, useTheme, useViewport, type Color, type HostLayout, type HostNode } from "@tv-ui/component";
 import { HeroPicture, type HeroImagePosition } from "./picture";
 import { textOf } from "../shared/style";
@@ -89,8 +89,9 @@ export interface HeroBannerProps {
   actions?: Element;
   /**
    * At the right end of the actions' row, which then spans the banner: a `HeroAside` from
-   * `@tv-ui/block/hero/parts` (a mute button and the age rating). Right from the last action goes to
-   * what it holds that takes focus.
+   * `@tv-ui/block/hero/parts` (a mute button and the age rating). On a phone held upright (a narrow
+   * stage, `isNarrow`) it follows the buttons instead, `spacing.lg` after them. Right from the last
+   * action goes to what it holds that takes focus.
    */
   aside?: Element;
   /** The badge, the current dot, the current thumbnail's frame. Default the theme's `colors.ring`. */
@@ -139,9 +140,10 @@ export function HeroBanner(props: HeroBannerProps) {
   const viewport = useViewport();
   const width = () => props.width ?? viewport().width;
   const height = () => props.height ?? HERO_HEIGHT;
-  const inset = theme.spacing.xl;
-  const contentWidth = () => heroContentWidth(theme, width(), props.contentWidth);
-  const rowWidth = () => width() - 2 * inset;
+  // The screen's side inset: less on a phone held upright (`sideInset`), as the rows under the banner keep.
+  const inset = () => sideInset(theme, viewport().width);
+  const contentWidth = () => heroContentWidth(theme, width(), props.contentWidth, inset());
+  const rowWidth = () => width() - 2 * inset();
   // How far down the backdrop reaches: the banner, or with `imageFit="width"` the picture's whole
   // height at the banner's width (taken as 16:9 until its size is known, so a film's still is right on
   // the first frame).
@@ -165,14 +167,15 @@ export function HeroBanner(props: HeroBannerProps) {
   );
   const row = () => (
     <Show when={props.aside} fallback={actions()}>
-      <List width={rowWidth()} height={actionsHeight(theme)} justify="space-between" align="center">
+      {/* On a phone held upright the row is about as wide as its buttons: the aside follows them there, not alone at the far edge. */}
+      <List width={rowWidth()} height={actionsHeight(theme)} justify={isNarrow(theme, viewport().width) ? "start" : "space-between"} gap={theme.spacing.lg} align="center">
         {actions()}
         {props.aside}
       </List>
     </Show>
   );
   const content = (
-    <Box x={inset} y={inset} width={wide() ? rowWidth() : contentWidth()} height={height() - 2 * inset} direction="column" justify="end" gap={theme.spacing.sm}>
+    <Box x={inset()} y={inset()} width={wide() ? rowWidth() : contentWidth()} height={height() - 2 * inset()} direction="column" justify="end" gap={theme.spacing.sm}>
       <Show when={props.eyebrow}>
         <Text {...textOf(theme, "sm", theme.colors.mutedForeground)}>{props.eyebrow!.toUpperCase()}</Text>
       </Show>
@@ -233,10 +236,10 @@ export function HeroBanner(props: HeroBannerProps) {
         the background at the bottom edge, so the row below it meets no edge. They reach as far down as
         the backdrop does.
       */}
-      <Box width={contentWidth() + 2 * inset} height={reach()} color={withAlpha(theme.colors.background, TEXT_SCRIM)} />
+      <Box width={contentWidth() + 2 * inset()} height={reach()} color={withAlpha(theme.colors.background, TEXT_SCRIM)} />
       <Box
-        x={contentWidth() + 2 * inset}
-        width={11 * inset}
+        x={contentWidth() + 2 * inset()}
+        width={11 * theme.spacing.xl}
         height={reach()}
         gradient="horizontal"
         color={withAlpha(theme.colors.background, TEXT_SCRIM)}

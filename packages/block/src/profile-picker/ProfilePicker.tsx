@@ -1,3 +1,4 @@
+import { sideInset } from "@tv-ui/core";
 import { For, Show } from "solid-js";
 import { Box, Focusable, List, Text, useTheme, useViewport, type Color } from "@tv-ui/component";
 import { imageProps, motionOf, textOf, tileStyle } from "../shared/style";
@@ -49,7 +50,7 @@ export function ProfilePicker(props: ProfilePickerProps) {
   const theme = useTheme();
   const viewport = useViewport();
   const count = () => props.profiles.length + (props.onAdd ? 1 : 0);
-  const room = () => (props.width ?? viewport().width) - 2 * theme.spacing.xl;
+  const room = () => (props.width ?? viewport().width) - 2 * sideInset(theme, viewport().width);
   // The row at the wanted size and gap; on a narrow stage, the small gap and the avatar that fits.
   const wide = () => count() * ((props.avatarSize ?? 200) + 2 * theme.spacing.md) + (count() - 1) * theme.spacing.lg <= room();
   const gap = () => (wide() ? theme.spacing.lg : theme.spacing.sm);

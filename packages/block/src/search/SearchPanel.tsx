@@ -1,3 +1,4 @@
+import { sideInset } from "@tv-ui/core";
 import { Show, untrack, type Element } from "solid-js";
 import { Box, FocusScope, List, Text, useActiveNode, useBounds, useTheme, useViewport, type HostKeyEvent, type ScrollBarFeature } from "@tv-ui/component";
 import type { CardItem, CardVariant, TitleMarquee } from "../card";
@@ -58,7 +59,7 @@ export interface SearchPanelProps<T extends CardItem = CardItem> {
   showText?: boolean;
   /** Moves a result's title too long for its card sideways while the card is focused or hovered: `titleMarquee()` from `@tv-ui/block/card/marquee`. Default none (cut with an ellipsis). */
   titleMarquee?: TitleMarquee;
-  /** Default: The stage's width less the theme's `spacing.xl` on each side: 1792 on a 1920 TV stage. */
+  /** Default: The stage's width less the screen's side inset (`sideInset`) on each side: 1792 on a 1920 TV stage. */
   width?: number;
   /**
    * Default 952. A panel that reaches the stage's bottom edge (the results scroll right down to it)
@@ -96,7 +97,7 @@ export interface SearchPanelProps<T extends CardItem = CardItem> {
 export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelProps<T>) {
   const theme = useTheme();
   const viewport = useViewport();
-  const width = () => props.width ?? viewport().width - 2 * theme.spacing.xl;
+  const width = () => props.width ?? viewport().width - 2 * sideInset(theme, viewport().width);
   const height = () => props.height ?? SEARCH_HEIGHT;
   const custom = untrack(() => props.keyboard)?.(props, SEARCH_KEY);
   const keyboardWidth = custom?.width ?? searchKeyboardWidth(theme);

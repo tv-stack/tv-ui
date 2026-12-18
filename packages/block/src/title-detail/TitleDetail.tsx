@@ -1,5 +1,5 @@
 import { Show, createSignal, type Element } from "solid-js";
-import { withAlpha, type ScrollMargin } from "@tv-ui/core";
+import { sideInset, withAlpha, type ScrollMargin } from "@tv-ui/core";
 import { Box, List, Text, useScrollBar, useTheme, useViewport, type HostNode, type ScrollBarFeature } from "@tv-ui/component";
 import { Artwork } from "../card";
 import { textOf } from "../shared/style";
@@ -61,9 +61,10 @@ export function TitleDetail(props: TitleDetailProps) {
   const viewport = useViewport();
   const width = () => props.width ?? viewport().width;
   const height = () => props.height ?? viewport().height;
-  const inset = theme.spacing.xl;
+  // The screen's side inset: less on a phone held upright (`sideInset`).
+  const inset = () => sideInset(theme, viewport().width);
   const posterWidth = () => detailPosterWidth(width());
-  const textWidth = () => detailTextWidth(theme, width(), !!props.poster);
+  const textWidth = () => detailTextWidth(theme, width(), !!props.poster, inset());
   const bar = useScrollBar(() => props.scrollBar);
   // The page, for a scroll bar to follow.
   const [page, setPage] = createSignal<HostNode | undefined>(undefined, { ownedWrite: true });
@@ -72,8 +73,8 @@ export function TitleDetail(props: TitleDetailProps) {
       <Artwork src={props.backdrop} width={width()} height={height()} radius={0} color={theme.colors.background} />
       <Box width={width()} height={height()} color={withAlpha(theme.colors.background, 0.78)} />
       {/* The bottom padding: scrolled to its end in this clipping box, the last row keeps the inset below it. */}
-      <List ref={setPage} orientation="vertical" x={inset} y={inset} width={width() - 2 * inset} gap={theme.spacing.xl} padding={[0, 0, inset, 0]} scroll="auto" scrollMargin={props.scrollMargin} autofocus={props.autofocus ?? true}>
-        <Box direction="row" gap={theme.spacing.xl} width={width() - 2 * inset}>
+      <List ref={setPage} orientation="vertical" x={inset()} y={inset()} width={width() - 2 * inset()} gap={theme.spacing.xl} padding={[0, 0, inset(), 0]} scroll="auto" scrollMargin={props.scrollMargin} autofocus={props.autofocus ?? true}>
+        <Box direction="row" gap={theme.spacing.xl} width={width() - 2 * inset()}>
           <Show when={props.poster}>
             <Artwork src={props.poster} title={props.title} width={posterWidth()} height={posterWidth() * 1.5} />
           </Show>
