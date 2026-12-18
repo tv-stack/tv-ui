@@ -25,7 +25,7 @@
   },
   "app-router": {
     "min": 34151,
-    "gzip": 13115
+    "gzip": 13124
   },
   "app-setup": {
     "min": 22357,
