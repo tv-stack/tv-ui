@@ -294,7 +294,7 @@ Every [base Select](/base/select) prop except `style` is accepted (`items`, `val
 | `description` | `string` | | Help text below the field. |
 | `error` | `string \| boolean` | | Marks the value invalid: a red frame, and a string message below in place of `description`. |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Field height and type size, for the field and the menu. |
-| `width` | `number` | `480` | Width of the field, and of the menu unless `menuWidth` is set. |
+| `width` | `number` | `480` | Width of the field, and of the menu unless `menuWidth` is set. A value or an option longer than that keeps to one line, cut with an ellipsis, and is announced whole. |
 | `look` | `Partial<SelectLook>` | | Overrides the theme's look of the menu (see [base Select](/base/select#props)). |
 
 `selectLook(theme, size)` returns the menu's look in a theme, for a base `Select` of your own.

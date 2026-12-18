@@ -160,6 +160,8 @@ Every [Focusable](/base/host#focusable) prop except `children`, `onPress`, `onKe
 
 `SelectLook`: `fontFamily`, `fontSize` (26), `textColor`, `mutedColor` (placeholder, headings, descriptions), `menuColor`, `focusColor`, `focusTextColor`, `checkColor`, `border`, `radius` (12), `padding` (8), `itemHeight` (`fontSize * 2`), `itemPadding` (20), `offset` (8, between the field and the menu).
 
+A value or an option too long for its box keeps to one line, cut with an ellipsis (`maxLines={1}`): the field's value before the chevron, an option's label and description before the selected mark. The field and the option still announce the whole label. A `renderValue` or `renderItem` of your own sizes its text itself.
+
 `Chevron` is the field's chevron as a component (`color`, `size`), for a `renderValue` of your own.
 
 ## States

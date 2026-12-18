@@ -22,7 +22,7 @@ import { LinkStatus } from "@tv-ui/base/link/status";
 import { dragToClose } from "@tv-ui/base/dialog/drag";
 import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
-import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Dialog as StyledDialog, ThemeProvider } from "@tv-ui/component";
+import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Dialog as StyledDialog, Select as StyledSelect, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
 import { ELLIPSIS, SCROLL_LAG, boundaries, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 
@@ -4228,6 +4228,40 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           expectTightCut(form, shown, width, measure);
         }
       }
+    });
+
+    spec("truncate: a Select's long value is cut tight inside its field, before the chevron", async () => {
+      const value = "examples/a-very-long-folder-name/another-folder/scene-with-a-long-name.ts";
+      const width = 220;
+      const type = darkTheme.typography.sm;
+      let measure: (s: string) => number = () => 0;
+      let field: HostNode | undefined;
+      function Measure() {
+        const m = useMeasureText();
+        measure = (s) => m(s, { fontFamily: darkTheme.typography.fontFamily, fontSize: type.fontSize });
+        return null;
+      }
+      const a = await mount(
+        () => (
+          <ThemeProvider theme={darkTheme}>
+            <Box width={800} height={200}>
+              <Measure />
+              <StyledSelect ref={(n: HostNode) => (field = n)} size="sm" width={width} items={[value, "short.ts"]} value={value} />
+            </Box>
+          </ThemeProvider>
+        ),
+        ["focusScope", "overlay", "truncate"],
+      );
+      await a.layout();
+      const [text, chevron] = a.host().childNodes!(field!);
+      const shown = a.text(text!);
+      expect(shown).not.toContain("\n");
+      expect(shown.endsWith(ELLIPSIS)).toBe(true);
+      expect(value.startsWith(shown.slice(0, -ELLIPSIS.length))).toBe(true);
+      // The cut line ends before the chevron starts, and the field still announces the whole value.
+      expect(a.drawn(text!).x + measure(shown)).toBeLessThanOrEqual(a.drawn(chevron!).x);
+      expect(a.drawn(chevron!).x).toBeLessThan(a.drawn(field!).x + width);
+      expect(a.labels().some((l) => l.endsWith(value))).toBe(true);
     });
 
     spec("truncate: a marquee at rest is cut tight before the ellipsis; while it moves its line shows the whole title", async () => {
