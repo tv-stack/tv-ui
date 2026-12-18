@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { mount } from "@tv-ui/adapter-test";
-import { darkTheme } from "@tv-ui/component";
+import { Icon, darkTheme, type Color } from "@tv-ui/component";
+import { search } from "@tv-ui/component/icons";
 import { TopNav } from ".";
 import { SideNav } from "../side-nav";
 
@@ -52,4 +53,22 @@ test("SideNav: icons default to the label's first letter", async () => {
   const { root } = await mount(() => <SideNav items={[{ id: "a", label: "account" }, { id: "b", label: "Browse", icon: "Br" }]} />);
   const texts = [...root.walk()].filter((n) => n.kind === "text").map((n) => n.text);
   expect(texts).toEqual(["A", "account", "Br", "Browse"]);
+});
+
+test("a vector icon draws as the item's own icon, never as text, in the label's color: before the label at the top, in the glyph's place on the side", async () => {
+  const sizes: number[] = [];
+  const icon = (p: { color: Color; size: number }) => (sizes.push(p.size), <Icon icon={search} color={p.color} size={p.size} />);
+  const withIcon = [{ id: "home", label: "Home" }, { id: "search", label: "Search", icon }];
+  const top = await mount(() => <TopNav items={withIcon} active="home" autofocus />);
+  await Promise.resolve();
+  const tab = [...top.root.walk()].find((n) => n.label === "Search")!;
+  expect(tab.children.map((n) => n.kind)).toEqual(["image", "text"]);
+  expect([...top.root.walk()].filter((n) => n.kind === "text").map((n) => n.text)).toEqual(["Home", "Search"]);
+  expect(tab.children[0]!.props.color).toBe(darkTheme.colors.mutedForeground);
+  top.host.key("right");
+  // Focused, the icon takes the label's ink, the same node.
+  expect(tab.children[0]!.props.color).toBe(darkTheme.colors.focusForeground);
+  expect(sizes).toEqual([darkTheme.typography.md.fontSize]);
+  const side = await mount(() => <SideNav items={withIcon} active="home" />);
+  expect([...side.root.walk()].filter((n) => n.kind === "text").map((n) => n.text)).toEqual(["H", "Home", "Search"]);
 });

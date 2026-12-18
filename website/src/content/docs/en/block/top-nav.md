@@ -46,7 +46,7 @@ Put it in a vertical `List` with the screen's content so Down leaves the bar and
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `items` | `readonly NavItem[]` | required | `{ id, label, icon?, disabled? }` per tab. |
+| `items` | `readonly NavItem[]` | required | `{ id, label, icon?, disabled? }` per tab. A `NavIcon` `icon` (`(p) => <Icon icon={search} color={p.color} size={p.size} />`) draws before the label, in its color and at its font size; a text glyph is for the side nav only. |
 | `active` | `string` | | The id of the current section: filled, and the tab that takes focus when the bar does. |
 | `onActivate` | `(id: string) => void` | | Enter on a tab. |
 | `activateOnFocus` | `boolean` | `false` | Switches section as soon as a tab takes focus. |

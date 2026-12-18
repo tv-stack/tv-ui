@@ -1,1 +1,1 @@
-export { TopNav, type TopNavProps, type NavItem } from "./TopNav";
+export { TopNav, type TopNavProps, type NavIcon, type NavItem } from "./TopNav";
