@@ -74,7 +74,7 @@ function Panel(props: { children: Element }) {
 | `desktopLightTheme` | `ThemeTokens` | Compact 1:1 CSS-pixel density light theme for desktop editor apps. |
 | `useTheme` | `() => ThemeTokens` | The nearest provided theme, else `darkTheme`. |
 | `ThemeProvider` | component | Re-exported from base: `theme` and `children` props. |
-| `liveTheme` | `(current: () => ThemeTokens) => ThemeTokens` | From `@tv-ui/component/theme/live` (opt-in): a theme that follows `current`, for a theme switch in place. |
+| `liveTheme` | `<T = ThemeTokens>(current: () => T) => T` | From `@tv-ui/component/theme/live` (opt-in): a theme that follows `current`, for a theme switch in place. Any object of tokens works (an app's own look beside the kit's). |
 
 ## Switching the theme while the app runs
 

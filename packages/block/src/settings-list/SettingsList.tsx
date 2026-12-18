@@ -100,8 +100,12 @@ export function SettingsList(props: SettingsListProps) {
   };
   const rows = (x: number | undefined, y: number | undefined) => (
     <List gap={theme.spacing.xs} scroll="auto" width={width()} {...rest} x={x} y={y} ref={ref} orientation="vertical">
-      <For each={props.items}>
-        {(item) => (
+      {/* Keyed by id: new item objects with the same ids (labels in another language) keep their rows and the focus. */}
+      <For each={props.items} keyed={(item) => item.id}>
+        {(entry) => {
+          // The item as it is now: every read goes to the latest object with this id.
+          const item = new Proxy({} as SettingsItem, { get: (_, key) => (entry() as unknown as Record<PropertyKey, unknown>)[key] });
+          return (
           <Branch>
             <Match when={item.kind === "toggle" && item}>
               {(toggle) => (
@@ -163,7 +167,8 @@ export function SettingsList(props: SettingsListProps) {
               }}
             </Match>
           </Branch>
-        )}
+          );
+        }}
       </For>
     </List>
   );

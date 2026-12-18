@@ -1,5 +1,5 @@
 import { roundRadius, focusRing, hoverTint, noRing, type Color } from "@tv-ui/core";
-import { For, createContext, createRenderEffect, createSignal, omit, onCleanup, useContext, type Element } from "solid-js";
+import { For, createContext, createRenderEffect, createSignal, omit, onCleanup, untrack, useContext, type Element } from "solid-js";
 import {
   Box,
   HOVER_TINT,
@@ -188,14 +188,15 @@ export function RadioGroup<V>(props: RadioGroupProps<V>) {
         {...rest}
         gap={gap()}
       >
-        <For each={props.options ?? []}>
-          {(option) =>
-            typeof option === "string" ? (
-              <Radio value={option as unknown as V} label={option} size={props.size} />
-            ) : (
-              <Radio value={option.value} label={option.label} description={option.description} disabled={option.disabled} size={props.size} />
-            )
-          }
+        {/* Keyed by value: new option objects with the same values (labels in another language) keep their radios and the focus. */}
+        <For each={props.options ?? []} keyed={(option) => (typeof option === "string" ? option : option.value)}>
+          {(option) => {
+            const shown = () => {
+              const o = option();
+              return typeof o === "string" ? { value: o as unknown as V, label: o, description: undefined, disabled: undefined } : o;
+            };
+            return <Radio value={untrack(shown).value} label={shown().label} description={shown().description} disabled={shown().disabled} size={props.size} />;
+          }}
         </For>
         {props.children}
       </BaseRadioGroup>

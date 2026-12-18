@@ -974,6 +974,12 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   at setup. Spec "a language and theme switch change text and colors in place…" in
   `test/conformance.tsx`, on every adapter (a scrolled list keeps its place and focus and makes no
   row again, an open dialog keeps the text being typed); unit tests `packages/app/src/i18n.test.ts`;
+  `packages/block/src/live-language.test.tsx` (most of the kit in two languages: a switch draws what a
+  fresh mount in the new language draws, no focusable, list or picture made again, the focus kept).
+  So a list of items the app gives (tabs, radios, a side nav, settings rows, steps, an alert's or an
+  empty state's actions) keys its rows by the item's value or id, or by place, never by the object:
+  an app's new item objects with labels in another language keep their rows and the focus (Tabs,
+  RadioGroup, SideNav, SettingsList by value or id; Stepper, Alert and Empty actions by place);
   size app `app-i18n` (vs `app-frame`), the only one that may hold it (`APP_I18N`). Docs:
   `website/src/content/docs/en/languages.md`.
 - State looks go in one style sheet: base values plus `$focus`, `$pressed`, `$disabled`

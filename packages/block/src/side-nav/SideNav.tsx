@@ -73,8 +73,11 @@ export function SideNav(props: SideNavProps) {
     >
       <Show when={props.header}>{props.header}</Show>
       <List gap={theme.spacing.xs} selected={activeIndex()} {...rest} orientation="vertical">
-        <For each={props.items}>
-          {(item, index) => {
+        {/* Keyed by id: new item objects with the same ids (labels in another language) keep their rows and the focus. */}
+        <For each={props.items} keyed={(item) => item.id}>
+          {(entry, index) => {
+            // The item as it is now: every read goes to the latest object with this id.
+            const item = new Proxy({} as NavItem, { get: (_, key) => (entry() as unknown as Record<PropertyKey, unknown>)[key] });
             const active = () => item.id === props.active;
             const look = useRowFocus(theme);
             const ink = () => look.ink(active() ? theme.colors.foreground : theme.colors.mutedForeground);

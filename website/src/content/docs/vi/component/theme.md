@@ -74,7 +74,7 @@ function Panel(props: { children: Element }) {
 | `desktopLightTheme` | `ThemeTokens` | Theme sáng mật độ gọn tỉ lệ 1:1 CSS pixel cho ứng dụng biên tập trên máy tính. |
 | `useTheme` | `() => ThemeTokens` | Theme được cung cấp gần nhất, nếu không có thì là `darkTheme`. |
 | `ThemeProvider` | component | Export lại từ base: props `theme` và `children`. |
-| `liveTheme` | `(current: () => ThemeTokens) => ThemeTokens` | Từ `@tv-ui/component/theme/live` (tùy chọn): theme đi theo `current`, để đổi theme tại chỗ. |
+| `liveTheme` | `<T = ThemeTokens>(current: () => T) => T` | Từ `@tv-ui/component/theme/live` (tùy chọn): theme đi theo `current`, để đổi theme tại chỗ. Dùng được cho mọi object token (look riêng của app bên cạnh của kit). |
 
 ## Đổi theme khi app đang chạy
 
