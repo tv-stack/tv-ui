@@ -55,6 +55,8 @@ const ALLOWED = [
   [/^core\/dist\/compat\.js$/, "globalThis"],
   // The drag's inertia path: its own `at(t)`, not Array.prototype.at.
   [/drag-scroll\.js$/, "Array.prototype.at"],
+  // The Picture Viewer's glide of a zoomed picture: the same inertia's `at(t)`.
+  [/picture-viewer\/PictureViewer\.js$/, "Array.prototype.at"],
 ];
 // CSS text: a string holding a rule (`selector { ... }`).
 const CSS_TEXT = /(["'`])([^"'`]*\{[^"'`]*\}[^"'`]*)\1/g;
