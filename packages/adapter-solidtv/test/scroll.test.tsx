@@ -26,7 +26,7 @@ function page(onPress = vi.fn()) {
             <Button label={`Row ${i}`} y={i * 400} width={1800} height={400} onPress={onPress} />
           ))}
         </List>
-        <ScrollBar target={() => list} x={1904} y={0} height={1080} show="always" />
+        <ScrollBar target={() => list} x={1904} y={0} height={1080} show="always" thumb={{ color: "#888888ff" }} thumbActive={{ color: "#ffffffff" }} />
       </Box>
     ),
     {},
@@ -74,7 +74,9 @@ test("dragging the thumb scrolls the list, and neither hover nor the click reach
   const focused = activeElement();
   await pointer.move(1912, 100);
   const bar = list.parent!.children[1] as ElementNode;
-  expect((bar.children[1] as ElementNode).width).toBe(16);
+  // The hover reached the bar: its thumb turned active, and kept its size.
+  expect((bar.children[1] as ElementNode).color).toBe("#ffffffff");
+  expect((bar.children[1] as ElementNode).width).toBe(5);
   expect(activeElement()).toBe(focused);
   pointer.mouseDown(1912, 100);
   pointer.mouseMove(1912, 300);

@@ -8,6 +8,7 @@ import { describe, expect, test, vi } from "vitest";
 import { createSignal, Show, type Element } from "solid-js";
 import { Box, Button, Focusable, FocusScope, List, Marquee, Tabs, Text, Tooltip, createMarqueeTrigger, useCursor, useHost, useMeasureText, useViewport, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostPointerEvent, type HostScrollMetrics, type HostWheelEvent } from "@tv-ui/base";
 import { ScrollBar, ScrollBarProvider, scrollBar } from "@tv-ui/base/scroll-bar";
+import { ScrollBar as StyledScrollBar } from "@tv-ui/component/scroll-bar";
 import { tabsIndicator } from "@tv-ui/base/tabs/indicator";
 import { CardGrid } from "@tv-ui/block/grid";
 import { HeroBanner } from "@tv-ui/block/hero";
@@ -115,6 +116,8 @@ export interface FeatureApp {
   repeat(name: string, ms?: number): Promise<void>;
   /** A node's corner radius, as the renderer draws it. */
   radius(node: HostNode): number;
+  /** The color the renderer fills a node with (`#rrggbbaa`, lower case). */
+  fill(node: HostNode): string;
   /** Where `node` draws on the stage now, an eased scroll's step included (`bounds` may read where it is going). */
   drawn(node: HostNode): { x: number; y: number };
   /**
@@ -607,6 +610,53 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(m.get().offset).toBeGreaterThan(300);
       expect(onPress).not.toHaveBeenCalled();
       expect(a.focused()).toBe("Row 0");
+      m.stop();
+      cleanup();
+    });
+
+    spec("scroll: the theme's bar is 5 pixels thick in a 16-pixel strip; hover and a drag turn only the thumb foreground, never its size", async () => {
+      const refs = { list: undefined as HostNode | undefined, bar: undefined as HostNode | undefined, rows: [] as HostNode[] };
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (refs.list = n)} orientation="vertical" gap={0} width={1800} height={2000} scroll="edge">
+            {[0, 1, 2, 3, 4].map((i) => (
+              <Button ref={(n) => (refs.rows[i] = n)} label={`Row ${i}`} y={i * 400} width={1800} height={400} />
+            ))}
+          </List>
+          <StyledScrollBar ref={(n: HostNode) => (refs.bar = n)} target={() => refs.list} x={1904} y={0} height={1080} show="always" />
+        </Box>
+      );
+      // overlay for the adapter's bounds, focusScope for its childNodes.
+      const a = await mount(ui, ["overlay", "focusScope", "scroll"]);
+      await a.focus(refs.rows[0]!);
+      const host = a.host();
+      const [track, thumb] = host.childNodes!(refs.bar!) as [HostNode, HostNode];
+      const m = metricsOf(a, refs.list!);
+      const colors = darkTheme.colors;
+      const lower = (c: string) => c.toLowerCase();
+      // Across the bar: the pointer's strip, and the track and thumb against its far edge.
+      const across = () => [host.bounds!(refs.bar!).width, host.bounds!(track).x, host.bounds!(track).width, host.bounds!(thumb).x, host.bounds!(thumb).width];
+      const still = [16, 1915, 5, 1915, 5];
+      expect(across()).toEqual(still);
+      expect(a.fill(track)).toBe(lower(colors.muted));
+      expect(a.fill(thumb)).toBe(lower(colors.mutedForeground));
+      // The strip takes the pointer left of the drawn bar too: the thumb lightens, nothing grows.
+      await a.mouseMove(1908, 100);
+      expect(a.cursor()).toBe("pointer");
+      expect(across()).toEqual(still);
+      expect(a.fill(thumb)).toBe(lower(colors.foreground));
+      expect(a.fill(track)).toBe(lower(colors.muted));
+      // A drag keeps it foreground, still the same size.
+      await a.mouseDown(1908, 100);
+      await a.mouseDrag(1908, 300);
+      expect(m.get().offset).toBeGreaterThan(300);
+      expect(across()).toEqual(still);
+      expect(a.fill(thumb)).toBe(lower(colors.foreground));
+      await a.mouseUp(1908, 300);
+      expect(a.fill(thumb)).toBe(lower(colors.foreground));
+      await a.mouseMove(600, 300);
+      expect(across()).toEqual(still);
+      expect(a.fill(thumb)).toBe(lower(colors.mutedForeground));
       m.stop();
       cleanup();
     });

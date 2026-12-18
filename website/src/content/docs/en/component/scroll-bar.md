@@ -305,7 +305,7 @@ Nothing of it runs until a finger touches the screen, and an app that does not i
 
 ## Props
 
-Every [base Scroll Bar](/base/scroll-bar#props) prop except `track`, `thumb` and `thumbActive`, which come from the theme. The base props:
+Every [base Scroll Bar](/base/scroll-bar#props) prop except `track`, `thumb`, `thumbActive` and `thumbPressed`, which come from the theme. The base props:
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -313,15 +313,16 @@ Every [base Scroll Bar](/base/scroll-bar#props) prop except `track`, `thumb` and
 | `orientation` | `"vertical" \| "horizontal"` | `"vertical"` | The list's direction. Read once. |
 | `show` | `"pointer" \| "scroll" \| "always" \| "never"` | `"pointer"` | When it shows. `never` draws nothing, and the wheel still scrolls. Never when everything fits. |
 | `hideDelay` | `number` | `1000` | Milliseconds it stays after the list stops, with `show="scroll"`. |
-| `thickness` | `number` | `scrollBar.thickness`, else 8 | Thickness of the track and thumb at rest. |
-| `hoverThickness` | `number` | `scrollBar.hoverThickness`, else 16 | Thickness while the pointer is over the bar or drags it, and the bar's width (or height) for the pointer. |
+| `thickness` | `number` | `scrollBar.thickness`, else 5 | Thickness of the track and thumb. |
+| `hoverThickness` | `number` | `scrollBar.hoverThickness`, else `thickness` | Thickness while the pointer is over the bar or drags it. By default the bar does not grow. |
+| `hitThickness` | `number` | `scrollBar.hitThickness`, else 16 | The bar's width (or height) for the pointer: a strip wider than the drawn bar, so a mouse finds it easily. |
 | `minThumb` | `number` | `scrollBar.minThumb`, else 48 | The shortest the thumb gets. |
-| `motion` | `Motion` | `motion.duration`, `motion.easing` | How the bar fades and grows. None while motion is reduced. |
+| `motion` | `Motion` | `motion.duration`, `motion.easing` | How the bar fades. None while motion is reduced. |
 | `wheel` | `boolean` | `true` | The wheel and the trackpad scroll the list while the pointer is over it. Read once. |
 | `drag` | `boolean \| { snap?: boolean }` | `false` | Press and drag scrolls the list (with the adapter's `dragScroll`); `snap` settles on an item. See [Drag to scroll](#drag-to-scroll). Read once. |
 | `onScroll` | `(offset: number) => void` | | Called with the offset the bar scrolled the list to. |
 | `x`, `y` | `number` | | The bar's place. |
-| `width`, `height` | `number` | | A vertical bar's `height` is its length (default: the list's viewport) and `width` its breadth (default `hoverThickness`); the other way round for a row. |
+| `width`, `height` | `number` | | A vertical bar's `height` is its length (default: the list's viewport) and `width` its breadth (default `hitThickness`); the other way round for a row. |
 
 `scrollBar(options)` takes the same props but `target`, `orientation`, `x`, `y`, `width` and `height`, plus:
 
@@ -343,9 +344,10 @@ Every [base Scroll Bar](/base/scroll-bar#props) prop except `track`, `thumb` and
 | --- | --- |
 | Hidden | `alpha` 0: in key mode with `show="pointer"`, when the list is still with `show="scroll"`, or when everything fits. |
 | Shown | A `colors.muted` track and a `colors.mutedForeground` thumb, `thickness` thick against the far edge. |
-| Hover, drag | Both grow to `hoverThickness`; the thumb turns `colors.foreground`. |
+| Hover | The thumb turns `colors.foreground` (`scrollBar.thumbActive`); the track and thumb keep their size. |
+| Drag | The thumb stays `colors.foreground` (`scrollBar.thumbPressed`, else `thumbActive`); still the same size. |
 
-Fading and growing use `motion.duration` and `motion.easing`.
+Fading uses `motion.duration` and `motion.easing`.
 
 ## Focus and remote keys
 
@@ -355,7 +357,7 @@ It takes no focus and no keys: the remote scrolls the list by moving its focus, 
 
 With [`usePointer`](/base/pointer) running:
 
-- **Hover** over the bar thickens it and shows the `pointer` cursor. It does not move focus to what is under it.
+- **Hover** over the bar's 16-pixel strip turns the thumb `colors.foreground` and shows the `pointer` cursor; the bar does not grow. It does not move focus to what is under it.
 - **Drag** the thumb: the list follows, by the content's length over the room the thumb has to move.
 - **Click** the track before or after the thumb: the list pages that way by 90% of its viewport, eased. The click does not press what is under the bar.
 - **Wheel** and **trackpad**: see [Wheel and trackpad](#wheel-and-trackpad).
@@ -371,11 +373,17 @@ It needs the adapter's optional `scroll` (see [Host components](/base/host#scrol
 
 ## Theme tokens
 
-`scrollBar.thickness`, `scrollBar.hoverThickness`, `scrollBar.minThumb`, `scrollBar.track`, `scrollBar.thumb` and `scrollBar.thumbActive`, all optional; without them `colors.muted` (track), `colors.mutedForeground` (thumb), `colors.foreground` (active thumb), 8, 16 and 48. `motion.duration` and `motion.easing` for the fade and the growth.
+`scrollBar.thickness`, `scrollBar.hoverThickness`, `scrollBar.hitThickness`, `scrollBar.minThumb`, `scrollBar.track`, `scrollBar.thumb`, `scrollBar.thumbActive` and `scrollBar.thumbPressed`, all optional; without them `colors.muted` (track), `colors.mutedForeground` (thumb), `colors.foreground` (the thumb under the pointer and, without `thumbPressed`, while it drags), a 5-pixel bar that keeps its size under the pointer, a 16-pixel strip for the pointer, and a 48-pixel shortest thumb. `motion.duration` and `motion.easing` for the fade.
 
 ```tsx
 const theme = {
   ...darkTheme,
-  scrollBar: { thickness: 6, hoverThickness: 14, thumb: "#737373ff" },
+  scrollBar: {
+    thickness: 4,
+    hitThickness: 20,
+    thumb: "#737373ff",
+    thumbActive: "#a3a3a3ff",
+    thumbPressed: "#fafafaff",
+  },
 };
 ```
