@@ -22,7 +22,7 @@ import { LinkStatus } from "@tv-ui/base/link/status";
 import { dragToClose } from "@tv-ui/base/dialog/drag";
 import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
-import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Progress as StyledProgress, Select as StyledSelect, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
+import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Menu as StyledMenu, Progress as StyledProgress, Select as StyledSelect, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
 import { ELLIPSIS, SCROLL_LAG, boundaries, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 
@@ -1287,6 +1287,81 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.mouseUp(cx, cy + 160);
       await a.wait(300);
       expect(open()).toBe(false);
+      cleanup();
+    });
+
+    spec("drag to close: the strip shows grab, grabbing while dragged and grab again once let go; the rest of the dialog keeps its own cursor", async () => {
+      const [open, setOpen] = createSignal(true);
+      let bodyNode: HostNode | undefined;
+      const ui = () => (
+        <ThemeProvider theme={desktopDarkTheme}>
+          <Box width={1920} height={1080}>
+            <StyledDialog open={open()} onOpenChange={setOpen} width={560} height={240} title="Unsaved code" closeButton drag={styledDragToClose({ touch: false, pointer: true })}>
+              <Button ref={(n) => (bodyNode = n)} label="Inside" width={120} height={32} />
+            </StyledDialog>
+          </Box>
+        </ThemeProvider>
+      );
+      // `desktop` holds the drag's cursor wherever the mouse goes while it drags.
+      const a = await mount(ui, ["overlay", "focusScope", "desktop"]);
+      await a.layout();
+      const host = a.host();
+      // The strip is the surface's first child: the surface is the ancestor of the body 240 high.
+      let surface = bodyNode!;
+      while (host.bounds!(surface).height !== 240) surface = host.parentNode!(surface)!;
+      const p = host.bounds!(host.childNodes!(surface)[0]!);
+      const [sx, sy] = [p.x + 40, p.y + p.height / 2];
+      await a.mouseMove(sx, sy);
+      expect(a.cursor()).toBe("grab");
+      // Lower in the dialog, off its controls: not the strip's grab.
+      await a.mouseMove(sx, p.y + 200);
+      expect(a.cursor()).not.toMatch(/grab/);
+      // Dragged a little (not far enough to close): grabbing while it moves, grab again once let go.
+      await a.mouseMove(sx, sy);
+      await a.mouseDown(sx, sy);
+      await a.mouseDrag(sx, sy + 20);
+      expect(a.cursor()).toBe("grabbing");
+      await a.mouseDrag(sx, sy + 30);
+      await a.mouseUp(sx, sy + 30);
+      await a.wait(400);
+      expect(open()).toBe(true);
+      await a.mouseMove(sx, sy + 1);
+      expect(a.cursor()).toBe("grab");
+      // Away from the dialog: the page's own cursor.
+      await a.mouseMove(10, 10);
+      expect(a.cursor()).toBe("");
+      cleanup();
+    });
+
+    spec("a menu's item under the mouse shows its hover look and the pointer cursor; the focus stays put", async () => {
+      // An item's content by its label: the last drawn (the menu draws its items again as it opens).
+      const inner = new Map<string, HostNode>();
+      const ui = () => (
+        <ThemeProvider theme={desktopDarkTheme}>
+          <Box width={1920} height={1080}>
+            <StyledMenu
+              open
+              x={400}
+              y={300}
+              width={200}
+              label="Layer"
+              onClose={() => {}}
+              items={[{ label: "Hide" }, { label: "Delete", destructive: true }]}
+              item={(item) => <Box ref={(n) => inner.set(item.label, n)} width={120} height={20} />}
+            />
+          </Box>
+        </ThemeProvider>
+      );
+      const a = await mount(ui, ["overlay", "focusScope"]);
+      await a.layout();
+      const host = a.host();
+      const [hide, del] = ["Hide", "Delete"].map((label) => host.parentNode!(inner.get(label)!)!);
+      const b = host.bounds!(del!);
+      await a.mouseMove(b.x + b.width / 2, b.y + b.height / 2);
+      expect(a.hovered(del!)).toBe(true);
+      expect(a.hovered(hide!)).toBe(false);
+      expect(a.cursor()).toBe("pointer");
+      expect(a.focused()).toBe("Hide");
       cleanup();
     });
 
