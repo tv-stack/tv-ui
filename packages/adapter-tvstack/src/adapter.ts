@@ -62,6 +62,8 @@ export type { Stage, TvStackOptions, TvStackInternal, StagePoint, PointerLayer }
 /** A point on the stage and what pressed there. */
 export interface StagePointer {
   pointerType?: HostPointerType;
+  /** The pointer's id: a second finger of a pinch has its own. */
+  id?: number;
   shift?: boolean;
   ctrl?: boolean;
   alt?: boolean;
@@ -495,7 +497,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     return { x: (x - r.x) / s, y: (y - r.y) / s };
   };
   const eventAt = (node: Node, p: StagePoint, clicks: number): HostPointerEvent => {
-    const { x, y, clientX: _x, clientY: _y, type, ...held } = p;
+    const { x, y, clientX: _x, clientY: _y, type, id: _id, ...held } = p;
     return { ...local(node, x, y), clicks, pointerType: type, ...held };
   };
 
@@ -741,6 +743,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         clientX: e.clientX,
         clientY: e.clientY,
         type,
+        id: pe.pointerId,
         button: e.button ?? 0,
         buttons,
         shift: !!e.shiftKey,

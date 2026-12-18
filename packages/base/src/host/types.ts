@@ -263,6 +263,40 @@ export interface HostPointerTarget {
   readonly cursor?: string;
 }
 
+/** One pointer of a gesture: a finger, the mouse or a pen, at a point in the target box's own coordinates. */
+export interface HostGesturePointer {
+  /** Tells the fingers of one gesture apart: the same for a pointer from its press to its release. */
+  id: number;
+  x: number;
+  y: number;
+  pointerType: HostPointerType;
+}
+
+/**
+ * What a box made a gesture target gets ({@link HostAdapter.gestureTarget}): every pointer that presses
+ * it where no focusable inside it is, a second finger included, so it can tell a pinch from a drag,
+ * and the wheel over it. It never takes the focus, a key or a click's `onPress`.
+ */
+export interface HostGestureTarget {
+  /**
+   * A pointer presses the box (a finger touches it, the mouse's main button goes down) where no
+   * focusable inside it is, or another finger comes down anywhere while the target holds a press.
+   * Return `true` to take it: its moves and its release then come here, even outside the box.
+   */
+  onDown(pointer: HostGesturePointer): boolean | void;
+  /** A pointer it took moved. */
+  onMove?(pointer: HostGesturePointer): void;
+  /** A pointer it took lifted; `canceled` when the platform took it away (the window lost focus). */
+  onUp?(pointer: HostGesturePointer, canceled: boolean): void;
+  /**
+   * The wheel or a trackpad turned over the box, with the point in its coordinates: a trackpad's
+   * pinch comes with `ctrl`. Return `true` to take it: no list scrolls and the page does not zoom.
+   */
+  onWheel?(event: HostWheelEvent): boolean | void;
+  /** The CSS mouse cursor over the box where no focusable is; read each time the mouse moves over it. */
+  readonly cursor?: string;
+}
+
 /** A box that takes focus and is pressed with Enter or a pointer click. */
 export interface FocusableProps extends BoxProps {
   /** Called on Enter while it has focus, and on a pointer click. */
@@ -954,6 +988,14 @@ export interface HostAdapter {
    * `pointerTarget` extension; without it the box takes no press.
    */
   pointerTarget?(node: HostNode, target: HostPointerTarget): () => void;
+  /**
+   * Makes `node`, a box, a gesture target: the fingers, the mouse and the wheel over it that land on
+   * no focusable inside it go to `target`, every finger of a pinch on its own, and the mouse shows
+   * `target.cursor` over it. While it holds a press, a finger no longer moves the page (no page zoom
+   * or scroll). Returns the function that ends it. Optional, from the adapter's `gestures`
+   * extension; without it the box takes no press (a picture viewer then answers only its keys).
+   */
+  gestureTarget?(node: HostNode, target: HostGestureTarget): () => void;
   /**
    * Whether a platform text input (or an external DOM text control) is currently active for text
    * editing, so global keyboard shortcuts can avoid hijacking typing. Optional.

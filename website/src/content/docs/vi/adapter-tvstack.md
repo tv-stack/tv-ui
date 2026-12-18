@@ -134,6 +134,7 @@ Hai adapter vượt qua cùng các bộ kiểm thử dùng chung: [bộ kiểm t
 | `setViewport` (đổi kích thước stage không tải lại), `useViewport()` reactive | `@tv-ui/adapter-solidtv/live-viewport`: các chương trình của renderer được dựng lại một lần, cho stage có kích thước thay đổi được | `@tv-ui/adapter-tvstack/live-viewport`, dựa trên `@tv-stack/renderer/resize` |
 | `setCursor`, bộ gõ cạnh con trỏ soạn thảo, `global`, `ignoreWhileEditing` và `onHoverWithin` của `FocusScope` | `@tv-ui/adapter-solidtv/desktop` | `@tv-ui/adapter-tvstack/desktop` |
 | `pointerTarget` (một box nhận con trỏ ở nơi không có focusable: vùng tiêu đề của dialog) | `@tv-ui/adapter-solidtv/pointer-target` | `@tv-ui/adapter-tvstack/pointer-target` |
+| `gestures` (một box nhận mọi ngón tay của một cú chụm, chuột và con lăn ở nơi không có focusable: Picture Viewer) | `@tv-ui/adapter-solidtv/gestures` | `@tv-ui/adapter-tvstack/gestures` |
 | `ref` | một `ElementNode` | một `Node` của @tv-stack/renderer |
 | Props riêng của thư viện trên box của kit | của @solidtv/solid, qua declaration merging | không có, trừ ba props các block dùng (ở dưới) |
 

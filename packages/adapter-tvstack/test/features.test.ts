@@ -31,10 +31,11 @@ import { truncate } from "../src/truncate";
 import { springScroll } from "../src/spring-scroll";
 import { desktop } from "../src/desktop";
 import { pointerTarget } from "../src/pointer-target";
+import { gestures } from "../src/gestures";
 import { liveViewport } from "../src/live-viewport";
 import { headlessStage } from "./harness";
 
-const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, links, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate, liveViewport, desktop, pointerTarget, springScroll: springScroll({ settle: 700 }) };
+const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, links, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate, liveViewport, desktop, pointerTarget, gestures, springScroll: springScroll({ settle: 700 }) };
 
 /** A wheel event as a browser makes it: its fields are getters on the prototype, not own fields. */
 class FakeWheel extends Event {
@@ -149,8 +150,8 @@ runFeatures("tvstack", {
     };
     await wait(0);
     adapter.flushLayout();
-    const pointer = (type: string, x: number, y: number, buttons: number, pointerType = "mouse") =>
-      canvas.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, button: 0, buttons, pointerId: 1, pointerType, shiftKey: false }));
+    const pointer = (type: string, x: number, y: number, buttons: number, pointerType = "mouse", pointerId = 1) =>
+      canvas.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, button: 0, buttons, pointerId, pointerType, shiftKey: false }));
     return {
       host: () => host,
       focused: () => {
@@ -256,6 +257,18 @@ runFeatures("tvstack", {
         await wait(600);
         return down.defaultPrevented || mouseDown.defaultPrevented;
       },
+      async doubleClick(x, y) {
+        for (const clicks of [1, 2]) {
+          pointer("pointerdown", x, y, 1);
+          canvas.dispatchEvent(Object.assign(new Event("mousedown", { cancelable: true }), { clientX: x, clientY: y, button: 0, buttons: 1, detail: clicks }));
+          flush();
+          pointer("pointerup", x, y, 0);
+          canvas.dispatchEvent(Object.assign(new Event("mouseup", { cancelable: true }), { clientX: x, clientY: y, button: 0, buttons: 0, detail: clicks }));
+          canvas.dispatchEvent(Object.assign(new Event("click", { cancelable: true }), { clientX: x, clientY: y, button: 0, buttons: 0, detail: clicks }));
+          await wait(80);
+        }
+        await wait(520);
+      },
       async contextMenu(x, y) {
         const e = Object.assign(new Event("contextmenu", { cancelable: true }), { clientX: x, clientY: y, button: 2, buttons: 2, pointerType: "mouse" });
         canvas.dispatchEvent(e);
@@ -266,16 +279,16 @@ runFeatures("tvstack", {
         canvas.dispatchEvent(new FakeWheel(x, y, deltaX, deltaY, options));
         await wait(600);
       },
-      async touchStart(x, y) {
-        pointer("pointerdown", x, y, 1, "touch");
+      async touchStart(x, y, finger = 1) {
+        pointer("pointerdown", x, y, 1, "touch", finger);
         flush();
       },
-      async touchMove(x, y, ms = 32) {
-        pointer("pointermove", x, y, 1, "touch");
+      async touchMove(x, y, ms = 32, finger = 1) {
+        pointer("pointermove", x, y, 1, "touch", finger);
         await wait(ms);
       },
-      async touchEnd(x, y) {
-        pointer("pointerup", x, y, 0, "touch");
+      async touchEnd(x, y, finger = 1) {
+        pointer("pointerup", x, y, 0, "touch", finger);
         await wait(600);
       },
       async touchCancel(x, y) {

@@ -30,10 +30,11 @@ import { truncate } from "../src/truncate";
 import { springScroll } from "../src/spring-scroll";
 import { desktop } from "../src/desktop";
 import { pointerTarget } from "../src/pointer-target";
+import { gestures } from "../src/gestures";
 import { liveViewport } from "../src/live-viewport";
 import { scrolled } from "../src/view";
 
-const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, links, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate, liveViewport, desktop, pointerTarget, springScroll: springScroll({ settle: 700 }) };
+const extensions = { overlay, focusScope, image, clipboard, motion, hover, rightClick, links, pasteFiles, scroll, reveal, dragScroll, touch, nearestVisible, focusVisible, fixedFocus, scrollPastEnd, scrollMargin, truncate, liveViewport, desktop, pointerTarget, gestures, springScroll: springScroll({ settle: 700 }) };
 
 const CODES: Record<string, number> = { Enter: 13, Escape: 27, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40, ContextMenu: 93 };
 
@@ -212,6 +213,14 @@ runFeatures("solidtv", {
         await wait(600);
         return down.defaultPrevented;
       },
+      async doubleClick(x, y) {
+        for (const detail of [1, 2]) {
+          pointer.mouseDown(x, y, { detail });
+          for (const type of ["mouseup", "click"]) win.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { pageX: x, pageY: y, clientX: x, clientY: y, button: 0, detail }));
+          await wait(80);
+        }
+        await wait(520);
+      },
       async contextMenu(x, y) {
         const e = pointer.contextMenu(x, y);
         await wait(0);
@@ -235,15 +244,15 @@ runFeatures("solidtv", {
         );
         await wait(600);
       },
-      async touchStart(x, y) {
-        pointer.touchStart(x, y);
+      async touchStart(x, y, finger) {
+        pointer.touchStart(x, y, finger);
       },
-      async touchMove(x, y, ms = 32) {
-        pointer.touchMove(x, y);
+      async touchMove(x, y, ms = 32, finger) {
+        pointer.touchMove(x, y, finger);
         await wait(ms);
       },
-      async touchEnd(x, y) {
-        await pointer.tapEnd(x, y);
+      async touchEnd(x, y, finger) {
+        await pointer.tapEnd(x, y, finger);
       },
       async touchCancel(x, y) {
         pointer.touchCancel(x, y);

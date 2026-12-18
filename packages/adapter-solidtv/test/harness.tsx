@@ -80,11 +80,16 @@ ElementNode.prototype.render = function (this: ElementNode, topNode?: boolean) {
 const at = (type: string, x: number, y: number, extra: object = {}) =>
   Object.assign(new Event(type, { cancelable: true }), { pageX: x, pageY: y, clientX: x, clientY: y, button: 0, detail: 1 }, extra);
 
-/** A touch event with one finger (identifier 1) at (x, y); `touches` is empty once it lifts. */
-const touchAt = (type: string, x: number, y: number) => {
-  const touch = { identifier: 1, clientX: x, clientY: y, pageX: x, pageY: y };
+/** The fingers on the screen, by identifier: what a touch event's `touches` lists. */
+const fingers = new Map<number, { identifier: number; clientX: number; clientY: number; pageX: number; pageY: number }>();
+
+/** A touch event of finger `id` (1 by default) at (x, y); `touches` holds every finger still down. */
+const touchAt = (type: string, x: number, y: number, id = 1) => {
+  const touch = { identifier: id, clientX: x, clientY: y, pageX: x, pageY: y };
   const lifted = type === "touchend" || type === "touchcancel";
-  return Object.assign(new Event(type, { cancelable: true }), { touches: lifted ? [] : [touch], changedTouches: [touch] });
+  if (lifted) fingers.delete(id);
+  else fingers.set(id, touch);
+  return Object.assign(new Event(type, { cancelable: true }), { touches: [...fingers.values()], changedTouches: [touch] });
 };
 
 /**
@@ -137,6 +142,7 @@ export function mountWithPointer(app: () => Element, options: Omit<PointerOption
   const animations = Config.animationsEnabled;
   Config.animationsEnabled = false;
 
+  fingers.clear();
   // A new app starts with nothing focused, as a page that has just loaded: not the last test's node.
   setActiveElement(undefined);
   let dispose!: () => void;
@@ -203,29 +209,29 @@ export function mountWithPointer(app: () => Element, options: Omit<PointerOption
       flush();
     },
     /** A finger touches (x, y). Returns the event. */
-    touchStart: (x: number, y: number) => {
-      const e = touchAt("touchstart", x, y);
+    touchStart: (x: number, y: number, finger?: number) => {
+      const e = touchAt("touchstart", x, y, finger);
       win.dispatchEvent(e);
       flush();
       return e;
     },
     /** The finger moves to (x, y). Returns the event, to read `defaultPrevented` (no page scroll). */
-    touchMove: (x: number, y: number) => {
-      const e = touchAt("touchmove", x, y);
+    touchMove: (x: number, y: number, finger?: number) => {
+      const e = touchAt("touchmove", x, y, finger);
       win.dispatchEvent(e);
       flush();
       return e;
     },
     /** The finger lifts at (x, y). Returns the event. */
-    touchEnd: (x: number, y: number) => {
-      const e = touchAt("touchend", x, y);
+    touchEnd: (x: number, y: number, finger?: number) => {
+      const e = touchAt("touchend", x, y, finger);
       win.dispatchEvent(e);
       flush();
       return e;
     },
     /** The browser cancels the finger's touch at (x, y). Returns the event. */
-    touchCancel: (x: number, y: number) => {
-      const e = touchAt("touchcancel", x, y);
+    touchCancel: (x: number, y: number, finger?: number) => {
+      const e = touchAt("touchcancel", x, y, finger);
       win.dispatchEvent(e);
       flush();
       return e;
@@ -234,8 +240,8 @@ export function mountWithPointer(app: () => Element, options: Omit<PointerOption
      * A finger lifts at (x, y), and the browser follows a tap with the mouse events it makes up
      * (move, down, up, click) unless the touchend was prevented. Returns the touchend.
      */
-    tapEnd: async (x: number, y: number) => {
-      const e = touchAt("touchend", x, y);
+    tapEnd: async (x: number, y: number, finger?: number) => {
+      const e = touchAt("touchend", x, y, finger);
       win.dispatchEvent(e);
       flush();
       if (!e.defaultPrevented) for (const type of ["mousemove", "mousedown", "mouseup", "click"]) win.dispatchEvent(at(type, x, y));

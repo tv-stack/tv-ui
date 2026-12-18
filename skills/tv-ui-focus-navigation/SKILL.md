@@ -162,6 +162,12 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   a tap or a click; while it has the focus the pill (not the strip) takes the focus fill.
   With the adapter's `pointerTarget` extension the header (the title region) drags it too, for the
   pointer only: it takes no focus and no key, its × keeps its own press, and a tap there closes nothing.
+- Several fingers on one box (a pinch) need the adapter's opt-in `gestures` extension:
+  `host.gestureTarget(node, target)` hands the box every pointer that lands on it where no focusable is
+  (a button over it keeps its press), each with its `id`, a second finger to the target that holds the
+  first, and the wheel over it (a trackpad's pinch comes with `ctrl`). Read a finger's points once a frame
+  with core's `resample`, as the Picture Viewer (`@tv-ui/block/picture-viewer`) does; keep the remote's keys
+  working without the extension (a TV loads none of it).
 - Overlay motion comes from the theme: a dialog on `motion` (in and out; its height eased while open
   with the opt-in `resize={dialogResize()}`), a side sheet on `motion.sheet` (`enter`, `exit`, `scrim`;
   the styled Sheet's fallback is 300 ms in, 200 ms out), each scrim on `colors.overlay` /

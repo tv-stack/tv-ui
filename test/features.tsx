@@ -18,6 +18,7 @@ import { NAV_RAIL_OPEN_WIDTH, navRail } from "@tv-ui/block/nav-layout/rail";
 import { SIDE_NAV_WIDTH } from "@tv-ui/block/side-nav";
 import { HeroAside, HeroChip, HeroChips, HeroLogo, HeroRank } from "@tv-ui/block/hero/parts";
 import { heroSlides } from "@tv-ui/block/hero/slides";
+import { PictureViewer } from "@tv-ui/block/picture-viewer";
 import { ContentRail } from "@tv-ui/block/rail";
 import { SearchPanel } from "@tv-ui/block/search";
 import { SearchFilters } from "@tv-ui/block/search/filters";
@@ -67,6 +68,7 @@ export const FEATURES = [
   "liveViewport",
   "desktop",
   "pointerTarget",
+  "gestures",
 ] as const;
 export type FeatureName = (typeof FEATURES)[number];
 
@@ -95,6 +97,7 @@ export const FEATURE_MODULES: Record<FeatureName, string> = {
   liveViewport: "live-viewport",
   desktop: "desktop",
   pointerTarget: "pointer-target",
+  gestures: "gestures",
 };
 
 /** A mounted app, driven as a browser drives it. Points are stage pixels. */
@@ -168,6 +171,8 @@ export interface FeatureApp {
   click(x: number, y: number, options?: { button?: number; ctrl?: boolean; meta?: boolean; shift?: boolean }): Promise<boolean>;
   /** A right click at (x, y): the `contextmenu` event. Resolves to whether the page's own menu was kept away. */
   contextMenu(x: number, y: number): Promise<boolean>;
+  /** Two clicks of the main button at (x, y), as fast as a double click. */
+  doubleClick(x: number, y: number): Promise<void>;
   /** A remote key held down for `ms` (the page hears its repeats), then let go; then the scrolls it starts end. */
   hold(name: string, ms: number): Promise<void>;
   /** The wheel turns over (x, y), by pixels, with optional modifier keys. */
@@ -176,9 +181,9 @@ export interface FeatureApp {
    * A finger touches, moves (then `ms` pass: 32 by default, two frames) and lifts, as a phone's
    * browser reports it (a tap's own mouse events too).
    */
-  touchStart(x: number, y: number): Promise<void>;
-  touchMove(x: number, y: number, ms?: number): Promise<void>;
-  touchEnd(x: number, y: number): Promise<void>;
+  touchStart(x: number, y: number, finger?: number): Promise<void>;
+  touchMove(x: number, y: number, ms?: number, finger?: number): Promise<void>;
+  touchEnd(x: number, y: number, finger?: number): Promise<void>;
   /** The browser cancels the finger's touch at (x, y) (`touchcancel`, `pointercancel`): a system gesture took it. */
   touchCancel(x: number, y: number): Promise<void>;
   /** The canvas's mouse cursor ("" for the page's own). */
@@ -326,6 +331,9 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(host.focusVisible).toBeUndefined();
       expect(host.clipboard).toBeUndefined();
       expect(host.links).toBeUndefined();
+      expect(host.gestureTarget).toBeUndefined();
+      await mount(capture, ["gestures"]);
+      expect(typeof host.gestureTarget).toBe("function");
       // pasteFiles wraps the text entry.
       const plainInput = host.openTextInput;
       await mount(capture, ["pasteFiles"]);
@@ -2777,6 +2785,85 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.touchEnd(tx, ty);
       await a.wait(400);
       expect(open()).toBe(false);
+      cleanup();
+    });
+
+    spec("gestures: a finger's swipe turns a Picture Viewer's picture and a short one springs back; two fingers pinch it; a tap on its close button closes it", async () => {
+      const [index, setIndex] = createSignal(0);
+      const zooms: number[] = [];
+      let closed = 0;
+      const pictures = [0, 1, 2].map((i) => ({ src: `p${i}.jpg`, width: 1280, height: 720 }));
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <PictureViewer pictures={pictures} width={1920} height={1080} index={index()} onIndexChange={setIndex} onZoomChange={(z) => zooms.push(z)} onClose={() => closed++} autofocus />
+        </Box>
+      );
+      const a = await mount(ui, ["gestures", "motion"]);
+      await a.layout();
+      // The remote's keys as before.
+      await a.key("ArrowRight");
+      expect(index()).toBe(1);
+      await a.key("ArrowLeft");
+      expect(index()).toBe(0);
+      // A short swipe springs back.
+      await a.touchStart(1200, 500);
+      for (const x of [1150, 1100, 1050, 1000]) await a.touchMove(x, 500);
+      await a.wait(100);
+      await a.touchEnd(1000, 500);
+      await a.wait(400);
+      expect(index()).toBe(0);
+      // Past a third of the width it turns; nothing under it is pressed and no list moves.
+      await a.touchStart(1600, 500);
+      for (const x of [1500, 1350, 1200, 1050, 900, 800]) await a.touchMove(x, 500, 16);
+      await a.touchEnd(800, 500);
+      await a.wait(400);
+      expect(index()).toBe(1);
+      // Two fingers apart: it zooms in about them.
+      await a.touchStart(900, 500, 1);
+      await a.touchStart(1020, 500, 2);
+      for (let d = 1; d <= 6; d++) {
+        await a.touchMove(900 - 20 * d, 500, 0, 1);
+        await a.touchMove(1020 + 20 * d, 500, 16, 2);
+      }
+      await a.wait(64);
+      await a.touchEnd(1140, 500, 2);
+      await a.touchEnd(780, 500, 1);
+      await a.wait(400);
+      expect(Math.max(...zooms)).toBeGreaterThan(2);
+      expect(index()).toBe(1);
+      // The close button shows to the finger, and a tap on it is its own.
+      await a.touchStart(1920 - 64 - 12, 64 + 12);
+      await a.touchEnd(1920 - 64 - 12, 64 + 12);
+      await a.wait(100);
+      expect(closed).toBe(1);
+      cleanup();
+    });
+
+    spec("gestures: the mouse drags a Picture Viewer's picture to the next, a double click zooms in and out, and Ctrl and the wheel zoom", async () => {
+      const [index, setIndex] = createSignal(0);
+      let zoom = 1;
+      const pictures = [0, 1, 2].map((i) => ({ src: `p${i}.jpg`, width: 1280, height: 720 }));
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <PictureViewer pictures={pictures} width={1920} height={1080} index={index()} onIndexChange={setIndex} onZoomChange={(z) => (zoom = z)} autofocus />
+        </Box>
+      );
+      const a = await mount(ui, ["gestures", "motion"]);
+      await a.layout();
+      await a.mouseDown(1500, 500);
+      for (const x of [1400, 1200, 1000, 800]) await a.mouseDrag(x, 500);
+      await a.mouseUp(800, 500);
+      await a.wait(400);
+      expect(index()).toBe(1);
+      await a.doubleClick(1300, 500);
+      await a.wait(400);
+      expect(zoom).toBeCloseTo(2.5, 1);
+      await a.doubleClick(1300, 500);
+      await a.wait(400);
+      expect(zoom).toBe(1);
+      await a.wheel(960, 500, 0, -80, { ctrl: true });
+      expect(zoom).toBeGreaterThan(1.5);
+      expect(index()).toBe(1);
       cleanup();
     });
 
