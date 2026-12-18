@@ -263,9 +263,9 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   alone costs nothing more. It lengthens the list itself (adapter-solidtv: the list's end padding,
   which @solidtv/solid's flex fits it to; adapter-tvstack: it wraps `k.geometry`), so the keys, the
   reveal, `listState` and focus memory all stop where the last child sits at the place. The pointer
-  (the wheel, a trackpad, a drag, its glide, a swipe, a bar) does not: it stops with the last child
-  flush against the list's own end, its inset after it (`listHooks.pastEnd` / `k.ownGeometry`, read by
-  each adapter's `scrollMetrics`).
+  (the wheel, a trackpad, a drag, its glide, a swipe, a bar) does not: it stops at the list's own
+  end, the last child as far before it as the first starts after the view's start (`listHooks.pastEnd`
+  / `k.ownGeometry`, read by each adapter's `scrollMetrics`).
   When the slot's `frame` clips,
   `focusMask()` puts the List alone in the clip box and draws the mask above it, in a box
   `focus.ringWidth` larger on every side: the ring of an item at the clip's edge shows whole, the
@@ -455,6 +455,13 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   clipping box that needs space after its last row gets end `padding` (as `TitleDetail` and the OTT
   app's page list do). A screen's page list ends with the screen's side inset (`spacing.xl`, 64),
   so the space below its last row at the end is the space on its sides, by every input. Test both ends (`packages/adapter-solidtv/test/scroll.test.tsx`).
+  For the pointer a row also leaves after its last child at least the gap before its first, measured
+  from where its view starts (its nearest clipping ancestor's start, else the stage's): its inset and
+  its start padding count on both sides (`rowView` in adapter-solidtv's `scroll.ts`, `reach` in
+  adapter-tvstack's `geometry`). A title page's rails (64 in from the clipping box the page scrolls
+  in) and a row as wide as the stage with the gutter as its `padding` stop 64 before the end, never
+  flush. The keys keep their own end; spec "scroll: scrolled to its end by a drag, its glide, a swipe
+  or the wheel, a row leaves after its last item the gap…" in `test/features.tsx`.
 - Press and drag scrolling is opt-in: the adapter's `dragScroll` extension (after `scroll`). It drags
   every list whose items reach past where it shows, with a bar or without one (a row of chips, a
   tab row): a list with no bar moves through `scroll.scrollTo` (`ownArea` in each adapter's

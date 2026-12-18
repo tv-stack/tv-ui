@@ -552,11 +552,20 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 - Scrolled to its end, a list leaves after its last item the space it leaves before its first: its
   inset from the stage's start (a rail at `x={64}` ends 64 before the right edge, at any stage size),
   or its clipping parent's end, plus its own end `padding`. Keys, the wheel, a trackpad, a drag, a
-  swipe and their glide, and the bar stop there alike, the last item flush against that end and never
-  further (spec "scroll: the wheel, a drag, its glide and a swipe's glide stop with a row's last item
-  flush…"; with `scrollPastEnd` only the keys go past it, below): `holdWhileFits` in `packages/adapter-solidtv/src/host.tsx` sets the list's `endOffset`
+  swipe and their glide, and the bar stop there alike, never further (spec "scroll: the wheel, a drag,
+  its glide and a swipe's glide stop with a row's last item as far from the stage's end…"; with
+  `scrollPastEnd` only the keys go past it, below): `holdWhileFits` in `packages/adapter-solidtv/src/host.tsx` sets the list's `endOffset`
   on layout and on each selection (no work per frame), and `listView` in
   `packages/adapter-solidtv/src/scroll.ts` reads the same end for the pointer; change both together.
+  For the pointer a row that scrolls also ends at least as far after its last child as it starts
+  before its first, from where its view starts (its nearest clipping ancestor's start, else the
+  stage's): the row's inset and start padding count on both sides, so a row in a clipping box (a title
+  page's rails, 64 in from the box the page scrolls in) or one as wide as the stage with the gutter as
+  its `padding` never stops flush against the end (`rowView` in `packages/adapter-solidtv/src/scroll.ts`,
+  `reach` in adapter-tvstack's `geometry`, read by each `scrollMetrics`; spec "scroll: scrolled to its
+  end by a drag, its glide, a swipe or the wheel, a row leaves after its last item the gap…"). The keys
+  keep their end (`holdWhileFits`, `max`): in a clipping parent with no end padding they still stop
+  the last child at the parent's end. Columns keep the end above.
   A list at the stage's edge that needs room after its last row gets end `padding`. A screen's page
   list (at the top of the stage) gets the screen's side inset (`spacing.xl`, 64) as its end padding,
   so at the page's end the space below the last row is the space on its sides (`TitleDetail`, the
@@ -714,7 +723,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   adapter-tvstack it wraps `k.geometry`. Every reader of the list's length for the keys (the keys, the
   reveal, `listState`, focus memory) then stops where the last child sits at the place, with no change
   to the shared code. The pointer does not run past the end: the wheel, a trackpad, a drag, its glide,
-  a swipe and a bar stop with the last child flush against the list's own end (its inset after it),
+  a swipe and a bar stop with the last child against the list's own end, its start gap after it,
   as without `scrollPastEnd`, reading the list without the extra length (`listHooks.pastEnd` under
   adapter-solidtv, `k.ownGeometry` under adapter-tvstack, in each adapter's `scrollMetrics`); once the
   keys took the list past that end, the pointer goes back toward the start but no further on (spec

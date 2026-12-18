@@ -10,7 +10,7 @@ import type { Node } from "@tv-stack/renderer";
 import { smoothScrollAt, wheelAlong, wheelKind, wheelPixels } from "@tv-ui/core/scroll-bar";
 import type { HostAdapterExtension, HostScroll, HostScrollBarInput, HostScrollMetrics, HostWheelEvent } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
-import { call, internalOf, metas, shown, type StagePoint, type TvStackInternal, type WheelLike } from "./kit";
+import { call, internalOf, metas, shown, type ListGeometry, type StagePoint, type TvStackInternal, type WheelLike } from "./kit";
 import { reveal } from "./reveal";
 
 /** Wheel events this close together (in milliseconds) are one gesture. */
@@ -20,15 +20,35 @@ const GESTURE = 150;
  * A list's metrics now: the position it shows (mid-animation too), against the part that shows. Cut
  * by the stage, the content takes the space the remote leaves after the last child (the list's inset
  * from the stage's start), so the wheel, a drag, a glide and the bar stop with the last child against
- * the view's end, its inset after it. A list the keys run on past its end (`scrollPastEnd`) ends there
- * for the pointer all the same; when the keys took it further, the pointer stops where it is.
+ * the view's end, its inset after it. A row ends at least as far after its last child as it starts
+ * before its first ({@link rowReach}): its end gap is the row's padding on both sides alike. A list
+ * the keys run on past its end (`scrollPastEnd`) ends there for the pointer all the same; when the
+ * keys took it further, the pointer stops where it is.
  */
 export function scrollMetrics(k: TvStackInternal, list: Node): HostScrollMetrics {
   const g = (k.ownGeometry ?? k.geometry)(list);
   const offset = k.position(list);
   const viewport = g.cut ? g.end - g.origin : g.view;
-  const content = g.cut ? g.length + g.trail : Math.max(g.length, g.view);
+  let content = g.cut ? g.length + g.trail : Math.max(g.length, g.view);
+  if (g.length > viewport) content = Math.max(content, rowReach(list, g));
   return { content: k.ownGeometry ? Math.max(content, viewport + offset) : content, viewport, offset };
+}
+
+/**
+ * How far a row's content reaches for the pointer when it leaves after its last child the space it
+ * leaves before its first: its last child's end, then its first child's start (its start padding)
+ * and, when its view is cut, its inset from where that view starts (its clipping ancestor's start,
+ * else the stage's). In a clipping box a row keeps no inset after it, and its own end padding may be
+ * less than its start: without this its last child stopped flush against the view's end. A column's
+ * is its length.
+ */
+function rowReach(list: Node, g: ListGeometry): number {
+  const content = metas.get(list)?.content;
+  if (!content || metas.get(list)!.vertical || !content.children.length) return g.length;
+  let clip = list.parent;
+  while (clip && !clip._clip) clip = clip.parent;
+  const from = clip?.parent ? g.end - clip._w : 0;
+  return g.length - content._padding[1] + g.start + (g.cut ? g.origin - from : 0);
 }
 
 /** The stage pixels in one page (CSS) pixel: a wheel's delta comes in page pixels. */

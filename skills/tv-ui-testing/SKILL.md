@@ -122,7 +122,8 @@ checks hover, disabled controls, keys, the scroll bar and drag-scroll's `grab` a
 
 In the feature suite, the solidtv probe's `layout()` (`flexLayout` in
 `packages/adapter-solidtv/test/features.test.ts`, then the harness's `layout`) places a flex box's
-children children first, so a box with no length takes its children's once theirs are known; a child
+children children first, after the box's start `padding`, so a box with no length takes its children's
+(and both paddings) once theirs are known, as the renderer's flex layout does; a child
 with no length (a text not measured yet) counts as 0, never `NaN`, which would leave every node under it
 at no place the pointer can hit. Read a point to hover or click from `host().bounds(node)` after
 `layout()`, not from `drawn`. A list's scroll moves the list's own `x` or `y`, which the harness places

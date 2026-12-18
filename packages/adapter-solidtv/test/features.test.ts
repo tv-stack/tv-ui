@@ -43,7 +43,11 @@ function flexLayout(node: ElementNode): void {
   for (const child of node.children) if (child instanceof ElementNode) flexLayout(child);
   if (node.display === "flex") {
     const vertical = node.flexDirection === "column";
-    let at = 0;
+    // The padding before the first child and after the last, as the renderer's flex layout reads it.
+    const pad = node.padding as number | number[] | undefined;
+    const side = (i: number) => (typeof pad === "number" ? pad : Array.isArray(pad) ? (pad[pad.length === 2 ? i % 2 : pad.length === 3 && i === 3 ? 1 : i] ?? 0) : 0);
+    const [lead, end] = vertical ? [side(0), side(2)] : [side(3), side(1)];
+    let at = lead;
     let cross = 0;
     for (const child of node.children) {
       if (!(child instanceof ElementNode)) continue;
@@ -55,7 +59,7 @@ function flexLayout(node: ElementNode): void {
     // A flex box without a length along its axis takes its children's, as the renderer sizes it.
     const size = vertical ? "height" : "width";
     const crossKey = vertical ? "width" : "height";
-    if (!node[size] && at > 0) node[size] = at - (node.gap ?? 0);
+    if (!node[size] && at > lead) node[size] = at - (node.gap ?? 0) + end;
     if (!node[crossKey] && cross > 0) node[crossKey] = cross;
   }
 }
