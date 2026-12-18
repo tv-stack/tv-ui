@@ -20,7 +20,10 @@ import {
   gridColumns,
   gridGap,
   gridTop,
+  heroChipHeight,
   heroContentWidth,
+  heroLogoSize,
+  heroThumbSize,
   railRowHeight,
   railTop,
   searchCardWidth,
@@ -239,11 +242,19 @@ export interface HeroSkeletonProps {
   lines?: number;
   /** The buttons' widths. Default two. */
   actions?: readonly number[];
+  /** A rank line over the title (`rank`). Default `false`. */
+  rank?: boolean;
+  /** The title as a logo (`logo`): a bar of the logo box's height (`HeroLogo`'s `height`, 200 by default) instead of the title's. */
+  logo?: boolean | number;
+  /** A row of chips (`chips`). Default `false`. */
+  chips?: boolean;
+  /** The slides' thumbnails (the banner's `thumbnails` with `heroSlides()`): how many, under the buttons at the right. */
+  thumbnails?: number;
 }
 
 /**
- * A `HeroBanner` on its way: its backdrop's fill and, resting on the same line as the hero's, a title,
- * a facts line, a description and the buttons.
+ * A `HeroBanner` on its way: its backdrop's fill and, resting on the same line as the hero's, a rank,
+ * a title (or its logo), a facts line, chips, a description, the buttons and the slides' thumbnails.
  */
 export function HeroSkeleton(props: HeroSkeletonProps): Element {
   const theme = useTheme();
@@ -255,17 +266,35 @@ export function HeroSkeleton(props: HeroSkeletonProps): Element {
     const inset = theme.spacing.xl;
     const gap = theme.spacing.sm;
     const lines = props.lines ?? 3;
+    const thumb = heroThumbSize(theme);
+    const thumbs = props.thumbnails ?? 0;
     // From the bottom up, as the hero lays its column out.
-    const actions = height - inset - actionsHeight(theme);
+    const bottom = height - inset - (thumbs ? thumb.height : 0);
+    const actions = (thumbs ? bottom - theme.spacing.md : bottom) - actionsHeight(theme);
     const description = actions - gap - lines * lineOf(theme, "md");
-    const meta = description - gap - lineOf(theme, "sm");
-    const title = meta - gap - lineOf(theme, "display");
+    const chips = props.chips ? description - gap - heroChipHeight(theme) : description;
+    const meta = chips - gap - lineOf(theme, "sm");
+    const logo = props.logo ? heroLogoSize(content, undefined, typeof props.logo === "number" ? props.logo : undefined) : undefined;
+    const title = meta - gap - (logo ? logo.height : lineOf(theme, "display"));
+    const rank = title - gap - lineOf(theme, "sm");
+    const thumbsWidth = thumbs * thumb.width + (thumbs - 1) * theme.spacing.sm;
     return (
       <Box width={width} height={height} color={theme.colors.surface}>
-        <TextSkeleton x={inset} y={title} width={Math.round(content * 0.6)} size="display" />
+        <Show when={props.rank}>
+          <TextSkeleton x={inset} y={rank} width={Math.round(content * 0.3)} size="sm" />
+        </Show>
+        <Show when={logo} fallback={<TextSkeleton x={inset} y={title} width={Math.round(content * 0.6)} size="display" />}>
+          <Box x={inset} y={title} width={logo!.width} height={logo!.height} radius={theme.radius.md} color={skeletonColor(theme)} />
+        </Show>
         <TextSkeleton x={inset} y={meta} width={Math.round(content * 0.35)} size="sm" />
+        <Show when={props.chips}>
+          <Box x={inset} y={chips} width={Math.round(content * 0.5)} height={heroChipHeight(theme)} radius={theme.radius.sm / 2} color={skeletonColor(theme)} />
+        </Show>
         <TextSkeleton x={inset} y={description} width={content} lines={lines} />
         <ActionsSkeleton x={inset} y={actions} widths={props.actions ?? [180, 140]} />
+        <For each={times(thumbs)}>
+          {(i) => <Box x={width - inset - thumbsWidth + i * (thumb.width + theme.spacing.sm)} y={bottom} width={thumb.width} height={thumb.height} radius={theme.radius.sm} color={skeletonColor(theme)} />}
+        </For>
       </Box>
     );
   });

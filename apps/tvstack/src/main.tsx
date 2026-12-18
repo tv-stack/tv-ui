@@ -1,4 +1,4 @@
-// A home screen of the kit's blocks, drawn by @tv-stack/renderer: a top nav, a hero with buttons,
+// A home screen of the kit's blocks, drawn by @tv-stack/renderer: a top nav, a hero with slides,
 // two rails of cards, and a dialog; with `#search`, the search panel (a keyboard and a grid of
 // results); with `#grid`, a long grid of cards that makes only the rows near the view; with `#live`,
 // live canvases and a video on a stage that follows the window with no reload. Arrows, Enter
@@ -20,9 +20,12 @@ import { rightClick } from "@tv-ui/adapter-tvstack/right-click";
 import { Box, Button, Dialog, Icon, List, Text, darkTheme, useScrollBar, useTheme, type HostNode } from "@tv-ui/component";
 import { scrollBar } from "@tv-ui/component/scroll-bar";
 import { CardGrid } from "@tv-ui/block/grid";
-import { search } from "@tv-ui/component/icons";
 import { TopNav } from "@tv-ui/block/top-nav";
 import { HeroBanner } from "@tv-ui/block/hero";
+import { HeroButton } from "@tv-ui/block/hero/button";
+import { HeroAside, HeroChip, HeroChips, HeroRank } from "@tv-ui/block/hero/parts";
+import { heroSlides } from "@tv-ui/block/hero/slides";
+import { info, play, search, star } from "@tv-ui/component/icons";
 import { ContentRail } from "@tv-ui/block/rail";
 import { titleMarquee } from "@tv-ui/block/card/marquee";
 import { SearchPanel } from "@tv-ui/block/search";
@@ -45,6 +48,7 @@ const inset = 64;
 function Home() {
   const theme = useTheme();
   const [open, setOpen] = createSignal(false);
+  const [slide, setSlide] = createSignal(0);
   const bar = useScrollBar();
   const [page, setPage] = createSignal<HostNode | undefined>(undefined, { ownedWrite: true });
   return (
@@ -62,20 +66,38 @@ function Home() {
         />
         <HeroBanner
           autofocus
-          eyebrow="New season"
-          title="The Glass Orchard"
-          meta={["2026", "Drama"]}
+          title={titles[slide()]!}
+          rank={<HeroRank badge="TOP 10">{`#${slide() + 1} in Drama today`}</HeroRank>}
+          meta={["2026", "Drama", "1h 52m"]}
+          chips={
+            <HeroChips>
+              <HeroChip icon={star} iconFill>
+                4.8
+              </HeroChip>
+              <HeroChip color={theme.colors.ring}>4K</HeroChip>
+              <HeroChip>Multi-language</HeroChip>
+            </HeroChips>
+          }
           description="Three siblings inherit a failing orchard, and a secret buried under its oldest tree."
-          image={photo("hero", 1920, 600)}
-          height={600}
+          descriptionLines={2}
+          image={photo(`hero-${slide()}`, 1920, 760)}
+          height={760}
           actions={
             <>
-              <Button label="Play The Glass Orchard">Play</Button>
-              <Button variant="secondary" onPress={() => setOpen(true)}>
+              <HeroButton icon={play} iconFill label={`Play ${titles[slide()]}`}>
+                Play
+              </HeroButton>
+              <HeroButton variant="secondary" icon={info} onPress={() => setOpen(true)}>
                 More info
-              </Button>
+              </HeroButton>
             </>
           }
+          aside={<HeroAside ageRating="16+" />}
+          slides={heroSlides()}
+          thumbnails={[0, 1, 2, 3, 4].map((i) => photo(`hero-${i}`, 320, 180))}
+          index={slide()}
+          onIndexChange={setSlide}
+          interval={8000}
         />
         <ContentRail x={inset} width={stage.width - inset} title="Trending now" items={items(1)} />
         <ContentRail x={inset} width={stage.width - inset} title="Because you watched" items={items(2)} />

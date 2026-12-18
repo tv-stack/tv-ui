@@ -1,7 +1,7 @@
 // Where the rails, the grids, the hero, a title's page and the search screen put their parts. The
 // blocks and their skeletons (`@tv-ui/block/skeleton`) both read it from here, so a placeholder sits
 // exactly where the content comes. Internal: not a subpath of the package.
-import type { ThemeTokens } from "@tv-ui/component";
+import type { TextProps, ThemeTokens } from "@tv-ui/component";
 import { cardHeight, cardSize, type CardVariant } from "../card";
 import { lineOf } from "./style";
 
@@ -45,6 +45,26 @@ export const gridCardWidth = (theme: ThemeTokens, p: GridLayoutProps): number | 
 export const HERO_HEIGHT = 640;
 /** The width of a hero's text column: 960, or less on a narrow stage. */
 export const heroContentWidth = (theme: ThemeTokens, width: number, contentWidth?: number): number => contentWidth ?? Math.min(960, width - 2 * theme.spacing.xl);
+
+/** A hero's logo box: `logoWidth` (640, or the text column when narrower) by `logoHeight` (200). */
+export const heroLogoSize = (contentWidth: number, logoWidth?: number, logoHeight?: number): { width: number; height: number } => ({
+  width: logoWidth ?? Math.min(640, contentWidth),
+  height: logoHeight ?? 200,
+});
+/** The text of a hero's badge: 80% of `typography.sm`. */
+export const heroBadgeText = (theme: ThemeTokens): Pick<TextProps, "fontFamily" | "fontSize" | "lineHeight"> => ({
+  fontFamily: theme.typography.fontFamily,
+  fontSize: Math.round(theme.typography.sm.fontSize * 0.8),
+  lineHeight: Math.round(theme.typography.sm.lineHeight * 0.875),
+});
+/** A hero's thumbnail of a slide: 16:9, 160 wide at 1080p (`spacing.xl` times 2.5). */
+export const heroThumbSize = (theme: ThemeTokens): { width: number; height: number } => {
+  const width = Math.round(theme.spacing.xl * 2.5);
+  return { width, height: Math.round((width * 9) / 16) };
+};
+
+/** A hero chip's height: a small text's line and a little room. */
+export const heroChipHeight = (theme: ThemeTokens): number => theme.typography.sm.lineHeight + theme.spacing.xs / 2;
 
 /** The height of a hero's or a title page's row of buttons. */
 export const actionsHeight = (theme: ThemeTokens): number => lineOf(theme, "md") + 2 * theme.spacing.xs;

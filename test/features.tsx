@@ -11,6 +11,9 @@ import { ScrollBar, ScrollBarProvider, scrollBar } from "@tv-ui/base/scroll-bar"
 import { tabsIndicator } from "@tv-ui/base/tabs/indicator";
 import { CardGrid } from "@tv-ui/block/grid";
 import { HeroBanner } from "@tv-ui/block/hero";
+import { HeroButton } from "@tv-ui/block/hero/button";
+import { HeroAside, HeroChip, HeroChips, HeroLogo, HeroRank } from "@tv-ui/block/hero/parts";
+import { heroSlides } from "@tv-ui/block/hero/slides";
 import { ContentRail } from "@tv-ui/block/rail";
 import { SearchPanel } from "@tv-ui/block/search";
 import { CardPlace, GridSkeleton, HeroSkeleton, RailSkeleton, SearchSkeleton, TitleDetailSkeleton } from "@tv-ui/block/skeleton";
@@ -4413,6 +4416,28 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           () => <HeroBanner width={1920} height={600} title="Title" meta={["2026"]} description="One line" actions={button()} />,
           () => <HeroSkeleton width={1920} height={600} lines={1} actions={[180]} />,
         ],
+        slides: [
+          () => (
+            <HeroBanner
+              width={1920}
+              height={1080}
+              title="Title"
+              rank={<HeroRank badge="TOP 10">#1 today</HeroRank>}
+              logo={<HeroLogo src="logo.png" title="Title" />}
+              meta={["2026"]}
+              chips={
+                <HeroChips>
+                  <HeroChip>4K</HeroChip>
+                </HeroChips>
+              }
+              description="One line"
+              actions={button()}
+              slides={heroSlides()}
+              thumbnails={["a.jpg", "b.jpg", "c.jpg"]}
+            />
+          ),
+          () => <HeroSkeleton width={1920} height={1080} lines={1} actions={[180]} rank logo chips thumbnails={3} />,
+        ],
         title: [
           () => <TitleDetail width={1920} height={1080} poster="p.jpg" title="Title" meta={["2026"]} tags={["Action"]} description="One line" credits="Somebody" actions={button()} />,
           () => <TitleDetailSkeleton width={1920} height={1080} title="Title" meta={["2026"]} tags={["Action"]} description="One line" actions={[180]} />,
@@ -4428,7 +4453,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
               <Box ref={(n: HostNode) => (places = n)}>{skeleton()}</Box>
             </Box>
           ),
-          ["focusScope", "reveal", "overlay"],
+          ["focusScope", "reveal", "overlay", ...(name === "slides" ? (["image"] as const) : [])],
         );
         await settle(a);
         // A string in a text is a child too, with no children and no place of its own.
@@ -4438,7 +4463,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         };
         const rects = all(block!).map((n) => a.host().bounds!(n));
         // A column of text has no places where the test's renderer gives a wrapped text no height.
-        if ((name === "hero" || name === "title") && rects.some((r) => r.width > 0 && r.height === 0)) continue;
+        if ((name === "hero" || name === "slides" || name === "title") && rects.some((r) => r.width > 0 && r.height === 0)) continue;
         // Its solid places: a card's picture, a key, a button. The bars stand for lines of text.
         const solid = all(places!)
           .filter((n) => !a.host().childNodes!(n)?.length)
@@ -5088,6 +5113,124 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(keys).toEqual(["p"]);
       await a.key("r");
       expect(keys).toEqual(["p", "r"]);
+    });
+    spec("hero: an aside with nothing to focus (the age rating alone) leaves Right on the last action", async () => {
+      const a = await mount(
+        () => (
+          <Box width={1920} height={1080}>
+            <HeroBanner
+              width={1920}
+              height={1080}
+              title="Title"
+              autofocus
+              actions={
+                <>
+                  <HeroButton label="Watch now">Watch now</HeroButton>
+                  <HeroButton label="Details">Details</HeroButton>
+                </>
+              }
+              aside={<HeroAside ageRating="18+" />}
+            />
+          </Box>
+        ),
+        ["focusScope"],
+      );
+      await a.layout();
+      expect(a.focused()).toBe("Watch now");
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Details");
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Details");
+      await a.key("ArrowLeft");
+      expect(a.focused()).toBe("Watch now");
+      cleanup();
+    });
+
+    spec("hero slides: the remote goes from the actions to the controls and down to the thumbnails; OK, a swipe and a drag turn the slide; a tap keeps the focus", async () => {
+      const [index, setIndex] = createSignal(0);
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <HeroBanner
+            width={1920}
+            height={1080}
+            title={`Title ${index()}`}
+            description="One line"
+            slides={heroSlides()}
+            thumbnails={["t0.jpg", "t1.jpg", "t2.jpg"]}
+            index={index()}
+            onIndexChange={setIndex}
+            autofocus
+            actions={
+              <>
+                <HeroButton label="Watch now">Watch now</HeroButton>
+                <HeroButton label="Details" variant="secondary">
+                  Details
+                </HeroButton>
+              </>
+            }
+            aside={
+              <HeroAside ageRating="18+">
+                <HeroButton label="Sound" variant="secondary" />
+              </HeroAside>
+            }
+          />
+        </Box>
+      );
+      const a = await mount(ui, ["focusScope", "touch"]);
+      await a.layout();
+      expect(a.focused()).toBe("Watch now");
+      await a.key("ArrowRight");
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Sound");
+      await a.key("ArrowLeft");
+      expect(a.focused()).toBe("Details");
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Slide 1 of 3, selected");
+      await a.key("ArrowRight");
+      await a.key("Enter");
+      expect(index()).toBe(1);
+      expect(a.focused()).toBe("Slide 2 of 3, selected");
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("Details");
+      // The mouse drags: to the right, the slide before.
+      await a.mouseDown(1300, 300);
+      await a.mouseDrag(1400, 300);
+      await a.mouseDrag(1500, 300);
+      await a.mouseUp(1500, 300);
+      expect(index()).toBe(0);
+      await a.layout();
+      expect(a.focused()).toBe("Details");
+      await a.mouseDown(1500, 300);
+      await a.mouseDrag(1400, 300);
+      await a.mouseDrag(1300, 300);
+      await a.mouseUp(1300, 300);
+      expect(index()).toBe(1);
+      // A finger's swipe to the left, over the backdrop and over the text: the next slide.
+      await a.touchStart(1500, 300);
+      await a.touchMove(1400, 305);
+      await a.touchMove(1300, 310);
+      await a.touchEnd(1300, 310);
+      expect(index()).toBe(2);
+      await a.wait(1100);
+      await a.touchStart(300, 600);
+      await a.touchMove(400, 600);
+      await a.touchMove(500, 600);
+      await a.touchEnd(500, 600);
+      expect(index()).toBe(1);
+      // A tap on the backdrop turns nothing and leaves the focus where it was.
+      await a.wait(1100);
+      await a.touchStart(1500, 300);
+      await a.touchEnd(1500, 300);
+      await a.layout();
+      expect(index()).toBe(1);
+      expect(a.focused()).toBe("Details");
+      // A mostly vertical move is not a swipe.
+      await a.touchStart(1500, 300);
+      await a.touchMove(1490, 400);
+      await a.touchMove(1480, 500);
+      await a.touchEnd(1480, 500);
+      expect(index()).toBe(1);
+      cleanup();
     });
   });
 }

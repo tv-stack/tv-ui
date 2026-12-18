@@ -34,6 +34,18 @@
       "types": "./dist/hero/index.d.ts",
       "import": "./dist/hero/index.js"
     },
+    "./hero/button": {
+      "types": "./dist/hero/button/index.d.ts",
+      "import": "./dist/hero/button/index.js"
+    },
+    "./hero/parts": {
+      "types": "./dist/hero/parts/index.d.ts",
+      "import": "./dist/hero/parts/index.js"
+    },
+    "./hero/slides": {
+      "types": "./dist/hero/slides/index.d.ts",
+      "import": "./dist/hero/slides/index.js"
+    },
     "./grid": {
       "types": "./dist/grid/index.d.ts",
       "import": "./dist/grid/index.js"

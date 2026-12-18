@@ -163,7 +163,11 @@ passed in through a prop such as `timelineExtensions`; `@tv-ui/block/search/keyb
 `searchKeyboard(layouts)` goes in `SearchPanel`'s `keyboard`; `@tv-ui/block/card/shimmer`, whose
 `artworkShimmer()` goes in a `Card`'s, `ContentRail`'s or `CardGrid`'s `artworkLoading` and an
 `Artwork`'s `loading`; `@tv-ui/block/card/marquee`, whose `titleMarquee()` goes in their
-`titleMarquee`). A block of its own can be opt-in too (`@tv-ui/block/skeleton`: in
+`titleMarquee`; `@tv-ui/block/hero/slides`, whose `heroSlides()` goes in a `HeroBanner`'s `slides`;
+`@tv-ui/block/hero/parts` and `@tv-ui/block/hero/button`, components an app puts in the banner's slots
+`rank`, `logo`, `chips`, `aside` and `actions`). A block's richer parts are slots that take elements
+(or a feature function), never string props drawn by the block itself: a banner without them carries
+none of their code. A block of its own can be opt-in too (`@tv-ui/block/skeleton`: in
 no other block's `BLOCK_DEPS`, and left out of the package root). The size check bundles one app per block,
 `scripts/size/block-<name>.tsx`:
 
@@ -172,7 +176,8 @@ no other block's `BLOCK_DEPS`, and left out of the package root). The size check
 - A block's opt-in module (matched by `BLOCK_OPT_IN`) may appear only in the app named after it
   (`block-player-controls-pointer-seek.tsx`, `block-search-keyboard.tsx`, `block-card-shimmer.tsx`,
   which may also hold the base Skeleton and its frame loop: `SHIMMER_CODE`; `block-card-marquee.tsx`,
-  which may also hold the Marquee and its clock: `MARQUEE_CODE`).
+  which may also hold the Marquee and its clock: `MARQUEE_CODE`; `block-hero-slides.tsx`;
+  `block-hero-parts.tsx` and `block-hero-button.tsx`, which may also hold the icon code: `ICON_CODE_ANY`).
 
 A new block adds its app and its `BLOCK_DEPS` entry; a new opt-in block module adds its app and
 its path to `BLOCK_OPT_IN`.
