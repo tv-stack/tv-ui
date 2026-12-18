@@ -123,8 +123,8 @@ shape. In one held arrow the renderer's `writeNode` was compiled 8 times, about 
 - A function made a string to run elsewhere (the renderer's image worker) keeps its text: lowered, it
   called Babel's helpers, which the worker lacks, and every picture stayed blank. `pnpm old-tv` checks it.
 - Do not write old syntax by hand in the sources for this.
-- `oldTv()` lowers syntax, not APIs, and no app should pay for a polyfill: the kit's shipped code calls no
-  built-in newer than Chromium 53 (`queueMicrotask`, `globalThis`, `.at`, `flat`/`flatMap`, `matchAll`,
+- `oldTv()`'s polyfills (`OLD_TV_POLYFILLS`, in its build only) are for an app's libraries, and no app should
+  pay for one elsewhere: the kit's shipped code calls no built-in newer than Chromium 53 (`queueMicrotask`, `globalThis`, `AbortController`, `.at`, `flat`/`flatMap`, `matchAll`,
   `Object.entries`/`values`/`fromEntries`, `padStart`, `trimStart`, `finally`, ...) and its CSS has no
   `inset` and no `dvh` without a `vh` before it. Use core's `compat` (`microtask`, `globalScope`,
   `padStart`, `matchAll`) or plain code (`arr[arr.length - 1]`, `[].concat(...rows)`, `Object.keys`).
