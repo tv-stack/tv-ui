@@ -70,7 +70,6 @@ import {
   focusFill,
   skeletonColor,
   ColorPicker as StyledColorPicker,
-  ThemeProvider,
   Button as StyledButton,
   Dialog as StyledDialog,
   Image as StyledImage,
