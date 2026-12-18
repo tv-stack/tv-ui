@@ -1,14 +1,9 @@
 import { For, Show, omit, type Element } from "solid-js";
 import { Box, Focusable, List, Text, useTheme, useViewport, type ListProps, type OmitProps } from "@tv-ui/component";
 import { lineOf, rowStyle, textOf, useRowFocus } from "../shared/style";
+import { navIcon, type NavItem } from "../shared/nav";
 
-export interface NavItem {
-  id: string;
-  label: string;
-  /** A short glyph for a collapsed side nav (one or two characters). Default: the label's first letter. */
-  icon?: string;
-  disabled?: boolean;
-}
+export type { NavIcon, NavItem } from "../shared/nav";
 
 export interface TopNavProps extends OmitProps<ListProps, "children" | "orientation" | "selected"> {
   items: readonly NavItem[];
@@ -46,9 +41,11 @@ export function TopNav(props: TopNavProps) {
           {(item) => {
             const active = () => item.id === props.active;
             const look = useRowFocus(theme);
+            const ink = () => look.ink(active() ? theme.colors.foreground : theme.colors.mutedForeground);
+            const Glyph = navIcon(item);
             return (
               <Focusable
-                style={rowStyle(theme, { padding: [0, theme.spacing.md], height: tabHeight, direction: "row", align: "center" }, active() ? theme.colors.secondary : "#00000000")}
+                style={rowStyle(theme, { padding: [0, theme.spacing.md], height: tabHeight, direction: "row", align: "center", gap: theme.spacing.sm }, active() ? theme.colors.secondary : "#00000000")}
                 disabled={item.disabled}
                 label={active() ? `${item.label}, current` : item.label}
                 onPress={() => props.onActivate?.(item.id)}
@@ -57,7 +54,8 @@ export function TopNav(props: TopNavProps) {
                   if (focused && props.activateOnFocus) props.onActivate?.(item.id);
                 }}
               >
-                <Text {...text} color={look.ink(active() ? theme.colors.foreground : theme.colors.mutedForeground)}>
+                {Glyph && <Glyph color={ink()} size={text.fontSize!} />}
+                <Text {...text} color={ink()}>
                   {item.label}
                 </Text>
               </Focusable>

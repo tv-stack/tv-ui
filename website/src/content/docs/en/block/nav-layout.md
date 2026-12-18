@@ -47,7 +47,7 @@ const width = navPageWidth(position(), stage.width);
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `position` | `"top" \| "left"` | `"top"` | Where the menu sits. |
-| `items` | `readonly NavItem[]` | required | `{ id, label, icon?, disabled? }` per item. |
+| `items` | `readonly NavItem[]` | required | `{ id, label, icon?, disabled? }` per item. A `NavIcon` `icon` (`(p) => <Icon icon={search} color={p.color} size={p.size} />`) draws a vector icon before the label at the top and in the glyph's place on the left, on every device whatever its fonts. |
 | `active` | `string` | | The current section. |
 | `onActivate` | `(id: string) => void` | | Enter on an item. |
 | `start` | `Element` | | A wordmark: before the tabs at the top, above the items on the left. |
