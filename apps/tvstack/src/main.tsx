@@ -11,7 +11,6 @@ import { stage } from "@tv-ui/app";
 import { AppFrame } from "@tv-ui/app/frame";
 import { FpsMeter, fpsFromUrl } from "@tv-ui/app/fps";
 import { startTvStack } from "@tv-ui/app/tvstack";
-import { overlay } from "@tv-ui/adapter-tvstack/overlay";
 import { image } from "@tv-ui/adapter-tvstack/image";
 import { clipboard } from "@tv-ui/adapter-tvstack/clipboard";
 import { motion } from "@tv-ui/adapter-tvstack/motion";
@@ -124,7 +123,7 @@ const bars = scrollBar({ drag: true });
 const screen = () => (location.hash === "#search" ? <Search /> : location.hash === "#grid" ? <Grid /> : location.hash === "#live" ? <Live /> : <Home />);
 const { render } = await startTvStack({
   theme: darkTheme,
-  add: [overlay, image, clipboard, motion, rightClick, liveTexture, liveViewport],
+  add: [image, clipboard, motion, rightClick, liveTexture, liveViewport],
   browser: { reloadOnResize: location.hash !== "#live" },
 });
 render(() => (

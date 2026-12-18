@@ -111,8 +111,11 @@ export function useOverlay(): OverlayControl {
   return control;
 }
 
-/** Whether a key closes a layer: the remote's Back, or Escape. */
-export const isBackKey = (e: HostKeyEvent) => e.key === "Back" || e.key === "Escape";
+/**
+ * Whether a key closes a layer: the remote's Back, Escape, or Backspace, as the app's frame goes back
+ * on them (a field that is editing keeps Backspace: it takes the key before the layer hears it).
+ */
+export const isBackKey = (e: HostKeyEvent) => e.key === "Back" || e.key === "Escape" || e.key === "Backspace";
 
 export interface LayerProps extends OmitProps<FocusScopeProps, "x" | "y" | "width" | "height" | "onKeyDown"> {
   /** The panel's place and size on the stage. */

@@ -14,6 +14,7 @@ import { nearestVisible } from "@tv-ui/adapter-tvstack/focus-entry";
 import { focusVisible } from "@tv-ui/adapter-tvstack/focus-visible";
 import { touch } from "@tv-ui/adapter-tvstack/touch";
 import { truncate } from "@tv-ui/adapter-tvstack/truncate";
+import { overlay } from "@tv-ui/adapter-tvstack/overlay";
 import { usePointer, type HostAdapterExtension, type ExternalTarget } from "@tv-ui/base";
 import { darkTheme } from "@tv-ui/component";
 import type { Element } from "solid-js";
@@ -22,13 +23,14 @@ import { hasTouch, stage as defaultStage, type Stage } from "./stage";
 import { globalScope } from "@tv-ui/core";
 
 /** The default extensions, by name, as on @tv-ui/adapter-solidtv (`SolidTVDefault`). */
-export type TvStackDefault = "focusScope" | "reveal" | "hover" | "scroll" | "dragScroll" | "nearestVisible" | "focusVisible" | "touch" | "truncate";
+export type TvStackDefault = "focusScope" | "reveal" | "hover" | "scroll" | "dragScroll" | "nearestVisible" | "focusVisible" | "touch" | "truncate" | "overlay";
 
 /**
  * The adapter's extensions an app gets by default, the same as `solidTVDefaults` and in the same
  * order: `focusScope` (the focused node and the kit's tree, for the focus memory and the frame's
  * Back), `reveal`, `hover`, `scroll`, `dragScroll`, `nearestVisible`, `focusVisible`, `touch` on
- * anything with a touch screen, and `truncate`. A TV runs none of the pointer's.
+ * anything with a touch screen, `truncate`, and `overlay` (dialogs above the app: the exit
+ * confirmation). A TV runs none of the pointer's.
  */
 export function tvStackDefaults(off: readonly TvStackDefault[] = []): HostAdapterExtension[] {
   const all: [TvStackDefault, HostAdapterExtension][] = [
@@ -41,6 +43,7 @@ export function tvStackDefaults(off: readonly TvStackDefault[] = []): HostAdapte
     ["focusVisible", focusVisible],
     ["touch", touch],
     ["truncate", truncate],
+    ["overlay", overlay],
   ];
   return all.filter(([name]) => !off.includes(name) && (name !== "touch" || hasTouch())).map(([, ext]) => ext);
 }
