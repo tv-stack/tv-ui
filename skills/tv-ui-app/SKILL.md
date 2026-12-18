@@ -196,8 +196,8 @@ Layout follows the stage's size, never a fixed 1920x1080: on a desktop the stage
 or tall window, and a hard-coded 1920 leaves an empty strip. Full-screen blocks (`HeroBanner`,
 `TitleDetail`, `PlayerControls`, `ProfilePicker`, `TopNav`, `SideNav`) already default to the
 stage through `useViewport()`; size the rest from `stage.width` and `stage.height` less `inset`
-(`sideInset(theme, stage.width)` from `@tv-ui/core`: `spacing.xl`, 64, at 1920, `lg` on a tablet, `md`
-on a phone held upright) on the sides, and a phone's text a step larger with `narrowTheme(theme, stage.width)`. Backdrops cover the stage (cropped, never stretched);
+(`sideInset(theme, stage.width)` from `@tv-ui/core`: `spacing.xl`, 64, at 1920, `lg` on a tablet, and
+on a phone held upright `spacing.narrow`, 16 CSS pixels, which `narrowTheme(theme, stage.width, stage.ratio)` sets) on the sides, and a phone's text at its own sizes in CSS pixels (`NARROW_TYPE`: 14, 16, 20, 26) with the same `narrowTheme`. Backdrops cover the stage (cropped, never stretched);
 request them at the stage's size, not the largest one. Rails run to the right edge; grids keep the
 card size and add columns (`apps/ott/src/screens/Browse.tsx`); give a grid the width between the
 insets (`stage.width - 2 * inset`) and its cards grow so the columns fill it, with the same space on

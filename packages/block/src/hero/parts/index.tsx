@@ -2,7 +2,7 @@
 // logo, the chips and the aside at the end of the actions' row. Opt-in: a banner without them ships
 // none of this.
 import { Show, createEffect, createSignal, untrack, type Element } from "solid-js";
-import { borderWidth, roundRadius, withAlpha } from "@tv-ui/core";
+import { borderWidth, isNarrow, roundRadius, withAlpha } from "@tv-ui/core";
 import { Box, Focusable, HostImage, Icon, List, Text, useHasImages, useTheme, useViewport, type Color, type IconData, type ImageSize } from "@tv-ui/component";
 import { textOf } from "../../shared/style";
 import { actionsHeight, heroBadgeText, heroChipHeight, heroChipPadding, heroContentWidth, heroLogoSize } from "../../shared/layout";
@@ -19,7 +19,7 @@ export interface HeroRankProps {
 /** A line above a hero's title: a small badge and a text, as "TOP 10  #1 in Action today". Put it in the banner's `rank`. */
 export function HeroRank(props: HeroRankProps) {
   const theme = useTheme();
-  const badge = heroBadgeText(theme);
+  const badge = heroBadgeText(theme, isNarrow(theme, useViewport()().width));
   return (
     <Box direction="row" align="center" gap={theme.spacing.sm} height={textOf(theme, "sm").lineHeight}>
       <Show when={props.badge}>

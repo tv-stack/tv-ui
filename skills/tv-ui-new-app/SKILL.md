@@ -44,8 +44,8 @@ apps/<name>/
 ```
 
 Size a screen from `stage.width` less `sideInset(theme, stage.width)` on each side (`@tv-ui/core`), and give the
-frame `narrowTheme(theme, stage.width)`, so a phone held upright keeps less room at its sides and draws its
-text a step larger, with a TV, a desktop and a tablet unchanged (docs `new-app.md#phones-held-upright`).
+frame `narrowTheme(theme, stage.width, stage.ratio)`, so a phone held upright keeps 16 CSS pixels at its sides and draws its
+text at a phone's own sizes in CSS pixels (`NARROW_TYPE`), with a TV, a desktop and a tablet unchanged (docs `new-app.md#phones-held-upright`).
 
 No `public/fonts` (the preset serves and copies `packages/app/fonts`), no `desktop.ts`,
 `scrollbars.ts`, `focus-memory.ts`, `no-server-functions.ts` or `App.tsx` of its own.

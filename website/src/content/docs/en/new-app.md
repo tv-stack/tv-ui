@@ -149,17 +149,17 @@ The focus never scales: the defaults draw the theme's focus ring only. An app th
 
 ## Phones held upright
 
-A phone held upright lays out to a stage about 960 wide, drawn at half a CSS pixel per stage pixel. Two helpers from `@tv-ui/core` keep such a screen readable, both from the theme's own tokens, and change nothing on a TV, a desktop or a tablet:
+A phone held upright lays out to a stage 960 wide, drawn at the phone's width over 960 CSS pixels per stage pixel (`stage.ratio`: 0.41 on a phone 390 CSS pixels wide), so 24 stage pixels show as 10 CSS pixels there. Two helpers from `@tv-ui/core` keep such a screen readable, both from the theme's own tokens, and change nothing on a TV, a desktop or a tablet:
 
-- `sideInset(theme, width)` is the room a screen keeps on its left and right: the theme's widest spacing step that is at most a thirtieth of the width (`INSET_SHARE`). That is `spacing.xl` (64) on a stage 1920 wide or more, `spacing.lg` on a tablet or a phone on its side, and `spacing.md` on a phone held upright (a stage under 1200 wide). The blocks read it for their default widths and insets (the hero's text, the menu bar, a page's end padding, the search panel), so give your own rows and grids the same inset, and a row scrolled to its end keeps the same room after its last item. `isNarrow(theme, width)` tells whether the inset is `spacing.md`.
-- `narrowTheme(theme, width)` returns the theme with every text size (`typography.sm`, `md`, `lg`) `NARROW_TEXT` (1.25) times larger on a narrow stage, about one step of the type scale, and the theme itself on any other. Give it the stage's width, which is read once at start:
+- `sideInset(theme, width)` is the room a screen keeps on its left and right: the theme's widest spacing step that is at most a thirtieth of the width (`INSET_SHARE`). That is `spacing.xl` (64) on a stage 1920 wide or more, `spacing.lg` on a tablet or a phone on its side, and on a phone held upright (a stage under 1200 wide) `spacing.narrow`, which `narrowTheme` sets to `NARROW_INSET` (16) CSS pixels on the phone's screen (43 stage pixels on a phone 360 wide, 39 at 390, 36 at 430), else `spacing.md`. A focused item's outer ring (`ringReach`, 7) fits whole in it. The blocks read it for their default widths and insets (the hero's text, the menu bar, a page's end padding, the search panel), so give your own rows and grids the same inset, and a row scrolled to its end keeps the same room after its last item. `isNarrow(theme, width)` tells whether the stage is a phone held upright.
+- `narrowTheme(theme, width, ratio)` returns, on a narrow stage, the theme with its text at a phone's own sizes in CSS pixels at that `ratio` (`NARROW_TYPE`: `typography.sm` 14 for captions, facts and chips, `md` 16 for the body, card titles, buttons and the menu, `lg` 20 for a row's title, and `display` 26 for a hero's or a page's title), each line keeping the theme's line height, and `spacing.narrow` set to `NARROW_INSET` CSS pixels at that `ratio` (default 0.5); on any other stage, the theme itself. Give it the stage's width and ratio, which are read once at start:
 
 ```tsx
 import { narrowTheme, sideInset } from "@tv-ui/core";
 import { darkTheme } from "@tv-ui/component";
 import { stage } from "@tv-ui/app";
 
-export const theme = narrowTheme(darkTheme, stage.width);
+export const theme = narrowTheme(darkTheme, stage.width, stage.ratio);
 export const inset = sideInset(theme, stage.width);
 ```
 

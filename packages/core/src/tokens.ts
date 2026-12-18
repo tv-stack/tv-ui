@@ -85,8 +85,28 @@ export interface ThemeTokens {
    */
   borderWidth?: number;
   radius: { sm: number; md: number; lg: number; full: number };
-  spacing: { xs: number; sm: number; md: number; lg: number; xl: number };
-  typography: { fontFamily: string; sm: TextStyleToken; md: TextStyleToken; lg: TextStyleToken };
+  spacing: {
+    xs: number;
+    sm: number;
+    md: number;
+    lg: number;
+    xl: number;
+    /**
+     * The room a screen keeps on its left and right on a narrow stage (a phone held upright), in stage
+     * pixels: `sideInset` reads it there. Optional: `narrowTheme` sets it from the stage's scale, so the
+     * inset is `NARROW_INSET` (16) CSS pixels on the phone's screen whatever its width; without it,
+     * `spacing.md`.
+     */
+    narrow?: number;
+  };
+  typography: {
+    fontFamily: string;
+    sm: TextStyleToken;
+    md: TextStyleToken;
+    lg: TextStyleToken;
+    /** A hero's or a page's title. Optional: without it, `lg` times 1.6. `narrowTheme` sets it on a phone held upright. */
+    display?: TextStyleToken;
+  };
   focus: {
     /** Width of the focus ring, in pixels. */
     ringWidth: number;

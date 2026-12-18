@@ -111,7 +111,7 @@ const rail = navRail({
 - **Ở trên**: Up từ hàng đầu lên thanh menu, Down từ thanh menu quay lại; Left và Right đi dọc các tab rồi tới `end`.
 - **Bên trái**: Left từ cột đầu của nội dung mở menu (menu nới rộng để hiện nhãn và đẩy trang sang bên), Right quay lại nội dung; Up và Down đi dọc các mục rồi tới `end`, và menu vẫn mở khi `end` có focus.
 - **Bên trái, với `rail`**: Left từ cột đầu của nội dung mở rail phủ lên trang, trên mục hiện tại; Up và Down đi dọc các mục, tới `end` rồi tới nút thu/mở; Right, Back hoặc nút thu/mở đóng rail và trả focus về trang.
-- Trang cuộn theo focus và kết thúc với khoảng lề hai bên của màn hình (`sideInset` từ `@tv-ui/core`: `spacing.xl` ở bề rộng 1920, `lg` trên máy tính bảng, `md` trên điện thoại) dưới hàng cuối. Với `scrollMargin`, hàng có focus dừng cách đỉnh và đáy màn hình đúng khoảng đó: `scrollMargin={{ start: 96, end: 160 }}` giữ dòng cuối của hàng phía trên và một phần hàng phía dưới trong tầm nhìn.
+- Trang cuộn theo focus và kết thúc với khoảng lề hai bên của màn hình (`sideInset` từ `@tv-ui/core`: `spacing.xl` ở bề rộng 1920, `lg` trên máy tính bảng, `spacing.narrow`, 16 px CSS, trên điện thoại) dưới hàng cuối. Với `scrollMargin`, hàng có focus dừng cách đỉnh và đáy màn hình đúng khoảng đó: `scrollMargin={{ start: 96, end: 160 }}` giữ dòng cuối của hàng phía trên và một phần hàng phía dưới trong tầm nhìn.
 
 ## Chuột và con trỏ
 

@@ -55,22 +55,22 @@ export function useRowFocus(theme: ThemeTokens): { focus: (on: boolean) => void;
 export type TextSize = "sm" | "md" | "lg" | "display";
 
 /**
- * Text props for one of the theme's sizes. `display` (a hero or page title) is `typography.lg`
- * scaled by 1.6, so it follows the theme's type scale.
+ * Text props for one of the theme's sizes. `display` (a hero or page title) is `typography.display`,
+ * else `typography.lg` scaled by 1.6, so it follows the theme's type scale.
  */
 export function textOf(theme: ThemeTokens, size: TextSize, color?: Color | (() => Color)): Pick<TextProps, "fontFamily" | "fontSize" | "lineHeight" | "color"> {
-  const t = () => (size === "display" ? theme.typography.lg : theme.typography[size]);
-  const k = size === "display" ? 1.6 : 1;
+  const t = () => (size === "display" ? (theme.typography.display ?? theme.typography.lg) : theme.typography[size]);
+  const k = () => (size === "display" && !theme.typography.display ? 1.6 : 1);
   // Getters: a block keeps the look it made at setup, and a theme that changes (`liveTheme`) still reaches its text.
   return {
     get fontFamily() {
       return theme.typography.fontFamily;
     },
     get fontSize() {
-      return Math.round(t().fontSize * k);
+      return Math.round(t().fontSize * k());
     },
     get lineHeight() {
-      return Math.round(t().lineHeight * k);
+      return Math.round(t().lineHeight * k());
     },
     get color() {
       return typeof color === "function" ? color() : (color ?? theme.colors.foreground);

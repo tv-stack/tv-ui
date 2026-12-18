@@ -112,6 +112,8 @@ Hai theme dùng chung mọi thứ trừ màu sắc.
 | `spacing` | `xs` 8, `sm` 16, `md` 24, `lg` 40, `xl` 64 |
 | `typography.fontFamily` | `"Roboto"` (tải font trong ứng dụng theo cách adapter của bạn yêu cầu; với adapter-solidtv là `loadFonts` của @solidtv/solid) |
 | `typography.sm` / `md` / `lg` | 24/32, 30/40, 40/52 (cỡ chữ / chiều cao dòng) |
+| `typography.display` | không đặt: tên ở hero hay trang là `lg` nhân 1.6. `narrowTheme` đặt nó trên điện thoại cầm dọc ([Ứng dụng mới](/docs/new-app#điện-thoại-cầm-dọc)). |
+| `spacing.narrow` | không đặt: điện thoại cầm dọc chừa `spacing.md` ở hai bên. `narrowTheme` đặt nó bằng 16 pixel CSS, tính ra pixel stage ([Ứng dụng mới](/docs/new-app#điện-thoại-cầm-dọc)). |
 | `focus` | `ringWidth` 4, `ring` `"outer"`, `ringOffset` 3, `buttons` `"fill"`, `scale` 1 (không phóng to khi focus) |
 | `motion` | `duration` 200 ms, `easing` `"ease-out"`; `reduced` không đặt. Đặt `reduced: true` để giảm chuyển động ở mọi chỉ báo đang tải ([Progress](/components/progress), [Spinner](/components/spinner), [Skeleton](/components/skeleton), [Shimmer](/components/shimmer)). [Dialog](/components/dialog#chuyển-động) lớn dần từ 96% và hiện dần theo `duration` và `easing`, cả lúc mở lẫn lúc đóng, và đổi chiều cao mượt theo chúng. |
 | `motion.sheet` | không đặt: [Sheet](/components/sheet#chuyển-động) từ cạnh bên vào trong 300 ms theo `[0.05, 0.7, 0.1, 1]` (chậm dần vào chỗ) và ra trong 200 ms theo `[0.3, 0, 0.8, 0.15]` (nhanh dần ra khỏi cạnh), lớp phủ mờ dần 200 ms `"ease-in-out"` cả hai chiều. Đặt `{ enter, exit, scrim }` (mỗi cái gồm `duration` và `easing`; `scrim` không bắt buộc, thiếu thì theo bảng) để dùng chuyển động khác. Các theme desktop đặt 250 ms `"ease-out"` cả hai chiều. |

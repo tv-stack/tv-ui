@@ -149,17 +149,17 @@ Tiêu điểm không bao giờ phóng to: các mặc định chỉ vẽ viền t
 
 ## Điện thoại cầm dọc
 
-Điện thoại cầm dọc dàn trang theo một stage rộng khoảng 960, vẽ ở nửa pixel CSS cho mỗi pixel của stage. Hai hàm của `@tv-ui/core` giữ cho màn hình như vậy dễ đọc, đều từ chính các token của theme, và không đổi gì trên TV, máy tính hay máy tính bảng:
+Điện thoại cầm dọc dàn trang theo một stage rộng 960, vẽ ở bề rộng của điện thoại chia 960 pixel CSS cho mỗi pixel của stage (`stage.ratio`: 0,41 trên điện thoại rộng 390 pixel CSS), nên 24 pixel stage chỉ hiện thành 10 pixel CSS ở đó. Hai hàm của `@tv-ui/core` giữ cho màn hình như vậy dễ đọc, đều từ chính các token của theme, và không đổi gì trên TV, máy tính hay máy tính bảng:
 
-- `sideInset(theme, width)` là khoảng một màn hình chừa ở hai bên trái phải: bước spacing rộng nhất của theme không quá một phần ba mươi bề rộng (`INSET_SHARE`). Đó là `spacing.xl` (64) trên stage rộng từ 1920, `spacing.lg` trên máy tính bảng hay điện thoại cầm ngang, và `spacing.md` trên điện thoại cầm dọc (stage rộng dưới 1200). Các block đọc nó cho bề rộng và lề mặc định của mình (chữ của hero, thanh menu, padding cuối của trang, bảng tìm kiếm), nên hãy cho các hàng và lưới của bạn cùng khoảng lề đó, và một hàng cuộn tới cuối giữ đúng khoảng ấy sau mục cuối. `isNarrow(theme, width)` cho biết lề có phải là `spacing.md` không.
-- `narrowTheme(theme, width)` trả về theme với mọi cỡ chữ (`typography.sm`, `md`, `lg`) lớn hơn `NARROW_TEXT` (1.25) lần trên stage hẹp, khoảng một bậc của thang chữ, và chính theme đó trên các stage khác. Truyền cho nó bề rộng của stage, đọc một lần lúc khởi động:
+- `sideInset(theme, width)` là khoảng một màn hình chừa ở hai bên trái phải: bước spacing rộng nhất của theme không quá một phần ba mươi bề rộng (`INSET_SHARE`). Đó là `spacing.xl` (64) trên stage rộng từ 1920, `spacing.lg` trên máy tính bảng hay điện thoại cầm ngang, và trên điện thoại cầm dọc (stage rộng dưới 1200) là `spacing.narrow`, mà `narrowTheme` đặt bằng `NARROW_INSET` (16) pixel CSS trên màn hình điện thoại (43 pixel stage trên điện thoại rộng 360, 39 ở 390, 36 ở 430), nếu không có thì `spacing.md`. Vòng focus bên ngoài của mục đang focus (`ringReach`, 7) nằm trọn trong đó. Các block đọc nó cho bề rộng và lề mặc định của mình (chữ của hero, thanh menu, padding cuối của trang, bảng tìm kiếm), nên hãy cho các hàng và lưới của bạn cùng khoảng lề đó, và một hàng cuộn tới cuối giữ đúng khoảng ấy sau mục cuối. `isNarrow(theme, width)` cho biết stage có phải là điện thoại cầm dọc không.
+- `narrowTheme(theme, width, ratio)` trả về, trên stage hẹp, theme với chữ ở đúng cỡ của điện thoại tính bằng pixel CSS ở tỉ lệ `ratio` đó (`NARROW_TYPE`: `typography.sm` 14 cho chú thích, thông tin và chip, `md` 16 cho nội dung, tên thẻ, nút và menu, `lg` 20 cho tên hàng, và `display` 26 cho tên ở hero hay trang), mỗi dòng giữ chiều cao dòng của theme, và `spacing.narrow` bằng `NARROW_INSET` pixel CSS ở tỉ lệ `ratio` đó (mặc định 0,5); trên các stage khác, chính theme đó. Truyền cho nó bề rộng và tỉ lệ của stage, đọc một lần lúc khởi động:
 
 ```tsx
 import { narrowTheme, sideInset } from "@tv-ui/core";
 import { darkTheme } from "@tv-ui/component";
 import { stage } from "@tv-ui/app";
 
-export const theme = narrowTheme(darkTheme, stage.width);
+export const theme = narrowTheme(darkTheme, stage.width, stage.ratio);
 export const inset = sideInset(theme, stage.width);
 ```
 

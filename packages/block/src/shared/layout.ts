@@ -52,10 +52,10 @@ export const heroLogoSize = (contentWidth: number, logoWidth?: number, logoHeigh
   width: logoWidth ?? Math.min(640, contentWidth),
   height: logoHeight ?? 200,
 });
-/** The text of a hero's badge: 80% of `typography.sm`. */
-export const heroBadgeText = (theme: ThemeTokens): Pick<TextProps, "fontFamily" | "fontSize" | "lineHeight"> => ({
+/** The text of a hero's badge: 80% of `typography.sm`; on a phone held upright (`narrow`), `sm` itself, a phone's smallest text. */
+export const heroBadgeText = (theme: ThemeTokens, narrow = false): Pick<TextProps, "fontFamily" | "fontSize" | "lineHeight"> => ({
   fontFamily: theme.typography.fontFamily,
-  fontSize: Math.round(theme.typography.sm.fontSize * 0.8),
+  fontSize: narrow ? theme.typography.sm.fontSize : Math.round(theme.typography.sm.fontSize * 0.8),
   lineHeight: Math.round(theme.typography.sm.lineHeight * 0.875),
 });
 /** A hero's thumbnail of a slide: 16:9, 160 wide at 1080p (`spacing.xl` times 2.5). */
