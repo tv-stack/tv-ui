@@ -109,8 +109,8 @@ export const pressAlpha = (theme: ThemeTokens): number => theme.focus.pressAlpha
 export const pressFill = (theme: ThemeTokens): Color => theme.colors.pressed ?? theme.colors.secondary;
 
 /**
- * Whether a fill is sheer: clear or under half opaque (`#rrggbbaa` with `aa` below `80`, or the number
- * form a build may write): a control with no solid fill of its own (a nav item, a glass button).
+ * Whether a fill is sheer: clear or translucent (`#rrggbbaa` with `aa` below `ff`, or the number form a
+ * build may write): a control with no solid fill of its own (a nav item, a glass button over a picture).
  */
 export const isSheer = (color: Color | number | undefined): boolean =>
-  color !== undefined && (typeof color === "number" ? color & 255 : parseInt(color.slice(-2), 16)) < 128;
+  color !== undefined && (typeof color === "number" ? color & 255 : parseInt(color.slice(-2), 16)) < 255;

@@ -76,7 +76,7 @@ const themeLook = (style: BoxStyleSheet, theme: ThemeTokens, alpha: number | und
  * A style sheet without an `$active` look gets the theme's press look too: while the pointer presses
  * the control (a finger down, the mouse's main button held; the adapter's `$active` state), the whole
  * control shows at `focus.pressAlpha` of its alpha (core's `pressAlpha`, 0.72 by default), and one with
- * no solid fill of its own (its `color` clear or under half opaque: a nav item, a glass button) takes `colors.pressed` (else
+ * no solid fill of its own (its `color` clear or translucent: a nav item, a glass button) takes `colors.pressed` (else
  * `secondary`) meanwhile. A focused control keeps its focus fill and still fades, so it shows the press. It goes when the press ends, is
  * cancelled or turns into a drag or a swipe. Nothing scales or moves.
  */

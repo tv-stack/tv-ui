@@ -70,7 +70,7 @@ export interface ThemeTokens {
     hover?: Color;
     /**
      * The fill a control with no solid fill of its own (a nav item, a ghost or glass button, a tab, a
-     * menu row: its `color` clear or under half opaque) takes while the pointer presses it, under its press fade (`focus.pressAlpha`).
+     * menu row: its `color` clear or translucent) takes while the pointer presses it, under its press fade (`focus.pressAlpha`).
      * A focused control keeps its focus fill and only fades. Optional: without it `secondary`.
      */
     pressed?: Color;

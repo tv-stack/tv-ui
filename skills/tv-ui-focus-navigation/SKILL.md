@@ -383,7 +383,7 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   stays a component's own on state (a Switch that is on). Under a theme, once `usePointer` runs, base
   `Focusable` adds to a style sheet without its own `$active` a fade: `alpha` at `pressAlpha(theme)`
   (`focus.pressAlpha`, else `PRESS_ALPHA` 0.72) of its own, with the base `alpha` it falls back to, and
-  to one with no solid fill of its own (`isSheer(color)`: clear or under half opaque) the fill `pressFill(theme)` (`colors.pressed`, else
+  to one with no solid fill of its own (`isSheer(color)`: clear or translucent) the fill `pressFill(theme)` (`colors.pressed`, else
   `secondary`). States order on both adapters: hover, active, focus, pressed, disabled, so a focused
   control keeps its focus fill and only fades. Never scales.
   Specs `press:` in `test/features.tsx` (the probes' `active(node)` and `touchCancel`).
