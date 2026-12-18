@@ -854,10 +854,17 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   finger's press becomes a drag past 10 CSS pixels (`TOUCH_SLOP`, whatever the stage's scale) and
   glides with a phone's time constant (`TOUCH_INERTIA_TIME`). A phone's touches come off the frames'
   beat, so a finger's list moves once a frame (`drag.follow`, on the adapter's `frames`) to where the
-  finger was a sample's interval back (core's `resample`, `RESAMPLE_DELAY` at most), timed on
-  `performance.now` (`drag.track`), and the glide makes up that lag (`inertia`'s `behind`); a mouse's
-  drag still moves at each event. Spec "drag-scroll: a finger's touches that come off the frames' beat…";
-  the solidtv harnesses mock `performance.now` to their frame clock. `@tv-ui/app` turns it on on the
+  finger was a sample's interval back (core's `resample`, `RESAMPLE_DELAY` at most), and the glide makes
+  up that lag (`inertia`'s `behind`); a mouse's drag still moves at each event. Each sample is timed by
+  when the browser made its event (core's `eventTime`: the event's own `timeStamp`, on
+  `performance.now`'s clock, where a frame's time is read; adapter-tvstack hands it on as the
+  `StagePoint`'s `time`), never by when its handler ran, and keeps how late the page got it (`late`): a
+  phone holds a finger's touches while a long frame runs (a big picture's upload) and hands them over
+  together after it, and `resample` then reads that much further back, so each frame still lies
+  between two touches. The fling's speed (`releaseVelocity`) reads the same times. Specs "drag-scroll: a
+  finger's touches that come off the frames' beat…" and "…that reach the page late, together after a long
+  frame…"; the harnesses mock `performance.now` to their frame clock and stamp every pointer and touch
+  event with it (`timeStamp`; the probes' `time` gives an earlier one). `@tv-ui/app` turns it on on the
   desktop and on every touch screen (`defaultScrollBar` in `packages/app/src/scroll-bars.ts`).
 - Touch is opt-in: the adapter's `touch` extension after `scroll` and `dragScroll`
   (`@tv-ui/adapter-solidtv/touch`). It drops the mouse events a browser sends after a tap (all

@@ -77,19 +77,25 @@ ElementNode.prototype.render = function (this: ElementNode, topNode?: boolean) {
   layout(this, ((parent.lng.absX as number) || 0) + (this.x ?? 0), ((parent.lng.absY as number) || 0) + (this.y ?? 0));
 };
 
-const at = (type: string, x: number, y: number, extra: object = {}) =>
-  Object.assign(new Event(type, { cancelable: true }), { pageX: x, pageY: y, clientX: x, clientY: y, button: 0, detail: 1 }, extra);
+/**
+ * Stamps an event with the time it was made (`timeStamp`, on the page's clock, `performance.now`: the
+ * frames' in the tests), as a browser does: `time`, else now.
+ */
+const stamped = <E extends Event>(e: E, time?: number): E => Object.defineProperty(e, "timeStamp", { value: time ?? performance.now() });
+
+const at = (type: string, x: number, y: number, extra: object = {}, time?: number) =>
+  stamped(Object.assign(new Event(type, { cancelable: true }), { pageX: x, pageY: y, clientX: x, clientY: y, button: 0, detail: 1 }, extra), time);
 
 /** The fingers on the screen, by identifier: what a touch event's `touches` lists. */
 const fingers = new Map<number, { identifier: number; clientX: number; clientY: number; pageX: number; pageY: number }>();
 
-/** A touch event of finger `id` (1 by default) at (x, y); `touches` holds every finger still down. */
-const touchAt = (type: string, x: number, y: number, id = 1) => {
+/** A touch event of finger `id` (1 by default) at (x, y), made at `time`; `touches` holds every finger still down. */
+const touchAt = (type: string, x: number, y: number, id = 1, time?: number) => {
   const touch = { identifier: id, clientX: x, clientY: y, pageX: x, pageY: y };
   const lifted = type === "touchend" || type === "touchcancel";
   if (lifted) fingers.delete(id);
   else fingers.set(id, touch);
-  return Object.assign(new Event(type, { cancelable: true }), { touches: [...fingers.values()], changedTouches: [touch] });
+  return stamped(Object.assign(new Event(type, { cancelable: true }), { touches: [...fingers.values()], changedTouches: [touch] }), time);
 };
 
 /**
@@ -178,21 +184,21 @@ export function mountWithPointer(app: () => Element, options: Omit<PointerOption
       await settle();
     },
     /** A mouse button goes down at (x, y). Returns the event, to read `defaultPrevented`. */
-    mouseDown: (x: number, y: number, extra: { detail?: number; shiftKey?: boolean } = {}) => {
-      const e = at("mousedown", x, y, extra);
+    mouseDown: (x: number, y: number, extra: { detail?: number; shiftKey?: boolean } = {}, time?: number) => {
+      const e = at("mousedown", x, y, extra, time);
       win.dispatchEvent(e);
       flush();
       return e;
     },
-    mouseMove: (x: number, y: number) => {
-      const e = at("mousemove", x, y);
+    mouseMove: (x: number, y: number, time?: number) => {
+      const e = at("mousemove", x, y, {}, time);
       win.dispatchEvent(e);
       flush();
       return e;
     },
     /** Releases the mouse button, and sends the click that follows. */
-    mouseUp: async (x: number, y: number) => {
-      win.dispatchEvent(at("mouseup", x, y));
+    mouseUp: async (x: number, y: number, time?: number) => {
+      win.dispatchEvent(at("mouseup", x, y, {}, time));
       win.dispatchEvent(at("click", x, y));
       await settle();
     },
@@ -209,15 +215,15 @@ export function mountWithPointer(app: () => Element, options: Omit<PointerOption
       flush();
     },
     /** A finger touches (x, y). Returns the event. */
-    touchStart: (x: number, y: number, finger?: number) => {
-      const e = touchAt("touchstart", x, y, finger);
+    touchStart: (x: number, y: number, finger?: number, time?: number) => {
+      const e = touchAt("touchstart", x, y, finger, time);
       win.dispatchEvent(e);
       flush();
       return e;
     },
     /** The finger moves to (x, y). Returns the event, to read `defaultPrevented` (no page scroll). */
-    touchMove: (x: number, y: number, finger?: number) => {
-      const e = touchAt("touchmove", x, y, finger);
+    touchMove: (x: number, y: number, finger?: number, time?: number) => {
+      const e = touchAt("touchmove", x, y, finger, time);
       win.dispatchEvent(e);
       flush();
       return e;
@@ -240,8 +246,8 @@ export function mountWithPointer(app: () => Element, options: Omit<PointerOption
      * A finger lifts at (x, y), and the browser follows a tap with the mouse events it makes up
      * (move, down, up, click) unless the touchend was prevented. Returns the touchend.
      */
-    tapEnd: async (x: number, y: number, finger?: number) => {
-      const e = touchAt("touchend", x, y, finger);
+    tapEnd: async (x: number, y: number, finger?: number, time?: number) => {
+      const e = touchAt("touchend", x, y, finger, time);
       win.dispatchEvent(e);
       flush();
       if (!e.defaultPrevented) for (const type of ["mousemove", "mousedown", "mouseup", "click"]) win.dispatchEvent(at(type, x, y));

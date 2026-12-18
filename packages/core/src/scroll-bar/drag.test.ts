@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { DRAG_THRESHOLD, INERTIA_SETTLE, INERTIA_TIME, RESAMPLE_AHEAD, RESAMPLE_DELAY, dragAxis, dragOffset, inertia, isDrag, releaseVelocity, resample, snapScroll } from ".";
+import { DRAG_THRESHOLD, EVENT_AGE, INERTIA_SETTLE, INERTIA_TIME, RESAMPLE_AHEAD, RESAMPLE_DELAY, dragAxis, dragOffset, eventTime, inertia, isDrag, releaseVelocity, resample, snapScroll } from ".";
 
 const m = (offset: number) => ({ content: 2000, viewport: 1000, offset });
 
@@ -101,6 +101,28 @@ test("a drag reads the pointer once a frame between two samples, so uneven touch
   // The delay is the samples' interval, at most RESAMPLE_DELAY.
   const slow = [0, 100, 200].map((time) => ({ time, at: time }));
   expect(resample(slow, 200)).toBeCloseTo(200 - RESAMPLE_DELAY);
+});
+
+test("touches the page got late, together, are read further back: a frame still lies between two of them", () => {
+  // A finger at 1 px/ms, a touch made every 16 ms; the last two reached the page together after a long
+  // frame, 20 and 4 ms after they were made.
+  const samples = [0, 16, 32, 48, 64].map((time) => ({ time, at: time, late: time >= 48 ? 68 - time : 0 }));
+  // Read 16 + 20 ms back, at most RESAMPLE_DELAY: between two samples, not past the newest.
+  expect(resample(samples, 96)).toBeCloseTo(96 - RESAMPLE_DELAY);
+  expect(96 - RESAMPLE_DELAY).toBeLessThan(64);
+  // None late: one interval back, past the newest sample (it goes on RESAMPLE_AHEAD ms, then waits).
+  expect(resample(samples.map((s) => ({ time: s.time, at: s.at })), 96)).toBeCloseTo(64 + RESAMPLE_AHEAD);
+});
+
+test("an event's own time is taken when it is on the page's clock, else now", () => {
+  // Made 30 ms ago: its own time.
+  expect(eventTime(970, 1000)).toBe(970);
+  // None, 0, older than EVENT_AGE (an epoch time), or after now: now.
+  expect(eventTime(undefined, 1000)).toBe(1000);
+  expect(eventTime(0, 1000)).toBe(1000);
+  expect(eventTime(1000 - EVENT_AGE - 1, 1000)).toBe(1000);
+  expect(eventTime(1_700_000_000_000, 1000)).toBe(1000);
+  expect(eventTime(1001, 1000)).toBe(1000);
 });
 
 test("a glide makes up how far the content is behind the finger, its speed still only falling", () => {

@@ -214,6 +214,12 @@ export interface StagePoint {
   ctrl?: boolean;
   alt?: boolean;
   meta?: boolean;
+  /**
+   * The event's own `timeStamp` (when the browser made it, on `performance.now`'s clock in a browser
+   * of today): a drag reads it through core's `eventTime`, so touches handed over late are still placed
+   * by when the finger moved.
+   */
+  time?: number;
 }
 
 /**

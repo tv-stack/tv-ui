@@ -484,9 +484,12 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   the capture phase) never becomes a drag. It works for mouse, touch and pen; a wheel or a key
   stops a glide (`packages/adapter-solidtv/src/drag-scroll.ts`). A finger's slop is 10 CSS pixels
   (`TOUCH_SLOP`, counted on the screen, not the stage) and its glide uses `TOUCH_INERTIA_TIME`. A finger's list moves once a
-  frame to where the finger was a sample's interval back (core's `resample`, timed on
-  `performance.now`), since a phone's touches come off the frames' beat, and the glide makes up that
-  lag (`inertia`'s `behind`); a mouse's drag moves at each event. A
+  frame to where the finger was a sample's interval back (core's `resample`), since a phone's touches
+  come off the frames' beat, and the glide makes up that lag (`inertia`'s `behind`); a mouse's drag
+  moves at each event. A sample is timed by its event's own `timeStamp` (core's `eventTime`, on
+  `performance.now`'s clock), never by when its handler ran, and keeps how late it reached the page
+  (`late`): touches a phone hands over together after a long frame are then still placed where the
+  finger was, and `resample` reads that much further back. A
   finger's drag holds no cursor (only a mouse or a pen shows `grabbing`).
 - The mouse cursor follows the pointer as on a web page (`packages/adapter-solidtv/src/cursor.ts`):
   `pointer` over the node hover marks (whatever a click presses) and over a scroll bar, `grab` over

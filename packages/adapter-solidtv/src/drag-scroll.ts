@@ -13,6 +13,7 @@ import {
   canScroll,
   dragAxis,
   dragOffset,
+  eventTime,
   inertia,
   isDrag,
   releaseVelocity,
@@ -140,8 +141,11 @@ function listen(from: ElementNode, ignoreTarget?: TargetFilter): () => void {
     if (press?.caught) pressHooks.cancel?.();
   }
 
-  /** Follows a move; returns whether the drag took it. */
-  function move(x: number, y: number): boolean {
+  /**
+   * Follows a move made at `time` (the event's own, on the frames' clock: core's `eventTime`); returns
+   * whether the drag took it.
+   */
+  function move(x: number, y: number, time: number): boolean {
     if (!press) return false;
     const dx = (x - press.x) / ratio();
     const dy = (y - press.y) / ratio();
@@ -166,10 +170,11 @@ function listen(from: ElementNode, ignoreTarget?: TargetFilter): () => void {
       if (press.touch === undefined) holdCursor(press.el, "grabbing");
     }
     const along = drag.area.o === "vertical" ? dy : dx;
-    drag.samples.push({ time: Date.now(), at: along });
+    // When the finger was there: touches a phone hands over together after a long frame keep their
+    // own times, for `resample` and the fling's speed.
+    drag.samples.push({ time, at: along });
     if (drag.samples.length > 32) drag.samples.shift();
-    // The same, on the frames' clock (`performance.now`, which a frame's time is read from), for `resample`.
-    drag.track.push({ time: performance.now(), at: along });
+    drag.track.push({ time, at: along, late: performance.now() - time });
     if (drag.track.length > 8) drag.track.shift();
     // A finger's list moves on the frames, to where the finger was then; a mouse's at once (its moves
     // come on the frames' beat).
@@ -199,7 +204,7 @@ function listen(from: ElementNode, ignoreTarget?: TargetFilter): () => void {
   };
 
   /** Ends the press; returns whether it was a drag (or caught a glide), so it presses nothing. */
-  function up(): boolean {
+  function up(time = performance.now()): boolean {
     const p = press;
     const d = drag;
     press = undefined;
@@ -209,7 +214,7 @@ function listen(from: ElementNode, ignoreTarget?: TargetFilter): () => void {
     if (p?.touch === undefined) holdCursor(p?.el);
     // The release is a sample too: a pointer that rested before it let go flings nothing.
     const lastAt = d.samples[d.samples.length - 1]?.at ?? 0;
-    d.samples.push({ time: Date.now(), at: lastAt });
+    d.samples.push({ time, at: lastAt });
     // The pointer moved one way, the content the other.
     const velocity = -releaseVelocity(d.samples);
     const { area, tau } = d;
@@ -257,11 +262,11 @@ function listen(from: ElementNode, ignoreTarget?: TargetFilter): () => void {
   const onMouseMove = (e: MouseEvent) => {
     if (press?.touch !== undefined) return;
     // While it drags, hover neither moves focus nor marks what passes under it.
-    if (move(e.clientX, e.clientY)) stop(e);
+    if (move(e.clientX, e.clientY, eventTime(e.timeStamp, performance.now()))) stop(e);
   };
   const onMouseUp = (e: MouseEvent) => {
     if (!press || press.touch !== undefined) return;
-    if (up()) {
+    if (up(eventTime(e.timeStamp, performance.now()))) {
       suppressClick = Date.now() + AFTER;
       stop(e);
     }
@@ -289,12 +294,12 @@ function listen(from: ElementNode, ignoreTarget?: TargetFilter): () => void {
     if (!t) return;
     // Over a list that drags, the finger is the app's: the page does not pan meanwhile.
     if (e.cancelable) e.preventDefault();
-    if (move(t.clientX, t.clientY)) stop(e);
+    if (move(t.clientX, t.clientY, eventTime(e.timeStamp, performance.now()))) stop(e);
   };
   const onTouchEnd = (e: TouchEvent) => {
     lastTouch = Date.now();
     if (press?.touch === undefined || !touchOf(e, press.touch)) return;
-    if (!up()) return;
+    if (!up(eventTime(e.timeStamp, performance.now()))) return;
     // No mouse events and no click after a drag.
     if (e.cancelable) e.preventDefault();
     stop(e);
