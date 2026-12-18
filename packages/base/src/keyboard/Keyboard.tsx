@@ -381,7 +381,8 @@ export function Keyboard(props: KeyboardProps): Element {
   untrack(() => props.control)?.({
     focusRow(y, side) {
       const g = geometry();
-      const first = g.rows.flat().find((r) => nodes.has(id(r)));
+      let first: KeyRect | undefined;
+      for (const row of g.rows) if (!first) first = row.find((r) => nodes.has(id(r)));
       const at = first && bounds(nodes.get(id(first))!);
       if (!first || !at) return false;
       const top = at.y - first.y;
