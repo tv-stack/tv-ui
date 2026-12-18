@@ -85,8 +85,7 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
   // One look at a time: the focus ring on the focused thumbnail, else the hover ring under the pointer,
   // else the accent ring on the current slide's. Each is the picture's own ring, tight to it, in one
   // style sheet, so two never show together.
-  const hover = imageRing(theme, hoverColor(theme), hoverWidth(theme));
-  const sheet = (current: boolean) => ({ ...tileStyle(theme, { border: current ? imageRing(theme, c.accent()) : noImageRing(theme) }), $hover: { border: hover } });
+  const sheet = (current: boolean) => ({ ...tileStyle(theme, { border: current ? imageRing(theme, c.accent()) : noImageRing(theme) }), $hover: { border: imageRing(theme, hoverColor(theme), hoverWidth(theme)) } });
   const thumbnails = () => (
     <List align="center" gap={theme.spacing.sm} height={thumb.height} selected={index()}>
       <For each={props.thumbnails}>
