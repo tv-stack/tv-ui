@@ -99,12 +99,16 @@ const rail = navRail({
 - Rail mở khi focus ở trong nó. Left từ cột đầu của trang, hoặc một cú click hay chạm vào nút thu/mở, mở nó trên mục của mục hiện tại. Right, Back (Escape), OK trên nút thu/mở, hoặc click hay chạm vào lớp phủ trả focus về trang đúng chỗ cũ và đóng rail; cú bấm lên lớp phủ không bấm gì phía sau. Chọn một mục cũng đóng rail: mục hiện tại trả focus về trang, mục khác để focus cho màn hình của mục đó (`autofocus` của nó).
 - Các mục là hàng kiểu nút: mục hiện tại màu `colors.secondary`, mục có focus màu focus của theme (không viền, không phóng to), viền hover và hiệu ứng bấm khi dùng con trỏ. `NavRailButton` vẽ một hàng cùng kiểu cho `end` (nút cài đặt); nó theo rail chứa nó.
 - Cần extension `focusScope` của adapter (các hàm khởi động của `@tv-ui/app` bật sẵn): trang và rail mỗi bên là một `FocusScope`, nghe các phím mà nội dung của nó không dùng.
+- **Kính mờ**: `navRail({ backdrop: Backdrop })`, với [Backdrop](/components/backdrop) từ `@tv-ui/component/backdrop` và extension `backdrop` của adapter, vẽ rail thành bản làm mờ của trang phía sau với màu phủ của theme (`backdrop.tint`, nếu không có thì `surface` ở 65%) thay cho `surface` đặc; khi phần làm mờ được vẽ, lớp phủ chỉ giữ `backdrop.scrim` (một nửa) độ đậm. Khi GPU không làm mờ được, hoặc quá chậm, rail là màu đặc và lớp phủ đậm như khi không dùng nó. Đừng dùng trên TV. Rail không dùng nó thì không mang chút code nào của Backdrop.
+
+<tv-preview name="block/nav-layout/railFrosted"></tv-preview>
 
 | Tùy chọn | Kiểu | Mặc định | Mô tả |
 | --- | --- | --- | --- |
 | `openWidth` | `number` | `360` | Chiều rộng của rail khi mở. |
 | `expandLabel` | `string` | `"Expand menu"` | Nhãn nút thu/mở khi thu gọn (hiện khi mở, được đọc lên). Một getter theo kịp việc đổi ngôn ngữ. |
 | `collapseLabel` | `string` | `"Collapse menu"` | Nhãn nút thu/mở khi mở, và của lớp phủ. |
+| `backdrop` | `(props) => Element` | | `Backdrop`: rail dạng kính mờ (ở trên). |
 
 ## Focus và phím remote
 

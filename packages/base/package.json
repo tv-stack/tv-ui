@@ -90,6 +90,10 @@
       "types": "./dist/live-texture/index.d.ts",
       "import": "./dist/live-texture/index.js"
     },
+    "./backdrop": {
+      "types": "./dist/backdrop/index.d.ts",
+      "import": "./dist/backdrop/index.js"
+    },
     "./split-pane": {
       "types": "./dist/split-pane/index.d.ts",
       "import": "./dist/split-pane/index.js"

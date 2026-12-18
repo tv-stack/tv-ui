@@ -103,12 +103,16 @@ const rail = navRail({
 - It is open while the focus is in it. Left from the page's first column, or a click or a tap on the toggle, opens it on the current section's item. Right, Back (Escape), OK on the toggle, or a click or a tap on the scrim give the focus back to the page where it was, and close it; the press on the scrim presses nothing behind it. Choosing an item closes it: the current section gives the focus back to the page, another leaves it for the screen that section shows (its own `autofocus`).
 - The items are button-like rows: the current one in `colors.secondary`, the focused one in the theme's focus fill (no ring, no scale), the hover ring and the press fade under the pointer. `NavRailButton` draws a row of the same look for `end` (a settings button); it follows the rail it is in.
 - Needs the adapter's `focusScope` extension (`@tv-ui/app`'s starts turn it on): the page and the rail are each a `FocusScope`, which hear the keys their content does not take.
+- **Frosted**: `navRail({ backdrop: Backdrop })`, with [Backdrop](/components/backdrop) from `@tv-ui/component/backdrop` and the adapter's `backdrop` extension, draws the rail as a blur of the page behind it with the theme's tint (`backdrop.tint`, else `surface` at 65%) instead of a solid `surface`; while the blur is drawn, the scrim keeps `backdrop.scrim` (half) of its strength. Where the GPU cannot blur, or is too slow, the rail is solid and the scrim full, as without it. Leave it out on a TV. A rail without it carries none of the Backdrop's code.
+
+<tv-preview name="block/nav-layout/railFrosted"></tv-preview>
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `openWidth` | `number` | `360` | The rail's width while open. |
 | `expandLabel` | `string` | `"Expand menu"` | The toggle's label while collapsed (shown when open, spoken). A getter follows a language switch. |
 | `collapseLabel` | `string` | `"Collapse menu"` | The toggle's label while open, and the scrim's. |
+| `backdrop` | `(props) => Element` | | `Backdrop`: a frosted rail (above). |
 
 ## Focus and remote keys
 

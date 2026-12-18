@@ -150,6 +150,7 @@ Một `Box` có thể nhận focus: Enter, hoặc một cú click bằng con tr�
 | `useIsEditingText()` | Trả về `() => boolean`: có đang chỉnh sửa trong ô nhập văn bản nền tảng (hoặc trường văn bản DOM) hay không, giúp phím tắt không cướp thao tác gõ chữ. |
 | `useHost()` | `HostAdapter` đang hoạt động. Ném lỗi khi chưa đặt adapter. |
 | `useHasLiveTexture()` | Adapter có vẽ [live texture](/base/live-texture) (canvas, bitmap, video) hay không, nhờ extension `liveTexture`. |
+| `useHasBackdrop()` | Adapter có vẽ [backdrop](/components/backdrop) (một box vẽ thành bản làm mờ của những gì phía sau nó) hay không, nhờ extension `backdrop`. `HostBackdrop` vẽ một cái (`blur`, `tint`, `enabled`, `onActive`). |
 | `useBounds()` | Trả về `(node) => { x, y, width, height } \| null`: vị trí của một node trên stage, hoặc `null` khi adapter không biết. |
 | `useClipboard()` | Clipboard của adapter (`writeText(text)` và `read()`, đều bất đồng bộ), hoặc `null` khi không có. |
 | `extendAdapter(adapter, ...extensions)` | Adapter kèm các extension tùy chọn, dùng cho `HostProvider`: `extendAdapter(solidtv, overlay, clipboard)`. |

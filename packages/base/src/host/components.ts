@@ -18,6 +18,7 @@ import type {
   HostLayout,
   HostImageProps,
   HostLiveTextureProps,
+  HostBackdropProps,
   ListProps,
   OverlayProps,
   PointerOptions,
@@ -232,6 +233,20 @@ export function useHasImages(): boolean {
 export function HostLiveTexture(props: HostLiveTextureProps): Element {
   const host = useHost();
   return host.LiveTexture ? createComponent(host.LiveTexture, props) : null;
+}
+
+/**
+ * Draws a box as a blur of what is behind it (see {@link HostBackdropProps}). Nothing when the adapter
+ * has no backdrops: check with {@link useHasBackdrop}.
+ */
+export function HostBackdrop(props: HostBackdropProps): Element {
+  const host = useHost();
+  return host.Backdrop ? createComponent(host.Backdrop, props) : null;
+}
+
+/** Whether the adapter draws backdrops (its `backdrop` extension). Call it during setup. */
+export function useHasBackdrop(): boolean {
+  return !!useHost().Backdrop;
 }
 
 /** Whether the adapter draws live textures (its `liveTexture` extension). Call it during setup. */

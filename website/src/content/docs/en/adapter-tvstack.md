@@ -131,6 +131,7 @@ Both adapters pass the same shared suites: the [conformance suite](/docs/adapter
 | `scrollMargin` (room around the focused row) | `@tv-ui/adapter-solidtv/scroll-margin` | `@tv-ui/adapter-tvstack/scroll-margin` |
 | `springScroll` (a held key glides on a spring) | `@tv-ui/adapter-solidtv/spring-scroll` | `@tv-ui/adapter-tvstack/spring-scroll` |
 | `LiveTexture` (a live canvas, bitmap or video) | `@tv-ui/adapter-solidtv/live-texture` | `@tv-ui/adapter-tvstack/live-texture` |
+| `Backdrop` (a box drawn as a blur of what is behind it) | `@tv-ui/adapter-solidtv/backdrop`: the canvas under the box copied where it is drawn, then halved and blurred; the copy and the blur only when the ops and vertices before the box changed | `@tv-ui/adapter-tvstack/backdrop`, over `@tv-stack/renderer/backdrop`: the quads behind the box drawn again into a small texture, only when one of them, a layer under it or the box changed |
 | `setViewport` (the stage resized with no reload), reactive `useViewport()` | `@tv-ui/adapter-solidtv/live-viewport`: the renderer's programs are built once more, for a stage whose size can change | `@tv-ui/adapter-tvstack/live-viewport`, over `@tv-stack/renderer/resize` |
 | `setCursor`, the input method beside the caret, `FocusScope`'s `global`, `ignoreWhileEditing` and `onHoverWithin` | `@tv-ui/adapter-solidtv/desktop` | `@tv-ui/adapter-tvstack/desktop` |
 | `pointerTarget` (a box that takes the pointer where no focusable is: a dialog's title region) | `@tv-ui/adapter-solidtv/pointer-target` | `@tv-ui/adapter-tvstack/pointer-target` |

@@ -1,6 +1,6 @@
 // The menu on the left as a rail that opens over the page (NavLayout's `rail`). Opt-in: a layout without
 // `rail={navRail()}` carries none of it.
-import { For, Show, createContext, createSignal, useContext, type Accessor } from "solid-js";
+import { For, Show, createContext, createSignal, useContext, type Accessor, type Element } from "solid-js";
 import { Box, Focusable, FocusScope, Icon, List, Text, useFocus, useReducedMotion, useTheme, type HostNode, type Motion, type ThemeTokens } from "@tv-ui/component";
 import { chevronLeft, chevronRight } from "@tv-ui/core/icons";
 import { navIcon, type NavIcon, type NavItem } from "../../shared/nav";
@@ -9,6 +9,14 @@ import { SIDE_NAV_WIDTH } from "../../side-nav";
 import type { NavRailFeature, NavRailSlot } from "../NavLayout";
 
 export type { NavRailFeature, NavRailSlot } from "../NavLayout";
+
+/** What the rail gives its `backdrop`: `Backdrop`'s props it sets. */
+export type NavRailBackdropProps = {
+  width?: number;
+  height?: number;
+  transition?: { width?: Motion };
+  onActive?: (active: boolean) => void;
+};
 
 /** The width of an open rail by default: its icons and their labels. */
 export const NAV_RAIL_OPEN_WIDTH = 360;
@@ -20,6 +28,14 @@ export interface NavRailOptions {
   expandLabel?: string;
   /** The toggle's label while the rail is open. Default `"Collapse menu"`. */
   collapseLabel?: string;
+  /**
+   * A frosted rail: pass `Backdrop` (`@tv-ui/component/backdrop`), and what is behind the rail is drawn
+   * blurred with a tint over it (the theme's `backdrop`: a blur of 28, `surface` at 65%) instead of a
+   * solid `surface`; while the blur is drawn, the scrim over the page keeps `backdrop.scrim` (half) of
+   * its strength. Needs the adapter's `backdrop` extension; without it, or where the GPU cannot or is too
+   * slow, the rail is solid and the scrim full. Leave it out on a TV. A rail without it carries none of it.
+   */
+  backdrop?: (props: NavRailBackdropProps) => Element;
 }
 
 /**
@@ -155,6 +171,11 @@ function NavRail(props: { slot: NavRailSlot; options: NavRailOptions }) {
   const toggleLabel = () => (open() ? (props.options.collapseLabel ?? "Collapse menu") : (props.options.expandLabel ?? "Expand menu"));
   const Toggle: NavIcon = (p) => <Icon icon={open() ? chevronLeft : chevronRight} color={p.color} size={p.size} />;
   const pageWidth = () => slot.width - SIDE_NAV_WIDTH;
+  const Glass = props.options.backdrop;
+  const glass = !!Glass;
+  // The blur is drawn: a lighter scrim.
+  const [frosted, setFrosted] = createSignal(false);
+  const scrim = () => (!open() ? 0 : frosted() ? (theme.backdrop?.scrim ?? 0.5) : 1);
   return (
     <RailContext value={state}>
       <Box width={slot.width} height={slot.height}>
@@ -172,7 +193,7 @@ function NavRail(props: { slot: NavRailSlot; options: NavRailOptions }) {
           {slot.page()}
         </FocusScope>
         {/* The scrim over the page while the rail is open; a press on it closes the rail and presses nothing behind. */}
-        <Box x={SIDE_NAV_WIDTH} width={pageWidth()} height={slot.height} color={theme.colors.overlay ?? "#000000cc"} alpha={open() ? 1 : 0} transition={{ alpha: motion() }} />
+        <Box x={SIDE_NAV_WIDTH} width={pageWidth()} height={slot.height} color={theme.colors.overlay ?? "#000000cc"} alpha={scrim()} transition={{ alpha: motion() }} />
         <Show when={open()}>
           <Focusable
             x={SIDE_NAV_WIDTH}
@@ -186,10 +207,12 @@ function NavRail(props: { slot: NavRailSlot; options: NavRailOptions }) {
             }}
           />
         </Show>
+        {/* The frosted rail: its own `surface` where the blur is not drawn. */}
+        {Glass && <Glass width={width()} height={slot.height} transition={{ width: motion() }} onActive={(on) => setFrosted(on)} />}
         <FocusScope
           width={width()}
           height={slot.height}
-          color={theme.colors.surface}
+          color={glass ? "#00000000" : theme.colors.surface}
           clip
           transition={{ width: motion() }}
           onFocusWithin={(has) => {

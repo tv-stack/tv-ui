@@ -150,6 +150,7 @@ A `Box` that takes focus: Enter, or a pointer click, calls `onPress`. [Button](/
 | `useIsEditingText()` | Returns `() => boolean`: whether a platform text input (or DOM text field) is actively being edited, so shortcuts do not hijack typing. |
 | `useHost()` | The active `HostAdapter`. Throws when no adapter is set. |
 | `useHasLiveTexture()` | Whether the adapter draws [live textures](/base/live-texture) (a canvas, a bitmap, a video), through its `liveTexture` extension. |
+| `useHasBackdrop()` | Whether the adapter draws [backdrops](/components/backdrop) (a box drawn as a blur of what is behind it), through its `backdrop` extension. `HostBackdrop` draws one (`blur`, `tint`, `enabled`, `onActive`). |
 | `useBounds()` | Returns `(node) => { x, y, width, height } \| null`: a node's place on the stage, or `null` when the adapter cannot tell. |
 | `useClipboard()` | The adapter's clipboard (`writeText(text)` and `read()`, both async), or `null` when it has none. |
 | `extendAdapter(adapter, ...extensions)` | The adapter with opt-in extensions added, for `HostProvider`: `extendAdapter(solidtv, overlay, clipboard)`. |
