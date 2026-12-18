@@ -203,6 +203,8 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     const end = () => {
       stop();
       running.delete(prop);
+      // The node goes with its last tween: held here, a card unmounted after a focus color stayed for good.
+      if (!running.size && tweens.get(node) === running) tweens.delete(node);
     };
     running.set(prop, end);
   };
@@ -1162,6 +1164,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     reduced,
     frames,
     animations: () => (animator?.running ?? 0) + [...tweens.values()].reduce((n, t) => n + t.size, 0),
+    tweened: () => tweens.size,
     hooks,
   };
 
