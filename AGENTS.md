@@ -803,9 +803,11 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   adapter-tvstack's `touch` cancels the click from a pointer layer at order 0, adapter-solidtv's keeps
   the browser's click with `preventDefault` on the `touchend`). A tap that lands on nothing pressable
   presses the enabled focusable nearest it within `TOUCH_REACH` (12 CSS pixels,
-  `packages/core/src/touch-reach.ts`: `boxDistance`, `nearestWithin`), in the layer it lands in (the
-  topmost overlay whose box holds it, else the app), each box cut by its clipping parents; the
-  adapters ask it only on a miss (adapter-tvstack `k.reach` from `target`, adapter-solidtv
+  `packages/core/src/touch-reach.ts`: `boxDistance`, `nearestWithin`), in the layer it lands in: the
+  overlays topmost first, down to the first whose box holds the point (a modal's scrim, which holds
+  no control, ends it there; a docked panel's controls may reach past its overlay's box), else the
+  app; each box cut by its clipping parents. The adapters ask it only on a miss (adapter-tvstack
+  `k.reach` from `target`, from the overlay's `layerAt` and from its click hook; adapter-solidtv
   `pressHooks.reach` from `pressableAt` and `targetAt`), so a plain app carries two optional calls.
   Specs `touch:` in `test/features.tsx`. `startSolidTV` adds it on anything with a touch screen
   (`hasTouch` in `packages/app/src/stage.ts`: `navigator.maxTouchPoints` or `any-pointer: coarse`,

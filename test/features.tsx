@@ -1690,6 +1690,38 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    spec("touch: in an open dialog a tap beside its small button presses it, and one past reach presses nothing", async () => {
+      const pressed: string[] = [];
+      let small: HostNode | undefined;
+      const ui = () => (
+        <ThemeProvider theme={darkTheme}>
+          <Box width={1920} height={1080}>
+            <Button label="Behind" width={1920} height={1080} onPress={() => pressed.push("Behind")} />
+            <StyledDialog open closeOnPressOutside={false} animated={false} title="Settings" width={600}>
+              <Box width={400} height={120}>
+                <Button ref={(n) => (small = n)} label="Small" x={180} y={40} width={40} height={40} onPress={() => pressed.push("Small")} />
+              </Box>
+            </StyledDialog>
+          </Box>
+        </ThemeProvider>
+      );
+      const a = await mount(ui, ["overlay", "focusScope", "scroll", "dragScroll", "touch"]);
+      await a.wait(50);
+      await a.layout();
+      const b = a.host().bounds!(small!);
+      const tap = async (x: number, y: number) => {
+        await a.touchStart(x, y);
+        await a.touchEnd(x, y);
+      };
+      // 8 pixels below the button, inside the panel: it presses the button.
+      await tap(b.x + b.width / 2, b.y + b.height + 8);
+      expect(pressed).toEqual(["Small"]);
+      // 30 pixels below it: past reach, on the panel: nothing.
+      await tap(b.x + b.width / 2, b.y + b.height + 30);
+      expect(pressed).toEqual(["Small"]);
+      cleanup();
+    });
+
     /**
      * An app on @tv-ui/app's navigation over a browser's history (a stand-in that fires `popstate` as
      * a browser does, after the step): Home with three cards, each opening /title/<n>, whose "More"

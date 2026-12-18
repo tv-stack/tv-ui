@@ -469,7 +469,8 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   became a drag, and it keeps it: a vertical swipe on a rail scrolls the page
   (`packages/adapter-solidtv/src/touch.ts`). A finger that moves past `TOUCH_SLOP` presses nothing,
   even over a list that fits and does not scroll. A tap that misses presses the enabled focusable
-  nearest it within `TOUCH_REACH` (12 CSS pixels) in the layer it lands in, so a compact control
+  nearest it within `TOUCH_REACH` (12 CSS pixels) in the layer it lands in (a dialog's or a
+  sheet's panel included, never through its scrim), so a compact control
   (a 24-pixel icon) still takes a finger: size a touch layout's visuals for the eye and let the reach
   give the 44-pixel target; never pad a control's box only to catch a finger.
 - Links are opt-in: a focusable with `href` (a `Link`, a card given one) is a link to the adapter's

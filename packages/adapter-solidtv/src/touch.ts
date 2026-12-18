@@ -10,7 +10,7 @@ import { Config, ElementNode } from "@solidtv/solid";
 import type { HostAdapterExtension, PointerOptions } from "@tv-ui/base";
 import { microtask, nearestWithin, TOUCH_REACH, type ReachBox } from "@tv-ui/core";
 import { isDrag, TOUCH_SLOP } from "@tv-ui/core/scroll-bar";
-import { OVERLAY_Z, topLayerAt } from "./layer";
+import { isAbove, OVERLAY_Z, topLayerAt } from "./layer";
 import { pressTarget } from "./press";
 import { pressHooks } from "./press-hooks";
 
@@ -35,33 +35,46 @@ const ratio = () => Config.rendererOptions?.deviceLogicalPixelRatio || 1;
 
 /**
  * The node a tap at the stage point (x, y) that lands on nothing pressable goes to: the enabled
- * pressable node nearest it within reach, in the overlay layer it lands in (a dialog's scrim holds
- * none) or else in the app, its box cut by its clipping parents; or undefined.
+ * pressable node nearest it within reach, its box cut by its clipping parents. The overlay layers are
+ * asked topmost first, down to the first whose box holds the point (a dialog's scrim, which holds
+ * none, ends it there): a layer's content may reach past its own box (a docked panel's). With no layer
+ * holding the point, the app is asked last. Undefined when none is in reach.
  */
 function nearest(root: ElementNode, x: number, y: number): ElementNode | undefined {
-  const layer = topLayerAt(root, x, y);
-  const nodes: ElementNode[] = [];
-  const boxes: ReachBox[] = [];
-  const visit = (node: unknown, clip: ReachBox | null) => {
-    if (!(node instanceof ElementNode) || node.alpha === 0 || node.skipFocus) return;
-    // In the app, the overlay layers are not the app's.
-    if (!layer && node.parent === root && (node.zIndex ?? 0) >= OVERLAY_Z) return;
-    let box: ReachBox = { x: (node.lng.absX as number) || 0, y: (node.lng.absY as number) || 0, width: node.width || 0, height: node.height || 0 };
-    if (clip) {
-      const x0 = Math.max(box.x, clip.x);
-      const y0 = Math.max(box.y, clip.y);
-      box = { x: x0, y: y0, width: Math.min(box.x + box.width, clip.x + clip.width) - x0, height: Math.min(box.y + box.height, clip.y + clip.height) - y0 };
-    }
-    if (box.width < 0 || box.height < 0) return;
-    if (node.onEnter || node.onMouseClick || pressTarget(node)?.enabled()) {
-      nodes.push(node);
-      boxes.push(box);
-    }
-    for (const child of node.children) visit(child, node.clipping ? box : clip);
+  const reach = TOUCH_REACH / ratio();
+  const within = (scope: ElementNode, app: boolean): ElementNode | undefined => {
+    const nodes: ElementNode[] = [];
+    const boxes: ReachBox[] = [];
+    const visit = (node: unknown, clip: ReachBox | null) => {
+      if (!(node instanceof ElementNode) || node.alpha === 0 || node.skipFocus) return;
+      // In the app, the overlay layers are not the app's.
+      if (app && node.parent === root && (node.zIndex ?? 0) >= OVERLAY_Z) return;
+      let box: ReachBox = { x: (node.lng.absX as number) || 0, y: (node.lng.absY as number) || 0, width: node.width || 0, height: node.height || 0 };
+      if (clip) {
+        const x0 = Math.max(box.x, clip.x);
+        const y0 = Math.max(box.y, clip.y);
+        box = { x: x0, y: y0, width: Math.min(box.x + box.width, clip.x + clip.width) - x0, height: Math.min(box.y + box.height, clip.y + clip.height) - y0 };
+      }
+      if (box.width < 0 || box.height < 0) return;
+      if (node.onEnter || node.onMouseClick || pressTarget(node)?.enabled()) {
+        nodes.push(node);
+        boxes.push(box);
+      }
+      for (const child of node.children) visit(child, node.clipping ? box : clip);
+    };
+    visit(scope, null);
+    const i = nearestWithin(boxes, x, y, reach);
+    return i < 0 ? undefined : nodes[i];
   };
-  visit(layer ?? root, null);
-  const i = nearestWithin(boxes, x, y, TOUCH_REACH / ratio());
-  return i < 0 ? undefined : nodes[i];
+  const top = topLayerAt(root, x, y);
+  const layers = (root.children as ElementNode[]).filter((n) => (n.zIndex ?? 0) >= OVERLAY_Z && !n.skipFocus && n.alpha !== 0);
+  layers.sort((a, b) => (isAbove(a, b) ? -1 : 1));
+  for (const layer of layers) {
+    const near = within(layer, false);
+    if (near) return near;
+    if (layer === top) return undefined;
+  }
+  return top ? undefined : within(root, true);
 }
 
 /** Window listeners for the finger; returns the cleanup. */
