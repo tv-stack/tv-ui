@@ -58,7 +58,9 @@ import {
   SplitPane,
   Collapsible,
   TreeView,
+  Tabs,
 } from "@tv-ui/base";
+import { tabsIndicator } from "@tv-ui/base/tabs/indicator";
 import { IMAGE_RING_OVERLAP, Switch, darkTheme, skeletonColor, Button as StyledButton, Tag as StyledTag } from "@tv-ui/component";
 import { Artwork, Card } from "@tv-ui/block/card";
 import { titleMarquee } from "@tv-ui/block/card/marquee";
@@ -1385,6 +1387,55 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       const title = (card: ProbeNode) => card.children()[1]!;
       const lines = (card: ProbeNode) => title(card).children();
       const moved = (card: ProbeNode) => 0 - Number(lines(card)[0]!.style("x") ?? 0);
+
+      spec("tabs indicator: it lies under the selected tab, then slides (place and width) to the tab OK selects", async () => {
+        const items = [
+          { value: "a", label: "A" },
+          { value: "b", label: "Bee" },
+          { value: "c", label: "Sea" },
+        ];
+        const widths = [100, 160, 120];
+        const app = await mount(() => (
+          <Tabs
+            items={items}
+            x={20}
+            y={10}
+            gap={10}
+            padding={6}
+            color="#222222ff"
+            autofocus
+            tabStyle={(s) => ({ width: widths[s.index], height: 50 })}
+            indicator={tabsIndicator({ color: "#ffffffff", radius: 8, motion: { duration: 100 } })}
+          />
+        ));
+        await app.settle();
+        // The frame draws the bar's fill; the indicator's box, then the list (clear), above it.
+        expect(app.root.style("color")).toBe("#222222ff");
+        const [holder, list] = app.root.children();
+        const indicator = holder!.children()[0]!;
+        const tabs = list!.children();
+        expect(tabs).toHaveLength(3);
+        expect(indicator.style("color")).toBe("#ffffffff");
+        const { bounds } = app;
+        if (bounds) {
+          expect(bounds(indicator)).toEqual(bounds(tabs[0]!));
+          expect(bounds(tabs[0]!)).toMatchObject({ width: 100, height: 50 });
+        }
+        await app.key("right");
+        await app.key("right");
+        await app.key("enter");
+        await app.settle();
+        expect(tabs[2]!.has("$pressed")).toBe(true);
+        await app.wait(250);
+        if (bounds) expect(bounds(indicator)).toEqual(bounds(tabs[2]!));
+        // Another tab: the indicator slides there (an animation starts), it does not jump.
+        const count = app.countAnimations?.();
+        await app.key("left");
+        await app.key("enter");
+        await app.settle();
+        expect(tabs[1]!.has("$pressed")).toBe(true);
+        if (count) expect(count()).toBeGreaterThan(0);
+      });
 
       spec("marquee: a title that fits never moves, focused or hovered", async () => {
         const { root, focus, hover, wait } = await mount(cards(["Up"]));

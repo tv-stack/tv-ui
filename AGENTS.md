@@ -227,7 +227,7 @@ does not cover it.
   `<topic>.test.ts` beside it, exported from `packages/core/src/index.ts`.
 - Optional features are subpath exports (`@tv-ui/component/select/search`,
   `@tv-ui/base/input/context-menu`, `@tv-ui/component/dialog/drag`, `@tv-ui/core/icons`, `@tv-ui/component/keyboard/layouts`,
-  `@tv-ui/component/scroll-bar`, `@tv-ui/component/list/focus-mask`, `@tv-ui/component/link/menu`, `@tv-ui/adapter-solidtv/image`). Each one
+  `@tv-ui/component/scroll-bar`, `@tv-ui/component/list/focus-mask`, `@tv-ui/component/tabs/indicator`, `@tv-ui/component/link/menu`, `@tv-ui/adapter-solidtv/image`). Each one
   is listed in `exports` of its `package.json`, and the build reads its entry points from there (see
   `packageConfig` in `rolldown.shared.js`). Every package is `"sideEffects": false`. See the
   `tv-ui-opt-in-features` skill.
@@ -322,9 +322,11 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   with a mouse (`pointer`: `(any-pointer: fine)`) keeps a Dialog centered with the pill (a Sheet
   docks), which the mouse drags the same way; a TV with only its remote gets nothing. Docked it is
   full width; the pill scales with `theme.spacing.xs` (`36×4` in compact desktop themes, `72×8` in
-  1080p/phone themes, overridable via `pill`) and sits centered in a top grab strip whose height
-  matches the panel's bottom padding (styled `Dialog`, `AlertDialog` and `Sheet` set top padding to
-  `0` when the pill shows, so top-edge-to-header equals bottom padding). Dragging past `distance`
+  1080p/phone themes, overridable via `pill`) and sits in a top grab strip `2 × spacing.xs`
+  below the panel's edge and `spacing.xs / 2` above the header (`2.5 × spacing.xs` plus the pill's
+  height, less the panel's own top padding), so the title sits right under the pill and the space above the
+  pill matches the space between it and the title's capitals (styled `Dialog`, `AlertDialog` and
+  `Sheet` set top padding to `0` when the pill shows: the strip takes its place). Dragging past `distance`
   (`30 × spacing.xs`: `120` desktop, `240` TV/phone) or flicking down (`dragCloses`) slides the
   panel smoothly downward over 220 ms (accelerating, and fading out when centered; clicking/tapping
   the pill on an animated dialog slides down too; reduced motion disables the slide) and springs
@@ -881,6 +883,30 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   in `test/conformance.tsx` (no move when the text fits, the delay on focus, hover, back on blur, the
   clip), on every adapter; size apps `marquee` and `block-card-marquee` (`MARQUEE_CODE` in
   `scripts/size-check.mjs`).
+
+### Tabs indicator
+
+- The selected tab's look switches at once by default. `indicator={tabsIndicator()}` (base
+  `@tv-ui/base/tabs/indicator`, styled re-export `@tv-ui/component/tabs/indicator`) draws it once,
+  behind the tabs, and slides it (`x`, `y`, `width`, `height` transitions on one box) to the new tab
+  over `motion` (the theme's under the styled Tabs, 200 ms ease-out else); the first place and every
+  move under reduced motion show at once; after the first place the motion stays set (adapter-solidtv
+  applies a new `x` before a new `transition`, so a motion turned on with the move would jump).
+  Base Tabs knows only the `TabsIndicatorFeature` type (`packages/base/src/tabs/Tabs.tsx`): with one,
+  it hands the feature its list (each tab then reports `onLayout`), the selected value and the bar's
+  place and fill (`x`, `y`, `grow`, `color`, `radius`), which go to a row frame
+  around the list; the indicator sits in a 0×0 box before the list, so it lies above the bar's fill
+  and below the tabs, and the frame fits the list with no layout jump. The styled Tabs passes the
+  variant's selected look through the slot's `look` (`pill`/`segmented` fill, `underline` line from
+  `place`, `outline` border) and its tabs then draw none of it; focus stays the tab's own (fill or
+  outer ring, no scale). A bar that scrolls its tabs is not followed: keep the default there.
+- adapter-solidtv lays a child out before its flex parent places it, so a `List` calls its children's
+  kit `onLayout` again after its own layout (`placeChildren`, `kitLayouts` in
+  `packages/adapter-solidtv/src/translate.ts`): each reports only when its place or size changed.
+- Spec "tabs indicator: …" in `test/conformance.tsx` (every adapter, bounds read where the probe
+  has them); unit tests in `packages/base/src/tabs/indicator/indicator.test.tsx`; size app
+  `tabs-indicator` (vs `tabs`), the only app allowed to hold it (`TABS_INDICATOR` in
+  `scripts/size-check.mjs`). Docs: `base/tabs.md` and `component/tabs.md`, en and vi.
 
 ## Apps
 

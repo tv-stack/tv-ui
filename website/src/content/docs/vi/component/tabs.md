@@ -136,6 +136,20 @@ const [value, setValue] = createSignal("movies");
 />;
 ```
 
+### Chỉ báo trượt
+
+Mặc định giao diện của tab đang chọn chuyển sang tab mới ngay lập tức. Để nó trượt, truyền `indicator={tabsIndicator()}` từ `@tv-ui/component/tabs/indicator`: giao diện của tab đang chọn (nền của `pill`, nền nổi của tab `segmented`, vạch của `underline`, khung của `outline`) được vẽ một lần, phía sau các tab, và di chuyển cùng chiều rộng của nó sang tab mới trong `motion` của theme (200 ms, ease-out), để mắt theo được lựa chọn. Nó chỉ dời một box theo vị trí và kích thước; không có gì xung quanh phải layout lại. Giao diện focus vẫn là của tab (nền của nó, hoặc vòng bên ngoài nó) và không có gì phóng to. Vị trí đầu tiên hiện ngay, và khi giảm chuyển động (reduced motion) mọi lần dời cũng vậy. Đây là tuỳ chọn opt-in: thanh không dùng nó không mang theo chút code nào của nó.
+
+<tv-preview name="component/tabs/sliding"></tv-preview>
+
+```tsx
+import { tabsIndicator } from "@tv-ui/component/tabs/indicator";
+
+<Tabs items={items} variant="pill" indicator={tabsIndicator()} />;
+```
+
+`tabsIndicator({ color, radius, border, place, motion })` ghi đè giao diện của variant. Nó đi theo một thanh mà mọi tab đều hiện: với thanh cuộn các tab của nó, hãy giữ mặc định.
+
 ## Props
 
 Nhận mọi prop của [Tabs của base](/base/tabs#props) trừ `tabStyle`, `fontFamily`, `fontSize`, `textColor` và `selectedTextColor` (`items`, `value`, `defaultValue`, `onValueChange`, `activation`, `activationDelay`, `disabled`, `tab`, `prefix`, `suffix`, `orientation`, `words`, …), cùng với:
@@ -146,6 +160,7 @@ Nhận mọi prop của [Tabs của base](/base/tabs#props) trừ `tabStyle`, `f
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Cỡ chữ và padding. |
 | `focusStyle` | `"fill" \| "ring"` | `focus.buttons` của theme (`"fill"`) | Cách báo focus: `"fill"` đổi nền tab thành `colors.focus` với chữ màu `colors.focusForeground`; `"ring"` vẽ vòng `focus.ringWidth` màu `colors.ring` bên ngoài nó, cách mép `focus.ringOffset`. |
 | `maxTabWidth` | `number` | | Chiều rộng tối đa của một tab; nhãn dài hơn bị cắt bằng dấu ba chấm. |
+| `indicator` | `TabsIndicatorFeature` | | `tabsIndicator()` từ `@tv-ui/component/tabs/indicator`: giao diện đang chọn trượt từ tab này sang tab kia thay vì nhảy (xem [Chỉ báo trượt](#chỉ-báo-trượt)). Đọc một lần. |
 
 ## Trạng thái
 
@@ -156,7 +171,7 @@ Nhận mọi prop của [Tabs của base](/base/tabs#props) trừ `tabStyle`, `f
 | `$focus` | Nền `colors.focus`, chữ `colors.focusForeground`; với `focusStyle="ring"`, nền `colors.surface` và vòng `focus.ringWidth` màu `colors.ring` bên ngoài tab. Không phóng to: kích thước giữ nguyên nên không có gì xung quanh dịch chuyển. Theme có `focus.scale` lớn hơn 1 sẽ làm nó to lên ([Theme](/components/theme)). |
 | `$disabled` | Độ mờ 40%. |
 
-Màu nền chuyển dần trong `motion.duration`.
+Màu nền chuyển dần trong `motion.duration`. Với `indicator`, giao diện đang chọn thay vào đó trượt sang tab mới trong `motion.duration`.
 
 Badge là một viên nhỏ sau nhãn: nền `colors.secondary` với chữ `secondaryForeground`, nền `primaryForeground` với chữ `primary` trên tab `pill` đang chọn, và nền `colors.background` với chữ `foreground` trên tab bình thường của rãnh `segmented`, nên nó không bao giờ trùng màu với nền bên dưới.
 

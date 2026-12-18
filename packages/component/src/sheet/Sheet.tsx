@@ -37,8 +37,8 @@ export function Sheet(props: SheetProps) {
   let first: (() => HostNode | null) | undefined;
   const viewport = useViewport();
   const rest = omit(props, "title", "description", "titleAlign", "icon", "children", "footer", "footerAlign", "closeButton", "closeLabel", "bodyHeight", "bodyLabel", "scrim", "animated", "padding");
-  // With drag to close: docked at the bottom; the pill strip occupies the top padding band so
-  // top-edge-to-header matches the bottom padding.
+  // With drag to close: docked at the bottom; the pill strip takes the place of the top padding, the
+  // pill close above the title.
   const docked = untrack(() => !!props.drag && (props.drag.touch || props.drag.pointer));
   const side = () => (docked ? "bottom" : (props.side ?? "right"));
   const horizontal = () => side() === "left" || side() === "right";

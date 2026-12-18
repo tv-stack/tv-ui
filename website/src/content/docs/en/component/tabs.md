@@ -136,6 +136,20 @@ const [value, setValue] = createSignal("movies");
 />;
 ```
 
+### Sliding indicator
+
+By default the selected look switches from one tab to the next at once. To make it slide instead, pass `indicator={tabsIndicator()}` from `@tv-ui/component/tabs/indicator`: the selected tab's look (the `pill`'s fill, the `segmented` tab's raised fill, the `underline`'s line, the `outline`'s frame) is drawn once, behind the tabs, and moves with its width to the new tab over the theme's `motion` (200 ms, ease-out), so the eye follows the selection. It moves one box by its place and size; nothing around it is laid out again. The focus look stays the tab's own (its fill, or its ring outside it) and nothing scales. The first place shows at once, and under reduced motion every move does. It is opt-in: a bar without it ships none of its code.
+
+<tv-preview name="component/tabs/sliding"></tv-preview>
+
+```tsx
+import { tabsIndicator } from "@tv-ui/component/tabs/indicator";
+
+<Tabs items={items} variant="pill" indicator={tabsIndicator()} />;
+```
+
+`tabsIndicator({ color, radius, border, place, motion })` overrides the variant's look. It follows a bar whose tabs all show: in a bar that scrolls its tabs, keep the default.
+
 ## Props
 
 Every [base Tabs](/base/tabs#props) prop except `tabStyle`, `fontFamily`, `fontSize`, `textColor` and `selectedTextColor` is accepted (`items`, `value`, `defaultValue`, `onValueChange`, `activation`, `activationDelay`, `disabled`, `tab`, `prefix`, `suffix`, `orientation`, `words`, …), plus:
@@ -146,6 +160,7 @@ Every [base Tabs](/base/tabs#props) prop except `tabStyle`, `fontFamily`, `fontS
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | The type scale and padding. |
 | `focusStyle` | `"fill" \| "ring"` | the theme's `focus.buttons` (`"fill"`) | How focus shows: `"fill"` turns the tab to `colors.focus` with its text in `colors.focusForeground`; `"ring"` draws the `focus.ringWidth` ring in `colors.ring` outside it, `focus.ringOffset` from its edge. |
 | `maxTabWidth` | `number` | | A tab's widest; a longer label is cut short with an ellipsis. |
+| `indicator` | `TabsIndicatorFeature` | | `tabsIndicator()` from `@tv-ui/component/tabs/indicator`: the selected look slides from tab to tab instead of jumping (see [Sliding indicator](#sliding-indicator)). Read once. |
 
 ## States
 
@@ -156,7 +171,7 @@ Every [base Tabs](/base/tabs#props) prop except `tabStyle`, `fontFamily`, `fontS
 | `$focus` | `colors.focus` fill, text in `colors.focusForeground`; with `focusStyle="ring"`, a `colors.surface` fill and the `focus.ringWidth` ring in `colors.ring` outside the tab. No scale: the size stays the same, so nothing around it moves. A theme with `focus.scale` above 1 makes it grow ([Theme](/components/theme)). |
 | `$disabled` | 40% opacity. |
 
-The fill fades over `motion.duration`.
+The fill fades over `motion.duration`. With `indicator`, the selected look slides to the new tab over `motion.duration` instead.
 
 A badge is a small pill after the label: `colors.secondary` with `secondaryForeground` text, `primaryForeground` with `primary` text on a selected `pill` tab, and `colors.background` with `foreground` text on an idle tab of the `segmented` track, so it never takes the fill it sits on.
 

@@ -208,7 +208,7 @@ describe("styled Dialog", () => {
     const [pillStrip, contentBox] = surface.children;
     expect(pillStrip!.label).toBe("Close");
     expect(pillStrip!.props.width).toBe(innerWidth);
-    expect(pillStrip!.props.height).toBe(zeroRadiusTheme.spacing.lg);
+    expect(pillStrip!.props.height).toBe(28);
     const pillBar = pillStrip!.children[0]!;
     expect(pillBar.props.width).toBe(72);
     expect(pillBar.props.height).toBe(8);
@@ -240,7 +240,7 @@ describe("styled Dialog", () => {
     expect(host.overlays).toHaveLength(0);
   });
 
-  test("desktopDarkTheme Dialog with dragToClose() uses a slim 36x4 pill, top spacing matching bottom padding, and slides down on close", async () => {
+  test("desktopDarkTheme Dialog with dragToClose() uses a slim 36x4 pill close above the title, and slides down on close", async () => {
     const { host } = await mount(() => (
       <ThemeProvider theme={desktopDarkTheme}>
         <Dialog
@@ -260,8 +260,8 @@ describe("styled Dialog", () => {
     const pad = desktopDarkTheme.spacing.lg; // 20
     expect(surface.props.padding).toEqual([0, pad, pad, pad]);
     const [pillStrip] = surface.children;
-    // Top edge to header equals bottom padding (20px), with the 36x4 pill centered at y=8.
-    expect(pillStrip!.props.height).toBe(pad);
+    // The pill 8 below the top edge (2 spacing units) and 2 above the header (half a unit): a 14px strip.
+    expect(pillStrip!.props.height).toBe(14);
     const pillBar = pillStrip!.children[0]!;
     expect([pillBar.props.width, pillBar.props.height, pillBar.props.radius, pillBar.props.y]).toEqual([36, 4, 2, 8]);
     // Dragging past the compact desktop threshold (120px) slides down and fades out.
@@ -280,7 +280,7 @@ describe("styled Dialog", () => {
     expect(host.overlays).toHaveLength(0);
   });
 
-  test("desktopDarkTheme Dialog with custom numeric padding matches top pill strip height to bottom padding", async () => {
+  test("desktopDarkTheme Dialog with custom numeric padding keeps the same strip: the pill stays close above the title", async () => {
     const { host } = await mount(() => (
       <ThemeProvider theme={desktopDarkTheme}>
         <Dialog defaultOpen animated={false} width={560} padding={24} title="Custom" drag={dragToClose({ touch: false, pointer: true })}>
@@ -292,8 +292,8 @@ describe("styled Dialog", () => {
     const surface = host.overlays[1]!.children[0]!;
     expect(surface.props.padding).toEqual([0, 24, 24, 24]);
     const pillStrip = surface.children[0]!;
-    expect(pillStrip.props.height).toBe(24);
-    expect(pillStrip.children[0]!.props.y).toBe(10);
+    expect(pillStrip.props.height).toBe(14);
+    expect(pillStrip.children[0]!.props.y).toBe(8);
   });
 });
 
@@ -369,7 +369,7 @@ describe("styled AlertDialog", () => {
     expect(column!.children[1]!.props.width).toBeUndefined();
   });
 
-  test("desktopDarkTheme AlertDialog with dragToClose() balances top spacing and slides down on pill click", async () => {
+  test("desktopDarkTheme AlertDialog with dragToClose() keeps the pill close above the title and slides down on pill click", async () => {
     const onCancel = vi.fn();
     const { host } = await mount(() => (
       <ThemeProvider theme={desktopDarkTheme}>
@@ -387,7 +387,7 @@ describe("styled AlertDialog", () => {
     const pad = desktopDarkTheme.spacing.lg;
     expect(surface.props.padding).toEqual([0, pad, pad, pad]);
     const pillStrip = surface.children[0]!;
-    expect(pillStrip.props.height).toBe(pad);
+    expect(pillStrip.props.height).toBe(14);
     const pillBar = pillStrip.children[0]!;
     expect([pillBar.props.width, pillBar.props.height, pillBar.props.radius, pillBar.props.y]).toEqual([36, 4, 2, 8]);
     pillStrip.click(200, 10);
@@ -439,7 +439,7 @@ test("styled Sheet: titleAlign=\"center\" balances CloseButton and centers the h
   expect(close!.label).toBe("Close");
 });
 
-test("styled Sheet: desktopDarkTheme with dragToClose() uses slim pill, balanced top padding, and slides down on drag close", async () => {
+test("styled Sheet: desktopDarkTheme with dragToClose() uses slim pill close above the title, and slides down on drag close", async () => {
   const { host } = await mount(() => (
     <ThemeProvider theme={desktopDarkTheme}>
       <Sheet defaultOpen size={300} title="Filters" drag={dragToClose({ touch: false, pointer: true })}>
@@ -452,7 +452,7 @@ test("styled Sheet: desktopDarkTheme with dragToClose() uses slim pill, balanced
   const pad = desktopDarkTheme.spacing.lg;
   expect(surface.props.padding).toEqual([0, pad, pad, pad]);
   const pillStrip = surface.children[0]!;
-  expect(pillStrip.props.height).toBe(pad);
+  expect(pillStrip.props.height).toBe(14);
   const pillBar = pillStrip.children[0]!;
   expect([pillBar.props.width, pillBar.props.height, pillBar.props.radius, pillBar.props.y]).toEqual([36, 4, 2, 8]);
   pillStrip.pointerDown(200, 10);

@@ -100,6 +100,9 @@ const NUMBER_SCRUB = /\/number-input\/scrub\/|\/core\/dist\/number-scrub\//;
 // A dialog's drag to close: only the app named for it (dialog-drag) may hold it; a Dialog, an
 // AlertDialog or a Sheet without `drag` must not.
 const DIALOG_DRAG = /\/dialog\/drag\//;
+// The Tabs' sliding indicator: only the app named for it (tabs-indicator) may hold it; a Tabs bar
+// without `indicator` must not.
+const TABS_INDICATOR = /\/tabs\/indicator\//;
 // Growth of a plain app that still counts as noise: 1% of its baseline. The plain Input carries the
 // extension point itself (the `extensions` loop, the props an extension adds to the focusable, the
 // paste data argument, a caret blink that follows its prop); every feature lives in its own module.
@@ -285,6 +288,10 @@ for (const file of apps) {
   if (name !== "number-input-scrub") {
     const held = r.modules.filter((m) => NUMBER_SCRUB.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains number scrub code it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (name !== "tabs-indicator") {
+    const held = r.modules.filter((m) => TABS_INDICATOR.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains the tabs indicator it does not import:\n    ${held.join("\n    ")}`);
   }
   if (name !== "dialog-drag") {
     const held = r.modules.filter((m) => DIALOG_DRAG.test(m.replaceAll("\\", "/")));

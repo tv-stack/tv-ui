@@ -179,6 +179,22 @@ With `activation="automatic"`, moving onto a tab selects it, as on a TV home scr
 />;
 ```
 
+### Sliding indicator
+
+`indicator={tabsIndicator(options)}`, from `@tv-ui/base/tabs/indicator`, draws the selected tab's look once, behind the tabs, and slides it (its place and width) to the newly selected tab instead of switching it at once. Give the look in its options (`color`, `radius`, `border`; `place` maps a tab's box to the indicator's, for an underline under the label) and leave `$pressed` out of `tabStyle`. The bar's place and fill (`x`, `y`, `grow`, `color`, `radius`) move to a box around the list, so the indicator lies between the bar's fill and the tabs. It slides over `motion` (default 200 ms, ease-out); the first place shows at once, and so does every move under reduced motion. Each tab reports its place through `onLayout` only then: a bar without it ships none of this code. It follows a bar whose tabs all show; a bar that scrolls its tabs should keep each tab's own look. Above, the same bar with each tab's own selected fill, which jumps:
+
+<tv-preview name="base/tabs/indicator"></tv-preview>
+
+```tsx
+import { tabsIndicator } from "@tv-ui/base/tabs/indicator";
+
+<Tabs
+  items={items}
+  tabStyle={{ height: 64, padding: [0, 28], color: "#00000000" }}
+  indicator={tabsIndicator({ color: "#3b82f6ff", radius: 12 })}
+/>;
+```
+
 ### Your own bar on `createTabs`
 
 ```tsx
@@ -209,6 +225,7 @@ Every [List](/base/list) prop except `children`, `selected` and `onSelectedChang
 | `scroll` | `ListScroll` | `"edge"` | When the bar scrolls to keep the focused tab in view. |
 | `words` | `TabWords` | English | The words a tab is announced with. |
 | `fontFamily`, `fontSize`, `textColor`, `selectedTextColor` | | `fontSize` 30 | The default content's text. |
+| `indicator` | `TabsIndicatorFeature` | | `tabsIndicator()` from `@tv-ui/base/tabs/indicator`: the selected look drawn once and slid from tab to tab (see [Sliding indicator](#sliding-indicator)). Read once. |
 
 `TabItem`:
 
@@ -272,7 +289,7 @@ A tab announces its label, its position and whether it is selected: `"Movies, ta
 
 ## Adapters
 
-Works on every adapter: it is built only from [host components](/base/host) (`List`, `Focusable`, `Text`) and `useFocus`.
+Works on every adapter: it is built only from [host components](/base/host) (`List`, `Focusable`, `Text`) and `useFocus`. The sliding indicator reads each tab's place from `onLayout` and moves with the `x`, `y`, `width` and `height` transitions every adapter draws.
 
 ## Theme tokens
 
