@@ -14,6 +14,7 @@ import {
   type BoxStyleSheet,
   type FocusableProps,
   type HostKeyEvent,
+  type HostPointerEvent,
   type HostNode,
   type OmitProps,
   useFocusVisible,
@@ -124,6 +125,18 @@ export interface SelectProps<V = string> extends OmitProps<FocusableProps, "chil
   style?: BoxStyleSheet;
   /** A chevron at the field's end. Default `true`. */
   chevron?: boolean;
+  /**
+   * Gets the handlers that make another node press like the field: spread them on a `Focusable` the
+   * pointer presses (the field's label, which the styled Select draws above it), and a click or a tap
+   * on it opens the menu, or closes it when it is open, as one on the field does. Read once.
+   */
+  labelPress?: (handlers: SelectLabelPress) => void;
+}
+
+/** What a node pressed like the select's field calls: spread on a `Focusable`. See `SelectProps.labelPress`. */
+export interface SelectLabelPress {
+  onPointerDown(): void;
+  onPress(): void;
 }
 
 /** A small downward chevron drawn from bars, for a select's field. */
@@ -212,6 +225,27 @@ export function Select<V = string>(props: SelectProps<V>) {
     flush();
     if (trigger) focus(trigger);
   };
+  // A press on the field (or its label) while the menu is open closes it, as a web page's select
+  // does. That press is also outside the menu, which closes it first or right after, by adapter: the
+  // click that ends it must not open the menu again. So the press remembers whether it began with the
+  // menu open, or with a press outside it in the same event.
+  let outside = false;
+  let pressedOpen = false;
+  const pressOutside = () => {
+    outside = true;
+    setTimeout(() => (outside = false), 0);
+    close();
+  };
+  const pointerDown = () => {
+    pressedOpen = untrack(open) || outside;
+  };
+  const press = () => {
+    if (!pressedOpen) return setOpen(!untrack(open));
+    pressedOpen = false;
+    close();
+    if (trigger) focus(trigger);
+  };
+  untrack(() => props.labelPress)?.({ onPointerDown: pointerDown, onPress: press });
   const choose = (option: SelectOption<V | null>) => {
     if (option.disabled) return;
     const next = option.value as V | null;
@@ -232,6 +266,8 @@ export function Select<V = string>(props: SelectProps<V>) {
   };
 
   const triggerKey = (e: HostKeyEvent) => {
+    // OK presses on its own, whatever a press of the pointer left.
+    pressedOpen = false;
     if (props.disabled || !printable(e)) return false;
     // A letter on the closed field chooses the next option that starts with it, as a desktop select does.
     const list = entries();
@@ -275,6 +311,8 @@ export function Select<V = string>(props: SelectProps<V>) {
     "look",
     "style",
     "chevron",
+    "labelPress",
+    "onPointerDown",
     "ref",
     "width",
     "height",
@@ -313,7 +351,11 @@ export function Select<V = string>(props: SelectProps<V>) {
         expanded: open(),
         disabled: props.disabled,
       })}
-      onPress={() => setOpen(!untrack(open))}
+      onPointerDown={(e: HostPointerEvent) => {
+        pointerDown();
+        return props.onPointerDown?.(e);
+      }}
+      onPress={press}
       onKeyDown={triggerKey}
     >
       {props.renderValue ? (
@@ -341,7 +383,7 @@ export function Select<V = string>(props: SelectProps<V>) {
       if (!open() || props.disabled) return null;
       return untrack(() =>
         Menu<V>(
-          { props, rows, query, setQuery, choose, close, isSelected, anchor: () => trigger, bounds, typeQuery },
+          { props, rows, query, setQuery, choose, close, pressOutside, isSelected, anchor: () => trigger, bounds, typeQuery },
           { fontSize, small, textColor, muted, pad, itemPad, itemHeight, headingHeight, descHeight, look, focus, announce },
         ),
       );
@@ -359,6 +401,8 @@ interface MenuProps<V> {
   setQuery: (q: string) => void;
   choose: (option: SelectOption<V | null>) => void;
   close: () => void;
+  /** A press outside the menu: closes it. */
+  pressOutside: () => void;
   isSelected: (option: SelectOption<V | null>) => boolean;
   anchor: () => HostNode | undefined;
   bounds: (node: HostNode) => { x: number; y: number; width: number; height: number } | null;
@@ -567,7 +611,7 @@ function Menu<V>(m: MenuProps<V>, k: Metrics): Element {
   };
 
   return (
-    <Overlay x={x()} y={y()} width={width()} height={height()} anchor={anchor} onPressOutside={m.close}>
+    <Overlay x={x()} y={y()} width={width()} height={height()} anchor={anchor} onPressOutside={m.pressOutside}>
       <Box
         width={width()}
         height={height()}

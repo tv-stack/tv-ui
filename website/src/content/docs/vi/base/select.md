@@ -157,6 +157,7 @@ Nhận mọi prop của [Focusable](/base/host#focusable) trừ `children`, `onP
 | `look` | `SelectLook` | | Giao diện của menu, xem bên dưới. |
 | `chevron` | `boolean` | `true` | Một mũi tên ở cuối ô: icon vector `chevronDown`, nằm giữa theo cả hai chiều (`Chevron` vẽ bằng thanh khi adapter không có ảnh). |
 | `width`, `height` | `number` | `400`, `itemHeight` | Kích thước của ô. |
+| `labelPress` | `(handlers: SelectLabelPress) => void` | | Nhận `onPointerDown` và `onPress`: trải chúng lên một `Focusable` của bạn (nhãn của ô), và một cú click hay chạm vào nó mở hoặc đóng menu như trên ô. Chỉ đọc một lần. |
 
 `SelectLook`: `fontFamily`, `fontSize` (26), `textColor`, `mutedColor` (placeholder, tiêu đề nhóm, mô tả), `menuColor`, `focusColor`, `focusTextColor`, `checkColor`, `border`, `radius` (12), `padding` (8), `itemHeight` (`fontSize * 2`), `itemPadding` (20), `offset` (8, giữa ô và menu).
 
@@ -183,7 +184,7 @@ Khi con trỏ đang được dùng với một adapter ẩn dáng focus (`focusV
 
 ## Chuột và con trỏ
 
-Khi [`usePointer`](/base/pointer) đang chạy, click hay chạm vào ô mở menu, rê chuột lên một lựa chọn sẽ đánh dấu nó, click hay chạm sẽ chọn nó, con lăn di chuyển qua các lựa chọn, và một cú bấm bên ngoài menu sẽ đóng nó.
+Khi [`usePointer`](/base/pointer) đang chạy, click hay chạm vào ô mở menu, và lần nữa thì đóng nó lại, như select của một trang web (cú bấm bên ngoài menu đi kèm không bao giờ mở lại nó); focus quay về ô. Rê chuột lên một lựa chọn sẽ đánh dấu nó, click hay chạm sẽ chọn nó, con lăn di chuyển qua các lựa chọn, và một cú bấm ở chỗ khác bên ngoài menu sẽ đóng nó.
 
 ## Trợ năng
 

@@ -168,6 +168,11 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   motion fade it.
 - An overlay's close reason says why it closed: Back, a press outside, a timer, or its × button (see
   `packages/core/src/overlay/index.ts`).
+- A press on the control that opened a menu closes it (a Select's field or its label), as a web
+  page's select does: the press outside the menu that comes with it, before or after the control's own
+  `onPointerDown` by adapter, must not leave the click to open it again (see `pressedOpen` in
+  `packages/base/src/select/Select.tsx`). A label that presses like its control is a `Focusable` placed
+  after the control in the tree, so focus given to the pair lands on the control.
 - Overlay components need the adapter's `overlay` and `focus-scope` extensions. See the
   `tv-ui-opt-in-features` skill.
 

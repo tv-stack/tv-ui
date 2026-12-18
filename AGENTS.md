@@ -313,6 +313,15 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   activated, `Tooltip` cancels any pending delay, hides immediately (no `closeDelay`, fade linger,
   or `skipDelay` carry-over), and stays suppressed while the same focus/hover persists until a fresh
   focus-in or hover-in.
+- A press on the control that opened a menu (a Select's field, or its label) closes it, as a web
+  page's select does. That press is also outside the menu, and the adapters send the two in either
+  order (adapter-solidtv the field's `onPointerDown` first, adapter-tvstack and the test adapter the
+  overlay's `onPressOutside` first), so the field remembers on `onPointerDown` whether the menu was
+  open or a press outside closed it in the same event (`pressedOpen`, `pressOutside` in
+  `packages/base/src/select/Select.tsx`) and its click then closes instead of opening again. The styled
+  Select's label is a `Focusable` placed after the field (so focus given to the Select lands on the
+  field and the remote never stops on it) that presses like it through base `labelPress`. Specs
+  `select:` in `test/features.tsx` (a click and a tap, both orders, the cursor).
 - A layer with a scrim is modal: the scrim (never inert, from mount to the end of the exit, while the
   panel goes inert as it leaves) takes every press, hover, cursor, right click, drag, wheel and touch
   over the app; a `Dialog` with `scrim={false}` keeps a transparent one. A press lands in the layer it

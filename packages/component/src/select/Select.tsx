@@ -1,10 +1,10 @@
 import { focusFill, fieldFocus, borderWidth } from "@tv-ui/core";
 import { omit, type Element } from "solid-js";
 import type { ThemeTokens } from "@tv-ui/core";
-import { Box, Select as BaseSelect, Text, type Color, type OmitProps, type SelectLook, type SelectProps as BaseSelectProps } from "@tv-ui/base";
+import { Box, Focusable, Select as BaseSelect, Text, useMeasureText, type Color, type OmitProps, type SelectLabelPress, type SelectLook, type SelectProps as BaseSelectProps } from "@tv-ui/base";
 import { useTheme } from "../theme";
 
-export type { SelectEntry, SelectGroup, SelectItem, SelectItemState, SelectLook, SelectOption, SelectSearch, SelectSearchProps } from "@tv-ui/base";
+export type { SelectEntry, SelectGroup, SelectItem, SelectItemState, SelectLabelPress, SelectLook, SelectOption, SelectSearch, SelectSearchProps } from "@tv-ui/base";
 export { Chevron } from "@tv-ui/base";
 
 export type SelectSize = "sm" | "md" | "lg";
@@ -44,7 +44,8 @@ export function selectLook(theme: ThemeTokens, size: SelectSize = "md"): SelectL
 
 /**
  * A styled select: a framed field with a label above and help or an error below, opening a menu
- * of options in the theme's look. The frame shows the focus ring while it has focus.
+ * of options in the theme's look. The frame shows the focus ring while it has focus. A click or a tap
+ * on the label opens or closes the menu, as one on the field does; the remote never stops on it.
  */
 export function Select<V = string>(props: SelectProps<V>): Element {
   const theme = useTheme();
@@ -60,22 +61,52 @@ export function Select<V = string>(props: SelectProps<V>): Element {
       {content}
     </Text>
   );
-  const rest = omit(props, "description", "error", "size", "look", "width", "x", "y");
+  const rest = omit(props, "description", "error", "size", "look", "width", "x", "y", "labelPress");
+  const measure = useMeasureText();
+  const height = () => type().lineHeight + 2 * theme.spacing.xs;
+  // The label's line above the field, and the space between them.
+  const above = () => small().lineHeight + theme.spacing.xs;
+  let pressLabel: SelectLabelPress | undefined;
+  const field = (
+    <BaseSelect<V>
+      {...rest}
+      y={props.label ? above() : undefined}
+      labelPress={(handlers) => {
+        pressLabel = handlers;
+        props.labelPress?.(handlers);
+      }}
+      width={width()}
+      height={height()}
+      look={{ ...selectLook(theme, size()), ...props.look }}
+      style={{
+        color: c.surface,
+        radius: theme.radius.md,
+        border: { width: borderWidth(theme), color: invalid() ? c.destructive : c.border },
+        $focus: { border: fieldFocus(theme, invalid() ? c.destructive : c.ring) },
+      }}
+    />
+  );
   return (
     <Box direction="column" gap={theme.spacing.xs} x={props.x} y={props.y} width={width()} alpha={props.disabled ? 0.4 : 1}>
-      {props.label ? text(props.label, c.foreground) : null}
-      <BaseSelect<V>
-        {...rest}
-        width={width()}
-        height={type().lineHeight + 2 * theme.spacing.xs}
-        look={{ ...selectLook(theme, size()), ...props.look }}
-        style={{
-          color: c.surface,
-          radius: theme.radius.md,
-          border: { width: borderWidth(theme), color: invalid() ? c.destructive : c.border },
-          $focus: { border: fieldFocus(theme, invalid() ? c.destructive : c.ring) },
-        }}
-      />
+      {props.label ? (
+        // The label and the field in one box, the field first: focus given to the Select lands on it, and
+        // the label takes the pointer's presses alone (a web page's label), the remote never stopping there.
+        <Box width={width()} height={above() + height()}>
+          {field}
+          <Focusable
+            width={Math.min(width(), Math.ceil(measure(props.label, { fontFamily: theme.typography.fontFamily, fontSize: small().fontSize })))}
+            height={small().lineHeight}
+            label={props.label}
+            disabled={props.disabled}
+            onPointerDown={() => pressLabel?.onPointerDown()}
+            onPress={() => pressLabel?.onPress()}
+          >
+            {text(props.label, c.foreground)}
+          </Focusable>
+        </Box>
+      ) : (
+        field
+      )}
       {message() ? text(message()!, invalid() ? c.destructive : c.mutedForeground) : null}
     </Box>
   );
