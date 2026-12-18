@@ -144,10 +144,9 @@ What `@tv-stack/renderer` does not have, and what the adapter does about it:
 | Gap in the renderer | In the adapter |
 | --- | --- |
 | No rotation (translate and uniform scale only) | `rotation` is ignored; its conformance spec is skipped. It is the one feature the adapter cannot match. |
-| No image load or error events | The browser loads the image once more (from its cache, mostly) to call `onLoad` with its size and `onError`. |
 | No SVG (images are decoded as bitmaps) | An SVG, such as an [Icon](/components/icon), is drawn to a bitmap at its box's size times the renderer's pixel ratio (never below 1), as `@tv-ui/adapter-solidtv` draws one, so thin strokes stay sharp on a high-density screen. |
 | A node's `color` is a fill under its image, never a tint | An image's `color` tints the picture only: the picture is drawn to a bitmap multiplied by the color (once per color), so a tinted [Icon](/components/icon) draws no square. A cross-origin image served without CORS cannot be read back and stays untinted. |
-| Images are stretched to their node | `contain` and `cover` are laid out from the image's size: letterboxed, or clipped. |
+| No SVG `fit` | A raster picture's `fit`, `onLoad` (with the file's size) and `onError` are the renderer's own, so its file is downloaded once, by the renderer's decoder. An SVG's `contain` and `cover` are laid out from the size the browser's load of it gives: letterboxed, or clipped. |
 | Animations of `x`, `y`, `scale` and `alpha` only | `width`, `height` and `color` step on the renderer's ticker in the adapter. |
 | A row or column adds a child's own `x` and `y` to where the line puts it, along the line too | Along the line, the line alone places a box; across it, a box keeps its own `x` in a column (and `y` in a row), as the kit's contract says. Lists scroll from where the line put each child plus its own offset. |
 | No layout callback | `onLayout` is checked after each frame. |
@@ -156,7 +155,7 @@ What `@tv-stack/renderer` does not have, and what the adapter does about it:
 | No hit-testing, keys or pointer | All in the adapter: the kit's focus model, hit-testing over the nodes' boxes, and the wheel, drags and touch from the canvas's events. |
 | `./virtual` places items by a fixed size | `VirtualList` keeps its own window: it makes the items near the selection, and padding stands in for the rest, sized from the items it made. |
 
-The renderer the adapter is pinned to (stack PR #13) now has image `fit` with load and error events, a layout callback and its children's offsets. The adapter already reads the offsets, and a plain box's image (a card's artwork) reports `loaded` and `failed` from the renderer's own events, once the image is drawn, so its placeholder stays until then; the `Image` extension's probe and `contain`/`cover` layout and its per-frame `onLayout` check give way to the renderer's in a later change, and its `VirtualList` window once the renderer's virtual list measures its items. SVG, the tint and rotation stay as they are until the renderer has them.
+The renderer the adapter is pinned to (stack PR #13) now has image `fit` with load and error events, a layout callback and its children's offsets. The adapter already reads the offsets, and a plain box's image (a card's artwork) reports `loaded` and `failed` from the renderer's own events, once the image is drawn, so its placeholder stays until then; the `Image` extension takes a raster picture's `fit` and events from the renderer too (the browser loads a file only for an SVG or a tint, which the renderer cannot draw); its per-frame `onLayout` check gives way to the renderer's in a later change, and its `VirtualList` window once the renderer's virtual list measures its items. SVG, the tint and rotation stay as they are until the renderer has them.
 
 ## Try it
 

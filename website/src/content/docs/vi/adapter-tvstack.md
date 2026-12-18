@@ -144,10 +144,9 @@ Những gì `@tv-stack/renderer` chưa có, và adapter xử lý thế nào:
 | Thiếu trong renderer | Trong adapter |
 | --- | --- |
 | Không xoay (chỉ dịch chuyển và phóng to đều) | `rotation` bị bỏ qua; bài kiểm thử tương ứng được bỏ qua. Đây là tính năng duy nhất adapter không làm được. |
-| Không có sự kiện ảnh tải xong hay lỗi | Trình duyệt tải ảnh thêm một lần (thường từ cache) để gọi `onLoad` với kích thước ảnh và `onError`. |
 | Không có SVG (ảnh được giải mã thành bitmap) | Một SVG, ví dụ [Icon](/components/icon), được vẽ thành bitmap bằng kích thước box nhân tỉ lệ điểm ảnh của renderer (không dưới 1), như `@tv-ui/adapter-solidtv` vẽ, nên nét mảnh vẫn sắc nét trên màn hình mật độ cao. |
 | `color` của một node là màu nền dưới ảnh, không phải màu phủ (tint) | `color` của một ảnh chỉ phủ màu lên chính ảnh: ảnh được vẽ thành bitmap nhân với màu đó (mỗi màu một lần), nên một [Icon](/components/icon) có màu không còn vẽ ra một ô vuông. Ảnh khác nguồn (cross-origin) không có CORS thì không đọc lại được và giữ nguyên màu gốc. |
-| Ảnh bị kéo giãn theo node | `contain` và `cover` được bố trí theo kích thước ảnh: chừa viền, hoặc cắt bớt. |
+| Không có `fit` cho SVG | `fit`, `onLoad` (với kích thước của file) và `onError` của một ảnh raster là của chính renderer, nên file chỉ được tải một lần, bởi bộ giải mã của renderer. `contain` và `cover` của một SVG được bố trí theo kích thước mà lần tải của trình duyệt cho biết: chừa viền, hoặc cắt bớt. |
 | Chỉ tạo chuyển động cho `x`, `y`, `scale` và `alpha` | `width`, `height` và `color` được adapter chuyển dần theo ticker của renderer. |
 | Hàng hoặc cột cộng `x` và `y` riêng của phần tử con vào chỗ đường xếp đặt nó, cả theo chiều của đường | Theo chiều của đường, chỉ đường xếp mới đặt box; theo chiều ngang của đường, box giữ `x` của nó trong cột (và `y` trong hàng), như hợp đồng của kit. Danh sách cuộn theo chỗ đường xếp đặt mỗi phần tử con cộng với độ lệch riêng của nó. |
 | Không có callback bố cục | `onLayout` được kiểm tra sau mỗi khung hình. |
@@ -156,7 +155,7 @@ Những gì `@tv-stack/renderer` chưa có, và adapter xử lý thế nào:
 | Không có hit-test, phím hay con trỏ | Tất cả nằm trong adapter: mô hình focus của kit, hit-test trên khung của các node, và con lăn, kéo, cảm ứng từ sự kiện của canvas. |
 | `./virtual` đặt phần tử theo kích thước cố định | `VirtualList` tự giữ cửa sổ: nó tạo các phần tử gần phần tử được chọn, và padding thay chỗ cho phần còn lại, theo kích thước các phần tử đã tạo. |
 
-Renderer mà adapter đang ghim (stack PR #13) nay đã có `fit` của ảnh cùng sự kiện tải và lỗi, callback bố cục và độ lệch của phần tử con. Adapter đã đọc độ lệch này, và ảnh của một box thường (ảnh của card) báo `loaded` và `failed` từ chính sự kiện của renderer, khi ảnh đã được vẽ, nên khung giữ chỗ của nó còn đó cho tới lúc ấy; phần dò ảnh của extension `Image`, bố trí `contain`/`cover` và việc kiểm tra `onLayout` mỗi khung hình sẽ nhường cho renderer trong một thay đổi sau, còn cửa sổ `VirtualList` thì khi danh sách ảo của renderer tự đo phần tử. SVG, phủ màu và xoay giữ nguyên cho tới khi renderer có chúng.
+Renderer mà adapter đang ghim (stack PR #13) nay đã có `fit` của ảnh cùng sự kiện tải và lỗi, callback bố cục và độ lệch của phần tử con. Adapter đã đọc độ lệch này, và ảnh của một box thường (ảnh của card) báo `loaded` và `failed` từ chính sự kiện của renderer, khi ảnh đã được vẽ, nên khung giữ chỗ của nó còn đó cho tới lúc ấy; extension `Image` cũng lấy `fit` và sự kiện của ảnh raster từ renderer (trình duyệt chỉ tải file cho một SVG hay một ảnh phủ màu, thứ renderer không vẽ được); việc kiểm tra `onLayout` mỗi khung hình sẽ nhường cho renderer trong một thay đổi sau, còn cửa sổ `VirtualList` thì khi danh sách ảo của renderer tự đo phần tử. SVG, phủ màu và xoay giữ nguyên cho tới khi renderer có chúng.
 
 ## Chạy thử
 

@@ -184,6 +184,45 @@ describe("adapter-tvstack", () => {
     }
   });
 
+  test("a raster picture is downloaded once, by the renderer: no browser load, its fit and events the renderer's", async () => {
+    // Every browser load of a file counted: the renderer's decoder is the only one that may fetch it.
+    const browserLoads: string[] = [];
+    class Counted extends EventTarget {
+      naturalWidth = 300;
+      naturalHeight = 450;
+      crossOrigin = "";
+      set src(url: string) {
+        browserLoads.push(url);
+        queueMicrotask(() => this.dispatchEvent(new Event("load")));
+      }
+    }
+    vi.stubGlobal("Image", Counted);
+    try {
+      const loads: { width: number; height: number }[] = [];
+      const errors: Error[] = [];
+      const { root, settle, dispose } = await mount(() => <HostImage src="poster.jpg" fit="contain" width={200} height={200} onLoad={(s) => loads.push(s)} onError={(e) => errors.push(e)} />);
+      await settle();
+      const picture = root.children[0]!;
+      expect(browserLoads).toEqual([]);
+      expect([picture.src, picture.fit, picture._w, picture._h]).toEqual(["poster.jpg", "contain", 200, 200]);
+      // The renderer tells the load once the picture is drawn, with the file's own size: told once.
+      picture.onLoad!(picture, { width: 300, height: 450 });
+      picture.onLoad!(picture, { width: 300, height: 450 });
+      expect(loads).toEqual([{ width: 300, height: 450 }]);
+      dispose();
+      // A tint is drawn into a bitmap from the browser's own load: one load, no fetch by the renderer of the file.
+      vi.stubGlobal("document", { createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {}, fillRect() {} }), toDataURL: () => "data:image/png;base64,tinted" }) });
+      const tinted = await mount(() => <HostImage src="logo.png" color="#ff0000ff" width={100} height={50} />);
+      await tinted.settle();
+      expect(browserLoads).toEqual(["logo.png"]);
+      expect(tinted.root.children[0]!.src).toBe("data:image/png;base64,tinted");
+      tinted.dispose();
+      expect(errors).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   test("a list that ends before the stage's end does not scroll, wherever it starts", async () => {
     // As the search panel's result rows: far from the stage's left, ending before its right.
     const { adapter, root, dispose } = await mount(() => (
