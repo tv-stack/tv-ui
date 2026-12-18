@@ -102,7 +102,7 @@ test("createViewport follows another devicePixelRatio, which has no resize event
     if (query.includes("dppx")) queries.push({ query, listeners });
     return { matches: false, addEventListener: (_: string, fn: () => void) => listeners.add(fn), removeEventListener: (_: string, fn: () => void) => listeners.delete(fn) };
   });
-  const { vp, host, stop } = await start({ desktop: true });
+  const { vp, host, stop } = await start({ desktop: true, settle: 0 });
   for (const ratio of [1, 3]) {
     set({ devicePixelRatio: ratio });
     for (const fn of [...queries.at(-1)!.listeners]) fn();
@@ -114,6 +114,47 @@ test("createViewport follows another devicePixelRatio, which has no resize event
   stop();
   expect(queries.every((q) => q.listeners.size === 0)).toBe(true);
   vi.unstubAllGlobals();
+});
+
+test("createViewport draws sharp for a pinch once it settles, within ZOOM_MAX_PIXELS, and keeps the stage's size", async () => {
+  vi.useFakeTimers();
+  fakeWindow(1200, 800);
+  const pinch = { scale: 1, listeners: new Set<() => void>() };
+  const visualViewport = { get scale() { return pinch.scale; }, addEventListener: (_: string, fn: () => void) => pinch.listeners.add(fn), removeEventListener: (_: string, fn: () => void) => pinch.listeners.delete(fn) };
+  vi.stubGlobal("window", { visualViewport, top: { visualViewport } });
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  const onResize = vi.fn();
+  const { vp, host, stop } = await start({ desktop: true, onResize });
+  const pinchTo = (scale: number) => {
+    pinch.scale = scale;
+    for (const fn of [...pinch.listeners]) fn();
+  };
+  // Every frame of the pinch: nothing is drawn again until it holds still.
+  for (const scale of [1.2, 1.8, 2.5]) {
+    pinchTo(scale);
+    vi.advanceTimersByTime(50);
+  }
+  expect(onResize).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(150);
+  flush();
+  // 2 x 2.5 = 5 would be 6000x4000: held at 3840x2160 worth of pixels.
+  expect(vp()).toEqual({ width: 1200, height: 800, ratio: 1, pixelRatio: Math.sqrt((3840 * 2160) / (1200 * 800)) });
+  expect(host.viewportScale).toMatchObject({ pixelRatio: vp().pixelRatio });
+  // A small pinch: twice the screen's own.
+  pinchTo(1.2);
+  vi.advanceTimersByTime(200);
+  flush();
+  expect(vp().pixelRatio).toBeCloseTo(2.4);
+  // Let go back to 1: the canvas gives its pixels back.
+  pinchTo(1);
+  vi.advanceTimersByTime(200);
+  flush();
+  expect(vp().pixelRatio).toBe(2);
+  expect(onResize).toHaveBeenCalledTimes(3);
+  stop();
+  expect(pinch.listeners.size).toBe(0);
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 test("on a touch screen a new height alone keeps the stage; debounce waits for the last change", async () => {
@@ -177,4 +218,31 @@ test("setupBrowser supports inputMode: false, preventZoom, and ignoreTarget", ()
   stop();
   expect(win.count("keydown")).toBe(0);
   expect(win.count("wheel")).toBe(0);
+});
+
+test("setupBrowser starts the app again when the screen's pixel ratio changes with no resize, and not when it holds", () => {
+  vi.useFakeTimers();
+  fakeWindow(1280, 720);
+  const reload = vi.fn();
+  vi.stubGlobal("location", { reload });
+  const screen = new Set<() => void>();
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: false,
+    addListener: (fn: () => void) => query.includes("dppx") && screen.add(fn),
+    removeListener: (fn: () => void) => screen.delete(fn),
+  }));
+  const stop = setupBrowser({ inputMode: false });
+  // The query fired, yet the ratio is the one at start: nothing.
+  for (const fn of screen) fn();
+  vi.advanceTimersByTime(400);
+  expect(reload).not.toHaveBeenCalled();
+  // The window moved to a 1x screen: the canvas is drawn again for it.
+  set({ devicePixelRatio: 1 });
+  for (const fn of screen) fn();
+  vi.advanceTimersByTime(400);
+  expect(reload).toHaveBeenCalledTimes(1);
+  stop();
+  expect(screen.size).toBe(0);
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
 });

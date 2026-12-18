@@ -364,6 +364,8 @@ export interface TvStackInternal {
     click?(x: number, y: number): Node | null;
     /** Where a list shows (see {@link ListGeometry}), as the core measured it: an extension may change it (springScroll). */
     geometry?(list: Node, g: ListGeometry): ListGeometry;
+    /** The stage took another pixel ratio (`liveViewport`): what is drawn for one (an SVG's bitmap) is drawn again. */
+    ratio?(): void;
   };
 }
 

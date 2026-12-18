@@ -30,6 +30,8 @@ export const liveViewport: HostAdapterExtension = (adapter) => {
       }
       call(() => setSize({ width, height }));
       k.flushLayout();
+      // An SVG drawn for the old ratio is drawn again (its file is loaded already).
+      k.hooks.ratio?.();
       // A list that kept its own size may show more or less of itself (a page that grew around a grid):
       // each is as if laid out again, for the rows it makes and where it rests.
       const visit = (node: Node): void => {

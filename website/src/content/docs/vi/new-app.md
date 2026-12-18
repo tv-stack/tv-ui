@@ -113,8 +113,8 @@ Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho bi
 
 | Mặc định | Việc nó làm | Ở đâu | Tắt | solidtv | tvstack |
 | --- | --- | --- | --- | --- | --- |
-| Stage | 1920x1080 trở lên trên TV hoặc máy tính (cửa sổ rộng hay cao thì stage lớn theo), vừa với điện thoại trên điện thoại hoặc máy tính bảng (nửa pixel CSS cho mỗi pixel stage, tối thiểu 960x540), kèm giới hạn số pixel của canvas ở đó; trên TV canvas tối đa 1920x1080 pixel thiết bị, dù TV báo tỉ lệ pixel nào. Đọc một lần: TV không làm gì khi đổi kích thước. | `stage` từ `@tv-ui/app` | Truyền `stage` của bạn cho hàm khởi động | có | có |
-| Tải lại khi đổi kích thước | Trên máy tính, ứng dụng khởi động lại khi cửa sổ đổi kích thước hoặc mức zoom; trên điện thoại chỉ khi xoay máy. | `setupBrowser` | `browser: { reloadOnResize: false }` (và đi theo cửa sổ mà không tải lại: [Đổi kích thước trực tiếp](#đổi-kích-thước-trực-tiếp)) | có | có |
+| Stage | 1920x1080 trở lên trên TV hoặc máy tính (cửa sổ rộng hay cao thì stage lớn theo), vừa với điện thoại trên điện thoại hoặc máy tính bảng (nửa pixel CSS cho mỗi pixel stage, tối thiểu 960x540), kèm giới hạn số pixel của canvas ở đó (tỉ lệ pixel của chính màn hình, tối đa 3, trong 2560x1440 pixel thiết bị); trên TV canvas tối đa 1920x1080 pixel thiết bị, dù TV báo tỉ lệ pixel nào. Đọc một lần: TV không làm gì khi đổi kích thước. | `stage` từ `@tv-ui/app` | Truyền `stage` của bạn cho hàm khởi động | có | có |
+| Tải lại khi đổi kích thước | Trên máy tính, ứng dụng khởi động lại khi cửa sổ đổi kích thước, mức zoom hoặc tỉ lệ pixel của màn hình (cửa sổ chuyển sang màn hình khác), để canvas được vẽ sắc nét theo đó; trên điện thoại chỉ khi xoay máy hoặc tỉ lệ pixel đổi. | `setupBrowser` | `browser: { reloadOnResize: false }` (và đi theo cửa sổ mà không tải lại: [Đổi kích thước trực tiếp](#đổi-kích-thước-trực-tiếp)) | có | có |
 | Phím remote | Mũi tên, Space, Enter và Backspace không bao giờ cuộn trang hay quay lại trang trước. | `setupBrowser` | `browser: { remoteKeys: false }` | có | có |
 | Chế độ nhập | `<html data-input="key">` sau một phím remote, `pointer` sau khi dùng chuột; con trỏ ẩn ở chế độ phím. | `setupBrowser`, CSS của preset | `browser: { inputMode: false }` (giữ con trỏ chuột hiện khi dùng mũi tên/Enter trong ứng dụng máy tính) | có | có |
 | Con lăn | Con lăn và trackpad cuộn canvas, không bao giờ cuộn trang; `preventZoom: true` còn chặn zoom trang trên `Ctrl+wheel` để canvas tự zoom. | `setupBrowser` | `browser: { wheel: false }` | có | có |
@@ -172,7 +172,7 @@ render(() => {
 });
 ```
 
-Khi đó kích thước cửa sổ và tỉ lệ pixel của nó (mức zoom của trang, một màn hình khác) đổi ngay kích thước canvas, renderer và stage. Texture, node, vị trí cuộn và focus được giữ nguyên. Màn hình bố cục theo `useViewport()` sẽ đi theo; màn hình chỉ đọc `stage.width` lúc khởi động thì không. Trên `@tv-ui/adapter-tvstack` cũng vậy, với `startTvStack` và `@tv-ui/adapter-tvstack/live-viewport`.
+Khi đó kích thước cửa sổ và tỉ lệ pixel của nó (mức zoom của trang, một màn hình khác) đổi ngay kích thước canvas, renderer và stage. Khi trang bị chụm hai ngón để phóng to, canvas được vẽ lại sắc nét khi các ngón tay dừng lại: stage giữ nguyên kích thước, còn canvas giữ nhiều pixel thiết bị hơn, bằng mức phóng to nhân với tỉ lệ của màn hình, tối đa 3840x2160 pixel và 4096 mỗi cạnh (`ZOOM_MAX_PIXELS`, `ZOOM_MAX_SIDE`); khi thu về 1, canvas trả lại số pixel đó. Texture, node, vị trí cuộn và focus được giữ nguyên. Màn hình bố cục theo `useViewport()` sẽ đi theo; màn hình chỉ đọc `stage.width` lúc khởi động thì không. Trên `@tv-ui/adapter-tvstack` cũng vậy, với `startTvStack` và `@tv-ui/adapter-tvstack/live-viewport`.
 
 | Tuỳ chọn | Mặc định | Tác dụng |
 | --- | --- | --- |
@@ -180,10 +180,53 @@ Khi đó kích thước cửa sổ và tỉ lệ pixel của nó (mức zoom c�
 | `debounce` | `0` | Số mili giây chờ sau thay đổi cuối cùng. |
 | `compute` | quy tắc của stage | `() => Stage`: quy tắc của riêng bạn, được gọi lúc khởi động và sau mỗi thay đổi của cửa sổ. |
 | `onResize` | | Được gọi với stage mới sau mỗi thay đổi. |
+| `zoom` | `true` | Vẽ canvas sắc nét khi trang được phóng to bằng hai ngón. |
+| `settle` | `150` | Số mili giây một lần phóng to bằng hai ngón hoặc tỉ lệ pixel mới phải đứng yên trước khi canvas đi theo. |
 
 Nó trả về stage dưới dạng accessor. Trên điện thoại, thay đổi chỉ ở chiều cao bị bỏ qua: các thanh của trình duyệt và bàn phím ảo hiện rồi ẩn liên tục.
 
+Chữ, viền và icon SVG được vẽ lại theo tỉ lệ mới trên cả hai adapter; ảnh được giải mã lại cho khung của nó theo tỉ lệ đó, từ cùng một tệp.
+
 Với `@tv-ui/adapter-solidtv`, lần đổi kích thước đầu tiên dựng lại các chương trình shader của renderer một lần; sau đó mỗi lần chỉ đặt lại vài con số. Shader tự viết đọc tỉ lệ pixel lúc đăng ký sẽ giữ giá trị cũ.
+
+## Sắc nét khi phóng to
+
+Canvas giữ một số pixel cố định: khi trang được zoom, cửa sổ chuyển sang màn hình khác hoặc ngón tay chụm để phóng to trang, trình duyệt kéo giãn các pixel đó nếu chúng không được vẽ lại. `@tv-ui/app` vẽ lại ở những chỗ nó làm được:
+
+- Zoom của trình duyệt, tỉ lệ hiển thị của hệ điều hành hoặc một màn hình khác: ứng dụng tải lại khi đổi kích thước sẽ khởi động lại với tỉ lệ pixel mới (`setupBrowser`), còn ứng dụng có [đổi kích thước trực tiếp](#đổi-kích-thước-trực-tiếp) đi theo ngay.
+- Phóng to bằng hai ngón: các trang của ứng dụng tắt zoom trang (thẻ meta của Vite preset, extension `touch`), nên hai ngón không bao giờ kéo giãn chúng. Trang để trình duyệt zoom, như trang tài liệu có preview hay một panel riêng của trình biên tập, đi theo với `createViewport()`, được vẽ lại khi các ngón tay dừng.
+- Canvas riêng của ứng dụng (một preview video, một biểu đồ) dùng cùng các phần đó từ `@tv-ui/app/pixel-ratio`:
+
+```tsx
+import {
+  afterSettle,
+  readPixelRatio,
+  watchPixelRatio,
+  zoomedPixelRatio,
+} from "@tv-ui/app/pixel-ratio";
+
+// Draw at the size shown times the device pixels per CSS pixel, within the pinch's budget.
+const draw = () => {
+  const { dpr, zoom } = readPixelRatio();
+  preview.render(
+    zoomedPixelRatio(dpr, innerWidth, innerHeight, dpr, zoom) * shownScale(),
+  );
+};
+// A gesture of the app's own: show the last frame scaled while it moves, sharp once it settles.
+const settled = afterSettle(draw, 120);
+onZoomGesture(() => settled());
+// Another pixel ratio or a pinch of the page: once it holds still.
+const stop = watchPixelRatio(draw);
+```
+
+| Export | Tác dụng |
+| --- | --- |
+| `watchPixelRatio(onChange, { zoom, settle })` | Gọi `onChange({ dpr, zoom })` khi tỉ lệ pixel của màn hình hoặc mức phóng to bằng hai ngón đã đổi và đứng yên trong `settle` ms (150). Không có gì chạy khi cả hai không đổi, nên TV không vẽ lại gì. Trả về hàm dừng. |
+| `readPixelRatio(zoom = true)` | `{ dpr, zoom }` hiện tại: `devicePixelRatio`, và `visualViewport.scale` của trang trên cùng (một preview trong iframe cùng trang web được phóng to cùng trang của nó). |
+| `zoomedPixelRatio(base, width, height, dpr, zoom)` | Tỉ lệ pixel cho canvas `width` x `height` pixel CSS trong trang được phóng to `zoom` lần: `dpr * zoom`, trong `ZOOM_MAX_PIXELS` (3840x2160) và `ZOOM_MAX_SIDE` (4096), không bao giờ dưới `base`. |
+| `afterSettle(callback, ms = 150)` | Hàm chạy `callback` khi các lần gọi nó dừng được `ms`; `.cancel()` bỏ lần đang chờ. |
+
+TV không bao giờ trả chi phí cho nó: tỉ lệ pixel của TV không đổi, và không có gì lắng nghe nếu ứng dụng không import nó.
 
 ## TV cũ
 
@@ -242,7 +285,8 @@ Theo [kiểm tra kích thước](https://github.com/tv-stack/tv-ui/blob/main/scr
 | `@tv-ui/app/router` (`createNavigation`, khung, bộ nhớ tiêu điểm, [Quay lại](/docs/back) trên mọi nền tảng và câu hỏi khi thoát) | khoảng 10,7 KB |
 | `@tv-ui/app/solidtv` (mọi extension mặc định) và khung | khoảng 10,0 KB |
 | `@tv-ui/app/tvstack` (mọi extension mặc định) và khung, so với một ứng dụng có một Input có style trên `@tv-ui/adapter-tvstack` | khoảng 7,6 KB |
-| `@tv-ui/app/viewport` và `liveViewport` của adapter ([đổi kích thước trực tiếp](#đổi-kích-thước-trực-tiếp), tuỳ chọn) | khoảng 2,3 KB |
+| `@tv-ui/app/viewport` và `liveViewport` của adapter ([đổi kích thước trực tiếp](#đổi-kích-thước-trực-tiếp), tuỳ chọn) | khoảng 2,6 KB |
+| Chỉ `@tv-ui/app/pixel-ratio` ([theo dõi tỉ lệ pixel và phóng to bằng hai ngón](#sắc-nét-khi-phóng-to), tuỳ chọn) | khoảng 0,3 KB |
 | Extension `desktop` của adapter, kèm focus scope | khoảng 1,5 KB trên solidtv, 0,9 KB trên tvstack |
 | `@tv-ui/app/fps` ([bộ đếm FPS](/docs/fps) tùy chọn, kể cả biểu đồ), so với khung | khoảng 1,1 KB |
 

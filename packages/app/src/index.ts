@@ -5,3 +5,4 @@
 export * from "./stage";
 export * from "./browser";
 export * from "./viewport";
+export * from "./pixel-ratio";

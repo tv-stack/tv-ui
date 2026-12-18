@@ -113,8 +113,8 @@ Each default, what it does, and how to turn it off. The adapters columns say whe
 
 | Default | What it does | Where | Turn it off | solidtv | tvstack |
 | --- | --- | --- | --- | --- | --- |
-| Stage | 1920x1080 or more on a TV or a desktop (a wide or tall window grows it), sized for the phone on a phone or a tablet (half a CSS pixel per stage pixel, at least 960x540), with a canvas within a pixel budget there; on a TV the canvas is at most 1920x1080 device pixels, whatever pixel ratio the TV reports. Read once: a TV does no resize work. | `stage` from `@tv-ui/app` | Pass your own `stage` to the start | yes | yes |
-| Reload on resize | A desktop starts again when the window's size or zoom changes; a phone only when it turns. | `setupBrowser` | `browser: { reloadOnResize: false }` (and follow the window with no reload: [Live resize](#live-resize)) | yes | yes |
+| Stage | 1920x1080 or more on a TV or a desktop (a wide or tall window grows it), sized for the phone on a phone or a tablet (half a CSS pixel per stage pixel, at least 960x540), with a canvas within a pixel budget there (the screen's own pixel ratio up to 3, within 2560x1440 device pixels); on a TV the canvas is at most 1920x1080 device pixels, whatever pixel ratio the TV reports. Read once: a TV does no resize work. | `stage` from `@tv-ui/app` | Pass your own `stage` to the start | yes | yes |
+| Reload on resize | A desktop starts again when the window's size, its zoom or the screen's pixel ratio changes (the window moved to another screen), so the canvas is drawn sharp for it; a phone only when it turns or its pixel ratio changes. | `setupBrowser` | `browser: { reloadOnResize: false }` (and follow the window with no reload: [Live resize](#live-resize)) | yes | yes |
 | Remote keys | The arrows, Space, Enter and Backspace never scroll the page or go back. | `setupBrowser` | `browser: { remoteKeys: false }` | yes | yes |
 | Input modes | `<html data-input="key">` after a remote key, `pointer` after the mouse; the cursor hides in key mode. | `setupBrowser`, the preset's CSS | `browser: { inputMode: false }` (keeps the mouse cursor visible when using arrows/Enter in desktop apps) | yes | yes |
 | Wheel | The wheel and the trackpad scroll the canvas, never the page; `preventZoom: true` also blocks browser zoom on `Ctrl+wheel` for canvas zoom. | `setupBrowser` | `browser: { wheel: false }` | yes | yes |
@@ -172,7 +172,7 @@ render(() => {
 });
 ```
 
-The window's size and its pixel ratio (the page's zoom, another screen) then resize the canvas, the renderer and the stage at once. Textures, nodes, scroll positions and the focus stay. Screens that lay out to `useViewport()` follow; one that read `stage.width` at start does not. On `@tv-ui/adapter-tvstack` it is the same with `startTvStack` and `@tv-ui/adapter-tvstack/live-viewport`.
+The window's size and its pixel ratio (the page's zoom, another screen) then resize the canvas, the renderer and the stage at once. A pinch of the page draws the canvas again, sharp, once the fingers hold still: the stage keeps its size and the canvas holds more device pixels, the pinch times the screen's, up to 3840x2160 of them and 4096 a side (`ZOOM_MAX_PIXELS`, `ZOOM_MAX_SIDE`); let go back to 1, it gives them back. Textures, nodes, scroll positions and the focus stay. Screens that lay out to `useViewport()` follow; one that read `stage.width` at start does not. On `@tv-ui/adapter-tvstack` it is the same with `startTvStack` and `@tv-ui/adapter-tvstack/live-viewport`.
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -180,10 +180,53 @@ The window's size and its pixel ratio (the page's zoom, another screen) then res
 | `debounce` | `0` | Milliseconds to wait after the last change. |
 | `compute` | the stage's own rules | `() => Stage`: your own rule, called at start and after each change of the window. |
 | `onResize` | | Called with the new stage after each change. |
+| `zoom` | `true` | Draws the canvas sharp for a pinch of the page. |
+| `settle` | `150` | Milliseconds a pinch or a new pixel ratio holds still before the canvas follows. |
 
 It returns the stage as an accessor. On a phone a change of the height alone is ignored: the browser's bars and the on-screen keyboard come and go.
 
+Text, borders and SVG icons are drawn again at the new ratio on both adapters; a picture is decoded again for its box at it, from the same file.
+
 Under `@tv-ui/adapter-solidtv` the first resize builds the renderer's shader programs once more; after it, a resize only sets numbers. A custom shader that reads the pixel ratio when it is registered keeps the one it had.
+
+## Sharp when zoomed
+
+A canvas holds a fixed number of pixels: when the page is zoomed, the window moves to another screen or a finger pinches the page, the browser stretches them unless they are drawn again. `@tv-ui/app` draws them again where it can:
+
+- A browser zoom, the system's display scaling or another screen: an app that reloads on resize starts again at the new pixel ratio (`setupBrowser`), and one with [live resize](#live-resize) follows it at once.
+- A pinch: the app's own pages turn page zoom off (the Vite preset's meta, the `touch` extension), so a pinch never stretches them. A page that lets the browser zoom it, a docs page with a preview or an editor's own panel, follows it with `createViewport()`, drawn again once the pinch settles.
+- A canvas of the app's own (a video preview, a chart) uses the same parts from `@tv-ui/app/pixel-ratio`:
+
+```tsx
+import {
+  afterSettle,
+  readPixelRatio,
+  watchPixelRatio,
+  zoomedPixelRatio,
+} from "@tv-ui/app/pixel-ratio";
+
+// Draw at the size shown times the device pixels per CSS pixel, within the pinch's budget.
+const draw = () => {
+  const { dpr, zoom } = readPixelRatio();
+  preview.render(
+    zoomedPixelRatio(dpr, innerWidth, innerHeight, dpr, zoom) * shownScale(),
+  );
+};
+// A gesture of the app's own: show the last frame scaled while it moves, sharp once it settles.
+const settled = afterSettle(draw, 120);
+onZoomGesture(() => settled());
+// Another pixel ratio or a pinch of the page: once it holds still.
+const stop = watchPixelRatio(draw);
+```
+
+| Export | What it does |
+| --- | --- |
+| `watchPixelRatio(onChange, { zoom, settle })` | Calls `onChange({ dpr, zoom })` once the screen's pixel ratio or the page's pinch changed and held still for `settle` ms (150). Nothing runs while neither changes, so a TV draws nothing again. Returns a stop function. |
+| `readPixelRatio(zoom = true)` | `{ dpr, zoom }` now: `devicePixelRatio`, and the top page's `visualViewport.scale` (a preview in an iframe of the same site is pinched with its page). |
+| `zoomedPixelRatio(base, width, height, dpr, zoom)` | The pixel ratio for a canvas of `width` x `height` CSS pixels in a page pinched `zoom` times: `dpr * zoom`, within `ZOOM_MAX_PIXELS` (3840x2160) and `ZOOM_MAX_SIDE` (4096), never below `base`. |
+| `afterSettle(callback, ms = 150)` | A function that runs `callback` once calls to it stop for `ms`; `.cancel()` drops one that waits. |
+
+A TV never pays for it: its pixel ratio never changes, and nothing listens unless the app imports it.
 
 ## Old TVs
 
@@ -242,7 +285,8 @@ From the [size check](https://github.com/tv-stack/tv-ui/blob/main/scripts/size-c
 | `@tv-ui/app/router` (`createNavigation`, the frame, the focus memory, [Back](/docs/back) on every platform and its exit question) | about 10.7 KB |
 | `@tv-ui/app/solidtv` (every default extension) and the frame | about 10.0 KB |
 | `@tv-ui/app/tvstack` (every default extension) and the frame, over an app with one styled Input on `@tv-ui/adapter-tvstack` | about 7.6 KB |
-| `@tv-ui/app/viewport` and the adapter's `liveViewport` (the opt-in [live resize](#live-resize)) | about 2.3 KB |
+| `@tv-ui/app/viewport` and the adapter's `liveViewport` (the opt-in [live resize](#live-resize)) | about 2.6 KB |
+| `@tv-ui/app/pixel-ratio` alone (the opt-in [pixel ratio and pinch tracking](#sharp-when-zoomed)) | about 0.3 KB |
 | The adapter's `desktop` extension, with the focus scope | about 1.5 KB on solidtv, 0.9 KB on tvstack |
 | `@tv-ui/app/fps` (the opt-in [FPS counter](/docs/fps), with its graph), over the frame | about 1.1 KB |
 
