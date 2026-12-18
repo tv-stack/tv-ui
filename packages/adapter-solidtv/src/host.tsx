@@ -3,7 +3,7 @@ import { createRenderEffect, omit, runWithOwner, untrack, type Element } from "s
 import { Config, ElementNode, isFocused } from "@solidtv/solid";
 import { Column, Row, VirtualColumn, VirtualRow } from "@solidtv/solid/primitives";
 import type { BoxProps, FocusableProps, ListProps, TextProps, VirtualListProps } from "@tv-ui/base";
-import { placeChildren, toNodeProps } from "./translate";
+import { placeChildren, restyle, toNodeProps } from "./translate";
 import { toHostKey, type KeyLike } from "./text";
 import { textHooks } from "./text-hooks";
 import { modsOf, setPressTarget, takeOffered, type PressTarget } from "./press";
@@ -42,10 +42,22 @@ export function firstFocusable(node: ElementNode): ElementNode | undefined {
 /**
  * A size the kit changes is a layout change: @solidtv/solid lays a line of boxes out again when its
  * children are added or a text resizes, not when a child's width or height is written. So after the
- * first render, a change of either lays the parent's line out again. Returns the ref to put on the node.
+ * first render, a change of either lays the parent's line out again. A style sheet that changes is
+ * drawn by `restyle` (@solidtv/solid takes a node's style once). Returns the ref to put on the node.
  */
 function relayoutOnResize(props: BoxProps): (node: ElementNode) => void {
   let node: ElementNode | undefined;
+  if (untrack(() => "style" in props)) {
+    let made = false;
+    createRenderEffect(
+      () => props.style,
+      (sheet) => {
+        // The first sheet is the node's own style.
+        if (made && node) restyle(node, props, sheet);
+        made = true;
+      },
+    );
+  }
   createRenderEffect(
     () => `${props.width ?? props.style?.width},${props.height ?? props.style?.height}`,
     (_, previous) => {
@@ -66,7 +78,9 @@ function relayoutOnResize(props: BoxProps): (node: ElementNode) => void {
 /** A kit box as a @solidtv/solid `<view>`. */
 export function Box(props: BoxProps): Element {
   const ref = relayoutOnResize(props);
-  return <view forwardFocus={boxForwardFocus} {...toNodeProps(props, ["ref"])} ref={ref} />;
+  // Made once, outside the JSX: a spread call there runs again each time a prop changes.
+  const native = toNodeProps(props, ["ref"]);
+  return <view forwardFocus={boxForwardFocus} {...native} ref={ref} />;
 }
 
 /**
@@ -141,13 +155,14 @@ export function Focusable(props: FocusableProps): Element {
     props,
   };
   const relayout = relayoutOnResize(props);
+  const native = toNodeProps(rest);
   const ref = (node: ElementNode) => {
     setPressTarget(node, presses);
     relayout(node);
   };
   return (
     <view
-      {...toNodeProps(rest)}
+      {...native}
       ref={ref}
       skipFocus={!!props.disabled}
       announce={props.label}

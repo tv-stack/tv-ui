@@ -752,6 +752,14 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   by default). Base components take a look through props and read tokens only for defaults.
 - State looks go in one style sheet: base values plus `$focus`, `$pressed`, `$disabled`
   overrides. Give a base value for every key a state sets, so leaving the state restores it.
+  A sheet may also follow a state of the component's own (`tabStyle(s)`: a selected tab's fill,
+  a Pagination page, a Sidebar item): every adapter draws the new sheet. @solidtv/solid takes a
+  node's `style` once ("Style already set"), so adapter-solidtv's Box, Focusable and List give the
+  node its first sheet and write each later one with `restyle` (`src/translate.ts`): the keys that
+  changed, never one the box sets as a prop, and the active states applied again over the new base
+  (conformance specs "a style sheet that changes is drawn…" and "the styled Tabs' fill follows…").
+  Adapter JSX spreads props made once (`const native = toNodeProps(rest)`), never a call in the
+  spread (`{...toNodeProps(rest)}`), which runs again on every prop change.
   Disabled is `alpha: 0.4`. The focused look, plus `scale: theme.focus.scale`, is one of two:
   - **The focus ring is outer by default.** Pictures (a `Card`'s artwork, a profile's avatar through
     `tileStyle`, a `FocusMask` through `maskRing`) draw `border: imageRing(theme)` (base value
