@@ -19,13 +19,16 @@ const GESTURE = 150;
 /**
  * A list's metrics now: the position it shows (mid-animation too), against the part that shows. Cut
  * by the stage, the content takes the space the remote leaves after the last child (the list's inset
- * from the stage's start), so the wheel, a drag and the bar stop where the keys stop.
+ * from the stage's start), so the wheel, a drag, a glide and the bar stop with the last child against
+ * the view's end, its inset after it. A list the keys run on past its end (`scrollPastEnd`) ends there
+ * for the pointer all the same; when the keys took it further, the pointer stops where it is.
  */
 export function scrollMetrics(k: TvStackInternal, list: Node): HostScrollMetrics {
-  const g = k.geometry(list);
+  const g = (k.ownGeometry ?? k.geometry)(list);
   const offset = k.position(list);
-  if (!g.cut) return { content: Math.max(g.length, g.view), viewport: g.view, offset };
-  return { content: g.length + g.trail, viewport: g.end - g.origin, offset };
+  const viewport = g.cut ? g.end - g.origin : g.view;
+  const content = g.cut ? g.length + g.trail : Math.max(g.length, g.view);
+  return { content: k.ownGeometry ? Math.max(content, viewport + offset) : content, viewport, offset };
 }
 
 /** The stage pixels in one page (CSS) pixel: a wheel's delta comes in page pixels. */

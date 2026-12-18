@@ -585,7 +585,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
-    spec("a click focuses and presses what it lands on; a list scrolls only to show a row it cuts", async () => {
+    spec("a click focuses and presses what it lands on, and scrolls no list, not even one that cuts it", async () => {
       const onPress = vi.fn();
       const { refs, ui } = page(onPress);
       const a = await mount(ui, ["scroll"]);
@@ -599,14 +599,14 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.focused()).toBe("Row 1");
       await a.wait(400);
       expect(m.get().offset).toBeCloseTo(0, 0);
-      // Row 2 (800 to 1200) is cut by the stage's bottom: the page scrolls just enough to show it.
+      // Row 2 (800 to 1200) is cut by the stage's bottom: it is focused where it shows, and the page stays.
       await a.mouseMove(600, 1000);
       await a.mouseDown(600, 1000);
       await a.mouseUp(600, 1000);
       expect(onPress).toHaveBeenCalledTimes(2);
       expect(a.focused()).toBe("Row 2");
       await a.wait(1000);
-      expect(m.get().offset).toBeCloseTo(120, 0);
+      expect(m.get().offset).toBeCloseTo(0, 0);
       m.stop();
       cleanup();
     });
@@ -1371,7 +1371,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
-    spec("reveal: a click on a chip the stage cuts at the right scrolls the row just enough to show it, the row's inset after it", async () => {
+    spec("reveal: a click on a chip the stage cuts at the right focuses it where it shows and scrolls nothing; the next key scrolls as it always did", async () => {
       const onPress = vi.fn();
       const { refs, ui } = chips(onPress);
       const a = await mount(ui, ["scroll"]);
@@ -1385,20 +1385,34 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(onPress).toHaveBeenCalledTimes(1);
       expect(a.focused()).toBe("Chip 8");
       await a.wait(1000);
-      // Chip 8 ends 64 before the stage's edge (1856), as far in as the row starts.
-      expect(m.get().offset).toBeCloseTo(8 * 224 + 200 + 64 - 1856, 0);
-      expect(shownOf(a, refs.chips[8]!)).toEqual({ start: -1656, end: 264 });
+      // Chip 8 stays cut by the stage's edge: the row does not move for the pointer.
+      expect(m.get().offset).toBe(0);
+      expect(shownOf(a, refs.chips[8]!).end).toBeCloseTo(64, 0);
+      // A key moves the row as before (`edge`: as little as it takes): Chip 9 shows in full.
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Chip 9");
+      await a.wait(1000);
+      expect(m.get().offset).toBeGreaterThan(9 * 224 + 200 - 1856 - 0.5);
+      expect(shownOf(a, refs.chips[9]!).end).toBeGreaterThanOrEqual(200 - 0.5);
       cleanup();
     });
 
-    spec("reveal: a click on a chip the stage cuts at the left scrolls the row back just enough, the row's inset before it", async () => {
-      const { refs, ui } = chips();
-      const a = await mount(ui, ["scroll"]);
+    spec("reveal: a tap on a chip the stage cuts at the right, or a click on one it cuts at the left, focuses it where it shows and scrolls nothing", async () => {
+      const onPress = vi.fn();
+      const { refs, ui } = chips(onPress);
+      const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
       await a.layout();
       await a.focus(refs.chips[0]!);
       const m = metricsOf(a, refs.list!, "horizontal");
+      // Chip 8 (1856 to 2056 on the stage) is cut at the right: a tap focuses it there.
+      await a.touchStart(1890, 40);
+      await a.touchEnd(1890, 40);
+      expect(a.focused()).toBe("Chip 8");
+      expect(onPress).toHaveBeenCalledTimes(1);
+      await a.wait(1000);
+      expect(m.get().offset).toBe(0);
       a.host().scroll!.scrollTo(refs.list!, "horizontal", 300);
-      await a.wait(100);
+      await a.wait(1500);
       await a.layout();
       expect(m.get().offset).toBeCloseTo(300, 0);
       // Chip 1 shows from -12 to 188: the stage cuts it.
@@ -1407,10 +1421,64 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.mouseDown(100, 40);
       await a.mouseUp(100, 40);
       expect(a.focused()).toBe("Chip 1");
+      expect(onPress).toHaveBeenCalledTimes(2);
       await a.wait(1000);
-      // It starts where the row starts: 64 from the stage's edge.
-      expect(m.get().offset).toBeCloseTo(224, 0);
-      expect(shownOf(a, refs.chips[1]!).start).toBeCloseTo(-64, 0);
+      expect(m.get().offset).toBeCloseTo(300, 0);
+      cleanup();
+    });
+
+    spec("scroll: the wheel, a drag, its glide and a swipe's glide stop with a row's last item flush against its end, the row's inset after it, as the keys do", async () => {
+      const { refs, ui: row } = chips();
+      // The row with its bar under it, which takes the wheel.
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          {row()}
+          <ScrollBar target={() => refs.list} orientation="horizontal" x={64} y={80} width={1856} />
+        </Box>
+      );
+      const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
+      await a.layout();
+      await a.focus(refs.chips[0]!);
+      const m = metricsOf(a, refs.list!, "horizontal");
+      // The end: chip 11 ends 64 before the stage's edge, as far in as the row starts.
+      const end = 12 * 224 - 24 + 64 - 1856;
+      await a.mouseMove(600, 40);
+      await a.wheel(600, 40, 5000, 0);
+      expect(m.get().offset).toBeCloseTo(end, 0);
+      expect(shownOf(a, refs.chips[11]!).end).toBeCloseTo(264, 0);
+      await a.wheel(600, 40, 300, 0);
+      expect(m.get().offset).toBeCloseTo(end, 0);
+      // A fast drag toward the end, then its glide.
+      a.host().scroll!.scrollTo(refs.list!, "horizontal", 0);
+      await a.wait(100);
+      await a.mouseDown(1800, 40);
+      await a.mouseDrag(1400, 40);
+      await a.mouseDrag(600, 40);
+      await a.mouseUp(600, 40);
+      for (let i = 0; i < 100; i++) {
+        await a.wait(16);
+        expect(m.get().offset).toBeLessThanOrEqual(end + 0.5);
+      }
+      expect(m.get().offset).toBeCloseTo(end, 0);
+      // A swipe and its glide.
+      a.host().scroll!.scrollTo(refs.list!, "horizontal", 0);
+      await a.wait(1500);
+      await a.touchStart(1800, 40);
+      await a.touchMove(1400, 40);
+      await a.touchMove(600, 40);
+      await a.touchEnd(600, 40);
+      for (let i = 0; i < 100; i++) {
+        await a.wait(16);
+        expect(m.get().offset).toBeLessThanOrEqual(end + 0.5);
+      }
+      expect(m.get().offset).toBeCloseTo(end, 0);
+      expect(a.focused()).toBe("Chip 0");
+      // The keys stop at the same end.
+      await a.wait(1500);
+      for (let i = 0; i < 11; i++) await a.key("ArrowRight");
+      await a.wait(1000);
+      expect(a.focused()).toBe("Chip 11");
+      expect(m.get().offset).toBeCloseTo(end, 0);
       cleanup();
     });
 
@@ -2774,19 +2842,32 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
-    spec("fixedFocus: a click brings the item it focuses to the place, as a key would", async () => {
+    spec("fixedFocus: a click or a tap focuses an item where it shows: the row stays and the mask goes to it; the next key brings the focus back to the place", async () => {
       const { refs, ui, last } = fixedRow();
-      const a = await mount(ui, ["fixedFocus", "scroll", "dragScroll"]);
+      const a = await mount(ui, ["fixedFocus", "scroll", "dragScroll", "touch"]);
       await a.layout();
       await a.focus(refs.items[0]!);
       const m = metricsOf(a, refs.list!, "horizontal");
-      // Item 3 shows at 660: the click focuses it and the row brings it to the place (220).
+      // Item 3 shows at 660: the click focuses it there, and the row does not move.
       await a.mouseMove(700, 100);
       await a.mouseDown(700, 100);
       await a.mouseUp(700, 100);
       expect(a.focused()).toBe("Item 3");
       await a.wait(1000);
-      expect(m.get().offset).toBeCloseTo(440, 0);
+      expect(m.get().offset).toBeCloseTo(0, 0);
+      expect(last()).toMatchObject({ x: 660 });
+      // Item 4 (880 to 1080) is cut by the row's clip box: a tap focuses it, and the row stays.
+      await a.touchStart(950, 100);
+      await a.touchEnd(950, 100);
+      expect(a.focused()).toBe("Item 4");
+      await a.wait(1000);
+      expect(m.get().offset).toBeCloseTo(0, 0);
+      expect(last()).toMatchObject({ x: 880 });
+      // A key: Item 5 comes to the place, as before.
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Item 5");
+      await a.wait(1000);
+      expect(m.get().offset).toBeCloseTo(4 * 220, 0);
       expect(last()).toMatchObject({ x: 220 });
       cleanup();
     });
@@ -2848,37 +2929,74 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
-    spec("scrollPastEnd: the wheel and a drag scroll as far as the keys go, and no further", async () => {
+    spec("scrollPastEnd: the wheel, a drag, a swipe's glide and the bar stop at the row's own end, the last item against it; only the keys run past it", async () => {
       const { refs, ui, last } = fixedRow(true);
-      const a = await mount(ui, ["scrollPastEnd", "scroll", "dragScroll"]);
+      const a = await mount(ui, ["scrollPastEnd", "scroll", "dragScroll", "touch"]);
       await a.layout();
-      await a.focus(refs.items[7]!);
+      await a.focus(refs.items[0]!);
       const m = metricsOf(a, refs.list!, "horizontal");
-      expect(m.get().offset).toBeCloseTo(6 * 220, 0);
-      // The wheel runs past the natural end (1180), up to where the last item sits at the place.
+      // The row's own end: item 9 (1980 to 2180) against the clip box's end (1000).
+      const end = 2180 - 1000;
       await a.mouseMove(500, 100);
       await a.wheel(500, 100, 300, 0);
-      expect(m.get().offset).toBeCloseTo(6 * 220 + 300, 0);
-      await a.wheel(500, 100, 2000, 0);
-      expect(m.get().offset).toBeCloseTo(1760, 0);
-      expect(m.get().content - m.get().viewport).toBeCloseTo(1760, 0);
-      expect(a.focused()).toBe("Item 7");
-      await a.wait(20);
-      expect(last()).toMatchObject({ x: 7 * 220 - 1760, instant: true });
-      // The next key goes on from the focused item, back at the place.
-      await a.key("ArrowLeft");
-      expect(a.focused()).toBe("Item 6");
-      expect(m.get().offset).toBeCloseTo(5 * 220, 0);
-      expect(last()).toMatchObject({ x: 220 });
-      // A drag toward the end stops there too, and presses nothing.
+      expect(m.get().offset).toBeCloseTo(300, 0);
+      await a.wheel(500, 100, 5000, 0);
+      expect(m.get().offset).toBeCloseTo(end, 0);
+      expect(m.get().content - m.get().viewport).toBeCloseTo(end, 0);
+      expect(a.focused()).toBe("Item 0");
+      // A drag and its glide toward the end stop there too, and press nothing.
+      a.host().scroll!.scrollTo(refs.list!, "horizontal", 0);
+      await a.wait(100);
       await a.mouseDown(900, 100);
       await a.mouseDrag(700, 100);
-      await a.mouseDrag(-900, 100);
-      await a.mouseUp(-900, 100);
+      await a.mouseDrag(100, 100);
+      await a.mouseDrag(-500, 100);
+      await a.mouseUp(-500, 100);
+      for (let i = 0; i < 100; i++) {
+        await a.wait(16);
+        expect(m.get().offset).toBeLessThanOrEqual(end + 0.5);
+      }
+      expect(m.get().offset).toBeCloseTo(end, 0);
+      expect(a.focused()).toBe("Item 0");
+      // The bar's thumb dragged to the end.
+      a.host().scroll!.scrollTo(refs.list!, "horizontal", 0);
       await a.wait(1500);
-      expect(a.focused()).toBe("Item 6");
-      expect(m.get().offset).toBeLessThanOrEqual(1760.5);
-      expect(m.get().offset).toBeGreaterThan(1180);
+      await a.mouseMove(100, 192);
+      await a.mouseDown(100, 192);
+      await a.mouseDrag(600, 192);
+      await a.mouseDrag(1900, 192);
+      await a.mouseUp(1900, 192);
+      await a.wait(500);
+      expect(m.get().offset).toBeCloseTo(end, 0);
+      expect(a.focused()).toBe("Item 0");
+      // A swipe and its glide.
+      a.host().scroll!.scrollTo(refs.list!, "horizontal", 0);
+      await a.wait(1500);
+      await a.touchStart(900, 100);
+      await a.touchMove(700, 100);
+      await a.touchMove(100, 100);
+      await a.touchMove(-500, 100);
+      await a.touchEnd(-500, 100);
+      for (let i = 0; i < 100; i++) {
+        await a.wait(16);
+        expect(m.get().offset).toBeLessThanOrEqual(end + 0.5);
+      }
+      expect(m.get().offset).toBeCloseTo(end, 0);
+      // The keys still run past it: item 8 comes to the place.
+      await a.wait(1500);
+      for (let i = 0; i < 8; i++) await a.key("ArrowRight");
+      await a.wait(1000);
+      expect(a.focused()).toBe("Item 8");
+      expect(m.get().offset).toBeCloseTo(7 * 220, 0);
+      expect(last()).toMatchObject({ x: 220 });
+      // From past the end, the wheel goes no further, and back toward the start as before.
+      await a.mouseMove(500, 100);
+      await a.wheel(500, 100, 500, 0);
+      expect(m.get().offset).toBeCloseTo(7 * 220, 0);
+      await a.wheel(500, 100, -500, 0);
+      expect(m.get().offset).toBeCloseTo(7 * 220 - 500, 0);
+      await a.wheel(500, 100, 2000, 0);
+      expect(m.get().offset).toBeCloseTo(end, 0);
       cleanup();
     });
 
@@ -4907,7 +5025,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
-    spec("nearestVisible: with scrollPastEnd, an arrow after the wheel ran the row to its end lands on the last item, at the place", async () => {
+    spec("nearestVisible: with scrollPastEnd, the wheel stops at the row's own end; an arrow then lands on the item in full view nearest the place, and the keys run on past the end", async () => {
       const { refs, ui, last } = fixedRow(true);
       const a = await mount(ui, ["scrollPastEnd", "scroll", "nearestVisible"]);
       await a.layout();
@@ -4916,14 +5034,24 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       const m = metricsOf(a, refs.list!, "horizontal");
       await a.mouseMove(500, 100);
       await a.wheel(500, 100, 3000, 0);
-      expect(m.get().offset).toBeCloseTo(1760, 0);
+      // The row's own end: item 9 against the clip box's end.
+      expect(m.get().offset).toBeCloseTo(2180 - 1000, 0);
+      // Item 6 (140 to 340) is the item in full view nearest the place (220 to 420): it comes there.
       await a.key("ArrowLeft");
-      expect(a.focused()).toBe("Item 9");
-      expect(m.get().offset).toBeCloseTo(1760, 0);
+      await a.wait(1000);
+      expect(a.focused()).toBe("Item 6");
+      expect(m.get().offset).toBeCloseTo(5 * 220, 0);
       expect(last()).toMatchObject({ x: 220 });
       await a.key("ArrowLeft");
-      expect(a.focused()).toBe("Item 8");
-      expect(m.get().offset).toBeCloseTo(1540, 0);
+      await a.wait(1000);
+      expect(a.focused()).toBe("Item 5");
+      expect(m.get().offset).toBeCloseTo(4 * 220, 0);
+      // The keys take the last item to the place, past the row's own end.
+      for (let i = 0; i < 4; i++) await a.key("ArrowRight");
+      await a.wait(1000);
+      expect(a.focused()).toBe("Item 9");
+      expect(m.get().offset).toBeCloseTo(8 * 220, 0);
+      expect(last()).toMatchObject({ x: 220 });
       m.stop();
       cleanup();
     });
@@ -5298,6 +5426,105 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.focused()).toBe("A 20");
       expect(host.listState!(refs.rails[1]!)!.offset).toBeCloseTo(afterWheelB, 0);
 
+      forgetFocus("home");
+      forgetFocus("detail");
+      cleanup();
+    });
+
+    spec("back after a click or a tap: the item it opened is focused where it showed, cut at the row's edge or not, and every row, the focus mask and the page are where they were", async () => {
+      const [entry, setEntry] = createSignal("home");
+      forgetFocus("home");
+      forgetFocus("detail");
+      let frame: HostNode | undefined;
+      const refs = { page: undefined as HostNode | undefined, a: undefined as HostNode | undefined, b: undefined as HostNode | undefined };
+      const places: (FocusPlace | null)[] = [];
+      const open = vi.fn(() => setEntry("detail"));
+      const ui = () => {
+        useFocusMemory(() => frame, entry);
+        return (
+          <Box width={1920} height={1080} ref={(n: HostNode) => (frame = n)}>
+            <Show when={entry()} keyed>
+              {(screen) =>
+                screen === "home" ? (
+                  <List orientation="vertical" gap={80} width={1920} height={1080} scroll="none" ref={(n: HostNode) => (refs.page = n)}>
+                    <Box width={1920} height={200}>
+                      <List x={64} width={1856} height={200} gap={24} scroll="auto" ref={(n: HostNode) => (refs.a = n)}>
+                        {Array.from({ length: 12 }, (_, i) => (
+                          <Button label={`A ${i}`} width={300} height={200} onPress={open} />
+                        ))}
+                      </List>
+                      <ScrollBar target={() => refs.a} orientation="horizontal" x={64} y={184} width={1856} />
+                    </Box>
+                    <Box x={64} width={1792} height={200} clip>
+                      <List gap={24} height={200} fixedFocus={1} onFocusPlace={(p) => places.push(p)} ref={(n: HostNode) => (refs.b = n)}>
+                        {Array.from({ length: 12 }, (_, i) => (
+                          <Button label={`B ${i}`} width={300} height={200} onPress={open} />
+                        ))}
+                      </List>
+                    </Box>
+                  </List>
+                ) : (
+                  <Button autofocus label="Detail" width={200} height={80} />
+                )
+              }
+            </Show>
+          </Box>
+        );
+      };
+      const a = await mount(ui, ["fixedFocus", "focusScope", "scroll", "dragScroll", "touch"]);
+      await a.layout();
+      const host = a.host();
+      const back = async () => {
+        await a.layout();
+        expect(a.focused()).toBe("Detail");
+        setEntry("home");
+        await a.layout();
+        await a.wait(0);
+      };
+      await a.focus(host.childNodes!(refs.a!)[0]!);
+      // Row A, scrolled by the wheel; then A 7, which the stage cuts at the right (1832 to 2132), clicked.
+      await a.mouseMove(600, 100);
+      await a.wheel(600, 100, 500, 0);
+      expect(host.listState!(refs.a!)!.offset).toBeCloseTo(500, 0);
+      await a.layout();
+      await a.mouseDown(1880, 100);
+      await a.mouseUp(1880, 100);
+      expect(open).toHaveBeenCalledTimes(1);
+      await back();
+      expect(a.focused()).toBe("A 7");
+      expect(host.listState!(refs.a!)!.offset).toBeCloseTo(500, 0);
+      expect(host.listState!(refs.b!)!.offset).toBeCloseTo(0, 0);
+      expect(host.listState!(refs.page!)!.offset).toBeCloseTo(0, 0);
+      // The keys go on from there as they always did: Right brings A 8 in.
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("A 8");
+      await a.wait(1000);
+      expect(host.listState!(refs.a!)!.offset).toBeGreaterThan(500);
+      const offsetA = host.listState!(refs.a!)!.offset;
+      // Row B, fixed focus: the keys bring B 3 to the place, then a tap opens B 6 where it shows.
+      await a.key("ArrowDown");
+      for (let i = 0; i < 3; i++) await a.key("ArrowRight");
+      await a.wait(1000);
+      expect(a.focused()).toBe("B 3");
+      expect(host.listState!(refs.b!)!.offset).toBeCloseTo(2 * 324, 0);
+      expect(places[places.length - 1]).toMatchObject({ x: 324 });
+      await a.wait(1500);
+      await a.layout();
+      // B 6 shows at 6 * 324 - 648 = 1296 in the row, at 1360 on the stage; row B is at 280 to 480.
+      await a.touchStart(1500, 380);
+      await a.touchEnd(1500, 380);
+      expect(open).toHaveBeenCalledTimes(2);
+      await back();
+      expect(a.focused()).toBe("B 6");
+      expect(host.listState!(refs.b!)!.offset).toBeCloseTo(2 * 324, 0);
+      expect(host.listState!(refs.a!)!.offset).toBeCloseTo(offsetA, 0);
+      expect(places[places.length - 1]).toMatchObject({ x: 1296 });
+      // The next key brings the focus back to the place.
+      await a.key("ArrowRight");
+      await a.wait(1000);
+      expect(a.focused()).toBe("B 7");
+      expect(host.listState!(refs.b!)!.offset).toBeCloseTo(6 * 324, 0);
+      expect(places[places.length - 1]).toMatchObject({ x: 324 });
       forgetFocus("home");
       forgetFocus("detail");
       cleanup();

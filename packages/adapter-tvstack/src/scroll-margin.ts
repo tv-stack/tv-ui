@@ -37,6 +37,8 @@ export const scrollMargin: HostAdapterExtension = (adapter) => {
   // was last moved to here: a list the pointer moved since stays where it is when it lays out again.
   let last: Node | null = null;
   let lastInstant = false;
+  // The focus last given was a click's: a layout after it moves no list either.
+  let lastClick = false;
   const placed = new WeakMap<Node, number>();
 
   /**
@@ -104,6 +106,7 @@ export const scrollMargin: HostAdapterExtension = (adapter) => {
     prevFocused?.(node, byPointer, instant);
     last = node;
     lastInstant = !!instant;
+    lastClick = byPointer;
     if (node && !byPointer) keepAround(node, !!instant);
   };
   // Its children took their sizes: the focused child moved with them goes back between the margins,
@@ -120,7 +123,7 @@ export const scrollMargin: HostAdapterExtension = (adapter) => {
       if (marginOf(m) && (at === undefined || Math.abs(m!.offset - at) < 0.5)) kept.push(p);
     }
     prevLaidOut?.(list);
-    if (!focus || k.focused() !== focus) return;
+    if (!focus || k.focused() !== focus || lastClick) return;
     for (const p of kept) {
       const m = metas.get(p)!;
       const child = m.content?.children.find((c) => contains(c, focus));

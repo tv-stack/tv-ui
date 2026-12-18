@@ -9,6 +9,7 @@ import type { HostAdapterExtension, HostScroll, HostScrollBarInput, HostScrollMe
 import type { Orientation } from "@tv-ui/core";
 import { clearCursor, holdCursor } from "./cursor";
 import { inTopLayer } from "./layer";
+import { listHooks } from "./list-hooks";
 import { animationFrames, prefersReducedMotion } from "./motion";
 import { reveal, restingOffset, settleFocus } from "./reveal";
 import { absOf, axisOf, contentOf, listView, orientationOf, restOf, scrolled, type ListNode } from "./view";
@@ -23,17 +24,22 @@ export { listView };
  * A list's metrics now: the animated position, against where it rests. The viewport is the part
  * that shows from where the list rests: to its clipping parent's end, else to the stage's. Past the
  * viewport, the content takes the space the remote leaves after the last child (`listView`'s
- * `trail`: the list's inset from the stage's start), so the wheel, a drag and the bar stop where the
- * keys stop.
+ * `trail`: the list's inset from the stage's start), so the wheel, a drag, a glide and the bar stop
+ * with the last child against the view's end, its inset after it. A list the keys run on past its end
+ * (`scrollPastEnd`) ends there for the pointer all the same; when the keys took it further, the
+ * pointer stops where it is.
  */
 export function scrollMetrics(node: ElementNode, o: Orientation): HostScrollMetrics {
   const list = node as ListNode;
   const position = ((list.lng[axisOf(o)] as number | undefined) ?? (list[axisOf(o)] as number)) || 0;
   const view = listView(list, o);
   const viewport = Math.max(0, view.end - view.at);
-  let content = contentOf(list, o);
+  const past = listHooks.pastEnd?.(list) ?? 0;
+  let content = contentOf(list, o) - past;
   if (content > viewport) content += view.trail;
-  return { content, viewport, offset: restOf(list, o) - position };
+  const offset = restOf(list, o) - position;
+  if (past > 0) content = Math.max(content, viewport + offset);
+  return { content, viewport, offset };
 }
 
 // Settings that place a value at once: one object, so the renderer reuses its controller for it.

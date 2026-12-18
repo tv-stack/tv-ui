@@ -6,8 +6,8 @@
 // lands without the pointer: a key, Back, `useFocus`, the arrow after the pointer scrolled (which
 // `nearestVisible` lands between the margins). As without margins, a key that moves the selection
 // rests the list as its `scroll` says, and other focus moves it only when the child is hidden; then
-// the margins apply. The wheel, a drag and a bar scroll as they always do; a click moves the list only
-// when it cuts the clicked child, as the reveal does. The list's own scrolling (@solidtv/solid's
+// the margins apply. The wheel, a drag and a bar scroll as they always do; a click moves no list, as
+// under the reveal. The list's own scrolling (@solidtv/solid's
 // withScrolling) is kept off (`scroll="none"`) and this moves it instead, eased by the list's own
 // transition as a key's scroll is. Event-driven: it runs once per focus change and per layout of a
 // list that holds the focus, never per frame.
@@ -19,7 +19,7 @@ import { centerInMargin, keepInMargin, scrollMarginOf, type ScrollMargin } from 
 import type { HostAdapterExtension } from "@tv-ui/base";
 import { listHooks } from "./list-hooks";
 import { withoutAnimation } from "./instant";
-import { clickOffset, restList, reveal } from "./reveal";
+import { restList, reveal } from "./reveal";
 import { axisOf, fixedSlot, heldBy, isList, orientationOf, placeOf, restingMetrics, sizeOf, zones } from "./view";
 
 /** A list's margins, or `null` when it has none (or keeps its focus at a fixed place instead). */
@@ -49,8 +49,7 @@ const moved = new Set<ElementNode>();
 
 /**
  * Moves `list` so its `child` (or, when the child is longer than the room between the margins, the
- * focused node in it) sits between the margins. A click's focus is left to the reveal: the list moves
- * only when it cuts the child, and as little as it takes, as without margins.
+ * focused node in it) sits between the margins. A click's focus moves no list, as without margins.
  */
 function keep(list: ElementNode, child: ElementNode, focused: ElementNode, instant: boolean, click: boolean): void {
   const margin = marginOf(list);
@@ -61,14 +60,7 @@ function keep(list: ElementNode, child: ElementNode, focused: ElementNode, insta
   if (mode === "none") return;
   const o = orientationOf(list);
   const axis = axisOf(o);
-  if (click) {
-    // The reveal's click rule, with the list's scrolling as it would be.
-    list.scroll = mode as never;
-    const next = clickOffset(list, child, o);
-    list.scroll = "none";
-    if (next !== null) restList(list, o, next);
-    return;
-  }
+  if (click) return;
   const size = sizeOf(o);
   const metrics = restingMetrics(list, o);
   const max = Math.max(0, metrics.content - metrics.viewport);
@@ -128,6 +120,8 @@ let last: ElementNode | undefined;
 let pressed: ElementNode | undefined;
 let instantNode: ElementNode | undefined;
 let lastInstant = false;
+// The focus last given was a click's: a layout after it moves no list either.
+let lastClick = false;
 
 let watching = false;
 /** Follows the focus, once for the app: the first List calls it. */
@@ -144,6 +138,7 @@ function watchFocus(): void {
         pressed = instantNode = undefined;
         last = node;
         lastInstant = instant;
+        lastClick = click;
         if (node) keepAround(node, instant, click);
         moved.clear();
       }),
@@ -208,7 +203,7 @@ export const scrollMargin: HostAdapterExtension = (adapter) => {
     for (const p of kept) {
       let child: ElementNode | undefined = focus;
       while (child && child.parent !== p) child = child.parent;
-      if (child) keep(p, child, focus, lastInstant, false);
+      if (child) keep(p, child, focus, lastInstant, lastClick);
     }
   };
   listHooks.pointerFocus = (node) => {

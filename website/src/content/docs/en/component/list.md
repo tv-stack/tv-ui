@@ -124,7 +124,7 @@ The same props as the [base List](/base/list) (`orientation`, `selected`, `scrol
 As the [base List](/base/list#mouse-and-pointer), with [`usePointer`](/base/pointer) running:
 
 - **Hover** marks the item under the pointer; the focus and the selected item stay. A click focuses and selects it, and the arrows go on from there.
-- **Click** presses it. An item the list cuts at its edge scrolls in, eased, just far enough to show in full; one that shows in full stays where it is. With `fixedFocus` it comes to the list's place, as a key would bring it.
+- **Click** or a **tap** presses it and focuses it where it shows: no list scrolls, also for an item the list cuts at its edge. With `fixedFocus` the row stays and the mask goes to the item; the next arrow brings the focus back to the place.
 - **Press and drag** scrolls a list whose items reach past where it shows (a row of chips or tabs, a rail), with or without a [Scroll Bar](/components/scroll-bar); a drag presses nothing. See [Drag to scroll](/components/scroll-bar#drag-to-scroll).
 - **Wheel** steps the focused list as the arrow keys do: down and up are Down and Up; a sideways wheel or trackpad swipe is Right and Left. A list with a [Scroll Bar](/components/scroll-bar) scrolls by pixels under the wheel instead.
 - **Disabled** items ignore hover and click, and the wheel passes over them.

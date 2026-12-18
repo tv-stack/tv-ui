@@ -274,6 +274,11 @@ export interface TvStackInternal {
   near?(): Node | null;
   /** Set by the extensions: forgets the focus last given, so a layout does not reveal it again (./reveal). */
   settle?(): void;
+  /**
+   * Set by scroll-past-end: `list`'s geometry without the run past its end that the keys alone take.
+   * The pointer's scrolling (the wheel, a drag, a glide, a bar) reads it, so it stops before (./scroll).
+   */
+  ownGeometry?(list: Node): ListGeometry;
   /** Set by spring-scroll: the spring that moves a list's `content` now, if one does (./mask-slide). */
   spring?(content: Node): SpringOptions | undefined;
   /** Set by truncate: a Text's text as it shows; with a `width` and `maxLines`, cut to its lines (./truncate). */

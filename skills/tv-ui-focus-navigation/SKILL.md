@@ -72,7 +72,9 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   previous screen shows on its first frame already scrolled to the kept position of every list on
   the screen (every rail, vertical list, and the page list itself), with the kept item focused and
   every list's remembered selection restored, with no scroll animation and no focus transition;
-  only the user's later moves animate. Restore the lists' offsets and the focus before the screen is
+  only the user's later moves animate. A card a click or a tap focused and opened in the same update
+  is kept too: the focus memory reads the way to a new focus, and the lists around it, as the focus
+  changes, before the update's nodes go in or out. Restore the lists' offsets and the focus before the screen is
   drawn, never by animating a reveal. `@tv-ui/app`'s focus memory does it with `listState` /
   `restoreList` (added by the `reveal` extension on both browser adapters, and `onScroll` passing
   the scrolled lists) and `focus(node, { instant: true })` (the `focusScope` extension on
@@ -85,10 +87,10 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   `useFocus` to a far item) never stays hidden: the solidtv adapter scrolls every list around the
   focused node that leaves it hidden to where its arrows would rest it, and selects it there, so the
   next arrow goes on from it (`revealNode` in `packages/adapter-solidtv/src/reveal.ts`; once per focus
-  change). A click's focus is revealed its own way: only a list that cuts the clicked item (on the
-  stage or in a clipping parent, read through `view`) scrolls, eased, as little as it takes, leaving
-  the list's start padding and, at its end, its inset from the stage's start around it (`clickOffset`
-  and `revealClicked` in each adapter's `reveal.ts`); an item in full view stays. It is the opt-in `reveal` extension
+  change). A click's or a tap's focus scrolls no list, not even one that cuts the item at an edge:
+  the item stays where it shows (the reveal, `fixedFocus` and `scrollMargin` all leave the pointer's
+  focus alone, `listHooks.pointerFocus` / `byPointer`), so the row a card was opened from is where it
+  was on Back. Never add a scroll for a click. It is the opt-in `reveal` extension
   (`@tv-ui/adapter-solidtv/reveal`), which `scroll` applies too; the host's lists call it only
   through `listHooks` (`src/list-hooks.ts`), so a plain app ships none of it. Do not scroll a list by
   hand to show focus.
@@ -236,8 +238,8 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   (`packages/adapter-solidtv/test/focus-visible.test.tsx`).
 - Fixed focus (opt-in): `<List fixedFocus={1} onFocusPlace={setPlace}>` keeps the focus at the
   place of item 1 while the list scrolls under it (near the ends the focus moves along; entry and
-  Back are brought to the place, and so is a click's item; the wheel and a drag scroll by pixels and the next
-  arrow brings it back), and reports where the focus shows. `FocusMask` from
+  Back are brought to the place; a click's or a tap's item stays where it shows and the mask goes to
+  it; the wheel and a drag scroll by pixels and the next arrow brings it back), and reports where the focus shows. `FocusMask` from
   `@tv-ui/base/list/focus-mask` (styled: `@tv-ui/component/list/focus-mask`) draws the ring once at
   that place, after the List in a box without a `direction`: still while the place is, sliding when it
   changes, at once when `instant`, hidden off the list and under `useFocusVisible()`. The styled mask
@@ -260,7 +262,10 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   `scrollPastEnd` (`@tv-ui/adapter-<name>/scroll-past-end`, applying `fixedFocus`), so fixed focus
   alone costs nothing more. It lengthens the list itself (adapter-solidtv: the list's end padding,
   which @solidtv/solid's flex fits it to; adapter-tvstack: it wraps `k.geometry`), so the keys, the
-  wheel, a drag, a bar, `listState` and focus memory all stop where the last child sits at the place.
+  reveal, `listState` and focus memory all stop where the last child sits at the place. The pointer
+  (the wheel, a trackpad, a drag, its glide, a swipe, a bar) does not: it stops with the last child
+  flush against the list's own end, its inset after it (`listHooks.pastEnd` / `k.ownGeometry`, read by
+  each adapter's `scrollMetrics`).
   When the slot's `frame` clips,
   `focusMask()` puts the List alone in the clip box and draws the mask above it, in a box
   `focus.ringWidth` larger on every side: the ring of an item at the clip's edge shows whole, the
@@ -280,7 +285,7 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   stage's). Focus given at once (Back) lands there on the first frame; `nearestVisible` counts only
   what shows between the margins (`zoneOf` in adapter-solidtv's `view.ts`, `k.zone` in adapter-tvstack),
   so the arrow after a pointer scroll lands clear of them and nothing moves; the wheel, a drag and a
-  bar scroll as always, and a click follows the reveal (only a cut child moves). `fixedFocus` wins over
+  bar scroll as always, and a click or a tap moves no list. `fixedFocus` wins over
   it. It is the adapter's `scrollMargin` extension (`@tv-ui/adapter-<name>/scroll-margin`, applying
   `reveal`): adapter-solidtv keeps the list's own scrolling off (`scroll="none"`, its mode kept apart)
   and moves it with `restList`; adapter-tvstack moves it on from the core's offset in `hooks.focused`

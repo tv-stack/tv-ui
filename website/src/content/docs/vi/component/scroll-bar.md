@@ -277,7 +277,7 @@ const bars = scrollBar({ drag: true });
 - Ngón tay hoặc bút kéo theo cùng cách. Lần nhấn bằng ngón tay thành một lần kéo khi đi quá 10 pixel CSS (`TOUCH_SLOP`), bất kể tỉ lệ của stage, nên một cú chạm hơi rung vẫn là một lần nhấn; cú vuốt của ngón tay trôi xa hơn, như cách điện thoại tự cuộn (`TOUCH_INERTIA_TIME`, 500 ms). Khi một ngón tay đang kéo danh sách, trang bên dưới không bị cuộn theo.
 - Khi giảm chuyển động, lúc thả ra danh sách không trôi tiếp.
 - **Mọi danh sách đều kéo được, có hay không có thanh cuộn.** Với `dragScroll`, nhấn và kéo cuộn bất kỳ danh sách nào có các mục dài quá chỗ nó hiện: một hàng chip hay tab, một rail, một cột, một [List](/components/list) thường không có thanh cuộn. `drag` của một thanh cuộn cho cú kéo đi qua thanh đó (cú kéo, con lăn và thanh cuộn dùng chung một vị trí cuộn) và thêm `snap`; không có thanh thì cú kéo dời danh sách trực tiếp, với cùng cảm giác: nội dung theo con trỏ tới từng phần pixel, trôi tiếp và dừng ở chỗ các phím dừng, và lúc thả không click gì.
-- **Click lên một mục bị danh sách che mất một phần** cuộn danh sách, mượt, vừa đủ để mục hiện đầy đủ, chừa quanh nó khoảng lùi đầu và padding của danh sách; mục đang hiện đầy đủ thì đứng yên (extension `reveal` của adapter, mà `scroll` áp dụng). Xem [List: chuột và con trỏ](/base/list#chuột-và-con-trỏ).
+- **Click hay chạm lên một mục bị danh sách che mất một phần** focus nó ở chỗ đang hiện và không cuộn gì: danh sách đứng yên ở chỗ con trỏ để nó. Xem [List: chuột và con trỏ](/base/list#chuột-và-con-trỏ).
 
 Không phần nào của nó chạy trên một TV dùng remote: nó chỉ nghe con trỏ, và một app không import `dragScroll` không mang theo chút code nào của nó. Con lăn hoặc một phím remote dừng đoạn trôi.
 
