@@ -183,7 +183,9 @@ Give one
 control `autofocus`. Put a top bar and the content in one vertical `List` (`screens/Shell.tsx`)
 so Up and Down move between them; for a menu the user can move to the left, use `NavLayout`
 (`@tv-ui/block/nav-layout`, `position` "top" or "left") and size the page's rows from
-`navPageWidth(position, stage.width)`. Read the block's docs page for its props and keys. Call
+`navPageWidth(position, stage.width)`; for a left menu that opens over the page (icons collapsed, labels and a
+scrim when open, no layout shift) pass `rail={navRail()}` from `@tv-ui/block/nav-layout/rail` and put a
+`NavRailButton` in `end`. Read the block's docs page for its props and keys. Call
 `push(paths.x(...))` from `onSelect` and `onPress`, and pass `back` to a block's `onBack`.
 
 Layout follows the stage's size, never a fixed 1920x1080: on a desktop the stage grows with a wide

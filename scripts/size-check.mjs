@@ -136,6 +136,7 @@ const BLOCK_DEPS = {
   "top-nav": ["top-nav"],
   "side-nav": ["side-nav"],
   "nav-layout": ["nav-layout", "top-nav", "side-nav"],
+  "nav-layout-rail": ["nav-layout", "top-nav", "side-nav"],
   "title-detail": ["title-detail", "card"],
   episodes: ["episodes", "card"],
   "player-controls": ["player-controls"],
@@ -161,7 +162,7 @@ const BLOCK_DEPS = {
 // What the opt-in search filters bring: the Tabs (base, styled, core), allowed only in block-search-filters.
 const TABS_CODE = /\/dist\/(tabs|navigation)\/|\/core\/dist\/(tabs|focus-group)\.js$/;
 // Opt-in modules inside a block: absent from every block app but the one named after it.
-const BLOCK_OPT_IN = /\/block\/dist\/(?:player-controls\/(pointer-seek)|search\/(keyboard|filters)|card\/(shimmer|marquee)|hero\/(button|parts|slides))\//;
+const BLOCK_OPT_IN = /\/block\/dist\/(?:player-controls\/(pointer-seek)|search\/(keyboard|filters)|card\/(shimmer|marquee)|hero\/(button|parts|slides)|nav-layout\/(rail))\//;
 // What a block's scroll bar brings (the bar, the adapter's scroll module, the reduced-motion check):
 // allowed only in a block app named <block>-scroll-bar.
 const SCROLL_BAR_CODE = /\/scroll-bar\/|\/adapter-solidtv\/dist\/(scroll|motion|reveal|view)\.js$|\/base\/dist\/motion\//;
@@ -223,7 +224,7 @@ for (const file of apps) {
     if (extra.length) errors.push(`${name} contains other blocks' modules:\n    ${extra.join("\n    ")}`);
     const optIn = paths.filter((m) => {
       const hit = BLOCK_OPT_IN.exec(m);
-      return hit && !block.endsWith(`-${hit[1] ?? hit[2] ?? hit[3] ?? hit[4]}`);
+      return hit && !block.endsWith(`-${hit[1] ?? hit[2] ?? hit[3] ?? hit[4] ?? hit[5]}`);
     });
     if (optIn.length) errors.push(`${name} contains an opt-in block module it does not import:\n    ${optIn.join("\n    ")}`);
     const bar = block.endsWith("-scroll-bar");
@@ -235,11 +236,13 @@ for (const file of apps) {
     const mask = block.endsWith("-focus-mask");
     const shimmer = name === "block-card-shimmer";
     const marquee = name === "block-card-marquee";
-    // The hero's button and chips (in its parts) draw the kit's icons.
-    const heroIcons = name === "block-hero-button" || name === "block-hero-parts";
+    // The hero's button and chips (in its parts) draw the kit's icons, and so does the nav rail's toggle.
+    const heroIcons = name === "block-hero-button" || name === "block-hero-parts" || name === "block-nav-layout-rail";
+    // The nav rail follows reduced motion (base's motion module).
+    const rail = name === "block-nav-layout-rail";
     // The pages' placeholders are a folder named as the base Skeleton's is.
     const places = name === "block-skeleton";
-    const leaked = paths.filter((m) => FEATURE.test(m) && !(places && m.includes("/block/dist/skeleton/")) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(tabs && TABS_CODE.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(heroIcons && ICON_CODE_ANY.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
+    const leaked = paths.filter((m) => FEATURE.test(m) && !(places && m.includes("/block/dist/skeleton/")) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(tabs && TABS_CODE.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(heroIcons && ICON_CODE_ANY.test(m)) && !(rail && /\/base\/dist\/motion\//.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
     if (leaked.length) errors.push(`${name} contains opt-in Input modules:\n    ${leaked.join("\n    ")}`);
   }
   if (!feature.startsWith("drag-scroll") && !DEFAULTS.test(name)) {
