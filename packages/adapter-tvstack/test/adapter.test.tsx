@@ -7,6 +7,7 @@ import { toRgba, type Node } from "@tv-stack/renderer";
 import { kitChildren, metaOf } from "../src";
 import { internalOf } from "../src/kit";
 import { Card } from "@tv-ui/block/card";
+import { truncate } from "../src/truncate";
 import { mount } from "./harness";
 
 const key = (k: string) => ({ key: k, shift: false, ctrl: false, alt: false, meta: false, repeat: false });
@@ -112,6 +113,35 @@ describe("adapter-tvstack", () => {
     expect(text._maxLines).toBe(2);
     expect(text._color).toBe(0xffffffff);
     void name;
+    dispose();
+  });
+
+  test("a cut text is measured again only when its text, width or font changes, not its color, alpha or place", async () => {
+    const [color, setColor] = createSignal<`#${string}`>("#ffffffff");
+    const [x, setX] = createSignal(0);
+    const [title, setTitle] = createSignal("A Charlie Brown Christmas Special");
+    const { root, stage, dispose } = await mount(
+      () => (
+        <Box width={300} height={100}>
+          <Text width={200} maxLines={1} color={color()} x={x()}>
+            {title()}
+          </Text>
+        </Box>
+      ),
+      { extensions: [truncate] },
+    );
+    const text = kitChildren(root)[0]!;
+    expect(text.text).toBe("A Charlie Br…");
+    const measure = vi.spyOn(stage, "measureText");
+    setColor("#ff0000ff");
+    setX(10);
+    flush();
+    expect(text._color).toBe(0xff0000ff);
+    expect(measure).not.toHaveBeenCalled();
+    setTitle("Short");
+    flush();
+    expect(text.text).toBe("Short");
+    expect(measure).toHaveBeenCalled();
     dispose();
   });
 
