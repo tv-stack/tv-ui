@@ -1,6 +1,17 @@
 import { focusFill, focusFills, focusRing, borderWidth } from "@tv-ui/core";
-import { merge, omit } from "solid-js";
-import { Box, Tabs as BaseTabs, Text, useMeasureText, type BoxStyleSheet, type TabItem, type TabState, type TabsProps as BaseTabsProps, type OmitProps } from "@tv-ui/base";
+import { merge, omit, untrack, type Accessor, type Element } from "solid-js";
+import {
+  Box,
+  Tabs as BaseTabs,
+  Text,
+  useMeasureText,
+  type BoxStyleSheet,
+  type TabItem,
+  type TabState,
+  type TabsIndicatorSlot,
+  type TabsProps as BaseTabsProps,
+  type OmitProps,
+} from "@tv-ui/base";
 import type { Color } from "@tv-ui/core";
 import { useTheme } from "../theme";
 
@@ -9,8 +20,23 @@ export type { TabItem, TabState, TabsActivation, TabWords } from "@tv-ui/base";
 export type TabsVariant = "underline" | "pill" | "segmented" | "outline";
 export type TabsSize = "sm" | "md" | "lg";
 
+/**
+ * What the styled Tabs give a sliding indicator: the base slot plus the bar's variant and measures,
+ * from which `tabsIndicator()` of `@tv-ui/component/tabs/indicator` draws the variant's selected look.
+ */
+export interface StyledTabsIndicatorSlot extends TabsIndicatorSlot {
+  variant: Accessor<TabsVariant>;
+  /** A tab's padding on each side of its label. */
+  padX: Accessor<number>;
+  /** The label's line height. */
+  lineHeight: Accessor<number>;
+}
+
+/** A sliding indicator for the styled Tabs: `tabsIndicator()` from `@tv-ui/component/tabs/indicator`. */
+export type StyledTabsIndicatorFeature = (slot: StyledTabsIndicatorSlot) => Element;
+
 export interface TabsProps
-  extends OmitProps<BaseTabsProps, "tabStyle" | "fontFamily" | "fontSize" | "textColor" | "selectedTextColor"> {
+  extends OmitProps<BaseTabsProps, "tabStyle" | "fontFamily" | "fontSize" | "textColor" | "selectedTextColor" | "indicator"> {
   /** Default `"underline"`. */
   variant?: TabsVariant;
   /** Default `"md"`. */
@@ -23,6 +49,12 @@ export interface TabsProps
    * `focus.buttons`, `"fill"` in the built-in themes.
    */
   focusStyle?: "fill" | "ring";
+  /**
+   * Slides the selected look (the pill's fill, the segmented tab's raised fill, the underline, the
+   * outline) from tab to tab over the theme's motion instead of switching it at once:
+   * `tabsIndicator()` from `@tv-ui/component/tabs/indicator`. Read once. Default none.
+   */
+  indicator?: StyledTabsIndicatorFeature;
 }
 
 const CLEAR: Color = "#00000000";
@@ -42,10 +74,12 @@ export function Tabs(props: TabsProps) {
   const height = () => text().lineHeight + 2 * theme.spacing.xs + (variant() === "underline" ? theme.spacing.xs : 0);
   const motion = () => ({ duration: theme.motion.duration, easing: theme.motion.easing });
   const fills = () => focusFills(theme, props.focusStyle);
+  // With a sliding indicator, it draws the selected look (fill, underline, border) and the tabs do not.
+  const slides = !!untrack(() => props.indicator);
   const fill = (s: TabState): Color => {
     if (s.focused && fills()) return focusFill(theme).fill;
-    if (variant() === "pill" && s.selected) return c.primary;
-    if (variant() === "segmented" && s.selected) return c.background;
+    if (!slides && variant() === "pill" && s.selected) return c.primary;
+    if (!slides && variant() === "segmented" && s.selected) return c.background;
     return s.focused ? c.surface : CLEAR;
   };
   const ink = (s: TabState): Color => {
@@ -70,7 +104,7 @@ export function Tabs(props: TabsProps) {
     radius: variant() === "pill" ? theme.radius.full : theme.radius.md,
     scale: 1,
     alpha: 1,
-    border: { width: variant() === "outline" && s.selected ? borderWidth(theme) : 0, color: variant() === "outline" ? c.border : c.ring },
+    border: { width: !slides && variant() === "outline" && s.selected ? borderWidth(theme) : 0, color: variant() === "outline" ? c.border : c.ring },
     $focus: fills() ? { scale: theme.focus.scale } : { scale: theme.focus.scale, border: focusRing(theme) },
     $disabled: { alpha: 0.4 },
   });
@@ -102,7 +136,7 @@ export function Tabs(props: TabsProps) {
           )}
         </Box>
         {variant() === "underline" && (
-          <Box width={width() + badgeWidth(item)} height={4} radius={2} color={s().selected ? c.primary : CLEAR} transition={{ color: motion() }} />
+          <Box width={width() + badgeWidth(item)} height={4} radius={2} color={s().selected && !slides ? c.primary : CLEAR} transition={{ color: motion() }} />
         )}
       </Box>
     );
@@ -111,7 +145,8 @@ export function Tabs(props: TabsProps) {
     item.badge === undefined
       ? 0
       : theme.spacing.xs + 2 * theme.spacing.xs + measure(String(item.badge), { fontFamily: theme.typography.fontFamily, fontSize: theme.typography.sm.fontSize });
-  const rest = omit(props, "variant", "size", "maxTabWidth", "tab", "focusStyle");
+  const rest = omit(props, "variant", "size", "maxTabWidth", "tab", "focusStyle", "indicator");
+  const indicator = untrack(() => props.indicator);
   const bar = () =>
     variant() === "segmented"
       ? { color: c.secondary, radius: theme.radius.lg, padding: theme.spacing.xs, gap: theme.spacing.xs }
@@ -122,6 +157,7 @@ export function Tabs(props: TabsProps) {
       tabStyle={tabStyle}
       tab={props.tab ?? label}
       tabTransition={{ scale: motion(), color: motion() }}
+      indicator={indicator && ((slot) => indicator({ ...slot, variant, padX, lineHeight: () => text().lineHeight }))}
     />
   );
 }

@@ -3,7 +3,7 @@ import { createRenderEffect, omit, runWithOwner, untrack, type Element } from "s
 import { Config, ElementNode, isFocused } from "@solidtv/solid";
 import { Column, Row, VirtualColumn, VirtualRow } from "@solidtv/solid/primitives";
 import type { BoxProps, FocusableProps, ListProps, TextProps, VirtualListProps } from "@tv-ui/base";
-import { toNodeProps } from "./translate";
+import { placeChildren, toNodeProps } from "./translate";
 import { toHostKey, type KeyLike } from "./text";
 import { textHooks } from "./text-hooks";
 import { modsOf, setPressTarget, takeOffered, type PressTarget } from "./press";
@@ -250,6 +250,8 @@ export function List(props: ListProps): Element {
     // The kit's onLayout, as toNodeProps translated it.
     ((native as { onLayout?: Function }).onLayout)?.call(this, node, ...args);
     holdWhileFits(node, vertical, props.scroll);
+    // Its children now know where they are: those with a kit onLayout hear it.
+    placeChildren(node);
     listHooks.laidOut?.(node);
   };
   const onFocusChanged = function (this: ElementNode, hasFocus: boolean, focused: ElementNode | undefined, ...args: unknown[]) {

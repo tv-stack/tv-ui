@@ -1035,7 +1035,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
     spec("dialog drag to close: a finger drags the pill down; a short drag springs back, a long one closes and focus goes back", async () => {
       let opener: HostNode | undefined;
       const onOpenChange = vi.fn();
-      // Docked at the bottom: the panel spans 560..1360 across and 680..1080 down; its pill row is its top 40.
+      // Docked at the bottom: the panel spans 560..1360 across and 680..1080 down; its pill row is its top 28.
       const ui = () => (
         <Box width={1920} height={1080}>
           <Dialog
@@ -1075,7 +1075,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
     spec("dialog drag to close with the mouse: centered, the mouse drags the pill down; a short drag springs back, a long one closes", async () => {
       let opener: HostNode | undefined;
       const onOpenChange = vi.fn();
-      // Centered: the panel spans 560..1360 across and 340..740 down; its pill row is its top 48.
+      // Centered: the panel spans 560..1360 across and 340..740 down; its pill row is its top 28.
       const ui = () => (
         <Box width={1920} height={1080}>
           <Dialog
@@ -1168,7 +1168,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       }
     });
 
-    spec("styled Dialog under desktopDarkTheme uses a slim 36x4 pill with top spacing equal to bottom padding and slides down on drag close", async () => {
+    spec("styled Dialog under desktopDarkTheme uses a slim 36x4 pill close above the title and slides down on drag close", async () => {
       const [open, setOpen] = createSignal(true);
       let bodyNode: HostNode | undefined;
       const ui = () => (
@@ -1201,7 +1201,9 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       const pillStripBounds = a.host().bounds!(pillStrip!);
       expect(pillBarBounds.width).toBe(36);
       expect(pillBarBounds.height).toBe(4);
-      expect(headerBounds.y - surfaceBounds.y).toBe(desktopDarkTheme.spacing.lg);
+      // The pill 2 units below the top edge, the header half a unit below the pill: the title sits right under it.
+      expect(pillBarBounds.y - surfaceBounds.y).toBe(2 * desktopDarkTheme.spacing.xs);
+      expect(headerBounds.y - (pillBarBounds.y + pillBarBounds.height)).toBe(desktopDarkTheme.spacing.xs / 2);
       const cx = pillStripBounds.x + pillStripBounds.width / 2;
       const cy = pillStripBounds.y + pillStripBounds.height / 2;
       await a.mouseMove(cx, cy);

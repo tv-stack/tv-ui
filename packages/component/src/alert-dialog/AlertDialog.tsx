@@ -110,8 +110,8 @@ export function AlertDialog(props: AlertDialogProps) {
     "animated",
     "padding",
   );
-  // With drag to close: docked at the bottom on a touch screen; the pill strip occupies the top
-  // padding band so top-edge-to-header matches the bottom padding.
+  // With drag to close: docked at the bottom on a touch screen; the pill strip takes the place of the
+  // top padding, the pill close above the title.
   const docked = untrack(() => !!props.drag?.touch);
   const handle = untrack(() => docked || !!props.drag?.pointer);
   const viewport = useViewport();

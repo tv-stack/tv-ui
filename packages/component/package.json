@@ -62,6 +62,10 @@
       "types": "./dist/list/focus-mask/index.d.ts",
       "import": "./dist/list/focus-mask/index.js"
     },
+    "./tabs/indicator": {
+      "types": "./dist/tabs/indicator/index.d.ts",
+      "import": "./dist/tabs/indicator/index.js"
+    },
     "./link": {
       "types": "./dist/link/index.d.ts",
       "import": "./dist/link/index.js"

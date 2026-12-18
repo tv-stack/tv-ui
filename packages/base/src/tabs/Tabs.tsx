@@ -1,6 +1,6 @@
 import { For, createMemo, createSignal, omit, onSettled, untrack, type Accessor, type Element } from "solid-js";
 import { TAB_WORDS, edgeIndex, edgeKey, tabLabel, type Color, type TabWords, type TabsActivation } from "@tv-ui/core";
-import { Focusable, HostList, Text, useFocus, type HostKeyEvent, type HostNode, type ListProps, type BoxProps, type OmitProps, useFocusVisible } from "../host";
+import { Focusable, HostList, Text, useFocus, type Border, type HostKeyEvent, type HostLayout, type HostNode, type ListProps, type BoxProps, type Motion, type OmitProps, useFocusVisible } from "../host";
 import { createFocusWithin, FIT, styleFor, type StyleFor } from "../navigation";
 
 export type { TabWords, TabsActivation } from "@tv-ui/core";
@@ -56,6 +56,46 @@ export function createTabs(props: TabsStateProps): TabsState {
   };
 }
 
+/**
+ * The look of a sliding indicator: what a styled Tabs asks of it (the selected tab's fill, its
+ * underline, its border), or what an app gives `tabsIndicator()`.
+ */
+export interface TabsIndicatorLook {
+  /** The indicator's fill. */
+  color?: Color;
+  radius?: number;
+  border?: Border;
+  /** Where it sits for a tab, from the tab's place and size in the bar (an underline under its label). Default: the whole tab. */
+  place?: (tab: HostLayout) => HostLayout;
+  /** How it slides from one tab to the next. Default: 200 ms ease-out; none under reduced motion. */
+  motion?: Motion;
+}
+
+/** What Tabs give an indicator feature. See {@link TabsIndicatorFeature}. */
+export interface TabsIndicatorSlot {
+  /**
+   * Draws the bar's list, each tab reporting its place in it through `tab`. The list's own place and
+   * fill (`x`, `y`, `grow`, `color`, `radius`) go to the feature's frame (`bar`), so the indicator lies
+   * between the bar's fill and its tabs. Call it once.
+   */
+  list: (tab: (value: string, layout: HostLayout) => void) => Element;
+  /** The selected tab's value. */
+  value: Accessor<string | undefined>;
+  /** The place and look the app gave the bar (its props, read reactively), for the frame that holds the indicator and the list. */
+  bar: Pick<BoxProps, "x" | "y" | "grow" | "color" | "radius">;
+  /** The look a styled Tabs asks for; an option given to the feature wins. */
+  look?: Accessor<TabsIndicatorLook>;
+}
+
+/**
+ * A sliding indicator for the selected tab: `tabsIndicator()` from `@tv-ui/base/tabs/indicator`
+ * (styled: `@tv-ui/component/tabs/indicator`), passed as Tabs' `indicator` prop. Tabs know only this
+ * type, so a bar without it carries none of its code.
+ */
+export type TabsIndicatorFeature = (slot: TabsIndicatorSlot) => Element;
+
+const CLEAR: Color = "#00000000";
+
 export interface TabsProps extends TabsStateProps, OmitProps<ListProps, "children" | "selected" | "onSelectedChange"> {
   /** `"manual"` (default): OK or a click selects the focused tab. `"automatic"`: focus selects it, after `activationDelay`. */
   activation?: TabsActivation;
@@ -83,6 +123,13 @@ export interface TabsProps extends TabsStateProps, OmitProps<ListProps, "childre
   textColor?: Color;
   /** The selected tab's text. Default `textColor`. */
   selectedTextColor?: Color;
+  /**
+   * Draws the selected tab's look once, behind the tabs, and slides it (its place and width) from the
+   * tab that was selected to the new one instead of switching it at once: `tabsIndicator()` from
+   * `@tv-ui/base/tabs/indicator`. Then `tabStyle` should draw no selected look of its own. Read once.
+   * Default none: each tab draws its own selected look.
+   */
+  indicator?: TabsIndicatorFeature;
 }
 
 /**
@@ -124,6 +171,7 @@ export function Tabs(props: TabsProps) {
     "fontSize",
     "textColor",
     "selectedTextColor",
+    "indicator",
   );
 
   const onKeyDown = (e: HostKeyEvent) => {
@@ -151,8 +199,8 @@ export function Tabs(props: TabsProps) {
     else tabs.select(item.value);
   };
 
-  return (
-    <HostList scroll="edge" {...rest} selected={selectedIndex()}>
+  const list = (report?: (value: string, layout: HostLayout) => void) => (
+    <HostList scroll="edge" {...rest} {...(report ? INNER : undefined)} selected={selectedIndex()}>
       {props.prefix}
       <For each={props.items}>
         {(item, index) => {
@@ -173,6 +221,7 @@ export function Tabs(props: TabsProps) {
               onPress={() => tabs.select(item.value)}
               onKeyDown={onKeyDown}
               onFocusChange={(on) => onFocus(item, on)}
+              onLayout={report && ((layout) => report(item.value, layout))}
             >
               {props.tab ? (
                 props.tab(item, state)
@@ -192,4 +241,11 @@ export function Tabs(props: TabsProps) {
       {props.suffix}
     </HostList>
   );
+  const indicator = untrack(() => props.indicator);
+  return indicator
+    ? indicator({ list, value: tabs.value, bar: props })
+    : list();
 }
+
+// With an indicator, the frame takes the bar's place and fill: the list sits at its start, clear.
+const INNER = { x: 0, y: 0, color: CLEAR };

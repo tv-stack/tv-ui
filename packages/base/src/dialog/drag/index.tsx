@@ -53,7 +53,6 @@ export function dragCloses(distance: number, speed: number, threshold = 240): bo
 
 const across = (p: Padding | undefined) => (p === undefined ? 0 : typeof p === "number" ? 2 * p : p.length === 2 ? 2 * p[1] : p[1] + p[3]);
 const topOf = (p: Padding | undefined) => (p === undefined ? 0 : typeof p === "number" ? p : p[0]);
-const bottomOf = (p: Padding | undefined) => (p === undefined ? undefined : typeof p === "number" ? p : p.length === 2 ? p[0] : p[2]);
 const media = (query: string) => typeof matchMedia === "function" && matchMedia(query).matches;
 
 /**
@@ -86,13 +85,12 @@ function Pill(props: { control: DialogDragControl; options: DragToCloseOptions }
   const threshold = o.distance ?? (theme ? unit * 30 : 240);
   const pillWidth = o.pill?.width ?? unit * 9;
   const pillHeight = o.pill?.height ?? unit;
-  // The strip fills the top band so top-edge-to-header matches the panel's bottom padding.
-  const row = () => {
-    const pad = c.padding();
-    const bottom = bottomOf(pad);
-    const min = pillHeight + unit * 2;
-    return bottom !== undefined ? Math.max(min, bottom - topOf(pad)) : Math.max(min, theme ? theme.spacing.lg : unit * 5);
-  };
+  // The strip across the panel's top: the pill `2 * unit` below the panel's edge and `unit / 2` above
+  // the header, whose title line adds its own half leading (about `1.5 * unit` in the kit's themes), so
+  // the space above the pill matches the space between it and the title's capitals and the title sits
+  // right under it. A top padding of the panel's own counts toward the space above.
+  const below = unit / 2;
+  const row = () => Math.max(pillHeight + below, 2 * unit + below + pillHeight - topOf(c.padding()));
   // The press: where it started, the panel's offset now, the last point and time, the speed.
   let press: { start: number; at: number; last: number; time: number; speed: number; moved: boolean } | undefined;
   let closing = false;
@@ -153,7 +151,7 @@ function Pill(props: { control: DialogDragControl; options: DragToCloseOptions }
     >
       <Box
         x={Math.round((width() - pillWidth) / 2)}
-        y={Math.round((row() - pillHeight) / 2)}
+        y={row() - below - pillHeight}
         width={pillWidth}
         height={pillHeight}
         radius={pillHeight / 2}

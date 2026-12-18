@@ -80,13 +80,30 @@ export function toNodeTransition(transition: { [P in TransitionProp]?: Motion } 
 export function toNodeLayout(onLayout: ((layout: HostLayout) => void) | undefined): ((this: ElementNode, node: ElementNode) => void) | undefined {
   if (!onLayout) return undefined;
   let last = "";
-  return function (node) {
+  const out = function (node: ElementNode) {
     const layout = { x: node.x ?? 0, y: node.y ?? 0, width: node.width ?? 0, height: node.height ?? 0 };
     const key = `${layout.x},${layout.y},${layout.width},${layout.height}`;
     if (key === last) return;
     last = key;
     runWithOwner(null, () => onLayout(layout));
   };
+  kitLayouts.add(out);
+  return out;
+}
+
+/**
+ * The `onLayout`s translated from the kit's. @solidtv/solid lays a child out before its flex parent
+ * places it, so a list calls its children's again once it has laid them out (`placeChildren`): each
+ * reports only when its place or size changed.
+ */
+export const kitLayouts = new WeakSet<Function>();
+
+/** Calls the kit `onLayout` of each child of `node`, after `node` placed them. */
+export function placeChildren(node: ElementNode): void {
+  for (const c of node.children as unknown as ElementNode[]) {
+    const f = c._onLayout;
+    if (f && kitLayouts.has(f)) f.call(c, c);
+  }
 }
 
 /**

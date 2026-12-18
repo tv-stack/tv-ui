@@ -148,8 +148,9 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   - it gives focus back to the node that opened it when it closes (`restoreFocus`, default `true`),
     as its exit starts (`active` false): a layer that is animating out holds no focus and takes no
     key or press.
-- Drag to close (`@tv-ui/base/dialog/drag`, opt-in) adds a strip `Focusable` (the pill's row, 48
-  high, the panel's width) at the top of a Dialog or Sheet on a touch screen (docked) or with a
+- Drag to close (`@tv-ui/base/dialog/drag`, opt-in) adds a strip `Focusable` (the pill's row,
+  `2.5 × spacing.xs` plus the pill's height, the pill `spacing.xs / 2` above the header so the title sits
+  right under it; the panel's width) at the top of a Dialog or Sheet on a touch screen (docked) or with a
   mouse (a Dialog stays centered); never on a TV with only its remote. The first focus still goes to
   the content: it sits in a box that `autofocus` targets, never the pill. OK on the pill closes, like
   a tap or a click; while it has the focus the pill (not the strip) takes the focus fill.
