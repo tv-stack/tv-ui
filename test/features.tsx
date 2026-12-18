@@ -16,6 +16,9 @@ import { HeroAside, HeroChip, HeroChips, HeroLogo, HeroRank } from "@tv-ui/block
 import { heroSlides } from "@tv-ui/block/hero/slides";
 import { ContentRail } from "@tv-ui/block/rail";
 import { SearchPanel } from "@tv-ui/block/search";
+import { SearchFilters } from "@tv-ui/block/search/filters";
+import { searchKeyboard } from "@tv-ui/block/search/keyboard";
+import { compactLayouts } from "@tv-ui/core/keyboard-layouts";
 import { CardPlace, GridSkeleton, HeroSkeleton, RailSkeleton, SearchSkeleton, TitleDetailSkeleton } from "@tv-ui/block/skeleton";
 import { TitleDetail } from "@tv-ui/block/title-detail";
 import { Dialog } from "@tv-ui/base/dialog";
@@ -1172,6 +1175,39 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.mouseDown(1000, 40);
       await a.mouseUp(1000, 40);
       expect(onPress).toHaveBeenCalledTimes(1);
+      cleanup();
+    });
+
+    spec("focus scope: Left from the search results' first column lands on the compact keyboard's key at the same height", async () => {
+      const items = Array.from({ length: 15 }, (_, i) => ({ id: i, title: `M ${i}` }));
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <Box x={64} y={40}>
+            <SearchPanel width={1792} height={1000} query="" onQueryChange={() => {}} results={items} keyboard={searchKeyboard(compactLayouts)} />
+          </Box>
+        </Box>
+      );
+      const a = await mount(ui, ["focusScope", "overlay"]);
+      await a.layout();
+      // Space is the first key; Right along the action row, then the results.
+      for (let i = 0; i < 4; i++) await a.key("ArrowRight");
+      expect(a.focused()).toBe("M 0");
+      for (const row of [1, 2]) {
+        await a.key("ArrowDown");
+        await a.layout();
+        expect(a.focused()).toBe(`M ${row * 5}`);
+        const card = a.host().bounds!(a.host().activeNode!()!);
+        await a.key("ArrowLeft");
+        const key = a.host().bounds!(a.host().activeNode!()!);
+        // The key whose row is nearest the card's middle, at the end of that row: the last row for a
+        // card below the keyboard.
+        const middle = card.y + card.height / 2;
+        if (middle > key.y + key.height) expect(a.focused()).toBe("0");
+        else expect(Math.abs(key.y + key.height / 2 - middle)).toBeLessThanOrEqual(key.height);
+        expect(["f", "l", "r", "x", "4", "0"]).toContain(a.focused());
+        await a.key("ArrowRight");
+        await a.layout();
+      }
       cleanup();
     });
 
@@ -4488,6 +4524,19 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           () => <TitleDetailSkeleton width={1920} height={1080} title="Title" meta={["2026"]} tags={["Action"]} description="One line" actions={[180]} />,
         ],
         search: [() => <SearchPanel width={1792} height={900} query="" onQueryChange={() => {}} results={items} />, () => <SearchSkeleton width={1792} height={900} placeholder="Search titles" resultsTitle="Popular" />],
+        "search with filters": [
+          () => (
+            <SearchPanel
+              width={1792}
+              height={900}
+              query=""
+              onQueryChange={() => {}}
+              results={items}
+              filters={<SearchFilters items={["All", "Movies", "TV shows"].map((label) => ({ value: label, label }))} defaultValue="All" />}
+            />
+          ),
+          () => <SearchSkeleton width={1792} height={900} placeholder="Search titles" resultsTitle="Popular" filters={["All", "Movies", "TV shows"]} />,
+        ],
       };
       for (const [name, [real, skeleton]] of Object.entries(pairs)) {
         let [block, places]: (HostNode | undefined)[] = [];

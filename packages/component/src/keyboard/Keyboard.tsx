@@ -15,6 +15,7 @@ export {
   symbolsLayout,
   symbolsMoreLayout,
   type KeyboardAction,
+  type KeyboardControl,
   type KeyboardField,
   type KeyboardKey,
   type KeyboardKeyState,

@@ -90,6 +90,10 @@
       "types": "./dist/search/keyboard/index.d.ts",
       "import": "./dist/search/keyboard/index.js"
     },
+    "./search/filters": {
+      "types": "./dist/search/filters/index.d.ts",
+      "import": "./dist/search/filters/index.js"
+    },
     "./continue-watching": {
       "types": "./dist/continue-watching/index.d.ts",
       "import": "./dist/continue-watching/index.js"

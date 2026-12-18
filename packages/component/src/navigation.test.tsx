@@ -45,6 +45,26 @@ test("Tabs: pill fills the selected tab; segmented draws a track; sizes follow t
   expect(seg.root.children[0]!.get("color")).toBe(c.background);
 });
 
+test("Tabs: chip fills every tab, the selected one with primary; focus gets the focus fill, no scale", async () => {
+  const { root } = await mount(() => <Tabs variant="chip" size="sm" items={[{ value: "all", label: "All" }, { value: "tv", label: "TV shows", badge: 2 }]} />);
+  const [all, tv] = root.children as [TestNode, TestNode];
+  const label = (t: TestNode, text: string) => t.find((n) => n.kind === "text" && n.text === text)!;
+  expect(all.get("color")).toBe(c.primary);
+  expect(label(all, "All").props.color).toBe(c.primaryForeground);
+  expect(tv.get("color")).toBe(c.secondary);
+  expect(label(tv, "TV shows").props.color).toBe(c.secondaryForeground);
+  expect(all.get("radius")).toBe(darkTheme.radius.full);
+  expect(all.get("height")).toBe(darkTheme.typography.sm.lineHeight + 2 * darkTheme.spacing.xs);
+  expect(root.props.gap).toBe(darkTheme.spacing.sm);
+  // The badge never takes the chip's own fill.
+  expect(label(tv, "2").props.color).toBe(c.foreground);
+  tv.focus();
+  expect(tv.get("scale")).toBe(1);
+  expect(tv.get("color")).toBe(c.focus);
+  expect(label(tv, "TV shows").props.color).toBe(c.focusForeground);
+  expect(tv.get("border")).toMatchObject({ width: 0 });
+});
+
 test("Tabs: maxTabWidth cuts a long label to one line", async () => {
   const { root } = await mount(() => <Tabs maxTabWidth={200} items={[{ value: "a", label: "A very long tab label indeed" }]} />);
   const text = root.find((n) => n.kind === "text")!;

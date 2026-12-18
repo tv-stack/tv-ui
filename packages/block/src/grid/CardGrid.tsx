@@ -49,6 +49,13 @@ export interface CardGridProps<T extends CardItem = CardItem> extends OmitProps<
    */
   scrollBar?: ScrollBarFeature;
   /**
+   * With a `height`: the space kept under the last row when the grid is scrolled to its end, on top
+   * of the room for its focus ring. A grid that reaches the stage's bottom edge (its rows scroll right
+   * down to it) gives the screen's inset here, so its last row rests that far above the edge, as a
+   * page's last row does. Default 0.
+   */
+  endPadding?: number;
+  /**
    * Draws the focus once for the whole grid instead of on each card: `focusMask()` from
    * `@tv-ui/component/list/focus-mask`. The rows keep the focus at their `fixedFocus` place (the first
    * row, unless `fixedFocus` says another): Left and Right slide the ring between the columns, and Up
@@ -118,7 +125,7 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
   // scrolls by itself; without one, the page around it scrolls it.
   const fallbackBar = useScrollBar();
   const bar = () => props.scrollBar ?? (props.height !== undefined ? fallbackBar() : undefined);
-  const rest = omit(props, "title", "items", "columns", "variant", "cardWidth", "showText", "artworkColor", "artworkLoading", "titleMarquee", "rowGap", "onSelect", "onFocusItem", "renderItem", "fallback", "height", "x", "y", "scrollBar", "ref", "flat", "focusMask");
+  const rest = omit(props, "title", "items", "columns", "variant", "cardWidth", "showText", "artworkColor", "artworkLoading", "titleMarquee", "rowGap", "onSelect", "onFocusItem", "renderItem", "fallback", "height", "x", "y", "scrollBar", "ref", "flat", "focusMask", "endPadding");
   // With a focus mask (not flat), it draws the rows' list (with `fixedFocus` unless the grid has its own) and the cards draw no ring.
   const mask = untrack(() => (props.flat ? undefined : props.focusMask));
   const gap = () => gridGap(theme);
@@ -418,7 +425,7 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
         {/* The title stays above the clip box, so the rows scrolled up go under it, not over it. */}
         {title()}
         <Box x={-room} y={top() - room} width={clipWidth()} height={clipHeight()} clip>
-          {rowsList({ x: room, y: room, end: room })}
+          {rowsList({ x: room, y: room, end: room + (props.endPadding ?? 0) })}
         </Box>
       </Box>
     </Show>

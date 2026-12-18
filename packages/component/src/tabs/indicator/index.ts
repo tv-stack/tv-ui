@@ -1,6 +1,6 @@
 // The sliding indicator of the styled Tabs: import { tabsIndicator } from "@tv-ui/component/tabs/indicator"
 // and pass `indicator={tabsIndicator()}`. It draws the variant's selected look (the pill's fill, the
-// segmented tab's raised fill, the underline, the outline) over the theme's motion. Opt-in: a bar
+// segmented tab's raised fill, the underline, the outline, the selected chip's fill) over the theme's motion. Opt-in: a bar
 // without it ships none of its code.
 import { borderWidth } from "@tv-ui/core";
 import { tabsIndicator as baseIndicator, type TabsIndicatorLook, type TabsIndicatorOptions } from "@tv-ui/base/tabs/indicator";
@@ -23,7 +23,7 @@ export function tabsIndicator(options: TabsIndicatorOptions = {}): StyledTabsInd
     const look = (): TabsIndicatorLook => {
       const v = slot.variant();
       const motion = { duration: theme.motion.duration, easing: theme.motion.easing };
-      const radius = v === "pill" ? theme.radius.full : theme.radius.md;
+      const radius = v === "pill" || v === "chip" ? theme.radius.full : theme.radius.md;
       if (v === "underline") {
         // As wide as the label, where the tab's column (its line, a gap, the 4 px line) puts it.
         const line = slot.lineHeight();
@@ -37,7 +37,7 @@ export function tabsIndicator(options: TabsIndicatorOptions = {}): StyledTabsInd
         };
       }
       if (v === "outline") return { radius, border: { width: borderWidth(theme), color: c.border }, motion };
-      return { color: v === "pill" ? c.primary : c.background, radius, motion };
+      return { color: v === "pill" || v === "chip" ? c.primary : c.background, radius, motion };
     };
     return draw({ ...slot, look });
   };

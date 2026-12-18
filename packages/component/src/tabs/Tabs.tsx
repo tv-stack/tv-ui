@@ -17,7 +17,7 @@ import { useTheme } from "../theme";
 
 export type { TabItem, TabState, TabsActivation, TabWords } from "@tv-ui/base";
 
-export type TabsVariant = "underline" | "pill" | "segmented" | "outline";
+export type TabsVariant = "underline" | "pill" | "segmented" | "outline" | "chip";
 export type TabsSize = "sm" | "md" | "lg";
 
 /**
@@ -37,7 +37,10 @@ export type StyledTabsIndicatorFeature = (slot: StyledTabsIndicatorSlot) => Elem
 
 export interface TabsProps
   extends OmitProps<BaseTabsProps, "tabStyle" | "fontFamily" | "fontSize" | "textColor" | "selectedTextColor" | "indicator"> {
-  /** Default `"underline"`. */
+  /**
+   * Default `"underline"`. `"chip"`: each tab a rounded chip filled with `colors.secondary`, the
+   * selected one with `colors.primary` (a row of filters over a list of results).
+   */
   variant?: TabsVariant;
   /** Default `"md"`. */
   size?: TabsSize;
@@ -61,7 +64,8 @@ const CLEAR: Color = "#00000000";
 
 /**
  * A styled tab bar: `underline` (a line under the selected tab, for a page's top navigation),
- * `pill`, `segmented` (a track the selected tab sits raised in) or `outline`. The focused tab takes
+ * `pill`, `segmented` (a track the selected tab sits raised in), `outline` or `chip` (filled chips, the
+ * selected one in the primary color). The focused tab takes
  * the theme's focus fill (or its focus ring, with `focusStyle="ring"`); a badge is drawn as a small pill after the label.
  */
 export function Tabs(props: TabsProps) {
@@ -78,41 +82,56 @@ export function Tabs(props: TabsProps) {
   const slides = !!untrack(() => props.indicator);
   const fill = (s: TabState): Color => {
     if (s.focused && fills()) return focusFill(theme).fill;
-    if (!slides && variant() === "pill" && s.selected) return c.primary;
+    if (!slides && (variant() === "pill" || variant() === "chip") && s.selected) return c.primary;
+    // A chip's own fill hides a sliding indicator: the selected chip goes clear as the indicator covers it.
+    if (variant() === "chip") return slides && s.covered ? CLEAR : c.secondary;
     if (!slides && variant() === "segmented" && s.selected) return c.background;
     return s.focused ? c.surface : CLEAR;
   };
   const ink = (s: TabState): Color => {
     if (s.focused && fills()) return focusFill(theme).ink;
     // `covered`: the selected look lies under the label (with a sliding indicator, from when it covers half of it).
-    if (variant() === "pill" && s.covered) return c.primaryForeground;
+    if ((variant() === "pill" || variant() === "chip") && s.covered) return c.primaryForeground;
+    if (variant() === "chip") return c.secondaryForeground;
     return s.covered || s.focused ? c.foreground : c.mutedForeground;
   };
   // A badge's pill never takes the fill it sits on: the selected pill's primary, a segmented track's secondary.
   const badge = (s: TabState): { fill: Color; ink: Color } => {
-    if (variant() === "pill" && s.covered) return { fill: c.primaryForeground, ink: c.primary };
+    if ((variant() === "pill" || variant() === "chip") && s.covered) return { fill: c.primaryForeground, ink: c.primary };
+    if (variant() === "chip" && !s.focused) return { fill: c.background, ink: c.foreground };
     if (variant() === "segmented" && !s.covered && !s.focused) return { fill: c.background, ink: c.foreground };
     return { fill: c.secondary, ink: c.secondaryForeground };
   };
   // A row without a width fits what it holds (the padding centers it): the label's column below has
   // the width of its text, which the underline under it takes as well.
+  // A chip has its label's width and its padding as its own: a row that fits what it holds would leave
+  // the padding out of its width under @tv-ui/adapter-solidtv, and the chips' places (a skeleton's)
+  // are worked out from it.
+  const chipWidth = (s: TabState) => {
+    const item = props.items[s.index];
+    return variant() === "chip" && item && !props.tab ? labelWidth(item) + badgeWidth(item) + 2 * padX() : undefined;
+  };
   const tabStyle = (s: TabState): BoxStyleSheet => ({
     direction: "row",
     align: "center",
+    width: chipWidth(s),
     height: height(),
     padding: [0, padX()],
     color: fill(s),
-    radius: variant() === "pill" ? theme.radius.full : theme.radius.md,
+    radius: variant() === "pill" || variant() === "chip" ? theme.radius.full : theme.radius.md,
     scale: 1,
     alpha: 1,
     border: { width: !slides && variant() === "outline" && s.selected ? borderWidth(theme) : 0, color: variant() === "outline" ? c.border : c.ring },
     $focus: fills() ? { scale: theme.focus.scale } : { scale: theme.focus.scale, border: focusRing(theme) },
     $disabled: { alpha: 0.4 },
   });
+  const fullWidth = (item: TabItem) => Math.ceil(measure(item.label, { fontFamily: theme.typography.fontFamily, fontSize: text().fontSize }));
+  const maxWidth = (item: TabItem) => (props.maxTabWidth === undefined ? undefined : props.maxTabWidth - 2 * padX() - badgeWidth(item));
+  const labelWidth = (item: TabItem) => Math.min(fullWidth(item), maxWidth(item) ?? Infinity);
   const label = (item: TabItem, s: () => TabState) => {
-    const max = () => (props.maxTabWidth === undefined ? undefined : props.maxTabWidth - 2 * padX() - badgeWidth(item));
-    const full = () => Math.ceil(measure(item.label, { fontFamily: theme.typography.fontFamily, fontSize: text().fontSize }));
-    const width = () => Math.min(full(), max() ?? Infinity);
+    const max = () => maxWidth(item);
+    const full = () => fullWidth(item);
+    const width = () => labelWidth(item);
     // Only a label that does not fit is given a width (and cut short): a wider text box would sit off center.
     const cut = () => (max() !== undefined && full() > max()! ? max() : undefined);
     return (

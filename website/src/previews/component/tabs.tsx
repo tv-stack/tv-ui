@@ -19,6 +19,7 @@ export const variants = () => (
     <Tabs items={items.slice(0, 3)} variant="pill" />
     <Tabs items={items.slice(0, 3)} variant="segmented" />
     <Tabs items={items.slice(0, 3)} variant="outline" />
+    <Tabs items={items.slice(0, 3)} variant="chip" />
   </List>
 );
 

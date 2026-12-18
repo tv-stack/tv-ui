@@ -158,6 +158,23 @@ const [query, setQuery] = createSignal("");
 </Box>;
 ```
 
+### Compact TV keyboard
+
+The compact TV keyboard fits a narrow column beside a search's results: six square keys to a row, Space (2 wide), Delete and Clear on top with the page keys, then a to z in alphabetical order and the digits. `compactLayouts` is its English set (letters, then `&?` for `compactSymbolsLayout`); `compactVietnameseLayouts` adds `ăá`, which opens `compactAccentsLayout`: ă â đ ê ô ơ, then ư and the five tone keys, placed as on `vietnameseLayout`. Every page is six units wide, so the keyboard never changes width as it switches pages. It has no Done key: a search follows what is typed. Space, Delete and Clear carry icons; make the layouts with `withKeyIcons` (or pass `keyIcon`) to draw them:
+
+<tv-preview name="component/keyboard/compact"></tv-preview>
+
+```tsx
+import { compactVietnameseLayouts } from "@tv-ui/component/keyboard/layouts";
+import { withKeyIcons } from "@tv-ui/component/keyboard/icons";
+
+<Keyboard
+  layouts={compactVietnameseLayouts.map(withKeyIcons)}
+  value={query()}
+  onValueChange={setQuery}
+/>;
+```
+
 ### Vietnamese
 
 `vietnameseLayout` adds the letters ă â đ ê ô ơ ư and the five tone keys (sắc, huyền, hỏi, ngã, nặng). Type a word, then a tone: it goes on the vowel the spelling rules pick (`hoa` + sắc gives `hóa`, `muôn` + sắc gives `muốn`, `qua` + sắc gives `quá`), replaces the word's other tone, and comes off when pressed again, as Telex does:
@@ -328,10 +345,11 @@ Every [base Keyboard](/base/keyboard#props) prop, with `look` from the theme, pl
 | `look` | `KeyboardLook` | from the theme | Overrides the keys' look. |
 | `renderKey` | `(key: KeyboardKeyState) => Element` | | Draws inside a key. |
 | `keyIcon` | `KeyIconRenderer` | the layout's, else none | Draws the keys' icons: `keyIcon` from `@tv-ui/component/keyboard/icons`. `alphanumericGridLayout` brings its own; see [Keys with icons](/base/keyboard#keys-with-icons). |
+| `control` | `(control: KeyboardControl) => void` | | Called once at mount with `focusRow(y, side)`: focus the first (`"start"`) or last (`"end"`) key of the row nearest stage height `y`, so a Left from content beside the keyboard lands at the same height. Returns `false` where the adapter has no `bounds` (the `overlay` extension). Read once. |
 
 `keyboardLook(theme, size, variant)` returns the look the keyboard uses, to start a look of your own from. `createKeyboardTarget()`, `chars`, `actionKey`, `layoutKey`, `bottomRow`, `qwertyLayout`, `symbolsLayout`, `symbolsMoreLayout` and `defaultKeyboardLayouts` are exported too.
 
-The opt-in layouts are in `@tv-ui/component/keyboard/layouts`: `alphabetLayout`, `alphanumericGridLayout`, `numericLayout`, `pinLayout`, `phoneLayout`, `emailLayout`, `urlLayout`, `searchLayout`, `vietnameseLayout`, `spanishLayout` and `germanLayout`. An app ships only those it imports.
+The opt-in layouts are in `@tv-ui/component/keyboard/layouts`: `alphabetLayout`, `alphanumericGridLayout`, `numericLayout`, `pinLayout`, `phoneLayout`, `emailLayout`, `urlLayout`, `searchLayout`, `vietnameseLayout`, `spanishLayout`, `germanLayout`, and the compact TV keyboard's `compactLayout`, `compactVietnameseLayout`, `compactAccentsLayout` and `compactSymbolsLayout` (in sets: `compactLayouts`, `compactVietnameseLayouts`). An app ships only those it imports.
 
 ## States
 

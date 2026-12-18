@@ -3,7 +3,7 @@
 // content takes its place. Still fills in the skeleton color: no timer, no frame, few boxes.
 import { For, Show, untrack, type Element } from "solid-js";
 import { keyboardGeometry, keyboardWidth, withAlpha, type KeyRect, type KeyboardLayout } from "@tv-ui/core";
-import { Box, Focusable, Text, imageRing, noImageRing, skeletonColor, useTheme, useViewport, type ThemeTokens } from "@tv-ui/component";
+import { Box, Focusable, Text, imageRing, noImageRing, skeletonColor, useMeasureText, useTheme, useViewport, type ThemeTokens } from "@tv-ui/component";
 import { cardRadius, cardSize, type CardVariant } from "../card";
 import { lineOf, textOf, type TextSize } from "../shared/style";
 import {
@@ -12,7 +12,6 @@ import {
   SEARCH_COLUMNS,
   SEARCH_HEIGHT,
   SEARCH_KEY,
-  SEARCH_RESULTS,
   actionsHeight,
   detailPosterWidth,
   detailTextWidth,
@@ -27,7 +26,12 @@ import {
   railRowHeight,
   railTop,
   searchCardWidth,
+  searchColumns,
   searchFieldHeight,
+  searchFilterGap,
+  searchFilterWidth,
+  searchFiltersBelow,
+  searchFiltersHeight,
   searchKeyboardWidth,
 } from "../shared/layout";
 
@@ -396,6 +400,8 @@ export interface SearchSkeletonProps {
   showText?: boolean;
   /** Rows of results drawn. Default as many as show in `height`, the one it cuts included. */
   rows?: number;
+  /** The labels of the panel's filter chips (`SearchFilters`), when it has them: their places under the heading. */
+  filters?: readonly string[];
 }
 
 /** The size of the search screen's keys, as a keyboard is laid out from it. */
@@ -422,18 +428,39 @@ function keyPlaces(theme: ThemeTokens, layouts?: readonly KeyboardLayout[]): rea
 export function SearchResultsSkeleton(props: Omit<SearchSkeletonProps, "placeholder"> & { x?: number }): Element {
   const theme = useTheme();
   const viewport = useViewport();
+  const measure = useMeasureText();
   return untrack(() => {
+    const width = (props.width ?? viewport().width - 2 * theme.spacing.xl) - keysWidth(theme, props.layouts) - theme.spacing.xl;
+    const filters = props.filters;
+    // With chips, the heading is above them and the grid under them has none of its own.
+    const above = filters ? gridTop(theme, props.resultsTitle) + searchFiltersHeight(theme) + searchFiltersBelow(theme) : 0;
     const grid = {
-      title: props.resultsTitle,
-      width: (props.width ?? viewport().width - 2 * theme.spacing.xl) - keysWidth(theme, props.layouts) - theme.spacing.xl,
+      title: filters ? undefined : props.resultsTitle,
+      width,
       variant: props.variant,
-      columns: props.columns ?? SEARCH_RESULTS,
+      columns: searchColumns(theme, width, props),
       cardWidth: props.cardWidth ?? searchCardWidth(props.variant),
       showText: props.showText ?? true,
     };
     const one = gridHeight(theme, { ...grid, rows: 1 });
     const step = gridHeight(theme, { ...grid, rows: 2 }) - one;
-    return <GridSkeleton x={props.x} {...grid} rows={props.rows ?? 1 + Math.max(0, Math.ceil(((props.height ?? SEARCH_HEIGHT) - one) / step))} />;
+    const rows = props.rows ?? 1 + Math.max(0, Math.ceil(((props.height ?? SEARCH_HEIGHT) - above - one) / step));
+    if (!filters) return <GridSkeleton x={props.x} {...grid} rows={rows} />;
+    const chips: { x: number; width: number }[] = [];
+    let x = 0;
+    for (const label of filters) {
+      const w = searchFilterWidth(theme, measure(label, { fontFamily: theme.typography.fontFamily, fontSize: theme.typography.sm.fontSize }));
+      chips.push({ x, width: w });
+      x += w + searchFilterGap(theme);
+    }
+    const chipTop = gridTop(theme, props.resultsTitle);
+    return (
+      <Box x={props.x} width={width}>
+        <Title theme={theme}>{props.resultsTitle}</Title>
+        <For each={chips}>{(chip) => <Box x={chip.x} y={chipTop} width={chip.width} height={searchFiltersHeight(theme)} radius={theme.radius.full} color={skeletonColor(theme)} />}</For>
+        <GridSkeleton y={above} {...grid} rows={rows} />
+      </Box>
+    );
   });
 }
 

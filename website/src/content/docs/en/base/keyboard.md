@@ -242,6 +242,7 @@ Every [Box](/base/host#box) prop except `children`, `width` and `height` (the ke
 | `look` | `KeyboardLook` | | The keys' look, below. |
 | `renderKey` | `(key: KeyboardKeyState) => Element` | | Draws inside a key. |
 | `keyIcon` | `KeyIconRenderer` | the layout's, else none | Draws the keys' icons: `keyIcon` from `@tv-ui/base/keyboard/icons`. Without it, a key with an icon shows its label. |
+| `control` | `(control: KeyboardControl) => void` | | Called once at mount with `focusRow(y, side)`: focus the first (`"start"`) or last (`"end"`) key of the row nearest stage height `y`, so a Left from content beside the keyboard lands at the same height. Returns `false` where the adapter has no `bounds` (the `overlay` extension). Read once. |
 
 ### `KeyboardLook`
 

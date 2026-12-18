@@ -81,9 +81,23 @@ export const SEARCH_KEY = 72;
 export const SEARCH_COLUMNS = 6;
 /** The height of the search screen when the app gives none. */
 export const SEARCH_HEIGHT = 952;
-/** The search screen's result cards: how many to a row, and their least width. */
-export const SEARCH_RESULTS = 4;
+/** The search screen's result cards: the most to a row, and their least width. */
+export const SEARCH_RESULTS = 5;
 export const searchCardWidth = (variant?: CardVariant): number => (variant === "landscape" ? 320 : 200);
+/**
+ * How many result cards the search screen puts in a row of `width`: `columns`, else as many as fit
+ * at `cardWidth` (the variant's least) and at most `SEARCH_RESULTS`, so a TV's 1920 stage shows 5
+ * posters and a narrow one (a phone's) fewer, never cards cut by the edge.
+ */
+export const searchColumns = (theme: ThemeTokens, width: number, p: { columns?: number; cardWidth?: number; variant?: CardVariant }): number =>
+  p.columns ?? Math.min(SEARCH_RESULTS, gridColumns(theme, { width, variant: p.variant, cardWidth: p.cardWidth ?? searchCardWidth(p.variant) }));
+/** The height of the search screen's filter chips (a styled Tabs bar of `size="sm"`). */
+export const searchFiltersHeight = (theme: ThemeTokens): number => lineOf(theme, "sm") + 2 * theme.spacing.xs;
+/** The space between two filter chips, and between the chips and the results under them. */
+export const searchFilterGap = (theme: ThemeTokens): number => theme.spacing.sm;
+export const searchFiltersBelow = (theme: ThemeTokens): number => theme.spacing.md;
+/** A filter chip's width: its label's and its padding on each side (`spacing.sm`, as a small tab's). */
+export const searchFilterWidth = (theme: ThemeTokens, labelWidth: number): number => Math.ceil(labelWidth) + 2 * theme.spacing.sm;
 /** The width of the search screen's default keyboard. */
 export const searchKeyboardWidth = (theme: ThemeTokens): number => SEARCH_COLUMNS * SEARCH_KEY + (SEARCH_COLUMNS - 1) * theme.spacing.xs;
 /** The height of the search screen's query field. */
