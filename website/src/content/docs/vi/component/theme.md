@@ -74,7 +74,7 @@ function Panel(props: { children: Element }) {
 | `desktopLightTheme` | `ThemeTokens` | Theme sáng mật độ gọn tỉ lệ 1:1 CSS pixel cho ứng dụng biên tập trên máy tính. |
 | `useTheme` | `() => ThemeTokens` | Theme được cung cấp gần nhất, nếu không có thì là `darkTheme`. |
 | `ThemeProvider` | component | Export lại từ base: props `theme` và `children`. |
-| `liveTheme` | `(current: () => ThemeTokens) => ThemeTokens` | Từ `@tv-ui/component/theme/live` (tùy chọn): theme đi theo `current`, để đổi theme tại chỗ. |
+| `liveTheme` | `<T = ThemeTokens>(current: () => T) => T` | Từ `@tv-ui/component/theme/live` (tùy chọn): theme đi theo `current`, để đổi theme tại chỗ. Dùng được cho mọi object token (look riêng của app bên cạnh của kit). |
 
 ## Đổi theme khi app đang chạy
 
@@ -99,6 +99,8 @@ function App() {
 ```
 
 Mọi component giữ cùng một object theme, và mỗi token nó đọc là token của theme hiện tại: `setName("light")` tô lại mọi node tại chỗ. Không có gì được tạo lại, nên focus, vị trí cuộn của mọi list, một dialog đang mở và focus của nó vẫn ở nguyên chỗ, không có khung hình trống. Các phần của nó cũng sống (`const c = theme.colors` vẫn theo kịp khi đổi). Một token chép ra khỏi theme lúc setup (`const muted = theme.colors.mutedForeground`) giữ giá trị cũ: hãy đọc token ở chỗ vẽ, hoặc qua một hàm.
+
+Không bao giờ đổi theme bằng cách vẽ lại cả app (một `<Show keyed>` hay một lần mount lại quanh nó): như vậy mất focus, vị trí cuộn và mọi dialog đang mở. Ngôn ngữ cũng được đổi tại chỗ theo cùng cách: xem [Ngôn ngữ và giao diện lúc chạy](/docs/languages).
 
 ## Giá trị token
 

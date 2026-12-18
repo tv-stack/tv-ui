@@ -98,6 +98,10 @@ Rules the OTT app follows:
   between are two routes (`/movies`, `/series`), so each mounts anew and takes the focus.
 - **Same route, other params** (another title, another episode): wrap the screen in a keyed
   `<Show>` on `p.location.pathname`, so it mounts again and `autofocus` runs.
+- **A language or theme setting never remounts** (owner rule 14): a keyed `<Show>` is for another
+  screen, never for `lang()` or the theme's name. `t()` from `createI18n` (`@tv-ui/app/i18n`) and
+  `liveTheme` in `nav.Frame`'s `theme` switch both in place, keeping the focus, the scroll and an
+  open dialog (`website/src/content/docs/en/languages.md`).
 - **URLs**: `Router.paths` builds them with the base: `paths.title(id)`. An optional param stops a
   call (`paths.watch(id)(episode)`; `paths.watch(id)(undefined)` writes `undefined`), so give such
   a route a small helper (`watchPath`). The root is `appRoot` (with its slash), not `paths()`.

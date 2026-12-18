@@ -16,8 +16,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
  * `const c = theme.colors` and read `c.primary` later. A token copied out at setup (`const muted =
  * theme.colors.mutedForeground`) keeps the value it had: kit code reads tokens where it draws.
  * Read once: `current` itself (read again on every token read, so keep it cheap: a signal).
+ *
+ * Any object of tokens works the same way: an app's own look beside the kit's
+ * (`liveTheme(() => looks[name()])`) is typed as what `current` returns.
  */
-export function liveTheme(current: () => ThemeTokens): ThemeTokens {
+export function liveTheme<T extends object = ThemeTokens>(current: () => T): T {
   // One proxy per path, so `theme.colors` is the same object on every read.
   const made = new Map<string, object>();
   const at = (path: readonly string[]): unknown => {
@@ -54,5 +57,5 @@ export function liveTheme(current: () => ThemeTokens): ThemeTokens {
     made.set(id, proxy);
     return proxy;
   };
-  return live([]) as ThemeTokens;
+  return live([]) as T;
 }

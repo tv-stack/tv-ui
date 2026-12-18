@@ -85,6 +85,12 @@ No `public/fonts` (the preset serves and copies `packages/app/fonts`), no `deskt
 
 Not every app wants these, so they are subpaths an app imports, never defaults:
 
+- **Languages and a dark/light switch** (`@tv-ui/app/i18n`, `@tv-ui/component/theme/live`): owner
+  rule 14, both switch in place and never draw the app again (no `<Show when={lang()} keyed>`, no
+  remount). `createI18n({ fallback, messages, languages, lang })` once in a module, `await
+  i18n.ready()` before `render`, `t()` read where text draws; `AppFrame theme={liveTheme(() =>
+  themes[name()])}`. A picture the app draws itself (a canvas, a texture of text) redraws in an
+  effect that reads `t()` and the theme. Docs `website/src/content/docs/en/languages.md`.
 - **FPS counter** (`@tv-ui/app/fps`): `<FpsMeter enabled={fpsFromUrl() || showFps()} />`, last in the
   frame. It draws with the host's Box and Text (above the app through the adapter's `Overlay`), takes
   its frames from the adapter's `frames` or the browser's, and changes its text a few times a second;

@@ -221,8 +221,23 @@ export function Tabs(props: TabsProps) {
   const list = (hooks?: TabsIndicatorHooks) => (
     <HostList scroll="edge" {...rest} {...(hooks ? INNER : undefined)} selected={selectedIndex()}>
       {props.prefix}
-      <For each={props.items}>
-        {(item, index) => {
+      {/* Keyed by value: new item objects with the same values (a label in another language) keep their tabs, and the focus on one. */}
+      <For each={props.items} keyed={(item) => item.value}>
+        {(entry, index) => {
+          const value = untrack(entry).value;
+          // The item as it is now: its label, badge and disabled follow new item objects in place.
+          const item: TabItem = {
+            value,
+            get label() {
+              return entry().label;
+            },
+            get disabled() {
+              return entry().disabled;
+            },
+            get badge() {
+              return entry().badge;
+            },
+          };
           const state = createMemo<TabState>(() => {
             const selected = tabs.value() === item.value;
             return {

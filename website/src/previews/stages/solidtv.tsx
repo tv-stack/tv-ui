@@ -47,6 +47,7 @@ export const start: StageFactory = async ({ Preview, theme, target }) => {
   };
   // Unstyled (base) text uses the app font and the theme's text color, as in an app that sets them once.
   Config.fontSettings.fontFamily = theme.typography.fontFamily;
+  // Read once: the base previews load again on a theme switch (components/preview.tsx).
   Config.fontSettings.color = theme.colors.foreground;
 
   // The Input pages show the opt-in menus and file paste, the overlay pages dialogs, popovers and
