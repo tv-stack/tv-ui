@@ -132,7 +132,7 @@ The icons are the kit's own, from `@tv-ui/core/icons` (they draw with the adapte
 | `description` | `string` | | Ends with "…" after `descriptionLines` lines. |
 | `descriptionLines` | `number` | `3` | |
 | `actions` | `Element` | | The buttons, laid out in a horizontal `List`. |
-| `aside` | `Element` | | At the right end of the actions' row, which then spans the banner: a `HeroAside`. |
+| `aside` | `Element` | | At the right end of the actions' row, which then spans the banner: a `HeroAside`. On a narrow stage (a phone held upright, `isNarrow`) it follows the actions instead, a `spacing.lg` gap after them. |
 | `accent` | `Color` | `colors.ring` | The current dot and the current thumbnail's ring. |
 | `slides` | `HeroSlidesFeature` | | `heroSlides()`: dots, thumbnails, swipes and the timer. Read once. |
 | `index` | `number` | | The slide shown (controlled). |
@@ -211,7 +211,7 @@ The end of the actions' row: its children (controls, such as a round mute button
 
 ### heroSlides
 
-`heroSlides({ swipe, dots, label, crossfade })`: `swipe` (default `true`) turns the slide on a swipe or a drag sideways; `dots` (default `true`) draws one dot per slide, the current one a long pill in `accent`; `label(index, count)` is what a thumbnail announces (default "Slide 2 of 5"). `crossfade` is how long the backdrop takes to crossfade to the next slide's picture, in milliseconds (default twice the theme's `motion.duration`, 400 ms, on its `motion.easing`; `0` switches at once).
+`heroSlides({ swipe, dots, label, crossfade })`: `swipe` (default `true`) turns the slide on a swipe or a drag sideways; `dots` (default `true`) draws one dot per slide, the current one a long pill in `accent`, on a line of their own under the actions (and under the thumbnails), `spacing.xs` tall, at the banner's left inset at every size; `label(index, count)` is what a thumbnail announces (default "Slide 2 of 5"). `crossfade` is how long the backdrop takes to crossfade to the next slide's picture, in milliseconds (default twice the theme's `motion.duration`, 400 ms, on its `motion.easing`; `0` switches at once).
 
 The backdrop holds at most two pictures. The next slide's picture waits at alpha 0 over the one shown until it is in, then fades in over it, and the one under goes: the one shown stays whole until then, so there is no empty or flashing frame between slides. A slide picked while a fade runs waits for it to end; one picked while the next picture still loads takes its place. Under reduced motion the picture switches at once, as soon as it is in. The first picture, and the picture when the screen comes back, show at once.
 
@@ -232,4 +232,4 @@ Each action announces its own label; a round `HeroButton` has no text, so give i
 
 ## Theme tokens
 
-`colors.background` (the scrim behind the text, at 58% fading out to the right; the bottom fade, from alpha 0 to the background; the header's scrim, at 55% fading out downward: each one gradient quad), `surface` (backdrop placeholder), `foreground`, `mutedForeground`, `primary` and `primaryForeground` (a primary `HeroButton`), `secondary` (a secondary one, at 72%; a chip's fill, at 60%), `ring` (the default accent), `focus` and `focusForeground` (a focused button, the badge's text); `typography.lg` (the title, ×1.6), `md`, `sm`; `spacing.xl` (insets), `md`, `sm`, `xs`; `radius.md`, `sm`, `full` (a chip's pill); `focus.ringWidth` (the thumbnails' focus and accent rings); `borderWidth` (a highlighted chip's frame, at half; a thumbnail's hover ring).
+`colors.background` (the scrim behind the text, at 58% fading out to the right; the bottom fade, from alpha 0 to the background; the header's scrim, at 55% fading out downward: each one gradient quad), `surface` (backdrop placeholder), `foreground`, `mutedForeground`, `primary` and `primaryForeground` (a primary `HeroButton`), `secondary` (a secondary one, at 72%; a chip's fill, at 60%), `ring` (the default accent), `focus` and `focusForeground` (a focused button, the badge's text); `typography.lg` (the title, ×1.6), `md`, `sm`; `spacing.xl` (insets: the banner's side inset is `sideInset(theme, width)`, `xl` at 1920 wide, `lg` on a tablet, `md` on a phone), `md`, `sm`, `xs` (the dots); `radius.md`, `sm`, `full` (a chip's pill); `focus.ringWidth` (the thumbnails' focus and accent rings); `borderWidth` (a highlighted chip's frame, at half; a thumbnail's hover ring).

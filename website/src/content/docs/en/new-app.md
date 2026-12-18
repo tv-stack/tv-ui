@@ -147,6 +147,22 @@ An app may keep the screen it just left mounted and `hidden`, to show it again w
 
 The focus never scales: the defaults draw the theme's focus ring only. An app that wants a scale sets `focus.scale` in its theme.
 
+## Phones held upright
+
+A phone held upright lays out to a stage about 960 wide, drawn at half a CSS pixel per stage pixel. Two helpers from `@tv-ui/core` keep such a screen readable, both from the theme's own tokens, and change nothing on a TV, a desktop or a tablet:
+
+- `sideInset(theme, width)` is the room a screen keeps on its left and right: the theme's widest spacing step that is at most a thirtieth of the width (`INSET_SHARE`). That is `spacing.xl` (64) on a stage 1920 wide or more, `spacing.lg` on a tablet or a phone on its side, and `spacing.md` on a phone held upright (a stage under 1200 wide). The blocks read it for their default widths and insets (the hero's text, the menu bar, a page's end padding, the search panel), so give your own rows and grids the same inset, and a row scrolled to its end keeps the same room after its last item. `isNarrow(theme, width)` tells whether the inset is `spacing.md`.
+- `narrowTheme(theme, width)` returns the theme with every text size (`typography.sm`, `md`, `lg`) `NARROW_TEXT` (1.25) times larger on a narrow stage, about one step of the type scale, and the theme itself on any other. Give it the stage's width, which is read once at start:
+
+```tsx
+import { narrowTheme, sideInset } from "@tv-ui/core";
+import { darkTheme } from "@tv-ui/component";
+import { stage } from "@tv-ui/app";
+
+export const theme = narrowTheme(darkTheme, stage.width);
+export const inset = sideInset(theme, stage.width);
+```
+
 ## Live resize
 
 An app on a TV never resizes, so the stage is read once and a desktop's resize reloads the page. An app that must keep its state, an editor for one, can follow the window instead. It adds the adapter's `liveViewport` extension, turns the reload off and calls `createViewport()` inside the app:

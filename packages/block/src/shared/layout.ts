@@ -1,6 +1,7 @@
 // Where the rails, the grids, the hero, a title's page and the search screen put their parts. The
 // blocks and their skeletons (`@tv-ui/block/skeleton`) both read it from here, so a placeholder sits
 // exactly where the content comes. Internal: not a subpath of the package.
+import { sideInset } from "@tv-ui/core";
 import type { TextProps, ThemeTokens } from "@tv-ui/component";
 import { cardHeight, cardSize, type CardVariant } from "../card";
 import { lineOf } from "./style";
@@ -43,8 +44,8 @@ export const gridCardWidth = (theme: ThemeTokens, p: GridLayoutProps): number | 
 
 /** The height of a hero when the app gives none. */
 export const HERO_HEIGHT = 640;
-/** The width of a hero's text column: 960, or less on a narrow stage. */
-export const heroContentWidth = (theme: ThemeTokens, width: number, contentWidth?: number): number => contentWidth ?? Math.min(960, width - 2 * theme.spacing.xl);
+/** The width of a hero's text column: 960, or less on a narrow stage (the banner's width less its side insets, `inset` each). */
+export const heroContentWidth = (theme: ThemeTokens, width: number, contentWidth?: number, inset = sideInset(theme, width)): number => contentWidth ?? Math.min(960, width - 2 * inset);
 
 /** A hero's logo box: `logoWidth` (640, or the text column when narrower) by `logoHeight` (200). */
 export const heroLogoSize = (contentWidth: number, logoWidth?: number, logoHeight?: number): { width: number; height: number } => ({
@@ -63,6 +64,9 @@ export const heroThumbSize = (theme: ThemeTokens): { width: number; height: numb
   return { width, height: Math.round((width * 9) / 16) };
 };
 
+/** A hero's slide dot: the theme's `spacing.xs` across (the current one a pill three times as wide). */
+export const heroDotSize = (theme: ThemeTokens): number => theme.spacing.xs;
+
 /** A hero chip's height: a small text's line and a little room. */
 export const heroChipHeight = (theme: ThemeTokens): number => theme.typography.sm.lineHeight + theme.spacing.xs / 2;
 
@@ -74,8 +78,8 @@ export const actionsHeight = (theme: ThemeTokens): number => lineOf(theme, "md")
 
 /** A title page's poster: 320, or a quarter of the width on a narrow stage (a phone's), so the text column keeps room for the actions. */
 export const detailPosterWidth = (width: number): number => Math.min(320, Math.round(width / 4));
-/** The width of a title page's text column, beside the poster when it has one. */
-export const detailTextWidth = (theme: ThemeTokens, width: number, poster: boolean): number => width - 2 * theme.spacing.xl - (poster ? detailPosterWidth(width) + theme.spacing.xl : 0);
+/** The width of a title page's text column, beside the poster when it has one, inside the page's side insets (`inset` each). */
+export const detailTextWidth = (theme: ThemeTokens, width: number, poster: boolean, inset = sideInset(theme, width)): number => width - 2 * inset - (poster ? detailPosterWidth(width) + theme.spacing.xl : 0);
 /** The widest a title page's description and credits run. */
 export const DETAIL_LINE = 1100;
 

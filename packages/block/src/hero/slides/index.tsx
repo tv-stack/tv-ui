@@ -1,12 +1,12 @@
 // Slides for a HeroBanner: dots, a row of thumbnails, swipes and turning on by itself. Opt-in: an app
 // that shows one featured title ships none of it.
 import { For, Show, createEffect, createSignal, onCleanup, untrack, type Element } from "solid-js";
-import { hoverColor, hoverWidth, imageRing, noImageRing, stateLabel, withAlpha } from "@tv-ui/core";
+import { hoverColor, hoverWidth, imageRing, noImageRing, roundRadius, stateLabel, withAlpha } from "@tv-ui/core";
 import { Box, Focusable, List, useActiveNode, useFocus, useHost, useTheme, type HostNode, type HostPointerEvent } from "@tv-ui/component";
 import { Artwork } from "../../card";
 import { tileStyle } from "../../shared/style";
 import { HeroPicture } from "../picture";
-import { heroThumbSize } from "../../shared/layout";
+import { heroDotSize, heroThumbSize } from "../../shared/layout";
 import type { HeroSlidesContext, HeroSlidesFeature, HeroSlidesParts } from "../HeroBanner";
 
 export type { HeroSlidesContext, HeroSlidesFeature, HeroSlidesParts } from "../HeroBanner";
@@ -14,7 +14,7 @@ export type { HeroSlidesContext, HeroSlidesFeature, HeroSlidesParts } from "../H
 export interface HeroSlidesOptions {
   /** A finger's swipe (or a mouse's drag) sideways over the banner turns to the next or the previous slide. Default `true`. */
   swipe?: boolean;
-  /** One dot per slide under the actions, the current one a long pill in the accent. Default `true`. */
+  /** One dot per slide on a line of its own under the actions and the thumbnails, the current one a long pill in the accent. Default `true`. */
   dots?: boolean;
   /** What a thumbnail announces. Default "Slide 2 of 5". The current one adds ", selected". */
   label?: (index: number, count: number) => string;
@@ -93,7 +93,7 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
   // style sheet, so two never show together.
   const sheet = (current: boolean) => ({ ...tileStyle(theme, { border: current ? imageRing(theme, c.accent()) : noImageRing(theme) }), $hover: { border: imageRing(theme, hoverColor(theme), hoverWidth(theme)) } });
   const thumbnails = () => (
-    <List align="center" gap={theme.spacing.sm} height={thumb.height} selected={index()}>
+    <List align="center" gap={theme.spacing.sm} width={c.rowWidth()} height={thumb.height} selected={index()}>
       <For each={props.thumbnails}>
         {(src, i) => (
           <Focusable width={thumb.width} height={thumb.height} radius={theme.radius.sm} style={sheet(i() === index())} label={label(i())} onPress={() => select(i())}>
@@ -103,35 +103,27 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
       </For>
     </List>
   );
-  const dot = theme.spacing.xs;
+  const dot = heroDotSize(theme);
   const dots = () => (
     <Box direction="row" align="center" gap={dot} height={dot}>
-      <Show when={options.dots ?? true}>
-        <For each={Array.from({ length: count() }, (_, i) => i)}>
-          {(i) => <Box width={i === index() ? 3 * dot : dot} height={dot} radius={dot / 2} color={i === index() ? c.accent() : withAlpha(theme.colors.foreground, 0.4)} />}
-        </For>
-      </Show>
+      <For each={Array.from({ length: count() }, (_, i) => i)}>
+        {(i) => <Box width={i === index() ? 3 * dot : dot} height={dot} radius={roundRadius(theme, dot / 2)} color={i === index() ? c.accent() : withAlpha(theme.colors.foreground, 0.4)} />}
+      </For>
     </Box>
   );
-  // The dots at the left, the thumbnails at the right, under the actions: Down goes to the thumbnails.
+  // Under the actions, the thumbnails from the banner's left inset (Down goes to them), and the dots on
+  // a line of their own under everything, at the same inset: on a TV, a desktop and a phone alike, the
+  // dots never share a line with the thumbnails or the buttons.
   const actions = (row: Element): Element => (
-    <Show
-      when={props.thumbnails?.length}
-      fallback={
-        <>
+    <>
+      <Show when={props.thumbnails?.length} fallback={row}>
+        <List orientation="vertical" gap={theme.spacing.md}>
           {row}
-          {dots()}
-        </>
-      }
-    >
-      <List orientation="vertical" gap={theme.spacing.md}>
-        {row}
-        <Box direction="row" align="center" justify="space-between" width={c.rowWidth()}>
-          {dots()}
           {thumbnails()}
-        </Box>
-      </List>
-    </Show>
+        </List>
+      </Show>
+      <Show when={options.dots ?? true}>{dots()}</Show>
+    </>
   );
 
   // The backdrop: at most two pictures, the one shown and the next under it. The next one loads under

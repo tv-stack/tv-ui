@@ -172,9 +172,12 @@ export interface FeatureApp {
   hold(name: string, ms: number): Promise<void>;
   /** The wheel turns over (x, y), by pixels, with optional modifier keys. */
   wheel(x: number, y: number, deltaX: number, deltaY: number, options?: { ctrl?: boolean; alt?: boolean; meta?: boolean; shift?: boolean }): Promise<void>;
-  /** A finger touches, moves (a frame passes) and lifts, as a phone's browser reports it (a tap's own mouse events too). */
+  /**
+   * A finger touches, moves (then `ms` pass: 32 by default, two frames) and lifts, as a phone's
+   * browser reports it (a tap's own mouse events too).
+   */
   touchStart(x: number, y: number): Promise<void>;
-  touchMove(x: number, y: number): Promise<void>;
+  touchMove(x: number, y: number, ms?: number): Promise<void>;
   touchEnd(x: number, y: number): Promise<void>;
   /** The browser cancels the finger's touch at (x, y) (`touchcancel`, `pointercancel`): a system gesture took it. */
   touchCancel(x: number, y: number): Promise<void>;
@@ -1777,6 +1780,53 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       } finally {
         now.mockRestore();
       }
+      cleanup();
+    });
+
+    spec("drag-scroll: a finger's touches that come off the frames' beat move the list by an even step each frame", async () => {
+      const { refs, ui } = rails();
+      const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
+      await a.focus(refs.cards[0]![0]!);
+      const m = metricsOf(a, refs.lists[0]!, "horizontal");
+      // The page's clock is the frames' (the probe's); a touch that comes `late` ms after a frame reads that much later.
+      const probeNow = vi.isMockFunction(performance.now) ? vi.mocked(performance.now).getMockImplementation()! : performance.now.bind(performance);
+      let late = 0;
+      const spy = vi.spyOn(performance, "now").mockImplementation(() => probeNow() + late);
+      try {
+        // A finger at 1.2 px/ms whose touches come about 16.7 ms apart, a few ms early or late, on no
+        // frame's beat: some frames get two of them, some none.
+        const at = (j: number) => 10 + j * 16.7 + [0, 6, -5, 4, -6, 3][j % 6]!;
+        const t0 = probeNow();
+        await a.touchStart(1200, 200);
+        let j = 0;
+        const counts: number[] = [];
+        const offsets: number[] = [];
+        for (let f = 0; f < 24; f++) {
+          const frame = probeNow() - t0;
+          let n = 0;
+          for (; at(j) < frame + 16; j++, n++) {
+            late = at(j) - frame;
+            await a.touchMove(1200 - 1.2 * at(j), 200, 0);
+          }
+          late = 0;
+          counts.push(n);
+          await a.wait(16);
+          offsets.push(m.get().offset);
+        }
+        // The touches came unevenly: a frame with none, and one with two.
+        expect(counts.slice(2)).toContain(0);
+        expect(counts.slice(2)).toContain(2);
+        // The list moved by about the finger's 19.2 px every frame, none still and none twice as far.
+        const steps = offsets.slice(5).map((o, i) => o - offsets[i + 4]!);
+        for (const step of steps) {
+          expect(step).toBeGreaterThan(19.2 * 0.6);
+          expect(step).toBeLessThan(19.2 * 1.4);
+        }
+        await a.touchEnd(1200 - 1.2 * at(j - 1), 200);
+      } finally {
+        spy.mockImplementation(probeNow);
+      }
+      m.stop();
       cleanup();
     });
 

@@ -40,6 +40,45 @@ export interface DragSample {
   at: number;
 }
 
+/**
+ * The most, in milliseconds, a drag reads the pointer behind the frame: the interval between its
+ * samples is the delay, so the frame's place lies between two samples, at most this far back.
+ */
+export const RESAMPLE_DELAY = 34;
+
+/** The most, in milliseconds, a drag's place runs on past its newest sample, at that sample's speed. */
+export const RESAMPLE_AHEAD = 8;
+
+/**
+ * Where the pointer was along the drag's axis at `time`, read once a frame from its samples (oldest
+ * first), so the content moves as evenly as the finger did: a phone's browser sends its touches on no
+ * frame's beat, two in one frame and none in the next, and a list moved to the newest one moves 0, 2
+ * and 1 steps a frame while the finger moves 1. It reads the pointer one sample interval back (the
+ * mean of the last few, at most {@link RESAMPLE_DELAY}), between the two samples around that time,
+ * or past the newest at its speed for at most {@link RESAMPLE_AHEAD} ms. The times are any clock's, the
+ * same for the samples and `time`. `undefined` without a sample.
+ */
+export function resample(samples: readonly DragSample[], time: number): number | undefined {
+  const n = samples.length;
+  const last = samples[n - 1];
+  if (!last) return undefined;
+  if (n === 1) return last.at;
+  // The samples' mean interval over the last few: one that comes early or late barely changes it.
+  const first = samples[Math.max(0, n - 8)]!;
+  const t = time - Math.min(RESAMPLE_DELAY, (last.time - first.time) / (n - 1 - Math.max(0, n - 8)));
+  if (t <= samples[0]!.time) return samples[0]!.at;
+  let i = n - 1;
+  while (i > 0 && samples[i]!.time > t) i--;
+  const a = samples[i === n - 1 ? n - 2 : i]!;
+  const b = samples[i === n - 1 ? n - 1 : i + 1]!;
+  const dt = b.time - a.time;
+  // Two samples closer than a few ms tell no speed to go on at.
+  if (dt <= 0 || (i === n - 1 && dt < 4)) return b.at;
+  // Past the newest sample it goes on at its speed, a little way only.
+  const at = Math.min(t, b.time + (i === n - 1 ? RESAMPLE_AHEAD : 0));
+  return a.at + ((b.at - a.at) * (at - a.time)) / dt;
+}
+
 /** How far back, in milliseconds, the release velocity looks. */
 export const VELOCITY_WINDOW = 100;
 
@@ -86,9 +125,11 @@ export interface Inertia {
  * evenly to 0 at the same deceleration, so it never stops while still moving: it travels about
  * `velocity * tau` in all. Its end is moved by under half a pixel so that it rests on a whole pixel
  * (`from` plus the distance), where a renderer that draws a still list on whole pixels has nothing
- * left to snap.
+ * left to snap. `behind` is how far the content still is from `from` at the release (a finger's list
+ * follows it a sample behind, `resample`): the glide makes that up too, a quarter of `tau` its time
+ * constant, so the content's speed still only falls and it rests where it would from `from`.
  */
-export function inertia(velocity: number, from = 0, tau = INERTIA_TIME): Inertia {
+export function inertia(velocity: number, from = 0, tau = INERTIA_TIME, behind = 0): Inertia {
   const sign = Math.sign(velocity);
   const v = Math.abs(velocity);
   // Exponential while faster than the settle speed (none if the release was slower), for `t1` ms.
@@ -99,15 +140,17 @@ export function inertia(velocity: number, from = 0, tau = INERTIA_TIME): Inertia
   const tail = (settle * tau) / 2;
   const d2 = tail > 1 ? sign * (Math.round(from + sign * (d1 + tail)) - from) - d1 : tail;
   const t2 = (2 * d2) / settle;
+  const duration = t1 + t2;
   return {
-    duration: t1 + t2,
+    duration,
     at: (elapsed) =>
       sign *
-      (elapsed < t1
-        ? v * tau * (1 - Math.exp(-elapsed / tau))
-        : elapsed < t1 + t2
-          ? d1 + settle * (elapsed - t1) * (1 - (elapsed - t1) / (2 * t2))
-          : d1 + d2),
+        (elapsed < t1
+          ? v * tau * (1 - Math.exp(-elapsed / tau))
+          : elapsed < duration
+            ? d1 + settle * (elapsed - t1) * (1 - (elapsed - t1) / (2 * t2))
+            : d1 + d2) +
+      (behind && (elapsed < duration ? behind * (1 - Math.exp((-4 * elapsed) / tau)) : behind)),
   };
 }
 

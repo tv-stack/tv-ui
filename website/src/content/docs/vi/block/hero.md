@@ -132,7 +132,7 @@ Các icon là của chính kit, từ `@tv-ui/core/icons` (vẽ bằng ảnh củ
 | `description` | `string` | | Kết thúc bằng "…" sau `descriptionLines` dòng. |
 | `descriptionLines` | `number` | `3` | |
 | `actions` | `Element` | | Các nút, xếp trong một `List` ngang. |
-| `aside` | `Element` | | Ở đầu phải của hàng nút, khi đó hàng nút trải hết banner: một `HeroAside`. |
+| `aside` | `Element` | | Ở đầu phải của hàng nút, khi đó hàng nút trải hết banner: một `HeroAside`. Trên stage hẹp (điện thoại cầm dọc, `isNarrow`) nó đi ngay sau các nút, cách một khoảng `spacing.lg`. |
 | `accent` | `Color` | `colors.ring` | Chấm hiện tại và vòng của ảnh thu nhỏ hiện tại. |
 | `slides` | `HeroSlidesFeature` | | `heroSlides()`: chấm, ảnh thu nhỏ, vuốt và hẹn giờ. Chỉ đọc một lần. |
 | `index` | `number` | | Slide đang hiện (controlled). |
@@ -211,7 +211,7 @@ Phần cuối của hàng nút: các phần tử con (control, như nút tắt t
 
 ### heroSlides
 
-`heroSlides({ swipe, dots, label, crossfade })`: `swipe` (mặc định `true`) chuyển slide khi vuốt hoặc kéo sang ngang; `dots` (mặc định `true`) vẽ mỗi slide một chấm, chấm hiện tại là một viên thuốc dài màu `accent`; `label(index, count)` là điều một ảnh thu nhỏ đọc lên (mặc định "Slide 2 of 5"). `crossfade` là thời gian ảnh nền chuyển mờ sang ảnh của slide kế, tính bằng mili giây (mặc định gấp đôi `motion.duration` của theme, 400 ms, theo `motion.easing`; `0` thì đổi ngay).
+`heroSlides({ swipe, dots, label, crossfade })`: `swipe` (mặc định `true`) chuyển slide khi vuốt hoặc kéo sang ngang; `dots` (mặc định `true`) vẽ mỗi slide một chấm, chấm hiện tại là một viên thuốc dài màu `accent`, trên một dòng riêng dưới hàng nút (và dưới ảnh thu nhỏ), cao `spacing.xs`, ở lề trái của banner với mọi kích thước; `label(index, count)` là điều một ảnh thu nhỏ đọc lên (mặc định "Slide 2 of 5"). `crossfade` là thời gian ảnh nền chuyển mờ sang ảnh của slide kế, tính bằng mili giây (mặc định gấp đôi `motion.duration` của theme, 400 ms, theo `motion.easing`; `0` thì đổi ngay).
 
 Ảnh nền giữ nhiều nhất hai ảnh. Ảnh của slide kế chờ ở alpha 0 trên ảnh đang hiện cho tới khi tải xong, rồi hiện dần lên trên nó, và ảnh bên dưới được bỏ đi: ảnh đang hiện vẫn nguyên vẹn tới lúc đó, nên không có khung trống hay chớp giữa các slide. Một slide được chọn khi đang chuyển mờ sẽ chờ lần chuyển đó xong; một slide được chọn khi ảnh kế còn đang tải sẽ thế chỗ ảnh đó. Khi giảm chuyển động, ảnh đổi ngay khi tải xong. Ảnh đầu tiên, và ảnh khi màn hình quay lại, hiện ngay.
 
@@ -232,4 +232,4 @@ Mỗi nút đọc nhãn của chính nó; một `HeroButton` tròn không có ch
 
 ## Theme tokens
 
-`colors.background` (lớp phủ sau chữ, ở 58% mờ dần sang phải; lớp mờ ở đáy, từ alpha 0 tới màu nền; lớp phủ của header, ở 55% mờ dần xuống dưới: mỗi cái là một quad gradient), `surface` (nền chờ của ảnh nền), `foreground`, `mutedForeground`, `primary` và `primaryForeground` (một `HeroButton` primary), `secondary` (một nút secondary, ở 72%; nền của chip, ở 60%), `ring` (accent mặc định), `focus` và `focusForeground` (nút có focus, chữ của huy hiệu); `typography.lg` (tiêu đề, ×1.6), `md`, `sm`; `spacing.xl` (lề), `md`, `sm`, `xs`; `radius.md`, `sm`, `full` (viên thuốc của chip); `focus.ringWidth` (vòng focus và vòng accent của ảnh thu nhỏ); `borderWidth` (khung của chip được làm nổi, một nửa; vòng hover của ảnh thu nhỏ).
+`colors.background` (lớp phủ sau chữ, ở 58% mờ dần sang phải; lớp mờ ở đáy, từ alpha 0 tới màu nền; lớp phủ của header, ở 55% mờ dần xuống dưới: mỗi cái là một quad gradient), `surface` (nền chờ của ảnh nền), `foreground`, `mutedForeground`, `primary` và `primaryForeground` (một `HeroButton` primary), `secondary` (một nút secondary, ở 72%; nền của chip, ở 60%), `ring` (accent mặc định), `focus` và `focusForeground` (nút có focus, chữ của huy hiệu); `typography.lg` (tiêu đề, ×1.6), `md`, `sm`; `spacing.xl` (lề: lề hai bên của banner là `sideInset(theme, width)`, `xl` ở bề rộng 1920, `lg` trên máy tính bảng, `md` trên điện thoại), `md`, `sm`, `xs` (các chấm); `radius.md`, `sm`, `full` (viên thuốc của chip); `focus.ringWidth` (vòng focus và vòng accent của ảnh thu nhỏ); `borderWidth` (khung của chip được làm nổi, một nửa; vòng hover của ảnh thu nhỏ).

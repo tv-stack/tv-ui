@@ -1,5 +1,5 @@
 import { Show, createSignal, type Element } from "solid-js";
-import type { ScrollMargin } from "@tv-ui/core";
+import { sideInset, type ScrollMargin } from "@tv-ui/core";
 import { Box, List, useScrollBar, useTheme, useViewport, type HostNode, type ScrollBarFeature } from "@tv-ui/component";
 import { TopNav, type NavItem } from "../top-nav";
 import { SIDE_NAV_WIDTH, SideNav } from "../side-nav";
@@ -89,7 +89,7 @@ export const navPageWidth = (position: NavPosition | undefined, width: number): 
  * row: Down goes to the content, Up comes back, and the bar scrolls away with the page. On the left,
  * a `SideNav` sits beside the page (`navPageWidth` wide): Left from the content's first column opens
  * the menu, Right goes back; the page scrolls under its own column. The page ends with the screen's
- * side inset (`spacing.xl`) below its last row.
+ * side inset (`sideInset`: `spacing.xl`, less on a phone held upright) below its last row.
  */
 export function NavLayout(props: NavLayoutProps) {
   const theme = useTheme();
@@ -103,7 +103,7 @@ export function NavLayout(props: NavLayoutProps) {
   // Beside a menu on the left the page clips, so a scrolled row never draws over the open menu.
   const pageList = (top: Element, clip?: boolean) => (
     <Box width={width()} height={height()} clip={clip}>
-      <List ref={setPage} orientation="vertical" width={width()} gap={props.gap ?? theme.spacing.md} padding={[0, 0, theme.spacing.xl, 0]} scroll="edge" scrollMargin={props.scrollMargin}>
+      <List ref={setPage} orientation="vertical" width={width()} gap={props.gap ?? theme.spacing.md} padding={[0, 0, sideInset(theme, viewport().width), 0]} scroll="edge" scrollMargin={props.scrollMargin}>
         {props.first ? props.first(top) : top}
         {props.children}
       </List>

@@ -101,6 +101,8 @@ runFeatures("solidtv", {
       return nextId;
     });
     vi.stubGlobal("cancelAnimationFrame", (id: number) => void queued.delete(id));
+    // The page's clock is the frames' (a finger's drag reads its touches against a frame's time).
+    vi.spyOn(performance, "now").mockImplementation(() => frameTime);
     const adapter: HostAdapter = extendAdapter(solidtv, ...names.map((n) => extensions[n]));
     const pointer = mountWithPointer(ui, {}, adapter);
     const win = pointer.window as EventTarget & { style: Record<string, string> };
@@ -236,9 +238,9 @@ runFeatures("solidtv", {
       async touchStart(x, y) {
         pointer.touchStart(x, y);
       },
-      async touchMove(x, y) {
+      async touchMove(x, y, ms = 32) {
         pointer.touchMove(x, y);
-        await wait(32);
+        await wait(ms);
       },
       async touchEnd(x, y) {
         await pointer.tapEnd(x, y);

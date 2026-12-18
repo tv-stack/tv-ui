@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { DRAG_THRESHOLD, INERTIA_SETTLE, INERTIA_TIME, dragAxis, dragOffset, inertia, isDrag, releaseVelocity, snapScroll } from ".";
+import { DRAG_THRESHOLD, INERTIA_SETTLE, INERTIA_TIME, RESAMPLE_AHEAD, RESAMPLE_DELAY, dragAxis, dragOffset, inertia, isDrag, releaseVelocity, resample, snapScroll } from ".";
 
 const m = (offset: number) => ({ content: 2000, viewport: 1000, offset });
 
@@ -80,4 +80,38 @@ test("snap settles on the item start nearest to where inertia would carry the li
   // Past the room, starts are kept to it: 1200 and 1600 become 1000.
   expect(snapScroll(m(900), starts, 2)).toBe(1000);
   expect(snapScroll(m(100), [], -1)).toBe(0);
+});
+
+test("a drag reads the pointer once a frame between two samples, so uneven touches move it evenly", () => {
+  expect(resample([], 10)).toBeUndefined();
+  expect(resample([{ time: 0, at: 5 }], 10)).toBe(5);
+  // A finger at 1 px/ms whose touches come 16 ms apart, two in one frame and none in the next.
+  const samples = [0, 16, 32, 48, 64].map((time) => ({ time, at: time }));
+  // One interval (16 ms) behind the frame, on the line between the samples around it.
+  expect(resample(samples, 60)).toBeCloseTo(44);
+  expect(resample(samples, 76.7)).toBeCloseTo(60.7);
+  // Frames 16.7 ms apart move it by 16.7 each, whenever the touches came.
+  const at = [50, 66.7, 83.4].map((t) => resample(samples, t)!);
+  expect(at[1]! - at[0]!).toBeCloseTo(16.7);
+  expect(at[2]! - at[1]!).toBeCloseTo(16.7);
+  // Past the newest sample it goes on at its speed, RESAMPLE_AHEAD ms at most, then waits.
+  expect(resample(samples, 100)).toBeCloseTo(64 + RESAMPLE_AHEAD);
+  // Before the first sample, it is where the press began.
+  expect(resample(samples, 5)).toBe(0);
+  // The delay is the samples' interval, at most RESAMPLE_DELAY.
+  const slow = [0, 100, 200].map((time) => ({ time, at: time }));
+  expect(resample(slow, 200)).toBeCloseTo(200 - RESAMPLE_DELAY);
+});
+
+test("a glide makes up how far the content is behind the finger, its speed still only falling", () => {
+  const path = inertia(1, 100, 500, 16);
+  const plain = inertia(1, 100, 500);
+  // It rests where it would from where the finger let go, on a whole pixel.
+  expect(path.at(path.duration) - 16).toBeCloseTo(plain.at(plain.duration));
+  let before = Infinity;
+  for (let t = 16; t <= path.duration; t += 16) {
+    const step = path.at(t) - path.at(t - 16);
+    expect(step).toBeLessThanOrEqual(before + 1e-9);
+    before = step;
+  }
 });
