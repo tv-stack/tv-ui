@@ -277,7 +277,7 @@ const bars = scrollBar({ drag: true });
 - A finger or a pen drags the same way. A finger's press becomes a drag past 10 CSS pixels (`TOUCH_SLOP`), whatever the stage's scale, so a tap that jitters still presses; its fling glides on longer, as a phone's own scrolling does (`TOUCH_INERTIA_TIME`, 500 ms). While a finger drags a list, the page under it does not pan.
 - With reduced motion, the release does not glide.
 - **Every list drags, with a bar or without one.** With `dragScroll`, a press and drag scrolls any list whose items reach past where it shows: a row of chips or tabs, a rail, a column, a plain [List](/components/list) with no bar. A bar's `drag` sends the drag through the bar (the drag, the wheel and the bar share one offset) and adds `snap`; without one the drag moves the list directly, with the same feel: the content follows the pointer to a fraction of a pixel, glides on and stops where the keys stop, and the release clicks nothing.
-- **A click on an item a list cuts** scrolls the list, eased, just far enough to show the item in full, the list's start inset and padding around it; an item in full view stays where it is (the adapter's `reveal`, which `scroll` applies). See [List: mouse and pointer](/base/list#mouse-and-pointer).
+- **A click or a tap on an item a list cuts** focuses it where it shows and scrolls nothing: the list stays where the pointer left it. See [List: mouse and pointer](/base/list#mouse-and-pointer).
 
 Nothing of it runs on a TV driven by the remote: it listens only to the pointer, and an app that does not import `dragScroll` ships none of its code. A wheel or a remote key stops a glide.
 

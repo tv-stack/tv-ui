@@ -61,6 +61,12 @@ const hit = (node: ElementNode, x: number, y: number) => {
   const top = (node.lng.absY as number) || 0;
   return x >= left && x <= left + (node.width || 0) && y >= top && y <= top + (node.height || 0);
 };
+/**
+ * Whether the point is in `node`, or, for a list, in one of its children: a list moves its own box as
+ * it scrolls (@solidtv/solid's scrolling), so a scrolled row's last items show past its box.
+ */
+const reaches = (node: ElementNode, x: number, y: number): boolean =>
+  hit(node, x, y) || ((node as { scrollToIndex?: unknown }).scrollToIndex !== undefined && node.children.some((c) => visible(c) && hit(c, x, y)));
 const visible = (node: unknown): node is ElementNode => node instanceof ElementNode && node.alpha !== 0 && !node.skipFocus;
 
 /** The nodes under a stage point, outermost first, choosing the topmost child as useMouse does. */
@@ -82,12 +88,12 @@ export function hitPath(root: ElementNode, x: number, y: number, respectClipping
     return path;
   }
   let current: ElementNode | undefined = root;
-  while (current && visible(current) && hit(current, x, y)) {
+  while (current && visible(current) && (current === root || reaches(current, x, y))) {
     path.push(current);
     let best: ElementNode | undefined;
     let bestZ = -Infinity;
     for (const child of current.children) {
-      if (!visible(child) || !hit(child, x, y)) continue;
+      if (!visible(child) || !reaches(child, x, y)) continue;
       const z = child.zIndex ?? -1;
       if (z >= bestZ) {
         bestZ = z;

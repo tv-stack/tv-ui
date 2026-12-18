@@ -125,7 +125,9 @@ In the feature suite, the solidtv probe's `layout()` (`flexLayout` in
 children children first, so a box with no length takes its children's once theirs are known; a child
 with no length (a text not measured yet) counts as 0, never `NaN`, which would leave every node under it
 at no place the pointer can hit. Read a point to hover or click from `host().bounds(node)` after
-`layout()`, not from `drawn`.
+`layout()`, not from `drawn`. A list's scroll moves the list's own `x` or `y`, which the harness places
+only when the list is not a flex child: a spec that clicks a row after scrolling it puts the row in a
+plain `Box` and calls `layout()` after the scroll, or the click lands on where the cards were.
 
 `packages/adapter-solidtv/test/scroll.test.tsx` tests the `scroll` extension (wheel, trackpad,
 Scroll Bar drag, chaining, `revealFocus`). It replaces `requestAnimationFrame` with a fake clock
@@ -249,8 +251,8 @@ ends; entry, leaving and an instant focus; the wheel and a drag; a Content Rail'
 the card with its corners, held keys that leave no empty place, a page appended at the row's end; a
 vertical list that rings only each row's thumbnail; a Card Grid's mask on its artwork, sliding between
 columns and holding its row, held keys in all four directions, Back, the wheel and a drag), `scrollPastEnd` (the place kept to the
-row's last item, entry and an instant focus at the end, the wheel and a drag stopping where the keys
-stop, a Content Rail's still mask with Back at its last card and held keys both ways, a Card Grid
+row's last item, entry and an instant focus at the end, the wheel, a drag, a swipe's glide and the
+bar stopping at the row's own end while only the keys run past it, a Content Rail's still mask with Back at its last card and held keys both ways, a Card Grid
 holding its row to the last), `scrollMargin` (Down and Up keeping the room at each end as little as
 it takes, a number with `scroll="auto"`, an instant focus to a far row, the arrow after the wheel
 landing between the margins, a click that moves nothing, `fixedFocus` winning, and rails with masks in

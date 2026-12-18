@@ -7,16 +7,15 @@
 // change, never per frame, and does nothing when the focus is in view.
 // Opt-in, with the adapter's `view` and `onScroll` (a long grid makes only the rows near the view with
 // them): `createRendererWith([reveal], options, target)`, from `@tv-ui/adapter-solidtv/reveal`.
-// The `scroll` extension applies it too. A click (or a tap) that focuses an item a list cuts at either
-// edge scrolls that list, eased, as little as it takes for the item to show in full, the list's start
-// padding and its inset from the stage's start (or its clipping parent's edge) left around it; an item
-// that shows in full stays where it is.
+// The `scroll` extension applies it too. A click (or a tap) scrolls no list: the item it focuses stays
+// where it shows, even when a list cuts it at an edge; only the keys (and focus given without the
+// pointer) move a list.
 import { createEffect, createRoot, runWithOwner } from "solid-js";
 import { Config, ElementNode, activeElement } from "@solidtv/solid";
 import type { HostAdapterExtension, HostListState } from "@tv-ui/base";
 import { appSelected, listHooks } from "./list-hooks";
 import { withoutAnimation } from "./instant";
-import { absOf, axisOf, isList, listView, onScroll, orientationOf, placeOf, restOf, restingMetrics, scrolled, sizeOf, view, type ListNode } from "./view";
+import { absOf, axisOf, isList, onScroll, orientationOf, placeOf, restOf, restingMetrics, scrolled, sizeOf, view, type ListNode } from "./view";
 import { catchUp, type Orientation } from "@tv-ui/core";
 
 /**
@@ -175,47 +174,7 @@ export function revealNode(node: ElementNode): void {
   }
 }
 
-/**
- * Where `list` would rest for a clicked `child` it cuts to show in full, as little as it takes, or
- * `null` when the child shows in full (on the stage and in every clipping parent) or the list does not
- * scroll (`scroll="none"`, or its children fit). Around the child it leaves the list's start padding
- * (where its first child starts) and, at its end, the list's inset from the stage's start too, which
- * is the space the list keeps after its last child: a chip cut at a row's right edge ends where the row
- * would end scrolled to its end, one cut at its left edge starts where the first chip starts.
- */
-export function clickOffset(list: ElementNode, child: ElementNode, o: Orientation = orientationOf(list)): number | null {
-  if (list.scroll === "none") return null;
-  const length = (child[sizeOf(o)] as number) || 0;
-  const shown = view(child, o);
-  if (shown.start <= 0.5 && shown.end >= length - 0.5) return null;
-  const metrics = restingMetrics(list, o);
-  if (metrics.content <= metrics.viewport + 0.5) return null;
-  const first = list.children.find((c): c is ElementNode => c instanceof ElementNode);
-  const lead = Math.max(0, first ? (first[axisOf(o)] as number) || 0 : 0);
-  const start = (child[axisOf(o)] as number) || 0;
-  const max = Math.max(0, metrics.content - metrics.viewport);
-  // Before the view: to its start; after it: its end before the list's own end, the inset left after it.
-  const next = Math.min(max, Math.max(0, shown.start > 0.5 ? start - lead : start + length + lead + listView(list, o).trail - metrics.viewport));
-  return Math.abs(next - metrics.offset) < 0.5 ? null : next;
-}
-
-/**
- * Scrolls each list around a clicked `node` that cuts it, eased, just enough to show it in full (see
- * {@link clickOffset}). A list whose child is a group wider than its view (a row of buttons and a
- * timecode) does not move while the clicked node itself shows in full.
- */
-export function revealClicked(node: ElementNode): void {
-  for (let child = node, list = node.parent; list; child = list, list = list.parent) {
-    if (!isList(list)) continue;
-    const o = orientationOf(list);
-    const shown = view(node, o);
-    if (child !== node && shown.start <= 0.5 && shown.end >= ((node[sizeOf(o)] as number) || 0) - 0.5) continue;
-    const next = clickOffset(list, child, o);
-    if (next !== null) restList(list, o, next);
-  }
-}
-
-// The node a click focused: the reveal for keys leaves it alone, and only a list that cuts it scrolls.
+// The node a click focused: the reveal leaves it where it shows, and no list scrolls for it, even one that cuts it.
 let pressed: ElementNode | undefined;
 /** Marks the focus the pointer is about to give `node`, which the reveal leaves alone. */
 const focusedByPointer = (node: ElementNode) => void (pressed = node);
@@ -256,7 +215,7 @@ function watchFocus(): void {
         pressed = undefined;
         fresh = undefined;
         if (!(node instanceof ElementNode)) return;
-        if (skip) return revealClicked(node);
+        if (skip) return;
         fresh = node;
         if (node !== instant) instant = undefined;
         clearTimeout(settle);

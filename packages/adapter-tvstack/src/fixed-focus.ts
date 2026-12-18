@@ -2,8 +2,9 @@
 // under it, and tells a focus mask (`onFocusPlace`) where the focus shows, as under adapter-solidtv.
 // A key that moves the focus in such a list moves the row, not the focus, until the list cannot
 // scroll further (near its start and its end); focus that enters it, or comes back on Back, is
-// brought to its place the same way, and so is an item a click or a tap focuses. Event-driven: it runs once per
-// focus change and per list move, never per frame on its own.
+// brought to its place the same way. An item a click or a tap focuses stays where it shows: the row
+// does not move, and the mask goes to the item; the next key brings the focus back to the place.
+// Event-driven: it runs once per focus change and per list move, never per frame on its own.
 // Opt-in: `render(app, renderer, { extensions: [fixedFocus] })`, from `@tv-ui/adapter-tvstack/fixed-focus`.
 // Without it, `fixedFocus` is ignored (the list scrolls as its `scroll` says) and no place is reported.
 import type { Node } from "@tv-stack/renderer";
@@ -85,24 +86,24 @@ export const fixedFocus: HostAdapterExtension = (adapter) => {
   // While this extension scrolls a list itself, the place it reports is the one that counts.
   let holding = false;
   const { focused: prevFocused, scrolled: prevScrolled, laidOut: prevLaidOut } = k.hooks;
-  const hold = (node: Node | null, instant: boolean) => {
+  const hold = (node: Node | null, instant: boolean, click = false) => {
     holding = true;
     try {
-      holdAll(node, instant);
+      holdAll(node, instant, click);
     } finally {
       holding = false;
     }
   };
-  const holdAll = (node: Node | null, instant: boolean) => {
+  const holdAll = (node: Node | null, instant: boolean, click: boolean) => {
     for (const [list, m, slot, child] of fixedAround(k, node)) {
-      // A click brings what it focused to the slot too, as a key would.
-      const offset = fixedOffset(k, list, m, slot, child);
+      // A click's focus moves no list: the mask goes to where the item shows.
+      const offset = click ? m.offset : fixedOffset(k, list, m, slot, child);
       if (Math.abs(offset - m.offset) >= 0.5) k.setOffset(list, offset, !instant);
       if (node) report(list, m, child, node, instant);
     }
   };
   k.hooks.focused = (node, byPointer, instant) => {
-    // A click goes to the slot once the reveal has placed it. Any other focus is placed here first: what
+    // A click's focus stays where it shows. Any other focus is placed here first: what
     // the other extensions place around it (a page's margins) goes by where it shows in this list then,
     // in whatever order they were applied.
     if (byPointer) prevFocused?.(node, byPointer, instant);
@@ -112,7 +113,7 @@ export const fixedFocus: HostAdapterExtension = (adapter) => {
       if (call && !(node && contains(p, node))) kitCall(() => call(null));
     }
     last = node;
-    hold(node, !!instant);
+    hold(node, !!instant, byPointer);
     if (!byPointer) prevFocused?.(node, byPointer, instant);
   };
   k.hooks.scrolled = (list) => {

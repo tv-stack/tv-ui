@@ -477,13 +477,16 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   to where its arrows would rest it (`auto`/`always` to its start, `center` centered, `edge` as little
   as it takes) and selects it, so the next arrow goes on from there (`revealNode` in
   `packages/adapter-solidtv/src/reveal.ts`, run once per focus change and again when a list around a
-  just-given focus lays out, never per frame). A click's (or a tap's) focus is revealed its own way:
-  an item in full view stays where it is, and only a list that cuts it (on the stage or in a clipping
-  parent, read through `view`) scrolls, eased, as little as it takes for it to show in full, with the
-  list's start padding (its first child's start) and, at its end, the list's inset from the stage's
-  start (the space it keeps after its last child) around it (`clickOffset` and `revealClicked` in
-  each adapter's `reveal.ts`; a list whose child is a group longer than its view, such as a toolbar's
-  buttons and a timecode in one row, does not move while the clicked node itself shows in full; specs `reveal: a click on a chip …` in `test/features.tsx`). It is the opt-in
+  just-given focus lays out, never per frame). A click's (or a tap's) focus scrolls no list, not even
+  one that cuts it at an edge: the item stays where it shows, so a row a card was opened from is where
+  it was on Back (the pointer's focus is marked by `listHooks.pointerFocus` under adapter-solidtv and
+  `byPointer` in `k.hooks.focused` under adapter-tvstack; the reveal, `fixedFocus` and `scrollMargin`
+  each leave it alone, also when a list lays out after it). Only the keys and focus given without the
+  pointer move a list; specs `reveal: a click on a chip …`, `reveal: a tap on a chip …` and "a click
+  focuses and presses what it lands on, and scrolls no list…" in `test/features.tsx`. Under
+  adapter-solidtv a list moves its own box as it scrolls, so the pointer's hit test (`hitPath` in
+  `src/press.ts`, `reaches`) also enters a list whose child holds the point when the list's box does
+  not: a scrolled row's last cards take clicks. It is the opt-in
   `reveal` extension (`@tv-ui/adapter-solidtv/reveal`), which `scroll` applies too; a TV-only app
   that gives focus back to far items or shows a long grid adds it. The OTT app lists it first. With the
   opt-in `nearestVisible` (`@tv-ui/adapter-solidtv/focus-entry`, after `scroll`), a key into a
@@ -529,8 +532,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `null` for none.
 - Scrolled to its end, a list leaves after its last item the space it leaves before its first: its
   inset from the stage's start (a rail at `x={64}` ends 64 before the right edge, at any stage size),
-  or its clipping parent's end, plus its own end `padding`. Keys, the wheel, a drag and the bar stop
-  there alike: `holdWhileFits` in `packages/adapter-solidtv/src/host.tsx` sets the list's `endOffset`
+  or its clipping parent's end, plus its own end `padding`. Keys, the wheel, a trackpad, a drag, a
+  swipe and their glide, and the bar stop there alike, the last item flush against that end and never
+  further (spec "scroll: the wheel, a drag, its glide and a swipe's glide stop with a row's last item
+  flush…"; with `scrollPastEnd` only the keys go past it, below): `holdWhileFits` in `packages/adapter-solidtv/src/host.tsx` sets the list's `endOffset`
   on layout and on each selection (no work per frame), and `listView` in
   `packages/adapter-solidtv/src/scroll.ts` reads the same end for the pointer; change both together.
   A list at the stage's edge that needs room after its last row gets end `padding`. A screen's page
@@ -633,9 +638,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 - Fixed focus is opt-in: a List's `fixedFocus` (`true`, or the index of the item whose place the
   focus keeps) holds the focus at one place while the list scrolls under it: past that place each
   arrow moves the row by one item; near its start and end, where it cannot scroll further, the focus
-  moves along it; focus that enters it (a key, `useFocus`, focus memory on Back) and the item a click
-  or a tap focuses are brought to the place, as a key would bring them, and the wheel, a drag and a bar still scroll it by pixels (the
-  next arrow brings the focus back). With it the list reports where its focused node will show
+  moves along it; focus that enters it (a key, `useFocus`, focus memory on Back) is brought to the
+  place, as a key would bring it; an item a click or a tap focuses stays where it shows (the row does
+  not move; the place reported, and so the mask, is the item's), and the wheel, a drag and a bar still
+  scroll it by pixels (the next arrow brings the focus back). With it the list reports where its focused node will show
   (`onFocusPlace`: `x`, `y`, `width`, `height` in the list's own box as it rests, `instant` for a focus
   given at once, `null` when the focus leaves): the focused node's own box, wherever it sits in the
   list's child (a card in a grid's row, the thumbnail of a row with its text beside it), summed up
@@ -686,9 +692,14 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   an app with fixed focus alone carries 0 B of it. It lengthens the list itself: under
   adapter-solidtv it grows the list's end padding (`paddingRight`/`paddingBottom` on top of its own
   `padding`) when the list lays out, and @solidtv/solid's flex fits the list to it; under
-  adapter-tvstack it wraps `k.geometry`. Every reader of the list's length (the keys, the reveal, the
-  wheel, a drag, a bar, `listState`, focus memory) then stops where the last child sits at the place,
-  with no change to the shared code. Specs `scrollPastEnd:` in `test/features.tsx`; size apps
+  adapter-tvstack it wraps `k.geometry`. Every reader of the list's length for the keys (the keys, the
+  reveal, `listState`, focus memory) then stops where the last child sits at the place, with no change
+  to the shared code. The pointer does not run past the end: the wheel, a trackpad, a drag, its glide,
+  a swipe and a bar stop with the last child flush against the list's own end (its inset after it),
+  as without `scrollPastEnd`, reading the list without the extra length (`listHooks.pastEnd` under
+  adapter-solidtv, `k.ownGeometry` under adapter-tvstack, in each adapter's `scrollMetrics`); once the
+  keys took the list past that end, the pointer goes back toward the start but no further on (spec
+  `scrollPastEnd: the wheel, a drag, a swipe's glide and the bar stop at the row's own end…`). Specs `scrollPastEnd:` in `test/features.tsx`; size apps
   `scroll-past-end` and `tvstack-scroll-past-end`, measured against the fixed-focus apps (a size app's
   `// vs:` names any app), and only they may hold it (`SCROLL_PAST_END` in `scripts/size-check.mjs`).
   When the frame clips, the clip cuts the List
@@ -724,7 +735,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `nearestVisible` focus counts only what shows between the margins (`zoneOf` / `zones.of` in
   `packages/adapter-solidtv/src/view.ts`, `k.zone` in `packages/adapter-tvstack/src/kit.ts`, set by the
   extension), so the arrow after a pointer scroll lands clear of them and nothing moves. The wheel, a
-  drag and a bar scroll as always; a click follows the reveal (only a list that cuts the child moves).
+  drag and a bar scroll as always; a click or a tap moves no list, as under the reveal (and a list that
+  lays out after it is not put back between the margins).
   With `align: "center"` (core's `centerInMargin`; a first child that fits in the view, a billboard, is centred whole,
   so the rows inside it never scroll the page past its start) each key puts the focused row (the innermost child
   of a list along the same axis: a rail, a grid's row) at the view's middle instead, never before the
@@ -1189,6 +1201,12 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   unasked. A webOS package needs `disableBackHistoryAPI: true` (the `tvs` CLI's default), or
   webOS goes back in the history as well. An app never calls `history.back()` itself. Specs `back:` in
   `test/features.tsx` (both adapters); its cost is in `app-router`.
+- The focus memory (`useFocusMemory`, `packages/app/src/focus-memory.ts`) reads the way to a new focus,
+  and the lists around it, as the focus changes (in its effect's compute, before the update's nodes go
+  in or out) and keeps them for the entry shown then: a click or a tap that focuses a card and opens a
+  screen in the same update is kept for the screen it was on, so Back shows that card focused where it
+  showed and its row where it was (spec "back after a click or a tap…" in `test/features.tsx`, both
+  adapters, a plain row and one with fixed focus).
 - An FPS counter is opt-in: `FpsMeter` from `@tv-ui/app/fps`, last in the app's frame (`enabled`
   and `position` follow their props; `graph` adds a frame-time graph). Counting a frame allocates
   nothing (`createFrameMeter`: typed arrays made once) and the text changes `interval` apart (250 ms),

@@ -1,7 +1,9 @@
 // Scrolling past the end, as under adapter-solidtv: a list with `fixedFocus` and `scrollPastEnd` runs
 // on past its last child, so the focus keeps its place up to the end and the last children come to
-// that place too. It lengthens the list's geometry, which the keys of `fixedFocus`, the reveal, the
-// wheel, a drag, a bar, `listState` and the focus memory all read, so each stops at that end.
+// that place too. It lengthens the list's geometry, which the keys of `fixedFocus`, the reveal,
+// `listState` and the focus memory read, so each stops at that end. The pointer's scrolling (the wheel,
+// a drag, a glide, a bar) stops where the list ends without it, the last child against the view's end
+// (`k.ownGeometry`, read by ./scroll), and never goes past it.
 // Opt-in: `render(app, renderer, { extensions: [scrollPastEnd] })`, from
 // `@tv-ui/adapter-tvstack/scroll-past-end`. It applies `fixedFocus` too.
 import type { HostAdapterExtension } from "@tv-ui/base";
@@ -20,6 +22,7 @@ export const scrollPastEnd: HostAdapterExtension = (adapter) => {
   if (applied.has(k)) return adapter;
   applied.add(k);
   const geometry = k.geometry;
+  k.ownGeometry = geometry;
   k.geometry = (list) => {
     const g = geometry(list);
     const m = metas.get(list);
