@@ -34,8 +34,8 @@ export const TV_STAGE = { width: 1920, height: 1080 };
 export const TOUCH_MIN = { width: 960, height: 540 };
 /** CSS pixels per stage pixel on a phone or a tablet: the theme's 30px body text reads at 15px. */
 export const TOUCH_SCALE = 0.5;
-/** The most device pixels per CSS pixel the canvas draws at on a phone or a tablet. */
-export const TOUCH_MAX_DPR = 2;
+/** The most device pixels per CSS pixel the canvas draws at on a phone or a tablet: a 3x phone's own. */
+export const TOUCH_MAX_DPR = 3;
 /** The most device pixels the canvas holds on a phone or a tablet (2560x1440). */
 export const TOUCH_MAX_PIXELS = 2560 * 1440;
 /**
@@ -45,7 +45,6 @@ export const TOUCH_MAX_PIXELS = 2560 * 1440;
  * fill and the image bytes to decode and upload.
  */
 export const TV_MAX_PIXELS = 1920 * 1080;
-
 /** The stage: what the screens lay out to, and how it is drawn in the window. */
 export interface Stage {
   /** Width in stage pixels: 1920 or more on a TV or a desktop, 960 or more on a phone. */
@@ -74,8 +73,8 @@ export function stageFor(width: number, height: number, touch: boolean): { ratio
 /**
  * The canvas's device pixels per CSS pixel: the screen's (`dpr`); on a TV (`tv`) within
  * {@link TV_MAX_PIXELS}, never under 1; on a phone or a tablet at most {@link TOUCH_MAX_DPR} and
- * within {@link TOUCH_MAX_PIXELS}, so a 3x phone does not hold a canvas of nine pixels per CSS pixel
- * (its text still reads sharp at 2x).
+ * within {@link TOUCH_MAX_PIXELS}, so a large tablet does not hold a canvas of nine pixels per CSS
+ * pixel. A pinched page draws more: `zoomedPixelRatio` (`@tv-ui/app/pixel-ratio`).
  */
 export function pixelRatioFor(width: number, height: number, dpr: number, touch: boolean, tv = false): number {
   if (tv) return Math.max(1, Math.min(dpr, Math.sqrt(TV_MAX_PIXELS / (width * height))));

@@ -35,6 +35,10 @@
       "types": "./dist/viewport.d.ts",
       "import": "./dist/viewport.js"
     },
+    "./pixel-ratio": {
+      "types": "./dist/pixel-ratio.d.ts",
+      "import": "./dist/pixel-ratio.js"
+    },
     "./router": {
       "types": "./dist/router.d.ts",
       "import": "./dist/router.js"

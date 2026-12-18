@@ -9,6 +9,8 @@ import { internalOf } from "../src/kit";
 import { Card } from "@tv-ui/block/card";
 import { truncate } from "../src/truncate";
 import { mount } from "./harness";
+import { image } from "../src/image";
+import { liveViewport } from "../src/live-viewport";
 
 const key = (k: string) => ({ key: k, shift: false, ctrl: false, alt: false, meta: false, repeat: false });
 
@@ -238,6 +240,42 @@ describe("adapter-tvstack", () => {
       expect(await draw(2)).toEqual({ canvas: [28, 24], picture: [14, 12], src: "data:image/png;base64,28x24" });
       expect((await draw(1.5)).canvas).toEqual([21, 18]);
       expect((await draw(0.5)).canvas).toEqual([14, 12]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  test("an SVG is drawn again when the stage takes another pixel ratio (a browser zoom, a pinch), and only then", async () => {
+    const sizes: [number, number][] = [];
+    const canvas = () => {
+      const c = { width: 0, height: 0, getContext: () => ({ drawImage: () => sizes.push([c.width, c.height]), fillRect() {} }), toDataURL: () => `data:image/png;base64,${c.width}x${c.height}` };
+      return c;
+    };
+    vi.stubGlobal("document", { createElement: (tag: string) => (tag === "canvas" ? canvas() : null) });
+    class Loaded extends EventTarget {
+      naturalWidth = 24;
+      naturalHeight = 24;
+      crossOrigin = "";
+      set src(_: string) {
+        queueMicrotask(() => this.dispatchEvent(new Event("load")));
+      }
+    }
+    vi.stubGlobal("Image", Loaded);
+    vi.stubGlobal("devicePixelRatio", 1);
+    try {
+      const { adapter, root, settle, dispose } = await mount(() => <HostImage src="icon.svg" svg width={14} height={12} />, { extensions: [image, liveViewport] });
+      await settle();
+      expect(sizes).toEqual([[14, 12]]);
+      // The same ratio again (a resize of the window alone): nothing is drawn.
+      adapter.setViewport!(1280, 720, { ratio: 1, pixelRatio: 1 });
+      await settle();
+      expect(sizes).toEqual([[14, 12]]);
+      vi.stubGlobal("devicePixelRatio", 2.5);
+      adapter.setViewport!(1280, 720, { ratio: 1, pixelRatio: 2.5 });
+      await settle();
+      expect(sizes).toEqual([[14, 12], [35, 30]]);
+      expect(root.children[0]!.src).toBe("data:image/png;base64,35x30");
+      dispose();
     } finally {
       vi.unstubAllGlobals();
     }

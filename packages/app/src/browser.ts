@@ -40,9 +40,9 @@ export interface BrowserOptions {
    */
   ignoreTarget?: TargetFilter;
   /**
-   * Starts the app again when the window's size or zoom changes (300 ms after the last change):
-   * renderers fix the stage's size when they start. On a phone or a tablet only a new width counts
-   * (it turned): the browser's bars and the on-screen keyboard change the height alone, and the stage
+   * Starts the app again when the window's size, its zoom or the screen's pixel ratio changes (300 ms
+   * after the last change), so the canvas is drawn sharp for it: renderers fix the stage's size when
+   * they start. On a phone or a tablet only a new width or pixel ratio counts (it turned): the browser's bars and the on-screen keyboard change the height alone, and the stage
    * stays as it is under them. A TV's window never changes, so it never runs there. Set `false` when
    * tracking live resizes with `createViewport`. Default `true`.
    */
@@ -101,14 +101,22 @@ export function setupBrowser(options: BrowserOptions = {}): () => void {
   }
   if (options.reloadOnResize !== false) {
     const touch = isTouch();
-    const size = () => (touch ? `${innerWidth}` : `${innerWidth}x${innerHeight}@${devicePixelRatio}`);
+    const size = () => `${touch ? innerWidth : `${innerWidth}x${innerHeight}`}@${devicePixelRatio}`;
     const started = size();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    listen("resize", () => {
+    const changed = () => {
       clearTimeout(timer);
       timer = setTimeout(() => size() !== started && location.reload(), 300);
+    };
+    listen("resize", changed);
+    // Another `devicePixelRatio` with no resize (the window moved to another screen): a query for the
+    // one at start stops matching. `addListener`: what every browser has, an old TV's included.
+    const screen = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+    screen.addListener(changed);
+    cleanups.push(() => {
+      clearTimeout(timer);
+      screen.removeListener(changed);
     });
-    cleanups.push(() => clearTimeout(timer));
   }
   return () => {
     for (const stop of cleanups) stop();

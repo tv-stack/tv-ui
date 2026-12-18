@@ -231,10 +231,12 @@ by default (owner rule 2):
   stage pixels it would draw 30px text at 6 CSS pixels. Screens must therefore lay out at 960 wide:
   no row wider than `stage.width` less the insets (the blocks shrink their text column, poster and
   avatars on a narrow stage; `Shell` drops the wordmark under 1200 wide).
-- **The canvas has a pixel budget** (`pixelRatioFor`): at most 2 device pixels per CSS pixel and
-  2560x1440 device pixels, set as `devicePhysicalPixelRatio`. A 3x phone held upright then holds a
-  canvas of 780x1688 (1.3 million pixels, about 5 MB a buffer) instead of 1170x2532 (3 million,
-  12 MB), and its text still reads sharp. On a TV (`isTV`) it is at most 1920x1080 device pixels
+- **The canvas has a pixel budget** (`pixelRatioFor`): at most 3 device pixels per CSS pixel
+  (`TOUCH_MAX_DPR`) and 2560x1440 device pixels (`TOUCH_MAX_PIXELS`), set as
+  `devicePhysicalPixelRatio`. A 3x phone held upright draws at its own ratio (1170x2532, 3 million
+  pixels, sharp text); a large tablet is held at 2560x1440. A pinch of the page draws more only
+  under `createViewport` (`zoomedPixelRatio`: up to 3840x2160 and 4096 a side, `ZOOM_MAX_PIXELS`,
+  `ZOOM_MAX_SIDE`); the app's own pages turn page zoom off. On a TV (`isTV`) it is at most 1920x1080 device pixels
   (`TV_MAX_PIXELS`): a TV that reports 2 device pixels per CSS pixel still shows its page on a
   1080p plane, so a bigger canvas only costs fill, and images sized by `stage.pixelRatio` twice as
   wide to decode and upload.
@@ -242,8 +244,10 @@ by default (owner rule 2):
   sets `maximum-scale=1, user-scalable=no`, and leaves `viewport-fit` at `auto`, so the browser
   keeps the page out of the notch and the home bar; the body's color fills those strips.
 - **Turning the phone starts the app again** at the new size (`setupBrowser`): the renderer fixes
-  its size when it starts. Only a new width counts: the browser's bars and the on-screen keyboard
-  change the height alone, and the stage stays as it is under them.
+  its size when it starts. Only a new width or pixel ratio counts: the browser's bars and the
+  on-screen keyboard change the height alone, and the stage stays as it is under them. On a desktop a
+  new size, zoom or pixel ratio (the window moved to another screen, told by a `resolution` media
+  query that stops matching) starts it again, so the canvas is drawn sharp for it.
 - **Back to the remote**: the start adds `nearestVisible` (`@tv-ui/adapter-solidtv/focus-entry`,
   after `scroll`): after the mouse or a finger scrolled a rail, a key that enters that rail lands on
   the card that shows nearest the focus instead of scrolling back to the remembered one, and an

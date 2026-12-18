@@ -96,6 +96,9 @@ const LIVE_VIEWPORT = /\/adapter-(solidtv|tvstack)\/dist\/live-viewport\.js$/;
 const LIVE_TEXTURE = /\/live-texture\/|\/adapter-(solidtv|tvstack)\/dist\/live-texture\.js$/;
 // Reactive viewport tracking (`@tv-ui/app/viewport`): only app-viewport may hold it.
 const APP_VIEWPORT = /\/app\/dist\/viewport\.js$/;
+// The pixel ratio and the pinch followed (`@tv-ui/app/pixel-ratio`): only app-viewport (createViewport
+// uses it) and app-pixel-ratio may hold it.
+const PIXEL_RATIO = /\/app\/dist\/pixel-ratio\.js$/;
 // NumberInput horizontal drag-to-scrub: only number-input-scrub may hold it; plain number-input must not.
 const NUMBER_SCRUB = /\/number-input\/scrub\/|\/core\/dist\/number-scrub\//;
 // A dialog's drag to close: only the app named for it (dialog-drag) may hold it; a Dialog, an
@@ -296,6 +299,10 @@ for (const file of apps) {
   if (name !== "app-viewport") {
     const held = r.modules.filter((m) => APP_VIEWPORT.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains reactive viewport code it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (name !== "app-viewport" && name !== "app-pixel-ratio") {
+    const held = r.modules.filter((m) => PIXEL_RATIO.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains pixel ratio tracking it does not import:\n    ${held.join("\n    ")}`);
   }
   if (name !== "number-input-scrub") {
     const held = r.modules.filter((m) => NUMBER_SCRUB.test(m.replaceAll("\\", "/")));

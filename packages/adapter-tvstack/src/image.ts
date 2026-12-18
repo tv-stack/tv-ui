@@ -6,7 +6,7 @@
 // loaded every picture a second time to learn them: a TV, whose HTTP cache may be off, downloaded each
 // twice. What the renderer cannot draw is drawn here from the browser's own load of the file: an SVG (to
 // a bitmap at the box's size times the stage's pixel ratio) and a tint (into the bitmap).
-import { createRenderEffect, untrack, type Element } from "solid-js";
+import { createRenderEffect, onCleanup, untrack, type Element } from "solid-js";
 import { Node } from "@tv-stack/renderer";
 import type { HostAdapter, HostAdapterExtension, HostImageProps } from "@tv-ui/base";
 import { KitNode, call, internalOf, probeImage } from "./kit";
@@ -17,6 +17,13 @@ const isPlain = (tint: string) => /^#ffffff(ff)?$/i.test(tint);
 /** Adds `Image`: what the kit's Image, Avatar and Icon draw pictures with. */
 export const image: HostAdapterExtension = (adapter) => {
   const k = internalOf(adapter);
+  // The SVGs shown: drawn again for another pixel ratio (`liveViewport`: a browser zoom, a pinch).
+  const drawn = new Set<() => void>();
+  const before = k.hooks.ratio;
+  k.hooks.ratio = () => {
+    before?.();
+    drawn.forEach((paint) => paint());
+  };
   function Image(props: HostImageProps & Record<string, any>): Element {
     return untrack(() => {
       const node = new KitNode();
@@ -62,6 +69,8 @@ export const image: HostAdapterExtension = (adapter) => {
       let loaded: { img: HTMLImageElement; src: string } | null = null;
       let probing: string | undefined;
       let tint = "#ffffffff";
+      // What the bitmap was drawn for: nothing is drawn again while it holds.
+      let made = "";
       /** The browser's own load of `src`, for an SVG or a tint, made once per source. */
       const probe = (src: string) => {
         if (probing === src) return;
@@ -94,12 +103,16 @@ export const image: HostAdapterExtension = (adapter) => {
         // An SVG is drawn at its box's size times the device pixels per stage pixel (never below 1),
         // as @solidtv/renderer draws one, so thin strokes stay sharp on a high-density screen.
         const ratio = isSvg ? Math.max(1, k.stage.ratio ?? globalScope.devicePixelRatio ?? 1) : 1;
+        const key = `${src} ${tint} ${picture._w}x${picture._h}@${ratio}`;
+        if (key === made) return;
+        made = key;
         picture.src = rasterize(img, isSvg ? Math.ceil(picture._w * ratio) : img.naturalWidth || picture._w, isSvg ? Math.ceil(picture._h * ratio) : img.naturalHeight || picture._h, plain ? null : tint) ?? src;
       };
       createRenderEffect(
         () => [props.src, !!props.svg, props.width ?? props.style?.width, props.height ?? props.style?.height, props.fit ?? "fill"] as const,
         ([src, svg, , , mode]) => {
           if (src !== current) {
+            made = "";
             told = false;
             natural = null;
             loaded = null;
@@ -129,6 +142,8 @@ export const image: HostAdapterExtension = (adapter) => {
           paint();
         },
       );
+      drawn.add(paint);
+      onCleanup(() => drawn.delete(paint));
       return node as unknown as Element;
     });
   }

@@ -91,8 +91,18 @@ Not every app wants these, so they are subpaths an app imports, never defaults:
 - **Live resize** (`@tv-ui/app/viewport`): `createViewport()`, called inside the app, makes the stage
   follow the window and its pixel ratio with no reload. The start gets `add: [liveViewport]` (from
   `@tv-ui/adapter-solidtv/live-viewport` or `@tv-ui/adapter-tvstack/live-viewport`) and
-  `browser: { reloadOnResize: false }`; screens lay out to `useViewport()`, not `stage`. Size app
-  `app-viewport`, the only one allowed to hold it (`APP_VIEWPORT` in `scripts/size-check.mjs`).
+  `browser: { reloadOnResize: false }`; screens lay out to `useViewport()`, not `stage`. A pinch of
+  the page draws the canvas again, sharp, once it settles (`zoom`, `settle`: 150 ms; the stage keeps
+  its size). Size app `app-viewport`, the only one allowed to hold it (`APP_VIEWPORT` in
+  `scripts/size-check.mjs`).
+- **Sharp when zoomed** (`@tv-ui/app/pixel-ratio`): `watchPixelRatio(onChange, { zoom, settle })`
+  tells the screen's pixel ratio and the page's pinch (`visualViewport.scale` of the top page, so a
+  preview in an iframe follows its page) once they settle, and nothing while they hold;
+  `zoomedPixelRatio` caps the canvas (`ZOOM_MAX_PIXELS`, `ZOOM_MAX_SIDE`); `afterSettle(fn, ms)` draws
+  again sharp after a gesture of the app's own (show the last frame scaled while it moves).
+  `createViewport` uses it; an app's own canvas (a video preview) can too. The docs previews follow
+  both (`website/src/previews/stages/solidtv.tsx`). Size app `app-pixel-ratio`; only it and
+  `app-viewport` may hold it (`PIXEL_RATIO`).
 - **A desktop app** (an editor): `createStage({ desktop: true })` with `createViewport({ desktop: true })`,
   `browser: { inputMode: false, preventZoom: true }`, the adapter's `desktop` extension (a held cursor,
   global shortcuts, the input method beside the caret, tooltips on hover), `desktopDarkTheme` /

@@ -4,6 +4,7 @@
 import { createSignal, onCleanup, type Accessor } from "solid-js";
 import { useHost } from "@tv-ui/base";
 import { createStage, isTouch, type Stage, type StageOptions } from "./stage";
+import { readPixelRatio, watchPixelRatio, zoomedPixelRatio } from "./pixel-ratio";
 
 export interface ViewportOptions extends StageOptions {
   /** Custom stage computation for the current window. Default: `createStage({ desktop })`. */
@@ -12,14 +13,21 @@ export interface ViewportOptions extends StageOptions {
   debounce?: number;
   /** Called after the stage has a new size, scale or pixel ratio. */
   onResize?: (stage: Stage) => void;
+  /**
+   * Draws the canvas sharp for the page's pinch zoom (`visualViewport.scale`) once the pinch settles
+   * (`settle`), within `ZOOM_MAX_PIXELS`; the stage's size and scale stay. Default `true`.
+   */
+  zoom?: boolean;
+  /** Waits this many milliseconds after a pinch or another pixel ratio before the canvas follows. Default `150`. */
+  settle?: number;
 }
 
 const sameStage = (a: Stage, b: Stage) =>
   a.width === b.width && a.height === b.height && a.ratio === b.ratio && a.pixelRatio === b.pixelRatio;
 
 /**
- * Makes the stage follow the window: its size, the page's zoom and the screen's `devicePixelRatio`
- * (the window moved to another screen). The adapter resizes the renderer (`HostAdapter.setViewport`,
+ * Makes the stage follow the window: its size, the page's zoom, the screen's `devicePixelRatio` (the
+ * window moved to another screen) and a pinch of the page (drawn again sharp once it settles). The adapter resizes the renderer (`HostAdapter.setViewport`,
  * from its `liveViewport` extension), everything laid out with `useViewport()` follows, and nothing
  * reloads. Call it once in the app, under the renderer's `render`, and start with
  * `browser: { reloadOnResize: false }`. Returns the stage; its listeners go with the owner.
@@ -29,7 +37,14 @@ const sameStage = (a: Stage, b: Stage) =>
  */
 export function createViewport(options: ViewportOptions = {}): Accessor<Stage> {
   const host = useHost();
-  const compute = options.compute ?? (() => createStage({ desktop: options.desktop }));
+  const zoom = options.zoom !== false;
+  const compute =
+    options.compute ??
+    (() => {
+      const stage = createStage({ desktop: options.desktop });
+      const now = readPixelRatio(zoom);
+      return { ...stage, pixelRatio: zoomedPixelRatio(stage.pixelRatio, innerWidth, innerHeight, now.dpr, now.zoom) };
+    });
   let last = compute();
   const [current, setCurrent] = createSignal<Stage>(last, { ownedWrite: true });
   const apply = () => host.setViewport?.(last.width, last.height, last);
@@ -40,12 +55,11 @@ export function createViewport(options: ViewportOptions = {}): Accessor<Stage> {
   const keepsHeight = !options.compute && !options.desktop && isTouch();
   let width = innerWidth;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let screen: MediaQueryList | undefined;
   const update = () => {
-    watchScreen();
-    if (keepsHeight && innerWidth === width) return;
+    let next = compute();
+    // The browser's bars or the keyboard: the stage keeps its size, and draws for the pixel ratio now.
+    if (keepsHeight && innerWidth === width) next = { ...last, pixelRatio: next.pixelRatio };
     width = innerWidth;
-    const next = compute();
     if (sameStage(last, next)) return;
     last = next;
     apply();
@@ -57,18 +71,13 @@ export function createViewport(options: ViewportOptions = {}): Accessor<Stage> {
     clearTimeout(timer);
     timer = setTimeout(update, options.debounce);
   };
-  // No event tells of another `devicePixelRatio`: a query for the one now stops matching.
-  const watchScreen = () => {
-    screen?.removeEventListener?.("change", changed);
-    screen = typeof matchMedia === "function" ? matchMedia(`(resolution: ${devicePixelRatio}dppx)`) : undefined;
-    screen?.addEventListener?.("change", changed);
-  };
-  watchScreen();
+  // Another `devicePixelRatio`, or a pinch let go: once it settles.
+  const stop = watchPixelRatio(update, { zoom, settle: options.settle });
   addEventListener("resize", changed);
   onCleanup(() => {
     clearTimeout(timer);
     removeEventListener("resize", changed);
-    screen?.removeEventListener?.("change", changed);
+    stop();
   });
   return current;
 }
