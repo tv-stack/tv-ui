@@ -893,18 +893,37 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   move under reduced motion show at once; after the first place the motion stays set (adapter-solidtv
   applies a new `x` before a new `transition`, so a motion turned on with the move would jump).
   Base Tabs knows only the `TabsIndicatorFeature` type (`packages/base/src/tabs/Tabs.tsx`): with one,
-  it hands the feature its list (each tab then reports `onLayout`), the selected value and the bar's
-  place and fill (`x`, `y`, `grow`, `color`, `radius`), which go to a row frame
-  around the list; the indicator sits in a 0×0 box before the list, so it lies above the bar's fill
-  and below the tabs, and the frame fits the list with no layout jump. The styled Tabs passes the
-  variant's selected look through the slot's `look` (`pill`/`segmented` fill, `underline` line from
-  `place`, `outline` border) and its tabs then draw none of it; focus stays the tab's own (fill or
-  outer ring, no scale). A bar that scrolls its tabs is not followed: keep the default there.
+  it hands the feature its list (`list(hooks)`: `wrap` draws a box around each tab's focusable, each
+  tab then reports `onLayout` through `tab`, and `covered` gives each tab's `TabState.covered`), the
+  selected value and the bar's place, size, fill and clip (`x`, `y`, `width`, `height`, `grow`,
+  `color`, `radius`, `clip`), which go to a row frame around the list (the list itself is clear and
+  does not clip, so it scrolls in the frame and adapter-solidtv finds its clipping parent). Each
+  tab's box is a row that fits it; the first one holds the indicator in a 0×0 box before the tab, so
+  the indicator lies in the list's content, above the bar's fill and below every tab, and scrolls with
+  the tabs; its place is the selected tab's (its box's place plus its own) less the first box's. A
+  box gets `skipFocus` with a disabled tab, so @solidtv/solid's arrows pass it. The styled Tabs passes
+  the variant's selected look through the slot's `look` (`pill`/`segmented` fill, `underline` line
+  from `place`, `outline` border) and its tabs then draw none of it; focus stays the tab's own (fill
+  or outer ring, no scale).
+- A label's selected ink follows the indicator, never the selection: `TabState.covered` (`selected`
+  without an indicator) turns when the indicator covers half of the label's place (the indicator's
+  place on that tab), and back when it leaves half of it. The times are worked out once per move
+  (`cross` in `packages/base/src/tabs/indicator/index.tsx`: the move's progress by bisection on the
+  covered share, then the time by bisection on the motion's curve from core's `easingToFunction`), from
+  where the indicator is when the move starts (a move under way included), and set with timers:
+  nothing runs per frame. The default label and the styled Tabs (`ink`, `badge`) read `covered`; a
+  `tab` render prop should too.
+- A tab the app selects out of the list's view is scrolled into it as the indicator slides there:
+  `view` tells how much of the tab's box shows, and `scroll.scrollTo` (with `listState` for the
+  offset and `parentNode` for the list) eases the list by as little as it takes; it needs the
+  `focusScope`, `reveal` and `scroll` extensions (@tv-ui/app's defaults) and does nothing without them.
+  The focus does not move.
 - adapter-solidtv lays a child out before its flex parent places it, so a `List` calls its children's
   kit `onLayout` again after its own layout (`placeChildren`, `kitLayouts` in
   `packages/adapter-solidtv/src/translate.ts`): each reports only when its place or size changed.
-- Spec "tabs indicator: …" in `test/conformance.tsx` (every adapter, bounds read where the probe
-  has them); unit tests in `packages/base/src/tabs/indicator/indicator.test.tsx`; size app
+- Specs "tabs indicator: …" in `test/conformance.tsx` (every adapter, bounds read where the probe
+  has them: under the selected tab, in a bar that scrolls, the ink's timing) and "scroll: a tab the
+  app selects out of a scrolled bar's view…" in `test/features.tsx`; unit tests in `packages/base/src/tabs/indicator/indicator.test.tsx`; size app
   `tabs-indicator` (vs `tabs`), the only app allowed to hold it (`TABS_INDICATOR` in
   `scripts/size-check.mjs`). Docs: `base/tabs.md` and `component/tabs.md`, en and vi.
 

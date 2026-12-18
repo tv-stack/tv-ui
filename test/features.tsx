@@ -6,8 +6,9 @@
 // with the repo's tests and is not published.
 import { describe, expect, test, vi } from "vitest";
 import { createSignal, Show, type Element } from "solid-js";
-import { Box, Button, Focusable, FocusScope, List, Marquee, Text, Tooltip, createMarqueeTrigger, useCursor, useHost, useMeasureText, useViewport, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostPointerEvent, type HostScrollMetrics, type HostWheelEvent } from "@tv-ui/base";
+import { Box, Button, Focusable, FocusScope, List, Marquee, Tabs, Text, Tooltip, createMarqueeTrigger, useCursor, useHost, useMeasureText, useViewport, type FocusPlace, type HostAdapter, type HostAdapterExtension, type HostNode, type HostPointerEvent, type HostScrollMetrics, type HostWheelEvent } from "@tv-ui/base";
 import { ScrollBar, scrollBar } from "@tv-ui/base/scroll-bar";
+import { tabsIndicator } from "@tv-ui/base/tabs/indicator";
 import { CardGrid } from "@tv-ui/block/grid";
 import { HeroBanner } from "@tv-ui/block/hero";
 import { ContentRail } from "@tv-ui/block/rail";
@@ -584,6 +585,43 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(v.end).toBeGreaterThanOrEqual(400);
       expect(heard).toHaveBeenCalled();
       stop();
+      cleanup();
+    });
+
+    spec("scroll: a tab the app selects out of a scrolled bar's view is scrolled into it, the sliding indicator with it", async () => {
+      const items = Array.from({ length: 10 }, (_, i) => ({ value: `t${i}`, label: `Tab ${i}` }));
+      const [value, setValue] = createSignal("t0");
+      let list: HostNode | undefined;
+      const ui = () => (
+        <Tabs
+          ref={(n: HostNode) => (list = n)}
+          items={items}
+          value={value()}
+          autofocus
+          width={800}
+          clip
+          gap={0}
+          tabStyle={{ width: 200, height: 60 }}
+          indicator={tabsIndicator({ color: "#ffffffff", motion: { duration: 100 } })}
+        />
+      );
+      // @tv-ui/app's defaults: the kit's tree (focusScope), where a node shows (reveal) and scrollTo (scroll).
+      const a = await mount(ui, ["focusScope", "reveal", "scroll"]);
+      const host = a.host();
+      await a.layout();
+      await a.wait(50);
+      const boxes = host.childNodes!(list!);
+      expect(boxes).toHaveLength(10);
+      const indicator = host.childNodes!(host.childNodes!(boxes[0]!)[0]!)[0]!;
+      expect(host.view!(boxes[8]!, "horizontal").end).toBeLessThanOrEqual(0);
+      setValue("t8");
+      await a.wait(600);
+      const v = host.view!(boxes[8]!, "horizontal");
+      expect(v.start).toBeLessThanOrEqual(0);
+      expect(v.end).toBeGreaterThanOrEqual(200);
+      // The focus stays where it was, and the indicator lies under the tab where it shows.
+      expect(a.focused()).toContain("Tab 0");
+      expect(host.view!(indicator, "horizontal")).toEqual(v);
       cleanup();
     });
 

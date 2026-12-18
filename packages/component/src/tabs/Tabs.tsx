@@ -84,13 +84,14 @@ export function Tabs(props: TabsProps) {
   };
   const ink = (s: TabState): Color => {
     if (s.focused && fills()) return focusFill(theme).ink;
-    if (variant() === "pill" && s.selected) return c.primaryForeground;
-    return s.selected || s.focused ? c.foreground : c.mutedForeground;
+    // `covered`: the selected look lies under the label (with a sliding indicator, from when it covers half of it).
+    if (variant() === "pill" && s.covered) return c.primaryForeground;
+    return s.covered || s.focused ? c.foreground : c.mutedForeground;
   };
   // A badge's pill never takes the fill it sits on: the selected pill's primary, a segmented track's secondary.
   const badge = (s: TabState): { fill: Color; ink: Color } => {
-    if (variant() === "pill" && s.selected) return { fill: c.primaryForeground, ink: c.primary };
-    if (variant() === "segmented" && !s.selected && !s.focused) return { fill: c.background, ink: c.foreground };
+    if (variant() === "pill" && s.covered) return { fill: c.primaryForeground, ink: c.primary };
+    if (variant() === "segmented" && !s.covered && !s.focused) return { fill: c.background, ink: c.foreground };
     return { fill: c.secondary, ink: c.secondaryForeground };
   };
   // A row without a width fits what it holds (the padding centers it): the label's column below has
