@@ -443,8 +443,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   component's own on state (a Switch that is on). The look: under a theme and once `usePointer` runs,
   base `Focusable` gives a style sheet without its own `$active` a fade of the whole control, `alpha` at
   `pressAlpha(theme)` (the optional `focus.pressAlpha`, else `PRESS_ALPHA`, 0.72, core's
-  `focus-look.ts`) of its own alpha, with that base `alpha` to fall back to, and a control with no fill
-  of its own (`isClear(color)`: a nav item, a ghost button, a menu row) also the fill `pressFill(theme)`
+  `focus-look.ts`) of its own alpha, with that base `alpha` to fall back to, and a control with no solid
+  fill of its own (`isSheer(color)`: clear or under half opaque, a nav item, a glass button, a menu row) also the fill `pressFill(theme)`
   (the optional `colors.pressed`, else `secondary`). States order on both adapters: hover, active, focus,
   pressed, disabled (adapter-tvstack's `STATES`, adapter-solidtv's `STATE_ORDER` as the Focusable's
   `stateOrder`): the press fill wins over a hover tint, a focused control keeps its focus fill and still

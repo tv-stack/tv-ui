@@ -69,8 +69,8 @@ export interface ThemeTokens {
      */
     hover?: Color;
     /**
-     * The fill a control with no fill of its own (a nav item, a ghost button, a tab, a menu row: its
-     * `color` fully clear) takes while the pointer presses it, under its press fade (`focus.pressAlpha`).
+     * The fill a control with no solid fill of its own (a nav item, a ghost or glass button, a tab, a
+     * menu row: its `color` clear or under half opaque) takes while the pointer presses it, under its press fade (`focus.pressAlpha`).
      * A focused control keeps its focus fill and only fades. Optional: without it `secondary`.
      */
     pressed?: Color;
@@ -102,7 +102,7 @@ export interface ThemeTokens {
      * How opaque a control is while the pointer presses it (a finger down, the mouse's main button
      * held), as CSS's `:active`: the whole control, its ring and content included, at this alpha, so
      * it reads darker on a dark page and lighter on a light one, whatever its fill or picture; a
-     * control with no fill of its own also takes `colors.pressed` meanwhile. Nothing scales or moves.
+     * control with no solid fill of its own also takes `colors.pressed` meanwhile. Nothing scales or moves.
      * Optional: default 0.72 (`PRESS_ALPHA`).
      */
     pressAlpha?: number;
