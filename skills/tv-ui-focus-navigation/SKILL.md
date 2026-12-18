@@ -188,7 +188,9 @@ both smoothed edges let the page through, a hairline in a light picture's corner
 with a focus mask (`focusMask()`, an import of its own that every app with fixed focus turns on). Button-like controls (buttons, tabs, keys, chips, nav and menu items, list rows)
 change their fill instead: `focusFill(theme)` (`colors.focus`, text `colors.focusForeground`) when
 `focusFills(theme, props.focusStyle)` (`focus.buttons`, `"fill"` by default). `focus.ring: "inner"`
-moves the ring inside; `focus.buttons: "ring"` or `focusStyle="ring"` gives a button the ring. An
+moves the ring inside; `focus.buttons: "ring"` or `focusStyle="ring"` gives a button the ring (the
+styled AlertDialog's Cancel and main action do, by the owner's choice: their gray and white fills
+tell them apart, so the focus fill would hide which is which; the exit question is that dialog). An
 outer ring takes no space but a clipping list cuts it: leave `ringReach(theme)` of room.
 `focus.scale` is 1 in `darkTheme` and `lightTheme`: focused items never scale (owner rule 3 in
 `AGENTS.md`), and the ring (or outline) with a fill or brightness change shows focus without moving

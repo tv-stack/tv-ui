@@ -24,20 +24,20 @@
     "gzip": 10485
   },
   "app-router": {
-    "min": 50640,
-    "gzip": 18214
+    "min": 52868,
+    "gzip": 18960
   },
   "app-setup": {
     "min": 22357,
     "gzip": 8718
   },
   "app-solidtv": {
-    "min": 57634,
-    "gzip": 20834
+    "min": 55956,
+    "gzip": 20330
   },
   "app-tvstack": {
-    "min": 76450,
-    "gzip": 28556
+    "min": 75669,
+    "gzip": 28295
   },
   "app-viewport": {
     "min": 26209,

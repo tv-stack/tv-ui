@@ -38,10 +38,12 @@ Phím Return tới trang mà không cần `registerKey` (chỉ các phím media 
 
 ## Hỏi trước khi thoát
 
-Back ở màn hình đầu của ứng dụng TV mở một câu hỏi trước khi ứng dụng rời đi: một [Dialog](/components/dialog) có tiêu đề và mô tả căn giữa, cùng hai nút căn giữa bên dưới, **Exit** và **Cancel**. Focus nằm ở Cancel, nên bấm Back thừa một lần không đóng ứng dụng:
+Back ở màn hình đầu của ứng dụng TV mở một câu hỏi trước khi ứng dụng rời đi: một [Alert Dialog](/components/alert-dialog) với dáng mặc định, một khung tối bo góc có tiêu đề và mô tả căn giữa (mô tả dài xuống dòng, mỗi dòng căn giữa), và hai nút cạnh nhau bên dưới, cùng nhau rộng bằng khung: **Cancel** bên trái màu xám, **Exit** bên phải màu chính (trắng trên giao diện tối). Không có thanh kéo, trên TV, máy tính hay màn hình cảm ứng. Focus nằm ở Cancel, nên bấm Back thừa một lần không đóng ứng dụng; focus hiện bằng vòng quanh nút, không bao giờ phóng to:
 
 - OK trên Cancel, hoặc Back lần nữa, đóng câu hỏi, và focus trở về chỗ cũ (thẻ trên màn hình đầu).
-- Phím trái sang Exit; OK trên đó rời ứng dụng (`exit`).
+- Phím phải sang Exit; OK trên đó rời ứng dụng (`exit`).
+
+<tv-preview name="app/back/exitConfirm"></tv-preview>
 
 Nó hiện ở nơi ứng dụng thoát được: trên LG webOS và Samsung Tizen với `exit` mặc định (`canExit()` từ `@tv-ui/app/back`), và ở mọi nơi khi ứng dụng có `exit` riêng. Trong trình duyệt, Back ở màn hình đầu đi tiếp tới trình duyệt, không hỏi. Nó được vẽ phía trên ứng dụng bằng extension `overlay` của adapter, mà `startSolidTV` và `startTvStack` bật sẵn; với adapter không có nó, ứng dụng thoát ngay, như khi `confirmExit: false`.
 
@@ -64,8 +66,8 @@ export const nav = createNavigation({
 
 | Chữ | Mặc định |
 | --- | --- |
-| `title` | `Exit the app?` |
-| `description` | `You can open it again from the home screen.` |
+| `title` | `Exit` |
+| `description` | `Are you sure you want to exit?` |
 | `exit` | `Exit` |
 | `cancel` | `Cancel` |
 

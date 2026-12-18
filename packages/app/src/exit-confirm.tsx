@@ -1,27 +1,27 @@
-// The question an app asks before it exits on Back from its first screen: a styled Dialog with a
-// title, a description and two buttons centered under them, Exit and Cancel, the focus on Cancel. Back
-// again or Cancel closes it, and the focus goes back to where it was; Exit leaves the app. The frame of
-// `createNavigation` shows it where the app can exit (./router); its texts come from the app (i18n).
+// The question an app asks before it exits on Back from its first screen: the styled AlertDialog, its
+// title and description centered, Cancel and Exit side by side under them as wide as the panel, the
+// focus on Cancel. Back again or Cancel closes it, and the focus goes back to where it was; Exit
+// leaves the app. The frame of `createNavigation` shows it where the app can exit (./router); its
+// texts come from the app (i18n).
 import type { Element } from "solid-js";
-import type { HostNode } from "@tv-ui/base";
-import { Button, Dialog } from "@tv-ui/component";
+import { AlertDialog } from "@tv-ui/component";
 
 /** The texts of the exit confirmation, each in the app's language. Any left out is the English default. */
 export interface ExitConfirmText {
-  /** The question. Default `"Exit the app?"`. */
+  /** The title. Default `"Exit"`. */
   title?: string;
-  /** Under it. Default `"You can open it again from the home screen."`. */
+  /** The question under it. Default `"Are you sure you want to exit?"`. */
   description?: string;
-  /** The button that leaves the app. Default `"Exit"`. */
+  /** The button that leaves the app, on the right. Default `"Exit"`. */
   exit?: string;
-  /** The button that closes the question; it has the focus when it opens. Default `"Cancel"`. */
+  /** The button that closes the question, on the left; it has the focus when it opens. Default `"Cancel"`. */
   cancel?: string;
 }
 
 /** The English texts {@link ExitConfirm} shows for any {@link ExitConfirmText} left out. */
 export const EXIT_CONFIRM_TEXT: Required<ExitConfirmText> = {
-  title: "Exit the app?",
-  description: "You can open it again from the home screen.",
+  title: "Exit",
+  description: "Are you sure you want to exit?",
   exit: "Exit",
   cancel: "Cancel",
 };
@@ -29,7 +29,7 @@ export const EXIT_CONFIRM_TEXT: Required<ExitConfirmText> = {
 export interface ExitConfirmProps {
   /** Shown while `true`. */
   open: boolean;
-  /** Called with `false` when Back, Cancel or a press outside closes it. */
+  /** Called with `false` when Back, Cancel or Exit closes it. */
   onOpenChange: (open: boolean) => void;
   /** Called by Exit: leave the app. */
   onExit: () => void;
@@ -38,35 +38,24 @@ export interface ExitConfirmProps {
 }
 
 /**
- * Asks before the app exits: a dialog with the title and the description centered, and Exit and Cancel
- * centered under them. Cancel has the focus when it opens (OK on it, or Back, keeps the app open, and
- * the focus goes back to what had it); Left goes to Exit. It needs the adapter's `overlay` extension,
- * which `startSolidTV` and `startTvStack` turn on.
+ * Asks before the app exits: the styled {@link AlertDialog} as it looks by default, the title and the
+ * description centered, Cancel (gray) and Exit (the primary fill) side by side below, each half the
+ * panel's width. Cancel has the focus when it opens (OK on it, or Back, keeps the app open, and the
+ * focus goes back to what had it); Right goes to Exit. Focus shows as the ring, never a scale. No pill
+ * on any screen. It needs the adapter's `overlay` extension, which `startSolidTV` and `startTvStack`
+ * turn on.
  */
 export function ExitConfirm(props: ExitConfirmProps): Element {
-  let cancel: HostNode | undefined;
   const text = (key: keyof ExitConfirmText) => props.text?.[key] ?? EXIT_CONFIRM_TEXT[key];
   return (
-    <Dialog
+    <AlertDialog
       open={props.open}
       onOpenChange={(open) => props.onOpenChange(open)}
       title={text("title")}
       description={text("description")}
-      titleAlign="center"
-      footerAlign="center"
-      closeButton={false}
-      size="sm"
-      autofocus={() => cancel ?? null}
-      footer={
-        <>
-          <Button variant="secondary" onPress={() => props.onExit()}>
-            {text("exit")}
-          </Button>
-          <Button ref={(n: HostNode) => (cancel = n)} onPress={() => props.onOpenChange(false)}>
-            {text("cancel")}
-          </Button>
-        </>
-      }
+      cancelLabel={text("cancel")}
+      confirmLabel={text("exit")}
+      onConfirm={() => props.onExit()}
     />
   );
 }

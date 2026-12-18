@@ -8,7 +8,7 @@ import { Panel, scrimColor } from "../overlay";
 export interface AlertDialogProps extends OmitProps<BaseAlertDialogProps, "children" | "scrim" | "title"> {
   title: string;
   description?: string;
-  /** Where the header's title and description sit. Default `"start"`. */
+  /** Where the header's title and description sit. Default `"center"`: each line centered, a long description too. */
   titleAlign?: "start" | "center";
   /** Before the title: an icon, a status mark. */
   icon?: Element;
@@ -38,6 +38,8 @@ export interface AlertDialogProps extends OmitProps<BaseAlertDialogProps, "child
 }
 
 function Actions(props: {
+  /** The footer's width: the buttons share it, each as wide as the other. */
+  width: number;
   confirmLabel: string;
   cancelLabel: string | false;
   variant: "default" | "danger";
@@ -48,7 +50,13 @@ function Actions(props: {
   setBusy: Setter<boolean>;
 }) {
   const overlay = useOverlay();
+  const theme = useTheme();
   const { busy, setBusy } = props;
+  // Two buttons side by side as wide as the panel, or one across it; tall, with the ring for focus (a
+  // fill would hide which is Cancel and which the action).
+  const count = () => (props.cancelLabel === false ? 1 : 2);
+  const width = () => Math.floor((props.width - (count() - 1) * theme.spacing.sm) / count());
+  const height = () => theme.typography.md.lineHeight + 2 * theme.spacing.sm;
   const confirm = () => {
     const result = props.onConfirm?.();
     if (result instanceof Promise) {
@@ -65,12 +73,27 @@ function Actions(props: {
     if (result !== false) overlay.close();
   };
   const cancel = (
-    <Button variant="secondary" disabled={busy()} onPress={() => (props.onCancel?.(), overlay.close())}>
+    <Button
+      variant="secondary"
+      focusStyle="ring"
+      width={width()}
+      height={height()}
+      disabled={busy()}
+      onPress={() => (props.onCancel?.(), overlay.close())}
+    >
       {props.cancelLabel || ""}
     </Button>
   );
   const ok = (
-    <Button variant={props.variant === "danger" ? "danger" : "primary"} disabled={busy()} autofocus={props.focusConfirm} onPress={confirm}>
+    <Button
+      variant={props.variant === "danger" ? "danger" : "primary"}
+      focusStyle="ring"
+      width={width()}
+      height={height()}
+      disabled={busy()}
+      autofocus={props.focusConfirm}
+      onPress={confirm}
+    >
       {busy() ? `${props.confirmLabel}…` : props.confirmLabel}
     </Button>
   );
@@ -83,8 +106,9 @@ function Actions(props: {
 }
 
 /**
- * A styled alert dialog: a question that needs an answer before anything else, with Cancel and a
- * main action centered below. Cancel has the focus (the safe choice); a press outside does nothing;
+ * A styled alert dialog: a question that needs an answer before anything else, its title and
+ * description centered, with Cancel (the secondary fill) and the main action (the primary fill) side
+ * by side below, as wide as the panel together, each showing focus with the ring. Cancel has the focus (the safe choice); a press outside does nothing;
  * Back cancels. The title and description are spoken at once. With `variant="danger"` the action is
  * red. An async `onConfirm` keeps it open, its buttons disabled, until the work is done.
  */
@@ -149,12 +173,14 @@ export function AlertDialog(props: AlertDialogProps) {
         width={width() - 2 * pad()}
         title={props.title}
         description={props.description}
-        titleAlign={props.titleAlign}
+        titleAlign={props.titleAlign ?? "center"}
         icon={props.icon}
         closeButton={props.closeButton ?? false}
         footerAlign="center"
+        footerGap={theme.spacing.lg}
         footer={
           <Actions
+            width={width() - 2 * pad()}
             confirmLabel={props.confirmLabel ?? "OK"}
             cancelLabel={props.cancelLabel ?? "Cancel"}
             variant={props.variant ?? "default"}
