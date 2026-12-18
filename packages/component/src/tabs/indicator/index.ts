@@ -2,7 +2,7 @@
 // and pass `indicator={tabsIndicator()}`. It draws the variant's selected look (the pill's fill, the
 // segmented tab's raised fill, the underline, the outline, the selected chip's fill) over the theme's motion. Opt-in: a bar
 // without it ships none of its code.
-import { borderWidth } from "@tv-ui/core";
+import { roundRadius, borderWidth } from "@tv-ui/core";
 import { tabsIndicator as baseIndicator, type TabsIndicatorLook, type TabsIndicatorOptions } from "@tv-ui/base/tabs/indicator";
 import { useTheme } from "../../theme";
 import type { StyledTabsIndicatorFeature } from "../Tabs";
@@ -31,7 +31,7 @@ export function tabsIndicator(options: TabsIndicatorOptions = {}): StyledTabsInd
         const pad = slot.padX();
         return {
           color: c.primary,
-          radius: 2,
+          radius: roundRadius(theme, 2),
           motion,
           place: (t) => ({ x: t.x + pad, y: t.y + (t.height - line - gap - 4) / 2 + line + gap, width: t.width - 2 * pad, height: 4 }),
         };

@@ -20,6 +20,7 @@ import {
 } from "../host";
 import { chevronDown } from "@tv-ui/core/icons";
 import { Icon } from "../icon";
+import { useRound } from "../theme";
 
 export type { SelectEntry, SelectGroup, SelectItem, SelectOption } from "@tv-ui/core";
 
@@ -380,6 +381,7 @@ interface Metrics {
 }
 
 function Menu<V>(m: MenuProps<V>, k: Metrics): Element {
+  const round = useRound();
   const props = m.props;
   // The focused row, by identity: a search makes new rows, and the old one's blur must not clear the new one's focus.
   const [focused, setFocused] = createSignal<object | null>(null);
@@ -527,7 +529,7 @@ function Menu<V>(m: MenuProps<V>, k: Metrics): Element {
           color={on() ? (k.look().focusColor ?? "#3b82f6ff") : TRANSPARENT}
         >
           {body()}
-          {selected() && !props.renderItem ? <Box width={dot} height={dot} radius={dot} color={on() ? fg() : (k.look().checkColor ?? k.textColor())} /> : null}
+          {selected() && !props.renderItem ? <Box width={dot} height={dot} radius={round(dot)} color={on() ? fg() : (k.look().checkColor ?? k.textColor())} /> : null}
         </Box>
       </Focusable>
     );
