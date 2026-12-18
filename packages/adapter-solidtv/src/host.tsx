@@ -7,7 +7,7 @@ import { toNodeProps } from "./translate";
 import { toHostKey, type KeyLike } from "./text";
 import { textHooks } from "./text-hooks";
 import { modsOf, setPressTarget, takeOffered, type PressTarget } from "./press";
-import { listHooks } from "./list-hooks";
+import { appSelected, listHooks } from "./list-hooks";
 import { microtask } from "@tv-ui/core";
 
 // The focus manager and the pointer call handlers under their owner, where Solid 2.0 refuses signal
@@ -256,7 +256,12 @@ export function List(props: ListProps): Element {
     (props.onFocusChanged as Function | undefined)?.call(this, hasFocus, focused, ...args);
     followFocus.call(this, hasFocus, focused);
   };
-  const ref = relayoutOnResize(props as BoxProps);
+  const relayout = relayoutOnResize(props as BoxProps);
+  const sets = untrack(() => props.selected !== undefined);
+  const ref = (node: ElementNode) => {
+    if (sets) appSelected.add(node);
+    relayout(node);
+  };
   return vertical ? (
     <Column {...native} ref={ref} onLayout={onLayout} onSelectedChanged={onSelectedChanged} onFocusChanged={onFocusChanged} />
   ) : (

@@ -238,7 +238,8 @@ export function createTestHost(): TestHost {
           offsetDone = max >= target - 1;
         }
         let selectedDone = true;
-        if (state.selected !== undefined) {
+        // A list whose `selected` the app sets keeps the app's index, as under the renderer adapters.
+        if (state.selected !== undefined && n.props.selected === undefined) {
           const want = Math.max(0, state.selected);
           const count = n.children.length;
           if (count > want) n.setSelected(want);

@@ -3,6 +3,9 @@
 // that code: a list calls nothing here but an empty check.
 import type { ElementNode } from "@solidtv/solid";
 
+/** Lists whose `selected` prop the app sets: `restoreList` leaves their index to the app. */
+export const appSelected = new WeakSet<ElementNode>();
+
 /** Calls from the host into an extension, set once by the extension that needs them. */
 export const listHooks: {
   /** A list was made: the first call starts what the extension watches. */

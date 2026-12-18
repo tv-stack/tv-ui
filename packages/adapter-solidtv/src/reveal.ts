@@ -14,7 +14,7 @@
 import { createEffect, createRoot, runWithOwner } from "solid-js";
 import { Config, ElementNode, activeElement } from "@solidtv/solid";
 import type { HostAdapterExtension, HostListState } from "@tv-ui/base";
-import { listHooks } from "./list-hooks";
+import { appSelected, listHooks } from "./list-hooks";
 import { withoutAnimation } from "./instant";
 import { absOf, axisOf, isList, listView, onScroll, orientationOf, placeOf, restOf, restingMetrics, scrolled, sizeOf, view, type ListNode } from "./view";
 import { catchUp, type Orientation } from "@tv-ui/core";
@@ -145,7 +145,8 @@ export function restoreList(node: unknown, state: { offset?: number; selected?: 
     offsetDone = max >= target - 1;
   }
   let selectedDone = true;
-  if (state.selected !== undefined) {
+  // A list whose `selected` the app sets keeps the app's index (a grid's rows follow one column).
+  if (state.selected !== undefined && !appSelected.has(list)) {
     const want = Math.max(0, state.selected);
     const count = list.children.length;
     if (count > want) list.selected = want;

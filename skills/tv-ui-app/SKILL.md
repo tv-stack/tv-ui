@@ -131,7 +131,9 @@ Rules the OTT app follows:
   `listState`, `restoreList`, `onScroll`). Recording runs O(depth) on `activeNode` changes (ancestor
   lists) and on `onScroll(lists)` (any list scrolled by keys, wheel, bar or drag). When an entry is
   shown again, it restores every saved list (outer lists like the page before inner rails and grids)
-  with `restoreList` and focuses the kept node with `focus(node, { instant: true })`, all at once
+  with `restoreList` (a list whose `selected` prop the app sets, a Card Grid's row following its one
+  column, gets only its offset back: its saved index can be older than the column, since a Left or
+  Right moves every row with no focus or scroll in them) and focuses the kept node with `focus(node, { instant: true })`, all at once
   with no scroll or focus animation, retrying across initial microtasks (for cached paged data and
   trailing `autofocus`), on `onScroll`, and on a timer for up to two seconds (for slow-loading
   screens or load-more pages whose restored offset is past the first page; user key, wheel or
