@@ -42,8 +42,10 @@ export interface BrowserOptions {
   /**
    * Starts the app again when the window's size, its zoom or the screen's pixel ratio changes (300 ms
    * after the last change), so the canvas is drawn sharp for it: renderers fix the stage's size when
-   * they start. On a phone or a tablet only a new width or pixel ratio counts (it turned): the browser's bars and the on-screen keyboard change the height alone, and the stage
-   * stays as it is under them. A TV's window never changes, so it never runs there. Set `false` when
+   * they start. On a phone or a tablet only a new width or pixel ratio counts (it turned): its stage is
+   * as tall as the window shows with the browser's bars out (`shownHeight`), so the bars coming and
+   * going change nothing, and the on-screen keyboard changes the height alone; a window that still
+   * turns shorter is followed in place by `createViewport({ heightOnly: true })`, never by a reload. A TV's window never changes, so it never runs there. Set `false` when
    * tracking live resizes with `createViewport`. Default `true`.
    */
   reloadOnResize?: boolean;

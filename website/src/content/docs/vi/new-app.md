@@ -113,8 +113,8 @@ Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho bi
 
 | Mặc định | Việc nó làm | Ở đâu | Tắt | solidtv | tvstack |
 | --- | --- | --- | --- | --- | --- |
-| Stage | 1920x1080 trở lên trên TV hoặc máy tính (cửa sổ rộng hay cao thì stage lớn theo), vừa với điện thoại trên điện thoại hoặc máy tính bảng (nửa pixel CSS cho mỗi pixel stage, tối thiểu 960x540), kèm giới hạn số pixel của canvas ở đó (tỉ lệ pixel của chính màn hình, tối đa 3, trong 2560x1440 pixel thiết bị); trên TV canvas tối đa 1920x1080 pixel thiết bị, dù TV báo tỉ lệ pixel nào. Đọc một lần: TV không làm gì khi đổi kích thước. | `stage` từ `@tv-ui/app` | Truyền `stage` của bạn cho hàm khởi động | có | có |
-| Tải lại khi đổi kích thước | Trên máy tính, ứng dụng khởi động lại khi cửa sổ đổi kích thước, mức zoom hoặc tỉ lệ pixel của màn hình (cửa sổ chuyển sang màn hình khác), để canvas được vẽ sắc nét theo đó; trên điện thoại chỉ khi xoay máy hoặc tỉ lệ pixel đổi. | `setupBrowser` | `browser: { reloadOnResize: false }` (và đi theo cửa sổ mà không tải lại: [Đổi kích thước trực tiếp](#đổi-kích-thước-trực-tiếp)) | có | có |
+| Stage | 1920x1080 trở lên trên TV hoặc máy tính (cửa sổ rộng hay cao thì stage lớn theo), vừa với điện thoại trên điện thoại hoặc máy tính bảng (nửa pixel CSS cho mỗi pixel stage, tối thiểu 960x540), cao bằng phần cửa sổ hiện ra khi các thanh của trình duyệt đang hiện (`shownHeight`: chiều cao của cửa sổ, tối đa CSS `100svh`), nên không thanh nào che hàng cuối của trang, kèm giới hạn số pixel của canvas ở đó (tỉ lệ pixel của chính màn hình, tối đa 3, trong 2560x1440 pixel thiết bị); trên TV canvas tối đa 1920x1080 pixel thiết bị, dù TV báo tỉ lệ pixel nào. Đọc một lần: TV không làm gì khi đổi kích thước. | `stage` từ `@tv-ui/app` | Truyền `stage` của bạn cho hàm khởi động | có | có |
+| Tải lại khi đổi kích thước | Trên máy tính, ứng dụng khởi động lại khi cửa sổ đổi kích thước, mức zoom hoặc tỉ lệ pixel của màn hình (cửa sổ chuyển sang màn hình khác), để canvas được vẽ sắc nét theo đó; trên điện thoại chỉ khi xoay máy hoặc tỉ lệ pixel đổi: các thanh của trình duyệt và bàn phím ảo không bao giờ làm tải lại (cửa sổ thấp đi được đi theo tại chỗ bằng `createViewport({ heightOnly: true })`: [Đổi kích thước trực tiếp](#đổi-kích-thước-trực-tiếp)). | `setupBrowser` | `browser: { reloadOnResize: false }` (và đi theo cửa sổ mà không tải lại: [Đổi kích thước trực tiếp](#đổi-kích-thước-trực-tiếp)) | có | có |
 | Phím remote | Mũi tên, Space, Enter và Backspace không bao giờ cuộn trang hay quay lại trang trước. | `setupBrowser` | `browser: { remoteKeys: false }` | có | có |
 | Chế độ nhập | `<html data-input="key">` sau một phím remote, `pointer` sau khi dùng chuột; con trỏ ẩn ở chế độ phím. | `setupBrowser`, CSS của preset | `browser: { inputMode: false }` (giữ con trỏ chuột hiện khi dùng mũi tên/Enter trong ứng dụng máy tính) | có | có |
 | Con lăn | Con lăn và trackpad cuộn canvas, không bao giờ cuộn trang; `preventZoom: true` còn chặn zoom trang trên `Ctrl+wheel` để canvas tự zoom. | `setupBrowser` | `browser: { wheel: false }` | có | có |
@@ -194,12 +194,13 @@ Khi đó kích thước cửa sổ và tỉ lệ pixel của nó (mức zoom c�
 | --- | --- | --- |
 | `desktop` | `false` | Một pixel stage bằng một pixel CSS, như `createStage({ desktop: true })`. |
 | `debounce` | `0` | Số mili giây chờ sau thay đổi cuối cùng. |
+| `heightOnly` | `false` | Chỉ đi theo chiều cao của cửa sổ, giữ bề rộng, tỉ lệ và tỉ lệ pixel của stage lúc khởi động: ứng dụng giữ `reloadOnResize` cho lúc xoay máy vẫn đi theo các thanh của trình duyệt tại chỗ, không tải lại. |
 | `compute` | quy tắc của stage | `() => Stage`: quy tắc của riêng bạn, được gọi lúc khởi động và sau mỗi thay đổi của cửa sổ. |
 | `onResize` | | Được gọi với stage mới sau mỗi thay đổi. |
 | `zoom` | `true` | Vẽ canvas sắc nét khi trang được phóng to bằng hai ngón. |
 | `settle` | `150` | Số mili giây một lần phóng to bằng hai ngón hoặc tỉ lệ pixel mới phải đứng yên trước khi canvas đi theo. |
 
-Nó trả về stage dưới dạng accessor. Trên điện thoại, thay đổi chỉ ở chiều cao bị bỏ qua: các thanh của trình duyệt và bàn phím ảo hiện rồi ẩn liên tục.
+Nó trả về stage dưới dạng accessor. Trên điện thoại, stage cao bằng phần cửa sổ hiện ra khi các thanh của trình duyệt đang hiện (`shownHeight`), nên các thanh hiện rồi ẩn không làm stage đổi, trừ khi cửa sổ thấp đi; trong lúc đang gõ chữ, thay đổi chỉ ở chiều cao bị bỏ qua: bàn phím ảo hiện rồi ẩn.
 
 Chữ, viền và icon SVG được vẽ lại theo tỉ lệ mới trên cả hai adapter; ảnh được giải mã lại cho khung của nó theo tỉ lệ đó, từ cùng một tệp.
 

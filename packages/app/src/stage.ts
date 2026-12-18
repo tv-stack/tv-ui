@@ -82,6 +82,26 @@ export function pixelRatioFor(width: number, height: number, dpr: number, touch:
   return Math.max(1, Math.min(dpr, TOUCH_MAX_DPR, Math.sqrt(TOUCH_MAX_PIXELS / (width * height))));
 }
 
+/**
+ * The height a phone or a tablet always shows, in CSS pixels: the window's (`innerHeight`), at most
+ * its small viewport (CSS `100svh`, the height left with the browser's toolbars out). A phone's
+ * browser shows and hides its bars after the page loads (a first visit while the address bar
+ * settles, a tap on the bottom toolbar), and a canvas laid out to the taller height has its last
+ * row under the bar, where no scroll reaches it. A browser without `svh` reads `100vh`; outside a
+ * browser, or before layout, `innerHeight`.
+ */
+export function shownHeight(): number {
+  const root = typeof document == "object" && document.documentElement;
+  if (!root || !root.appendChild) return innerHeight;
+  const probe = document.createElement("div");
+  // vh first: a browser without svh keeps it.
+  probe.style.cssText = "position:fixed;height:100vh;height:100svh";
+  root.appendChild(probe);
+  const small = probe.offsetHeight;
+  root.removeChild(probe);
+  return Math.min(innerHeight, small || innerHeight);
+}
+
 /** Options for {@link createStage}. */
 export interface StageOptions {
   /**
@@ -95,13 +115,16 @@ export interface StageOptions {
 /**
  * The stage for this window, read once: a TV never resizes, so nothing tracks it (a desktop or a
  * phone starts again at a new size, see `setupBrowser`, or tracks live resizes via
- * `createViewport`). Outside a browser, 1920x1080 at 1.
+ * `createViewport`). On a phone or a tablet its height is {@link shownHeight}: the browser's bars
+ * never cover its bottom. Outside a browser, 1920x1080 at 1.
  */
 export function createStage(options: StageOptions = {}): Stage {
   if (typeof innerWidth !== "number") return { ...TV_STAGE, ratio: 1, pixelRatio: 1 };
   if (options.desktop) return { width: innerWidth, height: innerHeight, ratio: 1, pixelRatio: devicePixelRatio || 1 };
   const touch = isTouch();
-  return { ...stageFor(innerWidth, innerHeight, touch), pixelRatio: pixelRatioFor(innerWidth, innerHeight, devicePixelRatio || 1, touch, isTV()) };
+  // A phone's bars come and go: the stage is as tall as the window shows with them out.
+  const height = touch ? shownHeight() : innerHeight;
+  return { ...stageFor(innerWidth, height, touch), pixelRatio: pixelRatioFor(innerWidth, height, devicePixelRatio || 1, touch, isTV()) };
 }
 
 /**
