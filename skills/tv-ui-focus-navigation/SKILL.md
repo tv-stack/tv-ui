@@ -533,3 +533,13 @@ Lists derived from data keep their identity (owner rule 10): when items are appe
 rail, the made rows and the focused node stay the same nodes, so the focus and each list's
 `selected` do not move. Rebuilding the array of rows on every change remakes the focused node and
 drops the focus.
+
+## A menu on the left that opens over the page
+
+`NavLayout`'s `rail={navRail()}` (`@tv-ui/block/nav-layout/rail`) keeps its keys in two `FocusScope`s, not a
+horizontal `List` (a List would draw the page over the open rail): the page's scope takes the Left its content
+did not (the first column) and focuses the current item; the rail's scope takes Right, Back, Escape and
+Backspace and focuses the page's List, which lands where the focus was. The rail is open while the focus is in
+it (`onFocusWithin`); choosing another section closes it and leaves the focus for that section's screen. A click
+on the toggle that brings the focus into the rail opens it (the turn the focus arrived in), and the scrim's
+`onPointerDown` takes the press, so nothing behind is pressed. Specs: "nav rail: …" in `test/features.tsx`.

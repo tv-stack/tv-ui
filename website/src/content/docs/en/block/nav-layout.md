@@ -56,20 +56,70 @@ const width = navPageWidth(position(), stage.width);
 | `gap` | `number` | `spacing.md` | Space between the page's rows. |
 | `scrollBar` | `ScrollBarFeature` | the app's default bar | The page's scroll bar, for the pointer. |
 | `scrollMargin` | `number \| { start?: number; end?: number }` | | The room the page keeps above (`start`) and below (`end`) the focused row as the remote scrolls it: a peek of the next row, room for a rail's title. Needs the adapter's `scrollMargin` extension. See [Scroll margins](/base/list#scroll-margins). |
+| `rail` | `NavRailFeature` | | On the left, a rail that opens over the page: `navRail()`. See [Rail over the page](#rail-over-the-page). |
 | `children` | `Element` | | The page's rows. |
 | `first` | `(bar: Element \| undefined) => Element` | | The page's first row, handed the bar to draw over itself: a [HeroBanner](/blocks/hero)'s `header`, so its picture runs up under the menu. On the left the menu is not in the page, and it is handed `undefined`. |
 
 `navPageWidth(position, width)` returns the page's width beside a menu at `position` on a stage `width` wide.
 
+## Rail over the page
+
+`rail={navRail()}` (from `@tv-ui/block/nav-layout/rail`, opt-in: a layout without it carries none of its code) draws the menu on the left as a rail that opens over the page instead of pushing it aside.
+
+<tv-preview name="block/nav-layout/railUsage"></tv-preview>
+
+```tsx
+import { NavRailButton, navRail } from "@tv-ui/block/nav-layout/rail";
+
+const rail = navRail({
+  expandLabel: "Expand menu",
+  collapseLabel: "Collapse menu",
+});
+
+<NavLayout
+  position="left"
+  rail={rail}
+  items={[
+    { id: "home", label: "Home", icon: HomeIcon },
+    { id: "search", label: "Search", icon: SearchIcon },
+  ]}
+  active="home"
+  onActivate={showSection}
+  start={<LogoMark />}
+  end={
+    <NavRailButton
+      icon={SettingsIcon}
+      label="Settings"
+      onPress={openSettings}
+    />
+  }
+>
+  <ContentRail autofocus title="Popular" items={popular} x={64} />
+</NavLayout>;
+```
+
+- **Collapsed** (the default): a column `SIDE_NAV_WIDTH` (112) wide in `colors.surface` with the items' icons (give every item an `icon`; without one its label's first letter shows), `start` (a logo mark) centered above them, the block of both centered top to bottom, and a toggle (a chevron) at the bottom. The page sits beside it, `navPageWidth("left", width)` wide, as without a rail.
+- **Open**: the rail grows to `openWidth` (360) over the page, which does not move, and shows each item's label beside its icon; a scrim (`colors.overlay`) dims the page. Its width, the labels and the scrim follow `motion` (at once under reduced motion).
+- It is open while the focus is in it. Left from the page's first column, or a click or a tap on the toggle, opens it on the current section's item. Right, Back (Escape), OK on the toggle, or a click or a tap on the scrim give the focus back to the page where it was, and close it; the press on the scrim presses nothing behind it. Choosing an item closes it: the current section gives the focus back to the page, another leaves it for the screen that section shows (its own `autofocus`).
+- The items are button-like rows: the current one in `colors.secondary`, the focused one in the theme's focus fill (no ring, no scale), the hover ring and the press fade under the pointer. `NavRailButton` draws a row of the same look for `end` (a settings button); it follows the rail it is in.
+- Needs the adapter's `focusScope` extension (`@tv-ui/app`'s starts turn it on): the page and the rail are each a `FocusScope`, which hear the keys their content does not take.
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `openWidth` | `number` | `360` | The rail's width while open. |
+| `expandLabel` | `string` | `"Expand menu"` | The toggle's label while collapsed (shown when open, spoken). A getter follows a language switch. |
+| `collapseLabel` | `string` | `"Collapse menu"` | The toggle's label while open, and the scrim's. |
+
 ## Focus and remote keys
 
 - **Top**: Up from the first row goes to the bar, Down from the bar comes back; Left and Right move along the tabs and on to `end`.
 - **Left**: Left from the content's first column opens the menu (it widens to show the labels and pushes the page aside), Right goes back to the content; Up and Down move along the items and on to `end`, which keeps the menu open.
+- **Left, with `rail`**: Left from the content's first column opens the rail over the page on the current item; Up and Down move along the items, on to `end` and to the toggle; Right, Back or the toggle close it and give the focus back to the page.
 - The page scrolls with the focus and ends with the screen's side inset (`spacing.xl`) below its last row. With `scrollMargin` the focused row stops that far from the screen's top and bottom: `scrollMargin={{ start: 96, end: 160 }}` keeps the row above's last line and a peek of the row below in view.
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, the menu's items and the page's rows take hover and clicks as they do alone; the wheel and the app's default scroll bar scroll the page.
+With [`usePointer`](/base/pointer) running, the menu's items and the page's rows take hover and clicks as they do alone; the wheel and the app's default scroll bar scroll the page. With `rail`, the toggle opens and closes the rail, the scrim over the page closes it (and presses nothing behind), and its rows show the hover ring, the press fade and the pointer cursor.
 
 ## Accessibility
 

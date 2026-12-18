@@ -13,6 +13,9 @@ import { tabsIndicator } from "@tv-ui/base/tabs/indicator";
 import { CardGrid } from "@tv-ui/block/grid";
 import { HeroBanner } from "@tv-ui/block/hero";
 import { HeroButton } from "@tv-ui/block/hero/button";
+import { NavLayout } from "@tv-ui/block/nav-layout";
+import { NAV_RAIL_OPEN_WIDTH, navRail } from "@tv-ui/block/nav-layout/rail";
+import { SIDE_NAV_WIDTH } from "@tv-ui/block/side-nav";
 import { HeroAside, HeroChip, HeroChips, HeroLogo, HeroRank } from "@tv-ui/block/hero/parts";
 import { heroSlides } from "@tv-ui/block/hero/slides";
 import { ContentRail } from "@tv-ui/block/rail";
@@ -6502,6 +6505,61 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.touchMove(1480, 500);
       await a.touchEnd(1480, 500);
       expect(index()).toBe(1);
+      cleanup();
+    });
+    spec("nav rail: it opens over the page and never moves it; Left, a click or a tap on its toggle open it, a click on the scrim closes it and presses nothing behind, Right and Escape give the focus back", async () => {
+      const pressed: string[] = [];
+      let page: HostNode | undefined;
+      const ui = () => (
+        <NavLayout position="left" rail={navRail({ expandLabel: "Open", collapseLabel: "Close" })} items={[{ id: "home", label: "Home" }, { id: "search", label: "Search" }]} active="home">
+          <Button ref={(n) => (page = n)} autofocus label="Play" width={400} height={100} onPress={() => void pressed.push("Play")} />
+          <Button label="More" width={400} height={100} onPress={() => void pressed.push("More")} />
+        </NavLayout>
+      );
+      const a = await mount(ui, ["focusScope", "overlay", "touch"]);
+      await a.layout();
+      const host = a.host();
+      expect(a.focused()).toBe("Play");
+      const at = host.bounds!(page!);
+      expect(at.x).toBe(SIDE_NAV_WIDTH);
+      // The rail's width, read from its panel: the scope that clips.
+      const toggle = () => {
+        const box = host.bounds!(host.activeNode!()!);
+        return { x: box.x + box.width / 2, y: box.y + box.height / 2, width: box.width };
+      };
+      await a.key("ArrowDown");
+      await a.key("ArrowLeft");
+      expect(a.focused()).toBe("Home, current");
+      await a.layout();
+      expect(host.bounds!(host.activeNode!()!).width).toBe(NAV_RAIL_OPEN_WIDTH - 2 * 16);
+      expect(host.bounds!(page!).x).toBe(at.x);
+      await a.key("ArrowDown");
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Close");
+      const open = toggle();
+      await a.key("ArrowRight");
+      await a.layout();
+      expect(a.focused()).toBe("More");
+      // Collapsed: the toggle shows its icon alone; a click on it opens the rail on the current item.
+      const closed = { x: SIDE_NAV_WIDTH / 2, y: open.y };
+      await a.click(closed.x, closed.y);
+      await a.layout();
+      expect(a.focused()).toBe("Home, current");
+      // A click on the scrim over the page closes it and presses nothing there.
+      await a.click(at.x + 350, at.y + 50);
+      await a.layout();
+      expect(pressed).toEqual([]);
+      expect(a.focused()).toBe("More");
+      await a.click(at.x + 350, at.y + 50);
+      expect(pressed).toEqual(["Play"]);
+      expect(a.focused()).toBe("Play");
+      // A tap on the toggle opens it; Escape gives the focus back.
+      await a.touchStart(closed.x, closed.y);
+      await a.touchEnd(closed.x, closed.y);
+      await a.layout();
+      expect(a.focused()).toBe("Home, current");
+      await a.key("Escape");
+      expect(a.focused()).toBe("Play");
       cleanup();
     });
   });

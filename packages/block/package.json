@@ -62,6 +62,10 @@
       "types": "./dist/nav-layout/index.d.ts",
       "import": "./dist/nav-layout/index.js"
     },
+    "./nav-layout/rail": {
+      "types": "./dist/nav-layout/rail/index.d.ts",
+      "import": "./dist/nav-layout/rail/index.js"
+    },
     "./title-detail": {
       "types": "./dist/title-detail/index.d.ts",
       "import": "./dist/title-detail/index.js"

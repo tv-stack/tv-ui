@@ -44,9 +44,42 @@ export interface NavLayoutProps {
    * first row. On the left the bar is beside the page: it is handed `undefined`.
    */
   first?: (bar: Element | undefined) => Element;
+  /**
+   * The menu on the left as a rail that opens over the page instead of pushing it aside: `navRail()` from
+   * `@tv-ui/block/nav-layout/rail`. Collapsed it shows the items' icons; Left from the page, or its toggle
+   * at the bottom, opens it over the page under a scrim. NavLayout knows only this type, so a layout
+   * without it carries none of its code. Read with `position` `left` only.
+   */
+  rail?: NavRailFeature;
   /** The page's rows: Up and Down move between them, and the page scrolls with the focus. */
   children?: Element;
 }
+
+/**
+ * What NavLayout hands a {@link NavRailFeature}: the menu's props, and the page, which the rail draws
+ * beside its collapsed width.
+ */
+export interface NavRailSlot {
+  items: readonly NavItem[];
+  active?: string;
+  onActivate?: (id: string) => void;
+  /** NavLayout's `start`: the logo, drawn above the items. */
+  header?: Element;
+  /** NavLayout's `end`: focusables after the items. */
+  end?: Element;
+  /** Gets the items' List (NavLayout's `navRef`). */
+  navRef: (node: HostNode) => void;
+  /** The stage's size. */
+  width: number;
+  height: number;
+  /** Draws the page (its list and its bar), `navPageWidth("left", width)` wide, clipped. Call it once. */
+  page: () => Element;
+  /** The page's List once it has mounted: focusing it gives the focus back to where it was in the page. */
+  pageList: () => HostNode | undefined;
+}
+
+/** A menu on the left drawn by a feature (`navRail()`): see {@link NavLayoutProps.rail}. */
+export type NavRailFeature = (slot: NavRailSlot) => Element;
 
 /** The width a page has beside a menu at `position`, on a stage `width` wide. */
 export const navPageWidth = (position: NavPosition | undefined, width: number): number => (position === "left" ? width - SIDE_NAV_WIDTH : width);
@@ -77,6 +110,31 @@ export function NavLayout(props: NavLayoutProps) {
       {bar()?.({ target: page, orientation: "vertical", x: 0, y: 0, width: width(), height: height() })}
     </Box>
   );
+  const rail = () =>
+    props.rail!({
+      get items() {
+        return props.items;
+      },
+      get active() {
+        return props.active;
+      },
+      onActivate: (id) => props.onActivate?.(id),
+      get header() {
+        return props.start;
+      },
+      get end() {
+        return props.end;
+      },
+      navRef,
+      get width() {
+        return viewport().width;
+      },
+      get height() {
+        return height();
+      },
+      page: () => pageList(undefined, true),
+      pageList: page,
+    });
   return (
     <Show
       when={props.position === "left"}
@@ -84,11 +142,18 @@ export function NavLayout(props: NavLayoutProps) {
         <TopNav ref={navRef} items={props.items} active={props.active} onActivate={props.onActivate} start={props.start} end={props.end} />,
       )}
     >
-      {/* The menu widens while it has focus and pushes the page aside; the row never scrolls. */}
-      <List orientation="horizontal" width={viewport().width} height={height()} scroll="none">
-        <SideNav ref={navRef} items={props.items} active={props.active} onActivate={props.onActivate} header={props.start} end={props.end} height={height()} />
-        {pageList(undefined, true)}
-      </List>
+      {/* A rail opens over the page; without one the menu widens while it has focus and pushes the page aside (the row never scrolls). */}
+      <Show
+        when={props.rail}
+        fallback={
+          <List orientation="horizontal" width={viewport().width} height={height()} scroll="none">
+            <SideNav ref={navRef} items={props.items} active={props.active} onActivate={props.onActivate} header={props.start} end={props.end} height={height()} />
+            {pageList(undefined, true)}
+          </List>
+        }
+      >
+        {rail()}
+      </Show>
     </Show>
   );
 }
