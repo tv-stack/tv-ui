@@ -354,6 +354,16 @@ With a mouse and no touch screen (`touch: false, pointer: true` here, so it show
 
 <tv-preview name="component/dialog/dragDesktop"></tv-preview>
 
+### The title region
+
+With the adapter's `pointerTarget` extension (`@tv-ui/adapter-solidtv/pointer-target` or `@tv-ui/adapter-tvstack/pointer-target`), the title region (the header's box: icon, title and description) drags the dialog too, like the pill: the cursor is `grab` over it and `grabbing` while it drags, and the same distance or flick closes it. A tap there closes nothing (only the pill's tap does). The header's buttons and fields keep their own press and cursor: a press on the × is the ×'s. It is for the pointer only: a key never reaches it, and the focus does not stop there. Without the extension only the pill drags.
+
+```tsx
+import { pointerTarget } from "@tv-ui/adapter-solidtv/pointer-target";
+
+const { render } = createRendererWith([overlay, pointerTarget]);
+```
+
 The drag is its own module: an app that does not import `@tv-ui/component/dialog/drag` ships none of it. Focus works as without it: it moves into the dialog's content (not the pill) when it opens, and back to the trigger as it starts closing, so nothing that is leaving keeps the focus. Under reduced motion the drag still follows the finger, but the dialog closes and springs back at once.
 
 ### Centered title

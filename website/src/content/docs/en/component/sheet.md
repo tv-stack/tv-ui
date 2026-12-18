@@ -257,7 +257,7 @@ const even = { duration: 300, easing: "ease-out" } as const;
 
 ### Drag to close
 
-`drag={dragToClose()}`, from `@tv-ui/component/dialog/drag`, turns a sheet into a bottom sheet on a touch screen (a coarse main pointer) or with a mouse (a fine pointer), whatever its `side`: it slides up from the bottom across the full width in 200 ms (the theme's `motion`, not the 300 ms of a side sheet) with a pill at its top, follows a finger or the mouse that drags the pill down, and closes when let go far enough down or flicked down fast; otherwise it springs back. On a TV with only its remote it stays on its side. The options are the [Dialog's](/components/dialog#drag-to-close). The preview passes `touch: true` so the touch look shows on any screen:
+`drag={dragToClose()}`, from `@tv-ui/component/dialog/drag`, turns a sheet into a bottom sheet on a touch screen (a coarse main pointer) or with a mouse (a fine pointer), whatever its `side`: it slides up from the bottom across the full width in 200 ms (the theme's `motion`, not the 300 ms of a side sheet) with a pill at its top, follows a finger or the mouse that drags the pill down, and closes when let go far enough down or flicked down fast; otherwise it springs back. On a TV with only its remote it stays on its side. The options are the [Dialog's](/components/dialog#drag-to-close). With the adapter's `pointerTarget` extension the title region drags it too ([The title region](/components/dialog#the-title-region)). The preview passes `touch: true` so the touch look shows on any screen:
 
 <tv-preview name="component/sheet/drag"></tv-preview>
 

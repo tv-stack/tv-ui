@@ -230,6 +230,26 @@ export interface HostPointerUpEvent extends HostPointerEvent {
   canceled?: boolean;
 }
 
+/**
+ * What a box made a pointer-only target gets ({@link HostAdapter.pointerTarget}): the presses that
+ * land on it and on no focusable inside it, by mouse and by touch, and the cursor shown over it. It
+ * never takes the focus, a key, a click's `onPress` or the hover look.
+ */
+export interface HostPointerTarget {
+  /**
+   * Called when a pointer presses the box where no focusable inside it is (a mouse button goes down,
+   * a finger touches it), with the point in the box's own coordinates. Return `true` to take the
+   * press: `onPointerMove` and `onPointerUp` then follow it until it ends, even outside the box.
+   */
+  onPointerDown(event: HostPointerEvent): boolean | void;
+  /** Called while a press it took moves. */
+  onPointerMove?(event: HostPointerEvent): void;
+  /** Called when a press it took ends: the button or the finger goes up, or the platform cancels it. */
+  onPointerUp?(event: HostPointerUpEvent): void;
+  /** The CSS mouse cursor over the box where no focusable is; read each time the mouse moves over it. */
+  readonly cursor?: string;
+}
+
 /** A box that takes focus and is pressed with Enter or a pointer click. */
 export interface FocusableProps extends BoxProps {
   /** Called on Enter while it has focus, and on a pointer click. */
@@ -913,6 +933,14 @@ export interface HostAdapter {
    * `undefined`. Optional, from the adapter's `desktop` extension.
    */
   setCursor?(cursor?: string): void;
+  /**
+   * Makes `node`, a box, a pointer-only target: a press on it that lands on no focusable inside it
+   * goes to `target` (a dialog's title region that drags the dialog), and the mouse shows
+   * `target.cursor` over it; a press on a focusable inside it (a button) stays the focusable's. The
+   * box takes no focus. Returns the function that ends it. Optional, from the adapter's
+   * `pointerTarget` extension; without it the box takes no press.
+   */
+  pointerTarget?(node: HostNode, target: HostPointerTarget): () => void;
   /**
    * Whether a platform text input (or an external DOM text control) is currently active for text
    * editing, so global keyboard shortcuts can avoid hijacking typing. Optional.

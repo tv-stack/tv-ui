@@ -43,6 +43,12 @@ export interface DialogDrag {
   readonly pointer: boolean;
   /** Draws the grab handle that follows the finger. */
   pill(control: DialogDragControl): Element;
+  /**
+   * Called in the setup of the panel inside (the styled panel): the ref that makes its title region
+   * (the header's box) drag it too, or none when the adapter cannot. Optional: without it only the
+   * pill drags.
+   */
+  grip?(control: DialogDragControl): ((node: HostNode) => void) | undefined;
 }
 
 /** What a {@link DialogResize} gets from the dialog it is on. */
@@ -190,7 +196,10 @@ export function createDialogState(props: DialogProps & { exitMotion?: Motion; sc
     disclosure.set(false, reason);
     return true;
   };
-  const control: OverlayControl = { close };
+  // The pill's control, made with the body; the title region shares it.
+  let pillControl: DialogDragControl | undefined;
+  const grip = handle && props.drag!.grip;
+  const control: OverlayControl = grip ? { close, grip: () => grip(pillControl!) } : { close };
   const trigger = children(() =>
     props.trigger?.({
       open: () => disclosure.set(true),
@@ -204,7 +213,7 @@ export function createDialogState(props: DialogProps & { exitMotion?: Motion; sc
   const body = (width: () => number): Element =>
     handle ? (
       <>
-        {props.drag!.pill(dragControl(width))}
+        {props.drag!.pill((pillControl = dragControl(width)))}
         <Box ref={(n: HostNode) => (content = n)} direction="column" gap={props.gap}>
           {props.children}
         </Box>

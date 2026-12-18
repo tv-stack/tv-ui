@@ -1,8 +1,8 @@
 // Drag to close: a pill at the top of a dialog or a sheet that a finger or the mouse drags down. Opt-in: `drag={dragToClose()}` from `@tv-ui/base/dialog/drag`; a dialog without it ships
 // none of it.
-import { createSignal, type Element } from "solid-js";
+import { createSignal, onCleanup, type Accessor, type Element } from "solid-js";
 import { focusFill, roundRadius, type Color, type Easing } from "@tv-ui/core";
-import { Box, Focusable, useFocusVisible, useHost, type HostNode, type HostPointerEvent, type HostPointerUpEvent, type Motion, type Padding } from "../../host";
+import { Box, Focusable, useFocusVisible, useHost, type HostAdapter, type HostNode, type HostPointerEvent, type HostPointerUpEvent, type Motion, type Padding } from "../../host";
 import { useProvidedTheme } from "../../theme";
 import type { DialogDrag, DialogDragControl } from "../Dialog";
 
@@ -63,6 +63,9 @@ const media = (query: string) => typeof matchMedia === "function" && matchMedia(
  * at its top (a sheet is a bottom sheet). The panel follows a finger or the mouse dragging the pill
  * down, closes when let go past `distance` or flicked down fast, and otherwise springs back. A tap
  * or click on the pill, or OK while it has the focus, closes it too, with the reason `"dismiss"`.
+ * With the adapter's `pointerTarget` extension the title region under the pill (the styled panel's
+ * header, where no button is) drags it the same way; a tap there closes nothing. The pill's strip
+ * and the title region show the `grab` cursor, and `grabbing` while they drag.
  * Under reduced motion it closes and springs back at once. On a TV with only its remote nothing
  * changes.
  */
@@ -72,30 +75,41 @@ export function dragToClose(options: DragToCloseOptions = {}): DialogDrag {
     touch,
     pointer: options.pointer ?? (touch || media("(any-pointer: fine)")),
     pill: (control) => <Pill control={control} options={options} />,
+    grip(control) {
+      const host = useHost();
+      const target = host.pointerTarget;
+      if (!target) return undefined;
+      let node: HostNode | undefined;
+      let stop: (() => void) | undefined;
+      onCleanup(() => stop?.());
+      const g = grab(host, control, options, useProvidedTheme()?.spacing.xs ?? 8, () => node, false);
+      return (n) => {
+        stop?.();
+        node = n;
+        stop = target(n, {
+          onPointerDown: g.down,
+          onPointerMove: g.move,
+          onPointerUp: g.up,
+          get cursor() {
+            return g.grabbing() ? "grabbing" : "grab";
+          },
+        });
+      };
+    },
   };
 }
 
-function Pill(props: { control: DialogDragControl; options: DragToCloseOptions }): Element {
-  const theme = useProvidedTheme();
-  const host = useHost();
-  let node: HostNode | undefined;
-  const c = props.control;
-  const o = props.options;
-  // Scale with the theme's spacing unit (4 in compact desktop themes, 8 in 1080p/phone themes).
-  const unit = theme?.spacing.xs ?? 8;
+/**
+ * A press that drags the panel: down, move and up for the node that takes it (the pill's strip, the
+ * title region), and whether it drags now. Let go short of the distance, it springs back; past it, or
+ * flicked, it closes; a tap closes it when `tapCloses` (the pill).
+ */
+function grab(host: HostAdapter, c: DialogDragControl, o: DragToCloseOptions, unit: number, node: Accessor<HostNode | undefined>, tapCloses: boolean) {
   const slop = unit * 2;
-  const threshold = o.distance ?? (theme ? unit * 30 : 240);
-  const pillWidth = o.pill?.width ?? unit * 9;
-  const pillHeight = o.pill?.height ?? unit;
-  // The strip across the panel's top: the pill `2 * unit` below the panel's edge and `unit / 2` above
-  // the header, whose title line adds its own half leading (about `1.5 * unit` in the kit's themes), so
-  // the space above the pill matches the space between it and the title's capitals and the title sits
-  // right under it. A top padding of the panel's own counts toward the space above.
-  const below = unit / 2;
-  const row = () => Math.max(pillHeight + below, 2 * unit + below + pillHeight - topOf(c.padding()));
+  // `30 * spacing.xs`: 120 in compact desktop themes, 240 in 1080p/phone themes or without a theme.
+  const threshold = o.distance ?? unit * 30;
   // The press: where it started, the panel's offset now, the last point and time, the speed.
   let press: { start: number; at: number; last: number; time: number; speed: number; moved: boolean } | undefined;
-  // Whether a press drags it now: the strip shows `grabbing` then, `grab` while the pointer is over it.
   const [grabbing, setGrabbing] = createSignal(false);
   let closing = false;
   const close = (fall?: Motion) => {
@@ -104,10 +118,13 @@ function Pill(props: { control: DialogDragControl; options: DragToCloseOptions }
     // Kept open (onBeforeClose): back to its place.
     if (!closing) c.move(0, c.reduced() ? { duration: 0 } : SPRING);
   };
-  // The point comes in the pill's own coordinates, and the pill moves with the panel: its place on
+  // The point comes in the node's own coordinates, and the node moves with the panel: its place on
   // the stage, read the way the adapter read the point, gives the finger's. Without `bounds`, the
   // offset last asked for stands in for it.
-  const top = (at: number) => (host.bounds && node ? host.bounds(node).y : at);
+  const top = (at: number) => {
+    const n = node();
+    return host.bounds && n ? host.bounds(n).y : at;
+  };
   const down = (e: HostPointerEvent) => {
     if (closing) return false;
     const y = e.y + top(0);
@@ -135,12 +152,32 @@ function Pill(props: { control: DialogDragControl; options: DragToCloseOptions }
     setGrabbing(false);
     host.setCursor?.();
     if (!p) return;
-    if (!e.canceled && !p.moved) return close();
+    if (!e.canceled && !p.moved && tapCloses) return close();
     if (!e.canceled && dragCloses(p.at, p.speed, threshold)) {
       return close(c.reduced() ? undefined : FALL);
     }
     c.move(0, c.reduced() ? { duration: 0 } : SPRING);
   };
+  return { down, move, up, grabbing, close };
+}
+
+function Pill(props: { control: DialogDragControl; options: DragToCloseOptions }): Element {
+  const theme = useProvidedTheme();
+  const host = useHost();
+  let node: HostNode | undefined;
+  const c = props.control;
+  const o = props.options;
+  // Scale with the theme's spacing unit (4 in compact desktop themes, 8 in 1080p/phone themes).
+  const unit = theme?.spacing.xs ?? 8;
+  const pillWidth = o.pill?.width ?? unit * 9;
+  const pillHeight = o.pill?.height ?? unit;
+  // The strip across the panel's top: the pill `2 * unit` below the panel's edge and `unit / 2` above
+  // the header, whose title line adds its own half leading (about `1.5 * unit` in the kit's themes), so
+  // the space above the pill matches the space between it and the title's capitals and the title sits
+  // right under it. A top padding of the panel's own counts toward the space above.
+  const below = unit / 2;
+  const row = () => Math.max(pillHeight + below, 2 * unit + below + pillHeight - topOf(c.padding()));
+  const g = grab(host, c, o, unit, () => node, true);
   // The whole strip across the panel's top is what a finger or mouse grabs; focus shows on the pill
   // itself, which takes the focus fill (a control's look), not on the strip.
   const width = () => c.width() - across(c.padding());
@@ -152,12 +189,12 @@ function Pill(props: { control: DialogDragControl; options: DragToCloseOptions }
       label={o.label ?? "Close"}
       width={width()}
       height={row()}
-      cursor={grabbing() ? "grabbing" : "grab"}
-      onPress={() => close()}
+      cursor={g.grabbing() ? "grabbing" : "grab"}
+      onPress={() => g.close()}
       onFocusChange={setFocused}
-      onPointerDown={down}
-      onPointerMove={move}
-      onPointerUp={up}
+      onPointerDown={g.down}
+      onPointerMove={g.move}
+      onPointerUp={g.up}
     >
       <Box
         x={Math.round((width() - pillWidth) / 2)}

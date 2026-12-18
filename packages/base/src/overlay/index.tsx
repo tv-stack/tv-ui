@@ -77,6 +77,11 @@ export function createPresence(open: Accessor<boolean>, duration: Accessor<numbe
 export interface OverlayControl {
   /** Closes the overlay around it (the dialog, the sheet, the popover). Default reason `"close"`. */
   close(reason?: CloseReason): void;
+  /**
+   * Set on a dialog or a sheet with drag to close: called in a panel's setup, it gives the ref for
+   * the panel's title region (the header's box), which then drags it too. Absent otherwise.
+   */
+  grip?: () => ((node: HostNode) => void) | undefined;
 }
 
 const OverlayContext = createContext<OverlayControl | null>(null);
@@ -100,6 +105,9 @@ export function firstHostNode(element: Element): HostNode | undefined {
 export function OverlayProvider(props: { control: OverlayControl; children?: Element }) {
   return <OverlayContext value={props.control}>{props.children}</OverlayContext>;
 }
+
+/** The nearest overlay's control, or null outside one. */
+export const overlayControl = (): OverlayControl | null => useContext(OverlayContext);
 
 /**
  * The nearest overlay's control, for a button inside a dialog, a sheet or a popover that closes it.
