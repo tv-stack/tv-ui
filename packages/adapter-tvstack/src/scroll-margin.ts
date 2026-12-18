@@ -56,15 +56,17 @@ export const scrollMargin: HostAdapterExtension = (adapter) => {
     if (margin.center) {
       // The row to centre: the innermost child of a list along this one's axis around the focus (a
       // grid's row, else the child itself), so Left and Right in it keep the same place.
+      // The first child, when it fits in the view (a billboard at the page's top), is centred whole:
+      // the rows inside it never scroll the page past its start.
+      const kids = m.content!.children;
       let row = child;
-      for (let n = focused, p = k.kitParent(n); p && n !== child; n = p, p = k.kitParent(p)) {
+      for (let n = focused, p = k.kitParent(n); p && n !== child && !(child === kids[0] && length <= view); n = p, p = k.kitParent(p)) {
         const pm = metas.get(p);
         if (pm?.content?.children.includes(n) && !pm.virtual && pm.vertical === v) {
           row = n;
           break;
         }
       }
-      const kids = m.content!.children;
       const lastChild = kids[kids.length - 1]!;
       const next = centerInMargin(
         k.placeOf(row, o) - k.placeOf(m.content!, o),

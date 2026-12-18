@@ -3502,6 +3502,51 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       ["ArrowUp", "R0C0", 0],
     ];
 
+    spec("scrollMargin: centred, a first row that fits in the view (a billboard) keeps the page at its start while the focus moves in it", async () => {
+      const refs = { page: undefined as HostNode | undefined, top: undefined as HostNode | undefined };
+      const buttons = (label: string, height: number, ref?: (n: HostNode) => void) => (
+        <List orientation="horizontal" gap={24} width={1800} height={height}>
+          {Array.from({ length: 3 }, (_, j) => (
+            <Button ref={(n) => j === 0 && ref?.(n)} label={`${label}.${j}`} width={280} height={height} />
+          ))}
+        </List>
+      );
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (refs.page = n)} orientation="vertical" gap={40} width={1920} height={4000} scroll="edge" scrollMargin={centred}>
+            {/* An 860 tall billboard: its actions and its thumbnails low in it, in a vertical list of their own. */}
+            <Box width={1920} height={860}>
+              <List orientation="vertical" y={600} gap={24} width={1800}>
+                {buttons("Action", 64, (n) => (refs.top = n))}
+                {buttons("Thumb", 90)}
+              </List>
+            </Box>
+            {buttons("R1", 400)}
+            {buttons("R2", 400)}
+            {buttons("R3", 400)}
+          </List>
+        </Box>
+      );
+      const a = await mount(ui, ["scrollMargin", "scroll"]);
+      await a.layout();
+      await a.focus(refs.top!);
+      const m = metricsOf(a, refs.page!);
+      // In the billboard the page stays at its start: its rows would each be centred past it otherwise.
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Thumb.0");
+      expect(m.get().offset).toBeCloseTo(0, 0);
+      await a.key("ArrowRight");
+      expect(m.get().offset).toBeCloseTo(0, 0);
+      // The rows after it are centred as always (R1 at 900, 400 tall: its middle at 540).
+      await a.key("ArrowDown");
+      expect(a.focused()).toMatch(/^R1\./);
+      expect(m.get().offset).toBeCloseTo(560, 0);
+      await a.key("ArrowUp");
+      expect(a.focused()).toMatch(/^Thumb\./);
+      expect(m.get().offset).toBeCloseTo(0, 0);
+      cleanup();
+    });
+
     // Rails (0 and 440, 400 tall), a list of 10 rows (135 tall, 16 apart) with no height of its own in a
     // clip box that shows 4 of them (880 to 1468), a grid of 3 rows (1508, 1785 and 2062, 237 tall), and
     // rails again (2339 and on). The list scrolls itself in its box, by at most 906: 6 rows.
