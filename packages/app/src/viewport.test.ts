@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { createComponent, flush } from "solid-js";
 import { mount } from "@tv-ui/adapter-test";
 import { Box, externalTarget } from "@tv-ui/base";
-import { createStage } from "./stage";
+import { createStage, shownHeight } from "./stage";
 import { setupBrowser } from "./browser";
 import { createViewport, type ViewportOptions } from "./viewport";
 
@@ -157,15 +157,110 @@ test("createViewport draws sharp for a pinch once it settles, within ZOOM_MAX_PI
   vi.useRealTimers();
 });
 
-test("on a touch screen a new height alone keeps the stage; debounce waits for the last change", async () => {
+/**
+ * A phone's page: `small` is what CSS's `100svh` measures (the height with the browser's bars out),
+ * `focus` an element of the page that holds the focus (an `INPUT` while text is typed).
+ */
+function phonePage(small: number) {
+  const page = { small, focus: null as { tagName: string } | null };
+  vi.stubGlobal("navigator", { userAgent: "", maxTouchPoints: 5 });
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(pointer: coarse)", addListener() {}, removeListener() {} }));
+  const root = { dataset: {}, appendChild() {}, removeChild() {} };
+  Object.defineProperty(globalThis, "document", {
+    value: {
+      documentElement: root,
+      get activeElement() {
+        return page.focus;
+      },
+      createElement: () => {
+        const style = { cssText: "" };
+        return {
+          style,
+          get offsetHeight() {
+            return style.cssText.includes("100svh") ? page.small : 0;
+          },
+        };
+      },
+    },
+    configurable: true,
+    writable: true,
+  });
+  return page;
+}
+
+test("on a phone the stage is as tall as the window shows with the browser's bars out (100svh), never taller", () => {
+  // Read while the bars were hidden (a first visit, the address bar still settling): the window says
+  // 760, its small viewport 660. A stage 760 tall would leave its last row under the bar.
+  fakeWindow(393, 760);
+  phonePage(660);
+  expect(shownHeight()).toBe(660);
+  const stage = createStage();
+  expect(stage.height * stage.ratio).toBe(660);
+  // The bars out, the window as tall as its small viewport: the same stage.
+  set({ innerHeight: 660 });
+  expect(createStage()).toEqual(stage);
+  vi.unstubAllGlobals();
+});
+
+test("setupBrowser on a phone starts again when the window turns shorter than the stage, never while text is typed", () => {
+  vi.useFakeTimers();
+  fakeWindow(393, 760);
+  const page = phonePage(760);
+  const reload = vi.fn();
+  vi.stubGlobal("location", { reload });
+  const listeners = new Set<() => void>();
+  globalThis.addEventListener = ((type: string, fn: () => void) => type === "resize" && listeners.add(fn)) as any;
+  globalThis.removeEventListener = ((_: string, fn: () => void) => listeners.delete(fn)) as any;
+  const resize = (height: number, small = height) => {
+    set({ innerHeight: height });
+    page.small = small;
+    for (const fn of listeners) fn();
+    vi.advanceTimersByTime(400);
+  };
+  const stop = setupBrowser({ inputMode: false });
+  // The keyboard shortens the window while a field is typed in: nothing starts again.
+  page.focus = { tagName: "INPUT" };
+  resize(400);
+  expect(reload).not.toHaveBeenCalled();
+  page.focus = null;
+  resize(760);
+  expect(reload).not.toHaveBeenCalled();
+  // The bars hide: the window grows past its small viewport, and the stage stays.
+  resize(860, 760);
+  expect(reload).not.toHaveBeenCalled();
+  // The address bar settles after the stage was read: the window is shorter than the stage, whose
+  // last row would sit under the bar. It starts again at the height it shows.
+  resize(660);
+  expect(reload).toHaveBeenCalledTimes(1);
+  stop();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+test("on a touch screen the stage follows a shorter window, keeps its height while text is typed; debounce waits for the last change", async () => {
   const win = fakeWindow(400, 800);
-  vi.stubGlobal("navigator", { userAgent: "" });
-  vi.stubGlobal("matchMedia", (query: string) => ({ matches: query === "(pointer: coarse)" }));
+  const page = phonePage(800);
   const { vp, stop } = await start({});
   const before = vp();
+  // The keyboard: the stage stays.
+  page.focus = { tagName: "INPUT" };
   set({ innerHeight: 500 });
+  page.small = 500;
   win.emit("resize", {});
   expect(vp()).toBe(before);
+  // The bars grow over a window the stage was read for: it follows, so its bottom shows.
+  page.focus = null;
+  set({ innerHeight: 700 });
+  page.small = 700;
+  win.emit("resize", {});
+  flush();
+  expect(vp().height * vp().ratio).toBe(700);
+  // The bars hide again: the window grows past its small viewport, and the stage stays.
+  const shown = vp();
+  set({ innerHeight: 800 });
+  win.emit("resize", {});
+  flush();
+  expect(vp()).toBe(shown);
   set({ innerWidth: 800, innerHeight: 400 });
   win.emit("resize", {});
   flush();

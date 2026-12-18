@@ -16,40 +16,40 @@
     "gzip": 19207
   },
   "app-fps": {
-    "min": 31450,
-    "gzip": 12045
+    "min": 31759,
+    "gzip": 12116
   },
   "app-frame": {
-    "min": 28756,
-    "gzip": 10918
+    "min": 29065,
+    "gzip": 10992
   },
   "app-i18n": {
-    "min": 29461,
-    "gzip": 11220
+    "min": 29770,
+    "gzip": 11319
   },
   "app-pixel-ratio": {
-    "min": 24282,
-    "gzip": 9411
+    "min": 24780,
+    "gzip": 9589
   },
   "app-router": {
-    "min": 55450,
-    "gzip": 19927
+    "min": 55759,
+    "gzip": 20018
   },
   "app-setup": {
-    "min": 23309,
-    "gzip": 9084
+    "min": 23807,
+    "gzip": 9261
   },
   "app-solidtv": {
-    "min": 62152,
-    "gzip": 22467
+    "min": 62603,
+    "gzip": 22631
   },
   "app-tvstack": {
-    "min": 80339,
-    "gzip": 29886
+    "min": 80809,
+    "gzip": 30049
   },
   "app-viewport": {
-    "min": 28034,
-    "gzip": 10931
+    "min": 28538,
+    "gzip": 11118
   },
   "block-search": {
     "min": 40216,

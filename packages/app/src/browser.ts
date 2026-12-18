@@ -1,7 +1,7 @@
 // The app in a browser: it fills the window like a native app, and the browser's own handling of the
 // remote's keys, the wheel and a resize gives way to the app's.
-import type { TargetFilter } from "@tv-ui/base";
-import { isTouch } from "./stage";
+import { isEditingText, type TargetFilter } from "@tv-ui/base";
+import { isTouch, shownHeight } from "./stage";
 import { globalScope } from "@tv-ui/core";
 
 /** How the user drives the app now: the remote's keys, or a mouse, a trackpad or a finger. */
@@ -42,8 +42,11 @@ export interface BrowserOptions {
   /**
    * Starts the app again when the window's size, its zoom or the screen's pixel ratio changes (300 ms
    * after the last change), so the canvas is drawn sharp for it: renderers fix the stage's size when
-   * they start. On a phone or a tablet only a new width or pixel ratio counts (it turned): the browser's bars and the on-screen keyboard change the height alone, and the stage
-   * stays as it is under them. A TV's window never changes, so it never runs there. Set `false` when
+   * they start. On a phone or a tablet the height counts as the stage reads it (`shownHeight`: the
+   * window's, at most its small viewport, `100svh`), so the browser's bars coming and going start
+   * nothing, yet a window that turns out shorter than the stage (a first visit, whose address bar
+   * settles after the stage was read) starts again and its last row is not left under the bar; the
+   * on-screen keyboard changes nothing while text is typed. A TV's window never changes, so it never runs there. Set `false` when
    * tracking live resizes with `createViewport`. Default `true`.
    */
   reloadOnResize?: boolean;
@@ -101,7 +104,13 @@ export function setupBrowser(options: BrowserOptions = {}): () => void {
   }
   if (options.reloadOnResize !== false) {
     const touch = isTouch();
-    const size = () => `${touch ? innerWidth : `${innerWidth}x${innerHeight}`}@${devicePixelRatio}`;
+    // A phone: the height it shows with its bars out (the stage's, `shownHeight`), kept while text is
+    // typed (the on-screen keyboard may shorten the window).
+    let height = 0;
+    const size = () => {
+      if (!touch || !isEditingText()) height = touch ? shownHeight() : innerHeight;
+      return `${innerWidth}x${height}@${devicePixelRatio}`;
+    };
     const started = size();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const changed = () => {

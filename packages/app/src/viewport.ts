@@ -2,7 +2,7 @@
 // subpath `@tv-ui/app/viewport` (and re-exported from `@tv-ui/app`), with the adapter's
 // `liveViewport` extension: an app that reloads on resize pays nothing for it.
 import { createSignal, onCleanup, type Accessor } from "solid-js";
-import { useHost } from "@tv-ui/base";
+import { isEditingText, useHost } from "@tv-ui/base";
 import { createStage, isTouch, type Stage, type StageOptions } from "./stage";
 import { readPixelRatio, watchPixelRatio, zoomedPixelRatio } from "./pixel-ratio";
 
@@ -32,8 +32,10 @@ const sameStage = (a: Stage, b: Stage) =>
  * reloads. Call it once in the app, under the renderer's `render`, and start with
  * `browser: { reloadOnResize: false }`. Returns the stage; its listeners go with the owner.
  *
- * On a phone or a tablet a change of the height alone leaves the stage as it is, as the browser's
- * bars and the on-screen keyboard change it (not with `desktop` or `compute`).
+ * On a phone or a tablet the stage's height is the window's at most its small viewport
+ * (`shownHeight`), so the browser's bars coming and going leave it as it is unless the window turns
+ * shorter, and a change of the height alone while text is typed (the on-screen keyboard) leaves it
+ * as it is (not with `desktop` or `compute`).
  */
 export function createViewport(options: ViewportOptions = {}): Accessor<Stage> {
   const host = useHost();
@@ -57,8 +59,9 @@ export function createViewport(options: ViewportOptions = {}): Accessor<Stage> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const update = () => {
     let next = compute();
-    // The browser's bars or the keyboard: the stage keeps its size, and draws for the pixel ratio now.
-    if (keepsHeight && innerWidth === width) next = { ...last, pixelRatio: next.pixelRatio };
+    // The on-screen keyboard: the stage keeps its size, and draws for the pixel ratio now. The browser's
+    // bars change the stage only where the window turns shorter than its small viewport (`shownHeight`).
+    if (keepsHeight && innerWidth === width && isEditingText()) next = { ...last, pixelRatio: next.pixelRatio };
     width = innerWidth;
     if (sameStage(last, next)) return;
     last = next;

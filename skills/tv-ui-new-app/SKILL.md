@@ -101,7 +101,9 @@ Not every app wants these, so they are subpaths an app imports, never defaults:
 - **Live resize** (`@tv-ui/app/viewport`): `createViewport()`, called inside the app, makes the stage
   follow the window and its pixel ratio with no reload. The start gets `add: [liveViewport]` (from
   `@tv-ui/adapter-solidtv/live-viewport` or `@tv-ui/adapter-tvstack/live-viewport`) and
-  `browser: { reloadOnResize: false }`; screens lay out to `useViewport()`, not `stage`. A pinch of
+  `browser: { reloadOnResize: false }`; screens lay out to `useViewport()`, not `stage`. On a phone
+  it follows a window that turns shorter than its small viewport (`shownHeight`), never while text is
+  typed. A pinch of
   the page draws the canvas again, sharp, once it settles (`zoom`, `settle`: 150 ms; the stage keeps
   its size). Size app `app-viewport`, the only one allowed to hold it (`APP_VIEWPORT` in
   `scripts/size-check.mjs`).

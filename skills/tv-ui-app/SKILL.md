@@ -251,8 +251,11 @@ by default (owner rule 2):
   sets `maximum-scale=1, user-scalable=no`, and leaves `viewport-fit` at `auto`, so the browser
   keeps the page out of the notch and the home bar; the body's color fills those strips.
 - **Turning the phone starts the app again** at the new size (`setupBrowser`): the renderer fixes
-  its size when it starts. Only a new width or pixel ratio counts: the browser's bars and the
-  on-screen keyboard change the height alone, and the stage stays as it is under them. On a desktop a
+  its size when it starts. The stage is as tall as the window shows with the browser's bars out
+  (`shownHeight`: `innerHeight`, at most CSS `100svh`), so the bars coming and going start nothing
+  and never cover the last row; a window that turns out shorter than the stage (a first visit, whose
+  address bar settles after the stage was read) starts again, never while text is typed (the
+  on-screen keyboard changes the height alone then). On a desktop a
   new size, zoom or pixel ratio (the window moved to another screen, told by a `resolution` media
   query that stops matching) starts it again, so the canvas is drawn sharp for it.
 - **Back to the remote**: the start adds `nearestVisible` (`@tv-ui/adapter-solidtv/focus-entry`,
