@@ -192,7 +192,7 @@ Every [base Number Input](/base/number-input#props) prop except its look props (
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `label` | `string` | | Text above the field, also announced. |
+| `label` | `string` | | Text above the field, also announced. One line, cut with `…` to the field's width when longer. |
 | `description` | `string` | | Help below the field, also announced. |
 | `error` | `string \| boolean` | | A red frame, and the message below in place of `description`. |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Type, height and buttons from the theme's scale. |

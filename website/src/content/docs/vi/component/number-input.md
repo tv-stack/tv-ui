@@ -192,7 +192,7 @@ Mọi prop của [Number Input của base](/base/number-input#props) trừ các 
 
 | Prop | Kiểu | Mặc định | Mô tả |
 | --- | --- | --- | --- |
-| `label` | `string` | | Chữ phía trên ô, cũng được đọc lên. |
+| `label` | `string` | | Chữ phía trên ô, cũng được đọc lên. Một dòng, cắt bằng `…` theo bề rộng của ô khi dài hơn. |
 | `description` | `string` | | Gợi ý phía dưới ô, cũng được đọc lên. |
 | `error` | `string \| boolean` | | Khung đỏ, và thông báo phía dưới thay cho `description`. |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Cỡ chữ, chiều cao và các nút theo thang của theme. |

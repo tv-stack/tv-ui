@@ -92,3 +92,12 @@ test("a disabled Select's label opens nothing", async () => {
   await settle();
   expect(host.overlays.length).toBe(0);
 });
+
+test("a label longer than the field is cut to the field's width on one line", async () => {
+  const { root } = await mount(() => <Select width={120} label="Frames per second of the whole video" items={[{ value: "30", label: "30" }]} />);
+  await Promise.resolve();
+  const label = root.children[0]!.children[1]!.children[0]!;
+  expect(label.kind).toBe("text");
+  expect(label.get("width")).toBe(120);
+  expect(label.get("maxLines")).toBe(1);
+});

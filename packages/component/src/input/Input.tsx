@@ -253,13 +253,12 @@ export function Input(props: InputProps) {
 
   return (
     <Box direction="column" gap={theme.spacing.xs} x={props.x} y={props.y} width={width()} alpha={props.disabled ? 0.4 : 1}>
-      {props.label
-        ? text(
-            () => props.label!,
-            () => c.foreground,
-            label,
-          )
-        : null}
+      {props.label ? (
+        // A label longer than the field is cut to its width, never drawn over what is beside it.
+        <Text fontFamily={theme.typography.fontFamily} fontSize={label().fontSize} lineHeight={label().lineHeight} color={c.foreground} width={width()} maxLines={1}>
+          {props.label}
+        </Text>
+      ) : null}
       <List
         width={width()}
         // Set outright: a line of boxes keeps the height it first had while its content grows.
