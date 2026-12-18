@@ -264,6 +264,14 @@ export interface TvStackInternal {
   active: Accessor<Node | null>;
   /** A press under way is no click (a drag took it): its release presses nothing. */
   cancelClick(): void;
+  /**
+   * Set by touch: while a finger is down, the enabled focusable under `scope` (an overlay or the app)
+   * nearest the point within reach, else null (none, or a disabled one is nearest; ./touch). The
+   * overlay's `layerAt` asks it.
+   */
+  reach?(scope: Node, x: number, y: number): Node | null;
+  /** Set by touch: the control a finger's press that landed on none goes to, found as it went down (./touch). */
+  near?(): Node | null;
   /** Set by the extensions: forgets the focus last given, so a layout does not reveal it again (./reveal). */
   settle?(): void;
   /** Set by spring-scroll: the spring that moves a list's `content` now, if one does (./mask-slide). */

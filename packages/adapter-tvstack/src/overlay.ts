@@ -37,12 +37,15 @@ export const overlay: HostAdapterExtension = (adapter) => {
     const r = k.rect(o);
     return x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
   };
-  /** The overlay a press at (x, y) lands in: the topmost that takes presses and holds the point, else `null` (the app). */
+  /**
+   * The overlay a press at (x, y) lands in: the topmost that takes presses and holds the point (or a
+   * finger's nearest control within reach, ./touch), else `null` (the app).
+   */
   const layerAt = (x: number, y: number): KitNode | null => {
     const overlays = k.overlayRoot.children as KitNode[];
     for (let i = overlays.length - 1; i >= 0; i--) {
       const o = overlays[i]!;
-      if (!isInert(o) && (k.hitIn(o, x, y) || over(o, x, y))) return o;
+      if (!isInert(o) && (k.hitIn(o, x, y) || over(o, x, y) || k.reach?.(o, x, y))) return o;
     }
     return null;
   };

@@ -64,6 +64,8 @@ export function Select<V = string>(props: SelectProps<V>): Element {
   );
   const rest = omit(props, "description", "error", "size", "look", "width", "x", "y", "labelPress");
   const measure = useMeasureText();
+  // The label's own width: what it needs, at most the field's (it is cut there).
+  const labelWidth = () => Math.min(width(), Math.ceil(measure(props.label ?? "", { fontFamily: theme.typography.fontFamily, fontSize: small().fontSize })));
   const height = () => type().lineHeight + 2 * theme.spacing.xs;
   // The label's line above the field, and the space between them.
   const above = () => small().lineHeight + theme.spacing.xs;
@@ -95,14 +97,17 @@ export function Select<V = string>(props: SelectProps<V>): Element {
         <Box width={width()} height={above() + height()}>
           {field}
           <Focusable
-            width={Math.min(width(), Math.ceil(measure(props.label, { fontFamily: theme.typography.fontFamily, fontSize: small().fontSize })))}
+            width={labelWidth()}
             height={small().lineHeight}
             label={props.label}
             disabled={props.disabled}
             onPointerDown={() => pressLabel?.onPointerDown()}
             onPress={() => pressLabel?.onPress()}
           >
-            {text(props.label, () => c.foreground)}
+            {/* A label longer than the field is cut to its width on one line, never drawn over what is beside it. */}
+            <Text fontFamily={theme.typography.fontFamily} fontSize={small().fontSize} lineHeight={small().lineHeight} color={c.foreground} width={labelWidth()} maxLines={1}>
+              {props.label}
+            </Text>
           </Focusable>
         </Box>
       ) : (

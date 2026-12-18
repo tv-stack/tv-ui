@@ -199,11 +199,17 @@ export function clickOffset(list: ElementNode, child: ElementNode, o: Orientatio
   return Math.abs(next - metrics.offset) < 0.5 ? null : next;
 }
 
-/** Scrolls each list around a clicked `node` that cuts it, eased, just enough to show it in full (see {@link clickOffset}). */
+/**
+ * Scrolls each list around a clicked `node` that cuts it, eased, just enough to show it in full (see
+ * {@link clickOffset}). A list whose child is a group wider than its view (a row of buttons and a
+ * timecode) does not move while the clicked node itself shows in full.
+ */
 export function revealClicked(node: ElementNode): void {
   for (let child = node, list = node.parent; list; child = list, list = list.parent) {
     if (!isList(list)) continue;
     const o = orientationOf(list);
+    const shown = view(node, o);
+    if (child !== node && shown.start <= 0.5 && shown.end >= ((node[sizeOf(o)] as number) || 0) - 0.5) continue;
     const next = clickOffset(list, child, o);
     if (next !== null) restList(list, o, next);
   }

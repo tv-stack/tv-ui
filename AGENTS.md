@@ -380,7 +380,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `packages/base/src/host/types.ts`; each adapter's `src/pointer-target.ts`): `DialogDrag.grip`
   gives the overlay's `OverlayControl.grip`, which the styled `Panel` calls in its setup (no
   `onCleanup` in a ref) and puts on its header's ref. The target is pointer-only: it takes a press
-  only where no focusable or other pressable is under the point (the header's × keeps its press and
+  only where no focusable or other pressable is under the point, nor within a finger's reach of one (`k.near`, set by `touch`) (the header's × keeps its press and
   cursor), shows `grab`/`grabbing` through `target.cursor`, and a tap on it closes nothing (only the
   pill's tap does). solidtv hit-tests with `hitPath(root, x, y, true)`, so a node past its parent's
   box is found; tvstack adds a pointer layer at order 15 and picks the top overlay's deepest
@@ -474,7 +474,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   parent, read through `view`) scrolls, eased, as little as it takes for it to show in full, with the
   list's start padding (its first child's start) and, at its end, the list's inset from the stage's
   start (the space it keeps after its last child) around it (`clickOffset` and `revealClicked` in
-  each adapter's `reveal.ts`; specs `reveal: a click on a chip …` in `test/features.tsx`). It is the opt-in
+  each adapter's `reveal.ts`; a list whose child is a group longer than its view, such as a toolbar's
+  buttons and a timecode in one row, does not move while the clicked node itself shows in full; specs `reveal: a click on a chip …` in `test/features.tsx`). It is the opt-in
   `reveal` extension (`@tv-ui/adapter-solidtv/reveal`), which `scroll` applies too; a TV-only app
   that gives focus back to far items or shows a long grid adds it. The OTT app lists it first. With the
   opt-in `nearestVisible` (`@tv-ui/adapter-solidtv/focus-entry`, after `scroll`), a key into a
@@ -797,7 +798,25 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   (`@tv-ui/adapter-solidtv/touch`). It drops the mouse events a browser sends after a tap (all
   but the click, which presses), so a touch never sets `$hover` or a cursor (`pointer`, `grab`; a
   finger's drag holds no `grabbing` either), and sets `touch-action: none` on the
-  canvas (no page pan, pinch or double-tap zoom). `startSolidTV` adds it on anything with a touch screen
+  canvas (no page pan, pinch or double-tap zoom). A finger that moves past `TOUCH_SLOP` is a swipe and
+  presses nothing, whether or not a list scrolled under it (a list that fits presses nothing either:
+  adapter-tvstack's `touch` cancels the click from a pointer layer at order 0, adapter-solidtv's keeps
+  the browser's click with `preventDefault` on the `touchend`). A tap that lands on nothing pressable
+  presses the focusable nearest it within `TOUCH_REACH` (12 CSS pixels,
+  `packages/core/src/touch-reach.ts`: `boxDistance`, `nearestWithin`), in the layer it lands in: the
+  overlays topmost first, down to the first whose box holds the point (a modal's scrim, which holds
+  no control, ends it there; a docked panel's controls may reach past its overlay's box), else the
+  app; each box cut by its clipping parents. A disabled control counts as a place: a tap on one, or
+  nearer one than any enabled control, presses nothing. All of it is in the `touch` extension, so a
+  plain app carries none of it: adapter-tvstack finds the node as the finger goes down (before a press
+  outside closes a layer) and wraps `k.hooks.click` at the first press, once every extension has set
+  its own (a tap's click that presses nothing then presses that node, while it still takes presses);
+  the overlay's `layerAt` asks `k.reach`, so a tap beside a docked panel's control is no press
+  outside, and the pointer target asks `k.near`, so a tap in a dialog's title region beside its ×
+  is the ×'s. adapter-solidtv, on a tap's `touchend` that lands on nothing pressable, asks the overlay's
+  `pressHooks.click` at the tap's point, prevents the browser's click and sends a click at the
+  control's middle. Spec "touch: a tap on a disabled button…".
+  Specs `touch:` in `test/features.tsx`. `startSolidTV` adds it on anything with a touch screen
   (`hasTouch` in `packages/app/src/stage.ts`: `navigator.maxTouchPoints` or `any-pointer: coarse`,
   never the user agent or the window's size), so a phone, a tablet and a laptop with a mouse and a
   touch screen all get it; the mouse keeps working beside it. A phone or a

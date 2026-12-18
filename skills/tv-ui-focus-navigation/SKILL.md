@@ -467,7 +467,13 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   listener, so a touch never sets `$hover`, a cursor (`pointer`, `grab`) or shows a bar; the click still comes and presses. It
   sets `touch-action: none` on the canvas. A swipe's axis is the one it moved most along when it
   became a drag, and it keeps it: a vertical swipe on a rail scrolls the page
-  (`packages/adapter-solidtv/src/touch.ts`).
+  (`packages/adapter-solidtv/src/touch.ts`). A finger that moves past `TOUCH_SLOP` presses nothing,
+  even over a list that fits and does not scroll. A tap that misses presses the focusable
+  nearest it within `TOUCH_REACH` (12 CSS pixels) in the layer it lands in (a dialog's or a
+  sheet's panel included, never through its scrim); when that nearest one is disabled (or the tap is
+  on a disabled one) it presses nothing. So a compact control
+  (a 24-pixel icon) still takes a finger: size a touch layout's visuals for the eye and let the reach
+  give the 44-pixel target; never pad a control's box only to catch a finger.
 - Links are opt-in: a focusable with `href` (a `Link`, a card given one) is a link to the adapter's
   `links` extension (`@tv-ui/adapter-<name>/links`; `createLinks({ windows: false })` on a TV). A
   middle click (its press kept from the browser's scroll mode) and Ctrl/Cmd+click open it in a new
