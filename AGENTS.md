@@ -861,7 +861,9 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `StagePoint`'s `time`), never by when its handler ran, and keeps how late the page got it (`late`): a
   phone holds a finger's touches while a long frame runs (a big picture's upload) and hands them over
   together after it, and `resample` then reads that much further back, so each frame still lies
-  between two touches. The fling's speed (`releaseVelocity`) reads the same times. Specs "drag-scroll: a
+  between two touches. Both adapters add a sample with core's `trackSample`, which keeps the most any
+  sample of the drag was late, so that delay only grows during a drag: one that dropped and rose again
+  would read back in time for a frame, and the list would stand still, then jump. The fling's speed (`releaseVelocity`) reads the same times. Specs "drag-scroll: a
   finger's touches that come off the frames' beat…" and "…that reach the page late, together after a long
   frame…"; the harnesses mock `performance.now` to their frame clock and stamp every pointer and touch
   event with it (`timeStamp`; the probes' `time` gives an earlier one). `@tv-ui/app` turns it on on the

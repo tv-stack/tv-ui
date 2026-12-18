@@ -12,7 +12,7 @@ import {
   canScroll,
   dragAxis,
   dragOffset,
-  eventTime,
+  eventTime, trackSample,
   inertia,
   isDrag,
   releaseVelocity,
@@ -231,8 +231,7 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
       const time = eventTime(p.time, performance.now());
       drag.samples.push({ time, at: along });
       if (drag.samples.length > 32) drag.samples.shift();
-      drag.track.push({ time, at: along, late: performance.now() - time });
-      if (drag.track.length > 8) drag.track.shift();
+      trackSample(drag.track, time, along, performance.now());
       // A finger's list moves on the frames, to where the finger was then; a mouse's at once (its
       // moves come on the frames' beat).
       if (press.touch) drag.follow ??= k.frames(follow(drag));

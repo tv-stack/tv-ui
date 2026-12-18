@@ -489,7 +489,9 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   moves at each event. A sample is timed by its event's own `timeStamp` (core's `eventTime`, on
   `performance.now`'s clock), never by when its handler ran, and keeps how late it reached the page
   (`late`): touches a phone hands over together after a long frame are then still placed where the
-  finger was, and `resample` reads that much further back. A
+  finger was, and `resample` reads that much further back. Add a sample with core's `trackSample`,
+  never by hand: it keeps the most the drag was late, so the delay never drops and rises again (a frame
+  read back in time stands the list still, then jumps). A
   finger's drag holds no cursor (only a mouse or a pen shows `grabbing`).
 - The mouse cursor follows the pointer as on a web page (`packages/adapter-solidtv/src/cursor.ts`):
   `pointer` over the node hover marks (whatever a click presses) and over a scroll bar, `grab` over
