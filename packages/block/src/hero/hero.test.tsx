@@ -158,3 +158,34 @@ test("slides: Down goes to the thumbnails, OK turns to one, the timer waits whil
   expect(index()).toBe(0);
   vi.useRealTimers();
 });
+
+test("slides: the backdrop crossfades over twice the theme's motion once the next picture is in; under reduced motion it switches at once", async () => {
+  vi.useFakeTimers();
+  const [index, setIndex] = createSignal(0);
+  const { root, host } = await mount(() => <HeroBanner title="Slides" image={`b${index()}.jpg`} slides={heroSlides()} count={3} index={index()} onIndexChange={setIndex} width={1920} height={860} />);
+  await Promise.resolve();
+  // Each picture of the backdrop: its clipping box (alpha, transition) and its image.
+  const pictures = () => [...root.walk()].filter((n) => typeof n.props.src === "string" && /^b\d/.test(n.props.src as string)).map((image) => ({ src: image.props.src, box: image.parent! }));
+  pictures()[0]!.box.children[0]!.load(1280, 720);
+  expect(pictures().map((p) => [p.src, p.box.props.alpha, p.box.props.transition])).toEqual([["b0.jpg", 1, undefined]]);
+  setIndex(1);
+  await Promise.resolve();
+  expect(pictures().map((p) => [p.src, p.box.props.alpha])).toEqual([
+    ["b0.jpg", 1],
+    ["b1.jpg", 0],
+  ]);
+  expect(pictures()[1]!.box.props.transition).toEqual({ alpha: { duration: 2 * darkTheme.motion.duration, easing: darkTheme.motion.easing } });
+  pictures()[1]!.box.children[0]!.load(1280, 720);
+  expect(pictures().map((p) => p.box.props.alpha)).toEqual([1, 1]);
+  vi.advanceTimersByTime(2 * darkTheme.motion.duration);
+  await Promise.resolve();
+  expect(pictures().map((p) => p.src)).toEqual(["b1.jpg"]);
+  // Reduced motion: the next picture shows whole as soon as it is in, and the one under goes.
+  host.setReducedMotion(true);
+  setIndex(2);
+  await Promise.resolve();
+  expect(pictures()[1]!.box.props.transition).toBeUndefined();
+  pictures()[1]!.box.children[0]!.load(1280, 720);
+  expect(pictures().map((p) => [p.src, p.box.props.alpha])).toEqual([["b2.jpg", 1]]);
+  vi.useRealTimers();
+});

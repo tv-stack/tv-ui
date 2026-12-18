@@ -22,6 +22,10 @@ export interface HeroSlidesContext {
   accent: () => Color;
   /** The box holding the banner's `header` (the menu bar over its top), once made: its focus is not the banner's. */
   header: () => HostNode | undefined;
+  /** How far down the backdrop reaches: the banner's height, or more with `imageFit="width"`. */
+  backdropHeight: () => number;
+  /** Tells the banner the shown picture's own size, so `imageFit="width"` reaches as far down as it. */
+  onBackdropSize: (width: number, height: number) => void;
 }
 
 /** The parts a {@link HeroSlidesFeature} adds to the banner. */
@@ -51,6 +55,15 @@ export interface HeroBannerProps {
   image?: string;
   /** The point of the backdrop kept in view when the banner cuts it: `{ x, y }`, 0 to 1 from its left and top edges. Default `{ x: 1, y: 0 }`, its top right. */
   imagePosition?: HeroImagePosition;
+  /**
+   * How the `image` fills the banner. `"cover"` (the default) cuts it at the banner's edges.
+   * `"width"` draws it whole: as wide as the banner, as tall as its own shape makes it (a 16:9 still
+   * on a 1920 wide banner is 1080 tall), so it reaches below the banner, behind what the page draws
+   * after it (the first rail shows over it), its bottom never cut. A picture shorter than the banner
+   * still covers it. The scrims and the bottom fade go down with it, so it melts into the page at its
+   * own bottom edge. The banner's own box, where the page lays out the next row, stays `height` tall.
+   */
+  imageFit?: "cover" | "width";
   /**
    * Drawn over the banner's top, its backdrop reaching up under it with a scrim from the top edge:
    * the screen's menu bar (`NavLayout`'s `first`), so the picture fills the screen's top. Up from the
@@ -103,6 +116,7 @@ export interface HeroBannerProps {
    * The backdrop fades into the theme's `colors.background` at the banner's bottom, over this share
    * of its height, so its edge never shows above the row under it: the background at alpha 0 at the
    * fade's top, the background itself at the bottom edge. One gradient quad. `0` turns it off. Default 0.3.
+   * With `imageFit="width"` it is a share of the picture's height, at the picture's bottom edge.
    */
   bottomFade?: number;
   /** Default: The stage's width (`useViewport`): 1920 on a TV. */
@@ -128,9 +142,18 @@ export function HeroBanner(props: HeroBannerProps) {
   const inset = theme.spacing.xl;
   const contentWidth = () => heroContentWidth(theme, width(), props.contentWidth);
   const rowWidth = () => width() - 2 * inset;
-  const fade = () => Math.round(height() * Math.max(0, Math.min(1, props.bottomFade ?? HERO_BOTTOM_FADE)));
+  // How far down the backdrop reaches: the banner, or with `imageFit="width"` the picture's whole
+  // height at the banner's width (taken as 16:9 until its size is known, so a film's still is right on
+  // the first frame).
+  const [shape, setShape] = createSignal<[number, number]>([16, 9], { ownedWrite: true });
+  const onBackdropSize = (w: number, h: number) => {
+    if (w > 0 && h > 0 && w * shape()[1] !== h * shape()[0]) setShape([w, h]);
+  };
+  let slides: HeroSlidesParts | undefined;
+  const reach = () => (props.imageFit === "width" && (slides || !props.backdrop) ? Math.max(height(), Math.ceil((width() * shape()[1]) / shape()[0])) : height());
+  const fade = () => Math.round(reach() * Math.max(0, Math.min(1, props.bottomFade ?? HERO_BOTTOM_FADE)));
   let header: HostNode | undefined;
-  const slides = untrack(() => props.slides?.({ props, width, height, rowWidth, accent: () => props.accent ?? theme.colors.ring, header: () => header }));
+  slides = untrack(() => props.slides?.({ props, width, height, rowWidth, accent: () => props.accent ?? theme.colors.ring, header: () => header, backdropHeight: reach, onBackdropSize }));
   // The actions' row spans the banner when something sits at its end or under it.
   const wide = () => !!(slides || props.aside);
   const actions = () => (
@@ -197,8 +220,8 @@ export function HeroBanner(props: HeroBannerProps) {
       <Show
         when={slides?.backdrop ?? props.backdrop}
         fallback={
-          <Box width={width()} height={height()} color={theme.colors.surface}>
-            <HeroPicture src={props.image} width={width()} height={height()} position={props.imagePosition} />
+          <Box width={width()} height={reach()} color={theme.colors.surface}>
+            <HeroPicture src={props.image} width={width()} height={reach()} position={props.imagePosition} onSize={onBackdropSize} />
           </Box>
         }
       >
@@ -207,19 +230,20 @@ export function HeroBanner(props: HeroBannerProps) {
       {/*
         Scrims keep the text readable on any backdrop, each one gradient quad drawn by the renderer (no
         bands): the background behind the text, fading out to the right, and the backdrop fading into
-        the background at the bottom edge, so the row below it meets no edge.
+        the background at the bottom edge, so the row below it meets no edge. They reach as far down as
+        the backdrop does.
       */}
-      <Box width={contentWidth() + 2 * inset} height={height()} color={withAlpha(theme.colors.background, TEXT_SCRIM)} />
+      <Box width={contentWidth() + 2 * inset} height={reach()} color={withAlpha(theme.colors.background, TEXT_SCRIM)} />
       <Box
         x={contentWidth() + 2 * inset}
         width={11 * inset}
-        height={height()}
+        height={reach()}
         gradient="horizontal"
         color={withAlpha(theme.colors.background, TEXT_SCRIM)}
         colorEnd={withAlpha(theme.colors.background, 0)}
       />
       <Show when={fade() > 0}>
-        <Box y={height() - fade()} width={width()} height={fade()} color={withAlpha(theme.colors.background, 0)} colorEnd={theme.colors.background} />
+        <Box y={reach() - fade()} width={width()} height={fade()} color={withAlpha(theme.colors.background, 0)} colorEnd={theme.colors.background} />
       </Show>
       <Show when={props.header} fallback={slides ? slides.wrap(content) : content}>
         {/* The header's own scrim, from the top edge; the header takes no room, so the content stays where it rests. */}

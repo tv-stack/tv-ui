@@ -1086,15 +1086,26 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `dimensions.width`, solidtv's `dimensions.w`, the test adapter's `width`) inside a box that clips, placed by
   `imagePosition` (`HERO_IMAGE_POSITION`, `{ x: 1, y: 0 }`: the top right kept), never the renderer's own fit (
   @tv-stack/renderer's box picture stretches, its cover only centres). Conformance specs "a hero's backdrop keeps its
-  shape…" and "a hero's header lies over the banner's top…".
+  shape…" and "a hero's header lies over the banner's top…". `imageFit="width"` (LinkFim's billboard) draws the
+  picture whole instead: as wide as the banner, as tall as its shape (`reach` in `HeroBanner.tsx`: at least the
+  banner's height, 16:9 until `onSize` reports the picture's own), below the banner's box behind the next row, which
+  the page draws later and so over it (and which takes its clicks). The banner's box stays `height` (layout, scroll
+  and focus unchanged); the surface fill, the text's scrims and the bottom fade (`bottomFade` of the picture's
+  height, on its bottom edge) reach down with it: the same nodes, larger. With slides the banner hands the reach to
+  the feature (`HeroSlidesContext.backdropHeight`, `onBackdropSize`). Spec "a hero with imageFit="width"…" in
+  `test/conformance.tsx`.
 - Slides are the feature `slides={heroSlides()}` (`packages/block/src/hero/slides/index.tsx`), with the
   banner's `thumbnails` (or `count`), `index` / `defaultIndex` / `onIndexChange` and `interval`; the app
   draws the other props for the slide shown. It adds the dots (the current one a pill in `accent`,
   default `colors.ring`), the thumbnails (a `List` under the actions' row, in one vertical `List` with
   it: Down from the actions, Up back; OK or a click turns to a slide; one ring each: the focused one the picture's
   ring, the current one an `imageRing` in the accent while not focused, never both; `$hover` a thin ring in
-  `mutedForeground`), the backdrop that keeps the last picture under the next
-  until it is in, swipes (a Focusable around the content takes the press: a move past 12 px mostly
+  `mutedForeground`), the backdrop's crossfade (at most two pictures, keyed by id: the next one waits at alpha 0
+  over the shown one until its `loaded`, then its clip box's `alpha` goes to 1 on a `transition` set when it was
+  made (`crossfade`, default `2 * motion.duration` on `motion.easing`), and a timer that long drops the one under;
+  a slide picked during a fade waits for it, one picked while the next loads replaces it; the first picture and
+  reduced motion show at once; spec "hero slides crossfade their backdrop…" in `test/conformance.tsx`, unit test in
+  `hero.test.tsx`), swipes (a Focusable around the content takes the press: a move past 12 px mostly
   sideways and 64 px long turns; mostly up or down is let go for the page; a tap turns nothing; the
   focus a press gives it goes back to the last focus inside, as tvstack focuses what a press lands on)
   and the timer, paused while the focus is inside (`activeNode` and `parentNode`, the `focusScope`
