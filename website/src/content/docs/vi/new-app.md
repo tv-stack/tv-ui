@@ -86,7 +86,7 @@ render(() => (
 ));
 ```
 
-Một màn hình mở màn hình khác bằng `nav.push(url)`; Back (nút Back của remote, Escape hoặc Backspace mà không block nào nhận) quay lại. Màn hình dàn theo `stage.width` và `stage.height` từ `@tv-ui/app`, không bao giờ cố định 1920x1080.
+Một màn hình mở màn hình khác bằng `nav.push(url)`; Back (nút Back của remote, Escape hoặc Backspace mà không block nào nhận, nút Back của trình duyệt, nút lùi của chuột) đóng lớp đang mở trước, rồi quay lại; ở màn hình đầu ứng dụng TV thoát. [Quay lại](/docs/back) có mọi nền tảng. Màn hình dàn theo `stage.width` và `stage.height` từ `@tv-ui/app`, không bao giờ cố định 1920x1080.
 
 Với `@tv-ui/adapter-tvstack`, hàm khởi động là `startTvStack`, và ứng dụng không có route đặt màn hình của nó trong `AppFrame`:
 
@@ -126,18 +126,20 @@ Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho bi
 | Thanh cuộn | Mọi danh sách mà block hay màn hình cuộn đều vẽ thanh cuộn trên máy tính (kéo được bằng cách nhấn) và trên màn hình cảm ứng (hiện khi đang cuộn); TV không có. | `AppFrame` với `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` ẩn chúng lúc chạy (`createScrollBarSetting()` giữ lựa chọn của người dùng) | có | có |
 | Trả tiêu điểm và vị trí cuộn | Quay lại một màn hình thì khôi phục tiêu điểm cùng vị trí cuộn và mục đã nhớ của mọi danh sách trên màn hình (mọi dãy thẻ, danh sách dọc và cả trang), hiện ngay ở khung hình đầu tiên không có hoạt ảnh cuộn hay tiêu điểm, kể cả dãy thẻ cửa sổ hóa và dãy thẻ tải thêm nhiều trang. | `nav.Frame` (`useFocusMemory`) | Dùng `AppFrame` với `onBack` của bạn | có | có |
 | Route cho remote | Mỗi màn hình một mục lịch sử: Back của remote và Back của trình duyệt là một bước; Back từ deep link mở `info.parent` của route; trang 404 của host tĩnh quay về qua `?route=`. | `createNavigation` | Không import `@tv-ui/app/router` | có | có |
+| Back ở mọi nơi | Back của remote (webOS 461, Tizen 10009), Escape, Backspace, Back của trình duyệt (`popstate`: nút bấm, cử chỉ trên điện thoại), nút lùi của chuột và Alt+Left hay Cmd+[ đi cùng một đường: lớp đang mở đóng trước, rồi màn hình quay lại; ở màn hình đầu ứng dụng TV hỏi (Exit / Cancel, focus ở Cancel), rồi là `platformBack` của webOS hay `exit` của Tizen ([Quay lại](/docs/back)). | `nav.Frame` (`@tv-ui/app/back`, `@tv-ui/app/exit-confirm`) | `createNavigation({ exit: false, backButtons: false })`; `confirmExit: false` thoát không hỏi | có | có |
 | Liên kết | Một [`Link`](/base/link) có đường dẫn của chính ứng dụng đi tới đó như một màn hình trên ngăn xếp (`push`), nên Back quay về. | `nav.Frame` (một `LinkProvider`) | Đặt `LinkProvider` của bạn bên trong khung | có | có |
 | Hiện tiêu điểm | Tiêu điểm rơi xa được cuộn vào tầm nhìn, và mục mà một cú click focus nhưng bị danh sách che ở mép được cuộn vừa đủ để hiện đầy đủ; lưới dài chỉ tạo các hàng gần tầm nhìn, dãy thẻ dài chỉ tạo các thẻ gần tầm nhìn; `listState` và `restoreList` giúp bộ nhớ tiêu điểm khôi phục vị trí cuộn của mọi danh sách khi nhấn Back. | extension `reveal` | `off: ["reveal"]` | có | có |
 | Hover, cuộn, kéo | Kiểu hover; con lăn và thanh cuộn cuộn danh sách; nhấn kéo hoặc vuốt để kéo mọi danh sách cuộn được, có hay không có thanh cuộn (một hàng chip, một rail). | extension `hover`, `scroll`, `dragScroll` | `off: ["hover", "scroll", "dragScroll"]` | có | có |
 | Mục hiện gần nhất | Sau khi con trỏ cuộn một danh sách, phím đi vào nó, hay phím mũi tên dọc theo nó, dừng ở mục đang hiện thay vì cuộn về. | extension `nearestVisible` | `off: ["nearestVisible"]` | có | có |
 | Viền tiêu điểm theo chế độ nhập | Viền tiêu điểm ẩn khi đang dùng con trỏ và hiện lại ở phím tiếp theo. | extension `focusVisible` | `off: ["focusVisible"]` | có | có |
 | Cắt chữ chính xác | Văn bản bị cắt bởi `maxLines` (tiêu đề một thẻ) giữ mọi ký tự còn vừa trước `…`, không chỉ các từ trọn vẹn, được đo một lần mỗi khi thay đổi bằng font của renderer. | extension `truncate` | `off: ["truncate"]` | có | có |
+| Overlay | Dialog, menu, popover và select vẽ phía trên ứng dụng (cả câu hỏi khi thoát). | extension `overlay` | `off: ["overlay"]` (ứng dụng khi đó thoát không hỏi) | có | có |
 | Cảm ứng | Trên mọi thiết bị có màn hình cảm ứng: chạm là nhấn, không có hover; vuốt là cuộn và trôi; trang không bao giờ trượt hay phóng to. | extension `touch`, CSS của preset | `off: ["touch"]` | có | có |
 | Trang | Không zoom hay cuộn trang, canvas nhận mọi cử chỉ, body cố định trên điện thoại, base của bản build cho `appRoot()`, và WebGL hoặc phương án Canvas2D cho `@solidtv/renderer`. | `tvApp` | `tvApp({ html: false })` | có | có |
 | Router gọn | Client server-functions của router (khoảng 13 KB) được thay bằng một module rỗng: ứng dụng trên host tĩnh không có server. | `tvApp` | Tự alias `@solidjs/web/server-functions` | có | có |
 | URL gốc | `APP_BASE`, nếu không thì `<BASE_PATH>/apps/<name>/preview/` trong bản build của trang docs, nếu không thì tương đối, để bản build chạy được từ bất kỳ thư mục nào (tệp cục bộ trên TV). | `tvApp` | `base` trong cấu hình Vite của bạn được ưu tiên | có | có |
 
-Với `@tv-ui/adapter-tvstack`, `startTvStack` lấy đúng các extension đó từ các subpath cùng tên của adapter (`tvStackDefaults(off)`), với cùng các tùy chọn `off`, `extensions` và `add`. Các extension khác của adapter (`overlay`, `image`, `clipboard`, `motion`, `right-click`, `paste-files`, `live-texture`, `live-viewport`, `desktop`, `pointer-target`) do ứng dụng tự thêm: `startTvStack({ add: [overlay, image] })`, như trên `@tv-ui/adapter-solidtv`.
+Với `@tv-ui/adapter-tvstack`, `startTvStack` lấy đúng các extension đó từ các subpath cùng tên của adapter (`tvStackDefaults(off)`), với cùng các tùy chọn `off`, `extensions` và `add`. Các extension khác của adapter (`image`, `clipboard`, `motion`, `right-click`, `paste-files`, `live-texture`, `live-viewport`, `desktop`, `pointer-target`) do ứng dụng tự thêm: `startTvStack({ add: [image, motion] })`, như trên `@tv-ui/adapter-solidtv`.
 
 `off` bỏ một extension nhưng mã của nó vẫn nằm trong bundle. Để bỏ cả số byte, tự liệt kê các extension: `startSolidTV({ extensions: [focusScope, reveal] })` chỉ import những cái đó.
 
@@ -237,9 +239,9 @@ Theo [kiểm tra kích thước](https://github.com/tv-stack/tv-ui/blob/main/scr
 | --- | --- |
 | `@tv-ui/app` (`stage`, `setupBrowser`) | khoảng 0,6 KB |
 | `@tv-ui/app/frame` (`AppFrame`, thanh cuộn) | khoảng 2,4 KB |
-| `@tv-ui/app/router` (`createNavigation`, khung, bộ nhớ tiêu điểm) | khoảng 4,2 KB |
-| `@tv-ui/app/solidtv` (mọi extension mặc định) và khung | khoảng 9,5 KB |
-| `@tv-ui/app/tvstack` (mọi extension mặc định) và khung, so với một ứng dụng có một Input có style trên `@tv-ui/adapter-tvstack` | khoảng 7,4 KB |
+| `@tv-ui/app/router` (`createNavigation`, khung, bộ nhớ tiêu điểm, [Quay lại](/docs/back) trên mọi nền tảng và câu hỏi khi thoát) | khoảng 9,8 KB |
+| `@tv-ui/app/solidtv` (mọi extension mặc định) và khung | khoảng 10,0 KB |
+| `@tv-ui/app/tvstack` (mọi extension mặc định) và khung, so với một ứng dụng có một Input có style trên `@tv-ui/adapter-tvstack` | khoảng 7,6 KB |
 | `@tv-ui/app/viewport` và `liveViewport` của adapter ([đổi kích thước trực tiếp](#đổi-kích-thước-trực-tiếp), tuỳ chọn) | khoảng 2,3 KB |
 | Extension `desktop` của adapter, kèm focus scope | khoảng 1,5 KB trên solidtv, 0,9 KB trên tvstack |
 | `@tv-ui/app/fps` ([bộ đếm FPS](/docs/fps) tùy chọn, kể cả biểu đồ), so với khung | khoảng 1,1 KB |
@@ -248,4 +250,4 @@ Theo [kiểm tra kích thước](https://github.com/tv-stack/tv-ui/blob/main/scr
 
 ## Kiểm tra
 
-Mở mọi màn hình ở 1920x1080, ở cửa sổ thấp (1280x720), trên điện thoại cầm dọc và ngang, và trên máy tính bảng: mỗi màn hình cuộn được đến cuối bằng mọi cách nhập, hoặc vừa khung. Quay lại từ một thẻ ở xa và thấy đúng thẻ đó có tiêu điểm ngay ở khung hình đầu tiên. Tải lại ở một deep link và nhấn Back cho đến màn hình đầu tiên.
+Mở mọi màn hình ở 1920x1080, ở cửa sổ thấp (1280x720), trên điện thoại cầm dọc và ngang, và trên máy tính bảng: mỗi màn hình cuộn được đến cuối bằng mọi cách nhập, hoặc vừa khung. Quay lại từ một thẻ ở xa và thấy đúng thẻ đó có tiêu điểm ngay ở khung hình đầu tiên. Tải lại ở một deep link và nhấn Back cho đến màn hình đầu tiên. Mở một dialog và nhấn Back: nó đóng và màn hình giữ nguyên; làm lại với nút Back của trình duyệt và nút lùi của chuột.

@@ -103,6 +103,9 @@ const NUMBER_SCRUB = /\/number-input\/scrub\/|\/core\/dist\/number-scrub\//;
 // A dialog's drag to close: only the app named for it (dialog-drag) may hold it; a Dialog, an
 // AlertDialog or a Sheet without `drag` must not.
 const DIALOG_DRAG = /\/dialog\/drag\//;
+// A dialog's eased height: only the app named for it (dialog-resize) may hold it; a Dialog without
+// `resize` must not.
+const DIALOG_RESIZE = /\/dialog\/resize\//;
 // The Tabs' sliding indicator: only the app named for it (tabs-indicator) may hold it; a Tabs bar
 // without `indicator` must not.
 const TABS_INDICATOR = /\/tabs\/indicator\//;
@@ -303,6 +306,10 @@ for (const file of apps) {
   if (name !== "dialog-drag") {
     const held = r.modules.filter((m) => DIALOG_DRAG.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains drag to close it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (name !== "dialog-resize") {
+    const held = r.modules.filter((m) => DIALOG_RESIZE.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains the eased dialog height it does not import:\n    ${held.join("\n    ")}`);
   }
   if (!name.startsWith("keyboard-") && name !== "block-search-keyboard") {
     const layouts = r.modules.filter((m) => KEYBOARD_LAYOUTS.test(m.replaceAll("\\", "/")));

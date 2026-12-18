@@ -174,6 +174,7 @@ const [open, setOpen] = createSignal(false);
 | `restoreFocus` | `boolean` | `true` | Trả focus lại khi nó đóng. |
 | `layer` | `number` | `0` | Thứ tự xếp chồng giữa các overlay; cái mở sau ở cùng lớp nằm trên. |
 | `motion` | `Motion` | không có | Hiệu ứng vào và ra. |
+| `resize` | `DialogResize` | | Đổi dần chiều cao khi đang mở (nội dung lớn lên hay nhỏ đi) thay vì nhảy: `resize={dialogResize()}` từ `@tv-ui/base/dialog/resize` (`dialogResize({ motion })`, mặc định là `motion` của dialog). Dialog ở giữa từ tâm, dialog neo ở đáy từ cạnh dưới của stage, bảng cắt nội dung trong lúc đó; chỉ khi không có `height`, đổi ngay khi giảm chuyển động. Nội dung được dàn trong một box riêng mà dialog đo, và mỗi khung hình chỉ chiều cao và vị trí của bảng thay đổi. Tùy chọn: dialog không dùng nó thì không mang theo nó. Chỉ đọc một lần. |
 | `entrance` | `"fade" \| "scale" \| "slide" \| "none"` | `"fade"` | Cách nó xuất hiện, khi có `motion`: mờ dần, mờ dần và lớn dần từ 96%, hoặc mờ dần và trượt xuống 40 pixel. Chỉ mờ dần khi giảm chuyển động. |
 | `drag` | `DialogDrag` | | Kéo để đóng trên màn hình cảm ứng (xem bên dưới). Chỉ đọc một lần. |
 

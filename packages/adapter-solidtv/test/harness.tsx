@@ -11,8 +11,8 @@ import { solidtv } from "../src";
 class KeyboardEventStub extends Event {
   key: string;
   keyCode: number;
-  constructor(type: string, init: { key?: string; keyCode?: number } = {}) {
-    super(type);
+  constructor(type: string, init: { key?: string; keyCode?: number } & EventInit = {}) {
+    super(type, init);
     this.key = init.key ?? "";
     this.keyCode = init.keyCode ?? 0;
   }

@@ -173,6 +173,7 @@ const [open, setOpen] = createSignal(false);
 | `restoreFocus` | `boolean` | `true` | Gives focus back when it closes. |
 | `layer` | `number` | `0` | Stacking among overlays; a later one at the same layer is above. |
 | `motion` | `Motion` | none | Its enter and exit. |
+| `resize` | `DialogResize` | | Eases a change of its height while it is open (its content grew or shrank) instead of a jump: `resize={dialogResize()}` from `@tv-ui/base/dialog/resize` (`dialogResize({ motion })`, default the dialog's `motion`). A centered dialog from its middle, a docked one from the stage's bottom, the panel clipping its content meanwhile; only with no `height`, at once under reduced motion. The content lays out in a box of its own that the dialog measures, and only the panel's height and place step each frame. Opt-in: a dialog without it ships none of it. Read once. |
 | `entrance` | `"fade" \| "scale" \| "slide" \| "none"` | `"fade"` | How it comes in, with a `motion`: a fade, a fade growing from 96%, or a fade sliding down 40 pixels. Only a fade under reduced motion. |
 | `drag` | `DialogDrag` | | Drag to close on a touch screen (see below). Read once. |
 

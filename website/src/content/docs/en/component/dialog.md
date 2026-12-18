@@ -262,7 +262,7 @@ const [open, setOpen] = createSignal(false);
 
 ### Motion
 
-The dialog fades in and grows from 96% to its size over the theme's `motion` (200 ms, ease-out), and the scrim fades in with it; closing runs the same in reverse, and the dialog takes no key or press while it leaves. `entrance` picks `"scale"` (the default), `"fade"`, `"slide"` (down a little as it fades) or `"none"`; `animated={false}` shows it at once:
+The dialog fades in and grows from 96% to its size over the theme's `motion` (200 ms, ease-out), and the scrim (`colors.overlay`, black at 80% unless the theme sets it) fades in with it; closing runs the same in reverse (200 ms, ease-out, back to 96% as it fades), and the dialog takes no key or press while it leaves. `entrance` picks `"scale"` (the default), `"fade"`, `"slide"` (down a little as it fades) or `"none"`; `animated={false}` shows it at once:
 
 <tv-preview name="component/dialog/motion"></tv-preview>
 
@@ -292,6 +292,33 @@ The dialog fades in and grows from 96% to its size over the theme's `motion` (20
 ```
 
 When the user asks for reduced motion (the platform's setting, or a theme with `motion.reduced`), every entrance only fades: nothing moves or grows. On slow TVs, pass a theme with a `motion.duration` of `0` to show dialogs at once.
+
+### Height changes
+
+Give it `resize={dialogResize()}`, from `@tv-ui/component/dialog/resize`, and when its content grows or shrinks while it is open (a switch that shows more, a tab with other fields, a message that comes or goes), the panel eases to its new height over the theme's `motion` (200 ms, ease-out) instead of jumping: a centered dialog grows and shrinks from its middle, one docked at the bottom by drag to close from the stage's bottom. The panel clips its content while it changes, so nothing shows outside it, and only the panel lays out again in each frame, never the app behind it. Under reduced motion, and with `animated={false}` or a fixed `height`, it takes the new height at once. It is its own module: a dialog without it ships none of it (`dialogResize({ motion })` eases on another motion):
+
+<tv-preview name="component/dialog/resize"></tv-preview>
+
+```tsx
+import { dialogResize } from "@tv-ui/component/dialog/resize";
+
+const [details, setDetails] = createSignal(false);
+
+<Dialog
+  title="Download quality"
+  resize={dialogResize()}
+  trigger={(d) => <Button onPress={d.open}>Quality</Button>}
+>
+  <List orientation="vertical" gap={16}>
+    <Switch
+      label="Show details"
+      pressed={details()}
+      onPressedChange={setDetails}
+    />
+    {details() && <Text>High uses about 1.4 GB an hour.</Text>}
+  </List>
+</Dialog>;
+```
 
 ### Drag to close
 
@@ -395,7 +422,7 @@ Every [base Dialog](/base/dialog#props) prop is accepted (`open`, `defaultOpen`,
 | `bodyHeight` | `number` | | Makes the body a scrolling area of this height. |
 | `bodyLabel` | `string` | `title` | What the scrolling body announces on focus. |
 | `scrim` | `boolean` | `true` | Dims the app behind it. |
-| `animated` | `boolean` | `true` | `false`: no entrance or exit. |
+| `animated` | `boolean` | `true` | `false`: no entrance or exit (and with `resize`, a new height at once). |
 | `entrance` | `"scale" \| "fade" \| "slide" \| "none"` | `"scale"` | How it comes in; only a fade under reduced motion. |
 | `drag` | `DialogDrag` | | Drag to close on a touch screen or with a mouse: `dragToClose()` from `@tv-ui/component/dialog/drag` (see [Drag to close](#drag-to-close)). Read once. |
 
@@ -407,7 +434,8 @@ Every [base Dialog](/base/dialog#props) prop is accepted (`open`, `defaultOpen`,
 | --- | --- |
 | closed | Nothing drawn but the `trigger`. |
 | opening | Fades in and grows from 96% (or slides) over the theme's `motion.duration`, the scrim fading in with it. With drag to close on a touch screen it slides up from the bottom instead; under reduced motion it only fades. |
-| open | A panel filled `colors.surface`, 2px `colors.border` border, `radius.lg` corners, `spacing.lg` padding, over the app dimmed by `colors.overlay` (70% black when the theme has none). |
+| open | A panel filled `colors.surface`, 2px `colors.border` border, `radius.lg` corners, `spacing.lg` padding, over the app dimmed by `colors.overlay` (black at 80% unless the theme sets it; 70% in the desktop themes). |
+| resizing | With `resize`, its content grew or shrank: the panel eases to the new height over `motion.duration`, clipping its content meanwhile. |
 | closing | Runs its entrance in reverse; focus has already gone back, and it takes no key or press meanwhile. |
 | dragged | With drag to close: follows the finger down, then closes or springs back. |
 
@@ -455,4 +483,4 @@ Add `hover` too, for components that react to the pointer passing over them (`on
 
 ## Theme tokens
 
-`colors.surface`, `surfaceForeground`, `mutedForeground`, `border`, `ring`, `muted`, `overlay` (optional: the scrim; 70% black without it); `typography.fontFamily`, `sm`, `md`, `lg`; `spacing.xs`, `sm`, `md`, `lg`; `radius.sm`, `lg`, `full`; `focus.ringWidth`, `scale`; `motion.duration`, `easing`. The buttons are [Button](/components/button)s, with its tokens.
+`colors.surface`, `surfaceForeground`, `mutedForeground`, `border`, `ring`, `muted`, `overlay` (optional: the scrim; black at 80% without it); `typography.fontFamily`, `sm`, `md`, `lg`; `spacing.xs`, `sm`, `md`, `lg`; `radius.sm`, `lg`, `full`; `focus.ringWidth`, `scale`; `motion.duration`, `easing`. The buttons are [Button](/components/button)s, with its tokens.

@@ -262,7 +262,7 @@ const [open, setOpen] = createSignal(false);
 
 ### Chuyển động
 
-Dialog mờ dần vào và lớn dần từ 96% tới kích thước của nó theo `motion` của theme (200 ms, ease-out), lớp phủ mờ dần vào cùng lúc; khi đóng thì chạy ngược lại, và trong lúc rời đi nó không nhận phím hay lần nhấn nào. `entrance` chọn `"scale"` (mặc định), `"fade"`, `"slide"` (trượt xuống một chút khi mờ dần) hoặc `"none"`; `animated={false}` hiện nó ngay lập tức:
+Dialog mờ dần vào và lớn dần từ 96% tới kích thước của nó theo `motion` của theme (200 ms, ease-out), lớp phủ (`colors.overlay`, đen 80% trừ khi theme đặt nó) mờ dần vào cùng lúc; khi đóng thì chạy ngược lại (200 ms, ease-out, thu về 96% trong lúc mờ đi), và trong lúc rời đi nó không nhận phím hay lần nhấn nào. `entrance` chọn `"scale"` (mặc định), `"fade"`, `"slide"` (trượt xuống một chút khi mờ dần) hoặc `"none"`; `animated={false}` hiện nó ngay lập tức:
 
 <tv-preview name="component/dialog/motion"></tv-preview>
 
@@ -292,6 +292,33 @@ Dialog mờ dần vào và lớn dần từ 96% tới kích thước của nó t
 ```
 
 Khi người dùng muốn giảm chuyển động (cài đặt của nền tảng, hoặc theme có `motion.reduced`), mọi kiểu xuất hiện chỉ còn mờ dần: không gì di chuyển hay lớn dần. Trên TV chậm, hãy truyền một theme có `motion.duration` bằng `0` để dialog hiện ngay.
+
+### Đổi chiều cao
+
+Truyền `resize={dialogResize()}`, từ `@tv-ui/component/dialog/resize`, và khi nội dung lớn lên hay nhỏ đi lúc đang mở (một công tắc hiện thêm, một tab có các ô khác, một thông báo xuất hiện hay biến mất), bảng đổi dần sang chiều cao mới theo `motion` của theme (200 ms, ease-out) thay vì nhảy: dialog ở giữa lớn và nhỏ từ tâm của nó, dialog neo ở đáy nhờ kéo để đóng thì từ cạnh dưới của stage. Bảng cắt nội dung trong lúc đổi, nên không gì hiện ra ngoài nó, và mỗi khung hình chỉ bảng được dàn lại, không bao giờ là ứng dụng phía sau. Khi giảm chuyển động, với `animated={false}` hoặc một `height` cố định, nó nhận chiều cao mới ngay. Đây là một module riêng: dialog không dùng nó thì không mang theo nó (`dialogResize({ motion })` dùng một chuyển động khác):
+
+<tv-preview name="component/dialog/resize"></tv-preview>
+
+```tsx
+import { dialogResize } from "@tv-ui/component/dialog/resize";
+
+const [details, setDetails] = createSignal(false);
+
+<Dialog
+  title="Download quality"
+  resize={dialogResize()}
+  trigger={(d) => <Button onPress={d.open}>Quality</Button>}
+>
+  <List orientation="vertical" gap={16}>
+    <Switch
+      label="Show details"
+      pressed={details()}
+      onPressedChange={setDetails}
+    />
+    {details() && <Text>High uses about 1.4 GB an hour.</Text>}
+  </List>
+</Dialog>;
+```
 
 ### Kéo để đóng
 
@@ -395,7 +422,7 @@ Mọi prop của [Dialog base](/base/dialog#props) đều được nhận (`open
 | `bodyHeight` | `number` | | Biến phần thân thành vùng cuộn có chiều cao này. |
 | `bodyLabel` | `string` | `title` | Điều phần thân cuộn đọc lên khi nhận focus. |
 | `scrim` | `boolean` | `true` | Làm tối ứng dụng phía sau. |
-| `animated` | `boolean` | `true` | `false`: không có hiệu ứng vào hay ra. |
+| `animated` | `boolean` | `true` | `false`: không có hiệu ứng vào hay ra (và với `resize`, nhận chiều cao mới ngay). |
 | `entrance` | `"scale" \| "fade" \| "slide" \| "none"` | `"scale"` | Cách nó xuất hiện; chỉ mờ dần khi giảm chuyển động. |
 | `drag` | `DialogDrag` | | Kéo để đóng trên màn hình cảm ứng hoặc bằng chuột: `dragToClose()` từ `@tv-ui/component/dialog/drag` (xem [Kéo để đóng](#kéo-để-đóng)). Chỉ đọc một lần. |
 
@@ -407,7 +434,8 @@ Mọi prop của [Dialog base](/base/dialog#props) đều được nhận (`open
 | --- | --- |
 | đóng | Không vẽ gì ngoài `trigger`. |
 | đang mở | Mờ dần vào và lớn dần từ 96% (hoặc trượt) trong `motion.duration` của theme, lớp phủ mờ dần vào cùng lúc. Có kéo để đóng trên màn hình cảm ứng thì nó trượt lên từ cạnh dưới; khi giảm chuyển động thì chỉ mờ dần. |
-| mở | Một bảng tô `colors.surface`, viền 2px `colors.border`, góc `radius.lg`, đệm `spacing.lg`, phía trên ứng dụng được làm tối bằng `colors.overlay` (70% đen khi theme không có). |
+| mở | Một bảng tô `colors.surface`, viền 2px `colors.border`, góc `radius.lg`, đệm `spacing.lg`, phía trên ứng dụng được làm tối bằng `colors.overlay` (đen 80% trừ khi theme đặt nó; 70% trong các theme desktop). |
+| đang đổi cỡ | Với `resize`, nội dung lớn lên hay nhỏ đi: bảng đổi dần sang chiều cao mới trong `motion.duration`, cắt nội dung trong lúc đó. |
 | đang đóng | Chạy ngược kiểu xuất hiện; focus đã quay về, và trong lúc đó nó không nhận phím hay lần nhấn nào. |
 | đang kéo | Có kéo để đóng: đi theo ngón tay xuống, rồi đóng hoặc bật về. |
 
@@ -455,4 +483,4 @@ Thêm cả `hover`, cho các component phản hồi khi con trỏ lướt qua (`
 
 ## Theme token
 
-`colors.surface`, `surfaceForeground`, `mutedForeground`, `border`, `ring`, `muted`, `overlay` (tùy chọn: lớp phủ; 70% đen khi không có); `typography.fontFamily`, `sm`, `md`, `lg`; `spacing.xs`, `sm`, `md`, `lg`; `radius.sm`, `lg`, `full`; `focus.ringWidth`, `scale`; `motion.duration`, `easing`. Các nút là [Button](/components/button), với các token của nó.
+`colors.surface`, `surfaceForeground`, `mutedForeground`, `border`, `ring`, `muted`, `overlay` (tùy chọn: lớp phủ; đen 80% khi không có); `typography.fontFamily`, `sm`, `md`, `lg`; `spacing.xs`, `sm`, `md`, `lg`; `radius.sm`, `lg`, `full`; `focus.ringWidth`, `scale`; `motion.duration`, `easing`. Các nút là [Button](/components/button), với các token của nó.

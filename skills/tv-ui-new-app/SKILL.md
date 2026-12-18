@@ -113,7 +113,8 @@ Not every app wants these, so they are subpaths an app imports, never defaults:
 ## Turning a default off
 
 Every default has an option (the docs page's table): `off: ["touch"]` on the start (`"truncate"` for
-the precise text cut), `browser: {
+the precise text cut, `"overlay"` for dialogs above the app, which the exit question needs),
+`createNavigation({ confirmExit: false })` for Back on the first screen without the question, `browser: {
 reloadOnResize: false }`, `scrollBar={null}` on the frame, `tvApp({ html: false })`. `off` keeps the
 code; `extensions: [...]` lists exactly what is bundled.
 

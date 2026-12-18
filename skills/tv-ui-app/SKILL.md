@@ -113,8 +113,21 @@ Rules the OTT app follows:
   step. At depth 0 (a deep link), open the route's parent in place: each route names it in
   `info.parent` (`@tv-ui/app/router` augments `RouteInfo`), found with the `match` you give
   `createNavigation`.
-  Return `false` on a screen without a parent (Home, the profiles), so the key goes on to the
-  platform.
+  On a screen without a parent (Home, the profiles) the frame asks first where the app can exit
+  (`ExitConfirm` from `@tv-ui/app/exit-confirm`: Exit and Cancel centered, the focus on Cancel; give
+  its texts in the app's language with `createNavigation({ confirmExit: () => ({ title, description,
+  exit, cancel }) })`, never a dialog of the app's own), then calls `exit` (default `exitApp` from
+  `@tv-ui/app/back`: webOS's `platformBack`, Tizen's `exit`; elsewhere it returns `false` and the key
+  goes on to the platform, so a phone shell closes the app).
+- **Back on every platform** (`packages/app/src/back.ts`, wired by `nav.Frame`; docs page `back.md`):
+  the browser's Back (`popstate`, a phone's Back gesture) is heard through the router's
+  `useBeforeLeave` and sent down the focus path as an Escape key (`sendBack`): an open layer that
+  takes it keeps the entry (the router steps forward again), one that reaches `nav.back()` lets the
+  router show the entry. The mouse's back button and Alt+Left / Cmd+[ (`listenBackButtons`, the
+  `backButtons` option) are taken before the browser acts and sent the same way. `own` counts the
+  steps `nav.back()` and `reset` asked of the history, so they are not sent again. A screen never
+  calls `history.back()` itself. Specs `back:` in `test/features.tsx`, on both adapters. A webOS
+  package sets `disableBackHistoryAPI: true`.
 - **Start over** (`reset`, after picking a profile): `history.go(-depth)`, then replace the first
   entry with the target once `popstate` has come, so Back from Home does not walk into the old
   screens.

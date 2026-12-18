@@ -132,7 +132,11 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
 - Key names are the keyboard event's `key`: `"Enter"`, `"ArrowLeft"`, `"Home"`, `"Escape"`,
   `"Backspace"`, a printable character. The remote's Back key always arrives as `"Back"`. Test
   for Back with `isBackKey(event)` (`packages/base/src/overlay/index.tsx`) in base code, or
-  `isDismissKey(key)` (`packages/core/src/feedback.ts`) in core. Both accept `"Back"` and `"Escape"`.
+  `isDismissKey(key)` (`packages/core/src/feedback.ts`) in core. Both accept `"Back"` and `"Escape"`;
+  `isBackKey` also `"Backspace"`, as the app's frame does (a field that is editing takes Backspace
+  first). Every other way back (the browser's Back, the mouse's back button, Alt+Left, a phone
+  shell's Back) reaches the app as an Escape key down the focus path (`@tv-ui/app/back`), so a
+  layer closes on it before the screen goes back.
 - `event.repeat` is true while a key is held. The Slider counts repeats to step faster
   (`repeatSteps` from `packages/core/src/range.ts`, used in `packages/base/src/slider/Slider.tsx`). An action that must not run twice should
   ignore repeats.
@@ -144,7 +148,7 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   - it takes focus when it opens (`autofocus`: its first focusable, or the node a function returns);
   - with `trap` the arrows cannot leave it (`Dialog` traps by default:
     `packages/base/src/dialog/Dialog.tsx`);
-  - Back or Escape left over inside it calls `onBack`, which closes it;
+  - Back, Escape or Backspace left over inside it calls `onBack`, which closes it;
   - it gives focus back to the node that opened it when it closes (`restoreFocus`, default `true`),
     as its exit starts (`active` false): a layer that is animating out holds no focus and takes no
     key or press.
@@ -156,6 +160,12 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   a tap or a click; while it has the focus the pill (not the strip) takes the focus fill.
   With the adapter's `pointerTarget` extension the header (the title region) drags it too, for the
   pointer only: it takes no focus and no key, its × keeps its own press, and a tap there closes nothing.
+- Overlay motion comes from the theme: a dialog on `motion` (in and out; its height eased while open
+  with the opt-in `resize={dialogResize()}`), a side sheet on `motion.sheet` (`enter`, `exit`, `scrim`;
+  the styled Sheet's fallback is 300 ms in, 200 ms out), each scrim on `colors.overlay` /
+  `colors.sheetOverlay`. Give a hand-built overlay the same tokens (`exitMotion`, `scrimMotion` on the
+  base Sheet), never literal durations or curves; move only `x`/`y`, `scale` and `alpha`, and let reduced
+  motion fade it.
 - An overlay's close reason says why it closed: Back, a press outside, a timer, or its × button (see
   `packages/core/src/overlay/index.ts`).
 - Overlay components need the adapter's `overlay` and `focus-scope` extensions. See the

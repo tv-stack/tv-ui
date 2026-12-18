@@ -21,6 +21,8 @@ import { linkMenu } from "@tv-ui/base/link/menu";
 import { LinkStatus } from "@tv-ui/base/link/status";
 import { dragToClose } from "@tv-ui/base/dialog/drag";
 import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
+import { createNavigation, type NavigationOptions } from "@tv-ui/app/router";
+import { createRouter } from "@solidjs/router";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
 import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Menu as StyledMenu, Progress as StyledProgress, Select as StyledSelect, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
@@ -1069,6 +1071,259 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(m.get().offset).toBeGreaterThanOrEqual(300);
       expect(onPress).toHaveBeenCalledTimes(1);
       m.stop();
+      cleanup();
+    });
+
+    /**
+     * An app on @tv-ui/app's navigation over a browser's history (a stand-in that fires `popstate` as
+     * a browser does, after the step): Home with three cards, each opening /title/<n>, whose "More"
+     * opens a Dialog. `exit` and `confirmExit` are the navigation's.
+     */
+    const backApp = async (options: Pick<NavigationOptions, "exit" | "confirmExit"> = {}) => {
+      const url = new URL("http://tv.test/");
+      const stack: { state: unknown; href: string }[] = [{ state: null, href: url.href }];
+      let at = 0;
+      const browser = {
+        get state() {
+          return stack[at]!.state;
+        },
+        get length() {
+          return stack.length;
+        },
+        pushState(state: unknown, _: string, to?: string) {
+          stack.splice(at + 1);
+          if (to !== undefined) url.href = new URL(to, url).href;
+          stack.push({ state, href: url.href });
+          at++;
+        },
+        replaceState(state: unknown, _: string, to?: string) {
+          if (to !== undefined) url.href = new URL(to, url).href;
+          stack[at] = { state, href: url.href };
+        },
+        go(n: number) {
+          const next = Math.max(0, Math.min(stack.length - 1, at + n));
+          if (next === at) return;
+          at = next;
+          url.href = stack[at]!.href;
+          setTimeout(() => (window as unknown as EventTarget).dispatchEvent(Object.assign(new Event("popstate"), { state: stack[at]!.state })), 0);
+        },
+        back() {
+          this.go(-1);
+        },
+        forward() {
+          this.go(1);
+        },
+      };
+      // The focus memory is the app's, kept across mounts: each spec starts with none for Home.
+      forgetFocus("0 /");
+      let nav!: ReturnType<typeof createNavigation>;
+      const Home = () => (
+        <List width={1920} height={200}>
+          {[1, 2, 3].map((n) => (
+            <Button label={`Card ${n}`} width={200} height={100} autofocus={n === 1} onPress={() => nav.push(`/title/${n}`)} />
+          ))}
+        </List>
+      );
+      const Title = () => (
+        <Box width={1920} height={1080}>
+          <Dialog width={800} height={400} trigger={(d) => <Button label="More" width={200} height={100} autofocus onPress={d.open} />}>
+            <Button label="Close" width={200} height={100} />
+          </Dialog>
+        </Box>
+      );
+      // The extensions of an app's start that Back needs: layers, and lists that select the focus given back.
+      const a = await mount(() => {
+        // The router reads the window's history and location: the stand-ins, on the probe's window
+        // (stubbed here: the probe's mount stubs its own globals first).
+        vi.stubGlobal("history", browser);
+        vi.stubGlobal("location", url);
+        Object.assign(window, { history: browser, location: url, scrollTo() {} });
+        nav = createNavigation({ root: "/", match: (path) => Router.match(path), ...options });
+        const Router = createRouter({
+          base: "/",
+          scrollRestoration: false,
+          routes: [
+            { path: "/", component: Home },
+            { path: "/title/:id", component: Title, info: { parent: () => "" } },
+          ],
+        });
+        return <Router>{(p) => <nav.Frame scrollBar={null}>{p.children}</nav.Frame>}</Router>;
+      }, ["overlay", "focusScope", "reveal"]);
+      /** Opens Card 2's title and its dialog. */
+      const open = async () => {
+        await a.wait(50);
+        expect(a.focused()).toBe("Card 1");
+        await a.key("ArrowRight");
+        await a.key("Enter");
+        await a.wait(50);
+        expect(url.pathname).toBe("/title/2");
+        expect(a.focused()).toBe("More");
+        await a.key("Enter");
+        await a.wait(50);
+        expect(a.focused()).toBe("Close");
+      };
+      /** After one Back: the dialog closed, the title still shown. After a second: Home, on the card that was opened. */
+      const closedThenHome = async (back: () => Promise<unknown>) => {
+        await back();
+        await a.wait(50);
+        expect(a.focused()).toBe("More");
+        expect(url.pathname).toBe("/title/2");
+        expect(at).toBe(1);
+        await back();
+        await a.wait(50);
+        expect(url.pathname).toBe("/");
+        expect(at).toBe(0);
+        expect(a.focused()).toBe("Card 2");
+      };
+      /** A keydown on the document as a browser sends it; returns whether the app took it (default-prevented). */
+      const keyDown = (key: string, keyCode = 0, mods: Partial<Record<"altKey" | "metaKey", boolean>> = {}, target: EventTarget = document) => {
+        const e = Object.assign(new Event("keydown", { cancelable: true, bubbles: true }), { key, keyCode, ...mods });
+        Object.defineProperty(e, "isTrusted", { value: true });
+        target.dispatchEvent(e);
+        return e.defaultPrevented;
+      };
+      return { a, nav, browser, url, open, closedThenHome, keyDown, at: () => at };
+    };
+
+    for (const [title, key, keyCode] of [
+      ["LG webOS's Back (GoBack, 461)", "GoBack", 461],
+      ["LG webOS's Back on an old engine (keyCode 461 alone)", "Unidentified", 461],
+      ["Samsung Tizen's Return (XF86Back, 10009)", "XF86Back", 10009],
+      ["Escape (Android's Back from a phone shell, a keyboard)", "Escape", 27],
+      ["Backspace on a keyboard", "Backspace", 8],
+    ] as const)
+      spec(`back: ${title} closes an open dialog first, then goes back a screen, the focus on the card that was opened`, async () => {
+        const b = await backApp();
+        await b.open();
+        let taken: boolean[] = [];
+        await b.closedThenHome(async () => {
+          taken.push(b.keyDown(key, keyCode));
+          await b.a.wait(50);
+        });
+        // The adapter default-prevents what it took, so a platform (a phone shell) does nothing more.
+        expect(taken).toEqual([true, true]);
+        // The rail goes on from the card focus came back to.
+        await b.a.key("ArrowRight");
+        expect(b.a.focused()).toBe("Card 3");
+        taken = [];
+        cleanup();
+      });
+
+    spec("back: the browser's Back (its button, a phone's Back gesture: popstate) closes an open dialog first and keeps the entry, then goes back a screen", async () => {
+      const b = await backApp();
+      await b.open();
+      await b.closedThenHome(async () => {
+        b.browser.back();
+        await b.a.wait(50);
+      });
+      // Forward again: the title, as the browser keeps it.
+      b.browser.forward();
+      await b.a.wait(50);
+      expect(b.url.pathname).toBe("/title/2");
+      cleanup();
+    });
+
+    spec("back: the mouse's back button closes an open dialog first, then goes back a screen; the browser's own Back for it is held back", async () => {
+      const b = await backApp();
+      await b.open();
+      const prevented: boolean[] = [];
+      await b.closedThenHome(async () => {
+        const up = Object.assign(new Event("mouseup", { cancelable: true }), { button: 3 });
+        (window as unknown as EventTarget).dispatchEvent(up);
+        prevented.push(up.defaultPrevented);
+        await b.a.wait(10);
+        // A browser that went back anyway: that step is undone.
+        if (prevented.length === 1) b.browser.back();
+        await b.a.wait(50);
+      });
+      expect(prevented).toEqual([true, true]);
+      cleanup();
+    });
+
+    spec("back: the desktop's Back shortcut (Alt+Left) closes an open dialog first, then goes back a screen; Left alone moves the focus", async () => {
+      const b = await backApp();
+      await b.open();
+      await b.closedThenHome(async () => {
+        expect(b.keyDown("ArrowLeft", 37, { altKey: true }, window as unknown as EventTarget)).toBe(true);
+        await b.a.wait(50);
+      });
+      await b.a.key("ArrowRight");
+      await b.a.key("ArrowLeft");
+      expect(b.a.focused()).toBe("Card 2");
+      cleanup();
+    });
+
+    spec("back: on the first screen Back asks before the app exits, the focus on Cancel; Back again or Cancel keeps the app open and gives the focus back; Exit leaves", async () => {
+      const exit = vi.fn(() => true);
+      const b = await backApp({ exit, confirmExit: () => ({ title: "Thoát ứng dụng?", exit: "Thoát", cancel: "Hủy" }) });
+      await b.a.wait(50);
+      await b.a.key("ArrowRight");
+      expect(b.a.focused()).toBe("Card 2");
+      // Back: the question, on Cancel.
+      expect(b.keyDown("GoBack", 461)).toBe(true);
+      await b.a.wait(50);
+      expect(exit).not.toHaveBeenCalled();
+      expect(b.a.focused()).toBe("Hủy");
+      // Back again closes it: the focus goes back to the card.
+      expect(b.keyDown("GoBack", 461)).toBe(true);
+      await b.a.wait(300);
+      expect(b.a.focused()).toBe("Card 2");
+      // Cancel closes it too; Left goes to Exit, and OK on it leaves.
+      b.keyDown("Escape", 27);
+      await b.a.wait(50);
+      expect(b.a.focused()).toBe("Hủy");
+      await b.a.key("Enter");
+      await b.a.wait(300);
+      expect(b.a.focused()).toBe("Card 2");
+      expect(exit).not.toHaveBeenCalled();
+      b.keyDown("Backspace", 8);
+      await b.a.wait(50);
+      await b.a.key("ArrowLeft");
+      expect(b.a.focused()).toBe("Thoát");
+      await b.a.key("Enter");
+      expect(exit).toHaveBeenCalledTimes(1);
+      expect(b.url.pathname).toBe("/");
+      cleanup();
+    });
+
+    spec("back: the exit question shows where the app can exit (webOS, Tizen); in a browser Back on the first screen goes on to the browser, unasked", async () => {
+      const g = globalThis as { webOS?: { platformBack: () => void } };
+      const b = await backApp();
+      await b.a.wait(50);
+      // A browser: no platform to exit to, nothing asks.
+      expect(b.keyDown("Escape", 27)).toBe(false);
+      await b.a.wait(50);
+      expect(b.a.focused()).toBe("Card 1");
+      cleanup();
+      const platformBack = vi.fn();
+      g.webOS = { platformBack };
+      try {
+        const tv = await backApp();
+        await tv.a.wait(50);
+        expect(tv.keyDown("GoBack", 461)).toBe(true);
+        await tv.a.wait(50);
+        expect(tv.a.focused()).toBe("Cancel");
+        await tv.a.key("ArrowLeft");
+        expect(tv.a.focused()).toBe("Exit");
+        await tv.a.key("Enter");
+        expect(platformBack).toHaveBeenCalledTimes(1);
+      } finally {
+        delete g.webOS;
+      }
+      cleanup();
+    });
+
+    spec("back: with confirmExit false Back on the first screen calls the navigation's exit at once; when it does not take it the key goes on to the platform", async () => {
+      let takes = true;
+      const exit = vi.fn(() => takes);
+      const b = await backApp({ exit, confirmExit: false });
+      await b.a.wait(50);
+      expect(b.keyDown("GoBack", 461)).toBe(true);
+      expect(exit).toHaveBeenCalledTimes(1);
+      takes = false;
+      expect(b.keyDown("Escape", 27)).toBe(false);
+      expect(exit).toHaveBeenCalledTimes(2);
+      expect(b.url.pathname).toBe("/");
       cleanup();
     });
 

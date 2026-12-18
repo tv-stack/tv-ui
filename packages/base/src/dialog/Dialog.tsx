@@ -51,6 +51,40 @@ export interface DialogDrag {
   grip?(control: DialogDragControl): ((node: HostNode) => void) | undefined;
 }
 
+/** What a {@link DialogResize} gets from the dialog it is on. */
+export interface DialogResizeControl {
+  /** The dialog's own props: its `padding`, `gap` and `motion`. */
+  props: DialogProps;
+  /** Whether it shows (false before its enter and from its exit on), whether it is open, and reduced motion. */
+  shown(): boolean;
+  open(): boolean;
+  reduced(): boolean;
+}
+
+/** How a dialog's height follows its content: what the dialog asks of it, once. */
+export interface DialogSize {
+  /** Whether it sets the panel's height itself (the panel then has no auto height). */
+  eased: boolean;
+  /** The panel's height, given what the panel measured. */
+  of(measured: number): number;
+  /** Whether a change is under way: the panel clips its content meanwhile. */
+  moving(): boolean;
+  /** Puts the content where it is measured. */
+  wrap(body: Element): Element;
+}
+
+/**
+ * A height eased between the heights a dialog's content takes: `resize={dialogResize()}` from
+ * `@tv-ui/base/dialog/resize` (or the styled one from `@tv-ui/component/dialog/resize`). Opt-in: a
+ * dialog without it ships none of it.
+ */
+export interface DialogResize {
+  setup(control: DialogResizeControl): DialogSize;
+}
+
+/** A dialog that follows its content's height at once: what it does without `resize`. */
+const AT_ONCE: DialogSize = { eased: false, of: (h) => h, moving: () => false, wrap: (b) => b };
+
 /** What a dialog's `trigger` gets: open it, and whether it is open. */
 export interface DialogTriggerControl {
   open(): void;
@@ -94,6 +128,12 @@ export interface DialogProps
   trap?: boolean;
   /** Its enter and exit. Default: none, it shows at once. */
   motion?: Motion;
+  /**
+   * Eases a change of its height while it is open (a tab that shows other content, a message that
+   * comes or goes) in place of a jump. Build it with `dialogResize()` from `@tv-ui/base/dialog/resize`:
+   * a dialog without it ships none of it. Only with no `height`. Read once.
+   */
+  resize?: DialogResize;
   /** Default `"fade"`, with a `motion`. Under reduced motion it only fades. */
   entrance?: DialogEntrance;
   /**
@@ -108,7 +148,7 @@ export interface DialogProps
  * Opens and closes a dialog-like overlay: what Dialog, AlertDialog and Sheet share. `close(reason)`
  * runs `closeOnBack`, `closeOnPressOutside` and `onBeforeClose` first.
  */
-export function createDialogState(props: DialogProps) {
+export function createDialogState(props: DialogProps & { exitMotion?: Motion; scrimMotion?: Motion }) {
   const disclosure = createDisclosure({
     get open() {
       return props.open;
@@ -121,8 +161,10 @@ export function createDialogState(props: DialogProps) {
       if (!open) props.onClose?.(reason ?? "close");
     },
   });
-  // Mounted through the exit, or through a drag's fall when that is longer.
-  const presence = createPresence(disclosure.open, () => Math.max(props.motion?.duration ?? 0, drag().motion?.duration ?? 0));
+  // Mounted through the exit (the panel's and the scrim's), or through a drag's fall when that is longer.
+  const presence = createPresence(disclosure.open, () =>
+    Math.max(props.motion ? Math.max((props.exitMotion ?? props.motion).duration, props.scrimMotion?.duration ?? 0) : 0, drag().motion?.duration ?? 0),
+  );
   // Where a drag left the panel (down from its place), and how it gets there.
   const [drag, setDrag] = createSignal<{ y: number; motion?: Motion; dismiss?: boolean }>({ y: 0 });
   createEffect(disclosure.open, (on) => {
@@ -204,6 +246,7 @@ export const DIALOG_OWN = [
   "onClose",
   "scrim",
   "motion",
+  "resize",
   "entrance",
   "drag",
   "children",
@@ -221,8 +264,13 @@ export function Dialog(props: DialogProps): Element {
   const docked = state.docked;
   const [size, setSize] = createSignal({ width: 0, height: 0 });
   const rest = omit(props, ...DIALOG_OWN);
+  const height = untrack(() =>
+    props.resize && props.height === undefined
+      ? props.resize.setup({ props, shown: state.presence.shown, open: state.disclosure.open, reduced: state.reduced })
+      : AT_ONCE,
+  );
   const rect = () => {
-    const own = { width: props.width ?? size().width, height: props.height ?? size().height };
+    const own = { width: props.width ?? size().width, height: props.height ?? height.of(size().height) };
     const margin = props.margin ?? 48;
     if (docked) {
       // Docked at the bottom, the stage's whole width, like a phone's bottom sheet; it runs its
@@ -275,7 +323,8 @@ export function Dialog(props: DialogProps): Element {
             y={rect().y}
             width={rect().width}
             height={rect().height}
-            autoHeight={props.height === undefined}
+            autoHeight={props.height === undefined && !height.eased}
+            clip={props.clip || height.moving()}
             offset={{ y: offsetY() }}
             onLayout={(l: HostLayout) => {
               setSize({ width: l.width, height: l.height });
@@ -295,7 +344,7 @@ export function Dialog(props: DialogProps): Element {
             transition={transition()}
             autofocus={state.autofocus()}
           >
-            {state.body(width)}
+            {height.wrap(state.body(width))}
           </Layer>
         </OverlayProvider>
       )}
