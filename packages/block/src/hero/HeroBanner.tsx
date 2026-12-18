@@ -185,7 +185,7 @@ export function HeroBanner(props: HeroBannerProps) {
       <Show when={props.header} fallback={slides ? slides.wrap(content) : content}>
         {/* The header's own scrim, from the top edge; the header takes no room, so the content stays where it rests. */}
         <For each={STEPS}>{(i) => <Box width={width()} height={((i + 1) * theme.spacing.lg) / 2} color={withAlpha(theme.colors.background, 0.065)} />}</For>
-        <List orientation="vertical" width={width()} height={height()}>
+        <List orientation="vertical" gap={0} width={width()} height={height()} scroll="none">
           <Box width={width()} height={0}>
             {props.header}
           </Box>

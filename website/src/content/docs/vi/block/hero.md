@@ -119,8 +119,10 @@ Các icon là của chính kit, từ `@tv-ui/core/icons` (vẽ bằng ảnh củ
 | Prop | Kiểu | Mặc định | Mô tả |
 | --- | --- | --- | --- |
 | `title` | `string` | bắt buộc | Tiêu đề lớn (tối đa hai dòng), trừ khi có `logo`. |
-| `image` | `string` | | URL ảnh nền (16:9). |
+| `image` | `string` | | URL ảnh nền. Ảnh phủ kín banner và giữ nguyên tỉ lệ, không bao giờ bị kéo giãn: phóng tới khi lấp đầy cả hai chiều rồi cắt phần thừa, ở mọi kích thước stage. |
+| `imagePosition` | `{ x: number; y: number }` | `{ x: 1, y: 0 }` | Phần nào của ảnh nền được giữ lại khi bị cắt: `0` giữ mép trái (trên), `1` mép phải (dưới), `0.5` phần giữa. Mặc định giữ góc trên bên phải, nơi ảnh billboard đặt chủ thể. |
 | `backdrop` | `Element` | | Vẽ thay cho `image`, dưới lớp phủ: một trailer tắt tiếng, một [LiveTexture](/components/live-texture) của video. |
+| `header` | `Element` | | Vẽ đè lên phần trên của banner, trên ảnh và một lớp phủ riêng: thanh menu của màn hình, để ảnh nền chạy lên tới dưới nó (xem [Dưới thanh menu](#dưới-thanh-menu)). **Lên** từ nội dung banner đi tới nó, **Xuống** trở lại. |
 | `eyebrow` | `string` | | Một dòng ngắn trên tiêu đề, viết hoa. |
 | `rank` | `Element` | | Một dòng trên tiêu đề: một `HeroRank`. |
 | `logo` | `Element` | | Vẽ thay cho tiêu đề: một `HeroLogo`. |
@@ -130,7 +132,7 @@ Các icon là của chính kit, từ `@tv-ui/core/icons` (vẽ bằng ảnh củ
 | `descriptionLines` | `number` | `3` | |
 | `actions` | `Element` | | Các nút, xếp trong một `List` ngang. |
 | `aside` | `Element` | | Ở đầu phải của hàng nút, khi đó hàng nút trải hết banner: một `HeroAside`. |
-| `accent` | `Color` | `colors.ring` | Chấm hiện tại và khung của ảnh thu nhỏ hiện tại. |
+| `accent` | `Color` | `colors.ring` | Chấm hiện tại và vòng của ảnh thu nhỏ hiện tại. |
 | `slides` | `HeroSlidesFeature` | | `heroSlides()`: chấm, ảnh thu nhỏ, vuốt và hẹn giờ. Chỉ đọc một lần. |
 | `index` | `number` | | Slide đang hiện (controlled). |
 | `defaultIndex` | `number` | `0` | Slide hiện đầu tiên khi không có `index`. |
@@ -144,6 +146,23 @@ Các icon là của chính kit, từ `@tv-ui/core/icons` (vẽ bằng ảnh củ
 | `contentWidth` | `number` | `960`, hoặc chiều rộng banner trừ lề khi hẹp hơn | Chiều rộng cột chữ. Trên stage hẹp (của điện thoại), nó co lại cho vừa. |
 
 Không có `slides` thì `index`, `defaultIndex`, `onIndexChange`, `count`, `thumbnails` và `interval` không làm gì. Cột nội dung tựa vào lề dưới của banner: hãy cho banner chiều cao đủ cho các phần của nó (billboard có logo, chip và ảnh thu nhỏ cần khoảng 760 ở 1080p với mô tả hai dòng).
+
+## Dưới thanh menu
+
+Trên màn hình chính, billboard bắt đầu từ mép trên của màn hình và thanh menu nằm đè lên ảnh của nó, không còn dải nền trơn phía trên. `first` của [NavLayout](/blocks/nav-layout) trao thanh menu cho hàng đầu tiên của trang, và banner vẽ nó làm `header`, sau ảnh, dưới một lớp phủ ngắn giữ cho menu dễ đọc:
+
+```tsx
+<NavLayout
+  items={items}
+  value={section()}
+  onValueChange={setSection}
+  first={(bar) => <HeroBanner height={860} header={bar} {...billboard} />}
+>
+  <ContentRail title="Trending" items={trending} />
+</NavLayout>;
+```
+
+Hãy cộng chiều cao của thanh menu vào chiều cao các phần của banner cần. Focus vẫn đi từ thanh menu xuống banner và trở lên.
 
 ## Các phần
 
@@ -174,13 +193,13 @@ Phần cuối của hàng nút: các phần tử con (control, như nút tắt t
 ## Focus và phím remote
 
 - Các nút là một [List](/components/list) ngang: **Trái / Phải** di chuyển giữa chúng, **Enter** nhấn một nút. Có `aside` thì **Phải** từ nút cuối đi tiếp tới các control của nó (nút tắt tiếng).
-- Có `slides` và `thumbnails` thì hàng nút và hàng ảnh thu nhỏ là một list dọc: **Xuống** đi tới ảnh thu nhỏ (đúng ảnh của slide hiện tại), **Lên** trở lại nút vừa có focus. **Trái / Phải** di chuyển giữa các ảnh và **Enter** chuyển tới slide đó. Ảnh hiện tại có khung màu accent; ảnh có focus nhận vòng focus của ảnh, không khe hở và không phóng to.
+- Có `slides` và `thumbnails` thì hàng nút và hàng ảnh thu nhỏ là một list dọc: **Xuống** đi tới ảnh thu nhỏ (đúng ảnh của slide hiện tại), **Lên** trở lại nút vừa có focus. **Trái / Phải** di chuyển giữa các ảnh và **Enter** chuyển tới slide đó. Mỗi ảnh thu nhỏ chỉ hiện một vòng: ảnh có focus nhận vòng focus của ảnh (không khe hở, không phóng to), ảnh của slide hiện tại một vòng màu accent khi nó không có focus. Các chấm không nhận focus.
 - Hẹn giờ chờ khi focus ở bất cứ đâu trong banner, và khi ngón tay hoặc chuột đang nhấn trên nó. Nó cần `activeNode` và `parentNode` của adapter (extension `focusScope`, bật sẵn với `@tv-ui/app`).
 - Đặt banner và các rail bên dưới trong một `List` dọc: **Xuống** đi từ đáy banner tới rail đầu tiên, **Lên** quay lại.
 
 ## Chuột và con trỏ
 
-Khi [`usePointer`](/base/pointer) chạy, rê chuột lên một nút hay một ảnh thu nhỏ sẽ hiện kiểu hover của nó, và click sẽ focus rồi nhấn nó. Với `slides`, vuốt ngang trên banner (ngón tay di chuyển hơn 64 pixel, chủ yếu theo chiều ngang) hoặc kéo bằng chuột sẽ chuyển slide: sang trái là slide kế, sang phải là slide trước. Một chuyển động chủ yếu lên xuống được để lại cho trang cuộn; một cú chạm lên ảnh nền không chuyển gì và giữ focus nguyên chỗ.
+Khi [`usePointer`](/base/pointer) chạy, rê chuột lên một nút sẽ hiện kiểu hover của nó, lên một ảnh thu nhỏ sẽ hiện một vòng mảnh màu `mutedForeground`, và click sẽ focus rồi nhấn nó: trên ảnh thu nhỏ, nó chuyển tới slide đó. Hover không bao giờ di chuyển focus. Với `slides`, vuốt ngang trên banner (ngón tay di chuyển hơn 64 pixel, chủ yếu theo chiều ngang) hoặc kéo bằng chuột sẽ chuyển slide: sang trái là slide kế, sang phải là slide trước. Một chuyển động chủ yếu lên xuống được để lại cho trang cuộn; một cú chạm lên ảnh nền không chuyển gì và giữ focus nguyên chỗ.
 
 ## Khả năng tiếp cận
 
@@ -188,4 +207,4 @@ Mỗi nút đọc nhãn của chính nó; một `HeroButton` tròn không có ch
 
 ## Theme tokens
 
-`colors.background` (lớp phủ: mười hai dải 7% ở bên trái và 6.5% ở đáy, vì host component không có gradient), `surface` (nền chờ của ảnh nền), `foreground`, `mutedForeground`, `primary` và `primaryForeground` (một `HeroButton` primary), `secondary` (một nút secondary, ở 72%), `ring` (accent mặc định), `focus` và `focusForeground` (nút có focus, chữ của huy hiệu); `typography.lg` (tiêu đề, ×1.6), `md`, `sm`; `spacing.xl` (lề), `md`, `sm`, `xs`; `radius.md`, `sm`; `focus.ringWidth` (vòng và khung của ảnh thu nhỏ); `borderWidth` (khung chip, một nửa).
+`colors.background` (lớp phủ: mười hai dải 7% ở bên trái và 6.5% ở đáy, vì host component không có gradient), `surface` (nền chờ của ảnh nền), `foreground`, `mutedForeground`, `primary` và `primaryForeground` (một `HeroButton` primary), `secondary` (một nút secondary, ở 72%), `ring` (accent mặc định), `focus` và `focusForeground` (nút có focus, chữ của huy hiệu); `typography.lg` (tiêu đề, ×1.6), `md`, `sm`; `spacing.xl` (lề), `md`, `sm`, `xs`; `radius.md`, `sm`; `focus.ringWidth` (vòng focus và vòng accent của ảnh thu nhỏ); `borderWidth` (khung chip, một nửa; vòng hover của ảnh thu nhỏ).

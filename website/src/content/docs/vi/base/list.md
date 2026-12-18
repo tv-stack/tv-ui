@@ -122,6 +122,7 @@ Với `align: "center"` (`scrollMargin={{ start: 96, end: 160, align: "center" }
 
 - **Hàng là hàng trong cùng theo trục của danh sách**: một rail, hoặc một hàng của lưới khi focus nằm trong lưới. Các hàng cao khác nhau thì mỗi hàng đặt chính giữa của nó vào giữa vùng nhìn, nên mỗi bước bằng nửa mỗi hàng cộng khoảng cách giữa chúng.
 - **Trái và Phải trong một hàng** không làm trang di chuyển, và quay lại (Xuống, Lên, Xuống) dời trang đúng một hàng mỗi chiều.
+- **Hàng đầu tiên vừa trong vùng nhìn** (một billboard ở đầu trang, với các nút và ảnh thu nhỏ) được canh giữa nguyên hàng: các hàng bên trong nó không bao giờ cuộn trang, trang đứng yên ở đầu khi focus di chuyển trong nó.
 - **Ở đầu** danh sách không cuộn lên trước hàng đầu tiên. **Ở cuối** nó không cuộn xa hơn chỗ các khoảng chừa đặt hàng cuối, nên hàng cuối giữ khoảng mà `end` yêu cầu (hoặc chính cuối danh sách, nếu tới trước), như khi không có `align`.
 - **Một lưới trong danh sách có mọi hàng vừa trong khung của nó** (vài hàng của một `CardGrid`) không tự cuộn: danh sách căn giữa các hàng của nó. Khi lưới dàn lại sau phím (hàng được tạo hay cao lên), hàng lại về giữa.
 - **Một danh sách cuộn trong khung cắt** (hiện 4 trong 10 hàng) tự cuộn: trang đặt chỗ hiện hàng có focus vào giữa rồi đứng yên trong lúc danh sách cuộn dưới focus. Khi danh sách đã tới cuối và focus di chuyển dọc khung, trang đi tiếp từng hàng. Không có `align`, trang đưa cả khung vào giữa các khoảng chừa đúng một lần.

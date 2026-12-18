@@ -122,6 +122,7 @@ With `align: "center"` (`scrollMargin={{ start: 96, end: 160, align: "center" }}
 
 - **The row is the innermost one along the list's axis**: a rail, or a grid's row when the focus is in a grid. Rows of different heights each have their own middle at the view's middle, so a step is half of each row plus the gap between them.
 - **Left and Right in a row** do not move the page, and turning back (Down, Up, Down) moves it one row each way.
+- **A first row that fits in the view** (a billboard at the page's top, with its buttons and thumbnails) is centred whole: the rows inside it never scroll the page, which stays at its start while the focus moves in it.
 - **At the start** the list does not scroll before its first row. **At the end** it scrolls no further than the margins rest its last row, so the last row keeps the room `end` asks for (or the list's own end, when that comes first), as without `align`.
 - **A grid in the list whose rows all fit its own box** (a few rows of a `CardGrid`) does not scroll itself: the list centres its rows. When the grid lays out after the key (its rows made or grown), the row goes back to the middle.
 - **A list that scrolls in a clip box** (4 of its 10 rows shown) scrolls itself: the page puts the place its focused row shows at in the middle and stays still while the list scrolls under the focus. Where the list is at its end and the focus moves along the box, the page moves on by a row. Without `align`, the page brings the whole box between the margins once.

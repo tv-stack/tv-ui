@@ -119,8 +119,10 @@ The icons are the kit's own, from `@tv-ui/core/icons` (they draw with the adapte
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `title` | `string` | required | The big title (up to two lines), unless `logo` is set. |
-| `image` | `string` | | Backdrop URL (16:9). |
+| `image` | `string` | | Backdrop URL. It covers the banner with its own shape kept, never stretched: scaled until it fills both ways, then cut where it overflows, at every stage size. |
+| `imagePosition` | `{ x: number; y: number }` | `{ x: 1, y: 0 }` | Which part of the backdrop stays in view when it is cut: `0` keeps the left (top) edge, `1` the right (bottom), `0.5` the middle. The default keeps the top right, where a billboard's picture puts its subject. |
 | `backdrop` | `Element` | | Drawn in place of `image`, under the scrims: a muted trailer, a [LiveTexture](/components/live-texture) of a video. |
+| `header` | `Element` | | Drawn over the banner's top, above the picture and a scrim of its own: the screen's menu bar, so the backdrop runs up under it (see [Under the menu bar](#under-the-menu-bar)). **Up** from the banner's content goes to it, **Down** comes back. |
 | `eyebrow` | `string` | | A short line above the title, drawn in capitals. |
 | `rank` | `Element` | | A line above the title: a `HeroRank`. |
 | `logo` | `Element` | | Drawn in place of the title: a `HeroLogo`. |
@@ -130,7 +132,7 @@ The icons are the kit's own, from `@tv-ui/core/icons` (they draw with the adapte
 | `descriptionLines` | `number` | `3` | |
 | `actions` | `Element` | | The buttons, laid out in a horizontal `List`. |
 | `aside` | `Element` | | At the right end of the actions' row, which then spans the banner: a `HeroAside`. |
-| `accent` | `Color` | `colors.ring` | The current dot and the current thumbnail's frame. |
+| `accent` | `Color` | `colors.ring` | The current dot and the current thumbnail's ring. |
 | `slides` | `HeroSlidesFeature` | | `heroSlides()`: dots, thumbnails, swipes and the timer. Read once. |
 | `index` | `number` | | The slide shown (controlled). |
 | `defaultIndex` | `number` | `0` | The slide shown first when `index` is not set. |
@@ -144,6 +146,23 @@ The icons are the kit's own, from `@tv-ui/core/icons` (they draw with the adapte
 | `contentWidth` | `number` | `960`, or the banner's width less its insets when narrower | Width of the text column. On a narrow stage (a phone's), it shrinks to fit. |
 
 Without `slides`, `index`, `defaultIndex`, `onIndexChange`, `count`, `thumbnails` and `interval` do nothing. The column rests on the banner's bottom inset: give the banner the height its parts need (a billboard with a logo, chips and thumbnails takes about 760 at 1080p with two lines of description).
+
+## Under the menu bar
+
+On a home screen the billboard starts at the top of the screen and the menu bar lies over its picture, with no band of plain background above it. [NavLayout](/blocks/nav-layout)'s `first` hands its bar to the page's first row, and the banner draws it as its `header`, after the picture, under a short scrim that keeps the menu readable:
+
+```tsx
+<NavLayout
+  items={items}
+  value={section()}
+  onValueChange={setSection}
+  first={(bar) => <HeroBanner height={860} header={bar} {...billboard} />}
+>
+  <ContentRail title="Trending" items={trending} />
+</NavLayout>;
+```
+
+Give the banner the bar's height on top of what its parts need. The focus still goes from the bar down into the banner and back up.
 
 ## Parts
 
@@ -174,13 +193,13 @@ The end of the actions' row: its children (controls, such as a round mute button
 ## Focus and remote keys
 
 - The actions are a horizontal [List](/components/list): **Left / Right** move between them, **Enter** presses one. With an `aside`, **Right** from the last action goes on to its controls (the mute button).
-- With `slides` and `thumbnails`, the actions' row and the thumbnails are a vertical list: **Down** goes to the thumbnails (landing on the current slide's), **Up** back to the button that had the focus. **Left / Right** move between thumbnails and **Enter** turns to that slide. The current thumbnail is framed in the accent; the focused one takes the picture's ring, with no gap and no scale.
+- With `slides` and `thumbnails`, the actions' row and the thumbnails are a vertical list: **Down** goes to the thumbnails (landing on the current slide's), **Up** back to the button that had the focus. **Left / Right** move between thumbnails and **Enter** turns to that slide. A thumbnail shows one ring at a time: the focused one the picture's ring (no gap, no scale), the current slide's a ring in the accent while it does not hold the focus. The dots are not focusable.
 - The timer waits while the focus is anywhere in the banner, and while a finger or the mouse is down on it. It needs the adapter's `activeNode` and `parentNode` (its `focusScope` extension, on with `@tv-ui/app`).
 - Put the banner and the rails below it in a vertical `List`: **Down** goes from the bottom of the banner to the first rail, **Up** back.
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, hovering a button or a thumbnail shows its hover look and a click focuses and presses it. With `slides`, a swipe sideways over the banner (a finger moving more than 64 pixels, mostly sideways) or a drag with the mouse turns the slide: to the left, the next; to the right, the one before. A move mostly up or down is left to the page, which scrolls; a tap on the backdrop turns nothing and leaves the focus where it was.
+With [`usePointer`](/base/pointer) running, hovering a button shows its hover look and a thumbnail a thin ring in `mutedForeground`, and a click focuses and presses it: on a thumbnail, it turns to that slide. Hover never moves the focus. With `slides`, a swipe sideways over the banner (a finger moving more than 64 pixels, mostly sideways) or a drag with the mouse turns the slide: to the left, the next; to the right, the one before. A move mostly up or down is left to the page, which scrolls; a tap on the backdrop turns nothing and leaves the focus where it was.
 
 ## Accessibility
 
@@ -188,4 +207,4 @@ Each action announces its own label; a round `HeroButton` has no text, so give i
 
 ## Theme tokens
 
-`colors.background` (scrims: twelve stepped bands of 7% on the left and 6.5% at the bottom, as the host components have no gradient), `surface` (backdrop placeholder), `foreground`, `mutedForeground`, `primary` and `primaryForeground` (a primary `HeroButton`), `secondary` (a secondary one, at 72%), `ring` (the default accent), `focus` and `focusForeground` (a focused button, the badge's text); `typography.lg` (the title, ×1.6), `md`, `sm`; `spacing.xl` (insets), `md`, `sm`, `xs`; `radius.md`, `sm`; `focus.ringWidth` (the thumbnails' ring and frame); `borderWidth` (a chip's frame, at half).
+`colors.background` (scrims: twelve stepped bands of 7% on the left and 6.5% at the bottom, as the host components have no gradient), `surface` (backdrop placeholder), `foreground`, `mutedForeground`, `primary` and `primaryForeground` (a primary `HeroButton`), `secondary` (a secondary one, at 72%), `ring` (the default accent), `focus` and `focusForeground` (a focused button, the badge's text); `typography.lg` (the title, ×1.6), `md`, `sm`; `spacing.xl` (insets), `md`, `sm`, `xs`; `radius.md`, `sm`; `focus.ringWidth` (the thumbnails' focus and accent rings); `borderWidth` (a chip's frame, at half; a thumbnail's hover ring).

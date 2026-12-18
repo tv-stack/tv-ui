@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { mount } from "@tv-ui/adapter-test";
 import { createSignal } from "solid-js";
-import { Button, List } from "@tv-ui/component";
+import { Button, List, darkTheme } from "@tv-ui/component";
 import { heart, info, play, star, volumeX } from "@tv-ui/core/icons";
 import { HeroBanner, metaLine } from ".";
 import { HeroButton } from "./button";
@@ -111,6 +111,7 @@ test("slides: Down goes to the thumbnails, OK turns to one, the timer waits whil
         index={index()}
         onIndexChange={setIndex}
         interval={5000}
+        accent="#f5a524ff"
         autofocus
         actions={<HeroButton icon={play}>Watch now</HeroButton>}
       />
@@ -132,8 +133,17 @@ test("slides: Down goes to the thumbnails, OK turns to one, the timer waits whil
   host.key("enter");
   expect(index()).toBe(1);
   expect(host.focused()!.label).toBe("Slide 2 of 3, selected");
+  // One ring at a time: the focused current thumbnail shows the focus ring alone, the others none.
+  const thumbs = () => [...root.walk()].filter((n) => /^Slide \d/.test(String(n.props.label)));
+  const ring = (i: number) => thumbs()[i]!.get("border") as { width: number; color: string };
+  expect(ring(1)).toMatchObject({ width: darkTheme.focus.ringWidth, color: darkTheme.colors.ring });
+  expect(ring(0).width).toBe(0);
+  expect(ring(2).width).toBe(0);
   host.key("up");
   expect(host.focused()!.label).toBe("Watch now");
+  // Without the focus, the current one is ringed in the accent, as tight to its picture.
+  expect(ring(1)).toMatchObject({ width: darkTheme.focus.ringWidth, color: "#f5a524ff" });
+  expect(ring(0).width).toBe(0);
   // The dots: the current one is the long pill.
   const dots = [...root.walk()].filter((n) => n.props.height === 8 && n.props.radius === 4);
   expect(dots.map((n) => n.props.width)).toEqual([8, 24, 8]);

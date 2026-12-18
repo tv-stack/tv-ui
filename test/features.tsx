@@ -5191,6 +5191,44 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    spec("hero slides: the mouse over a thumbnail marks it (no focus moved, the pointer cursor), and a click turns to its slide", async () => {
+      const [index, setIndex] = createSignal(0);
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <HeroBanner
+            width={1920}
+            height={1080}
+            title={`Title ${index()}`}
+            slides={heroSlides()}
+            thumbnails={["t0.jpg", "t1.jpg", "t2.jpg"]}
+            index={index()}
+            onIndexChange={setIndex}
+            autofocus
+            actions={<HeroButton label="Watch now">Watch now</HeroButton>}
+          />
+        </Box>
+      );
+      const a = await mount(ui, ["focusScope", "overlay"]);
+      await a.layout();
+      await a.key("ArrowDown");
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Slide 2 of 3, not selected");
+      const thumb = a.host().activeNode!()!;
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("Watch now");
+      // The thumbnail's middle, where the adapter lays it out.
+      const box = a.host().bounds!(thumb);
+      const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await a.mouseMove(at.x, at.y);
+      expect(a.hovered(thumb)).toBe(true);
+      expect(a.focused()).toBe("Watch now");
+      expect(a.cursor()).toBe("pointer");
+      expect(index()).toBe(0);
+      await a.click(at.x, at.y);
+      expect(index()).toBe(1);
+      cleanup();
+    });
+
     spec("hero slides: the remote goes from the actions to the controls and down to the thumbnails; OK, a swipe and a drag turn the slide; a tap keeps the focus", async () => {
       const [index, setIndex] = createSignal(0);
       const ui = () => (

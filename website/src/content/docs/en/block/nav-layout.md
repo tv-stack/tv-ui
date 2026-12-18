@@ -56,7 +56,8 @@ const width = navPageWidth(position(), stage.width);
 | `gap` | `number` | `spacing.md` | Space between the page's rows. |
 | `scrollBar` | `ScrollBarFeature` | the app's default bar | The page's scroll bar, for the pointer. |
 | `scrollMargin` | `number \| { start?: number; end?: number }` | | The room the page keeps above (`start`) and below (`end`) the focused row as the remote scrolls it: a peek of the next row, room for a rail's title. Needs the adapter's `scrollMargin` extension. See [Scroll margins](/base/list#scroll-margins). |
-| `children` | `Element` | required | The page's rows. |
+| `children` | `Element` | | The page's rows. |
+| `first` | `(bar: Element \| undefined) => Element` | | The page's first row, handed the bar to draw over itself: a [HeroBanner](/blocks/hero)'s `header`, so its picture runs up under the menu. On the left the menu is not in the page, and it is handed `undefined`. |
 
 `navPageWidth(position, width)` returns the page's width beside a menu at `position` on a stage `width` wide.
 

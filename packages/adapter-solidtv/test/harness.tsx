@@ -62,7 +62,7 @@ export function layout(node: ElementNode, absX: number, absY: number): void {
       const cross =
         node.alignItems === "center" && crossBox > 0 ? crossStart + (crossBox - (vertical ? child.width : child.height)) / 2 : crossStart;
       layout(child, absX + (vertical ? cross : offset), absY + (vertical ? offset : cross));
-      offset += (vertical ? child.height : child.width) + (node.gap ?? 0);
+      offset += ((vertical ? child.height : child.width) || 0) + (node.gap ?? 0);
     } else layout(child, absX + (child.x ?? 0), absY + (child.y ?? 0));
   }
 }

@@ -21,7 +21,7 @@ export function coverRect(nw: number, nh: number, w: number, h: number, position
   const k = nw > 0 && nh > 0 ? Math.max(w / nw, h / nh) : 0;
   const width = k ? Math.ceil(nw * k) : w;
   const height = k ? Math.ceil(nh * k) : h;
-  return { x: Math.round((w - width) * position.x), y: Math.round((h - height) * position.y), width, height };
+  return { x: Math.round((w - width) * position.x) || 0, y: Math.round((h - height) * position.y) || 0, width, height };
 }
 
 /** What a renderer's `loaded` event says of a picture's size: `width`/`height`, or `w`/`h` under @solidtv/renderer. */

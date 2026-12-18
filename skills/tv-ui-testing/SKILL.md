@@ -120,6 +120,13 @@ In `mountWithPointer` the stubbed window stands in for the canvas too (`tagName:
 cursor the pointer set on it ("" for the page's own). `packages/adapter-solidtv/test/cursor.test.tsx`
 checks hover, disabled controls, keys, the scroll bar and drag-scroll's `grab` and `grabbing` with it.
 
+In the feature suite, the solidtv probe's `layout()` (`flexLayout` in
+`packages/adapter-solidtv/test/features.test.ts`, then the harness's `layout`) places a flex box's
+children children first, so a box with no length takes its children's once theirs are known; a child
+with no length (a text not measured yet) counts as 0, never `NaN`, which would leave every node under it
+at no place the pointer can hit. Read a point to hover or click from `host().bounds(node)` after
+`layout()`, not from `drawn`.
+
 `packages/adapter-solidtv/test/scroll.test.tsx` tests the `scroll` extension (wheel, trackpad,
 Scroll Bar drag, chaining, `revealFocus`). It replaces `requestAnimationFrame` with a fake clock
 (the extension's frame loop runs only when a test advances it) and gives each child an explicit

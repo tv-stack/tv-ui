@@ -63,6 +63,7 @@ import {
 import { tabsIndicator } from "@tv-ui/base/tabs/indicator";
 import { IMAGE_RING_OVERLAP, Switch, darkTheme, focusFill, skeletonColor, Button as StyledButton, Tabs as StyledTabs, Tag as StyledTag } from "@tv-ui/component";
 import { Artwork, Card } from "@tv-ui/block/card";
+import { HeroBanner } from "@tv-ui/block/hero";
 import { titleMarquee } from "@tv-ui/block/card/marquee";
 import { FPS_METER_WIDTH, FpsMeter, fpsMeterHeight } from "@tv-ui/app/fps";
 
@@ -236,6 +237,69 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       await settle();
       expect(onError).toHaveBeenCalledOnce();
       expect(second!.children().some((c) => c.text() === "Missing")).toBe(true);
+    });
+
+    spec("a hero's backdrop keeps its shape: it covers the banner, cut where it overflows, its top right kept in view", async () => {
+      const { root, loadImage, settle } = await mount(() => (
+        <Box width={1920} height={1800} direction="column">
+          <HeroBanner title="Wide" image="https://example.com/wide.jpg" width={1920} height={760} />
+          <HeroBanner title="Narrow" image="https://example.com/narrow.jpg" width={960} height={900} />
+        </Box>
+      ));
+      // The banner's box, its backdrop (a fill) and in it the box that clips the picture.
+      const pictureOf = (banner: ProbeNode) => {
+        const clip = banner.children()[0]!.children()[0]!;
+        expect(clip.style("clip")).toBe(true);
+        return clip.children()[0]!;
+      };
+      const [wide, narrow] = root.children();
+      const a = pictureOf(wide!);
+      const b = pictureOf(narrow!);
+      // A 1280 x 720 still: 1.5 times to cover 1920 x 760, its top kept (the bottom 320 cut).
+      await loadImage(a, 1280, 720);
+      await settle();
+      expect([a.style("x"), a.style("y"), a.style("width"), a.style("height")]).toEqual([0, 0, 1920, 1080]);
+      // 1.25 times to cover 960 x 900: 1600 wide, its right edge kept (640 cut on the left).
+      await loadImage(b, 1280, 720);
+      await settle();
+      expect([b.style("x"), b.style("y"), b.style("width"), b.style("height")]).toEqual([-640, 0, 1600, 900]);
+      // A picture of another shape is placed by its own size once it is in: a square one, 1920 square, top kept.
+      await loadImage(a, 500, 500);
+      await settle();
+      expect([a.style("x"), a.style("y"), a.style("width"), a.style("height")]).toEqual([0, 0, 1920, 1920]);
+    });
+
+    spec("a hero's header lies over the banner's top, its picture under it: Up from the actions goes to it, Down comes back", async () => {
+      const { root, focus, key, focused, bounds } = await mount(() => (
+        <Box width={1920} height={1720} direction="column">
+          <HeroBanner
+            title="Under the bar"
+            image="https://example.com/still.jpg"
+            width={1920}
+            height={860}
+            header={
+              <List height={88} align="center">
+                <Button label="Menu" width={200} height={56} />
+              </List>
+            }
+            actions={<Button label="Play" width={200} height={56} />}
+          />
+          <HeroBanner title="No bar" image="https://example.com/still.jpg" width={1920} height={860} actions={<Button label="Plain" width={200} height={56} />} />
+        </Box>
+      ));
+      const all = (n: ProbeNode): ProbeNode[] => [n, ...n.children().flatMap(all)];
+      const find = (label: string) => all(root).find((n) => n.label() === label)!;
+      await focus(find("Play"));
+      await key("up");
+      expect(focused()).toBe("Menu");
+      await key("down");
+      expect(focused()).toBe("Play");
+      if (!bounds) return;
+      // The header in the banner's top 88, taking no room: the actions rest where they rest without one.
+      expect(bounds(find("Menu")).y).toBeGreaterThanOrEqual(0);
+      expect(bounds(find("Menu")).y + 56).toBeLessThanOrEqual(88);
+      const [withBar, without] = root.children();
+      expect(bounds(find("Play")).y - bounds(withBar!).y).toBe(bounds(find("Plain")).y - bounds(without!).y);
     });
 
     spec("an image box paints nothing until its image is in: a card's artwork shows the skeleton color while it loads, never white", async () => {

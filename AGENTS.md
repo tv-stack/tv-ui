@@ -646,7 +646,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `packages/adapter-solidtv/src/view.ts`, `k.zone` in `packages/adapter-tvstack/src/kit.ts`, set by the
   extension), so the arrow after a pointer scroll lands clear of them and nothing moves. The wheel, a
   drag and a bar scroll as always; a click follows the reveal (only a list that cuts the child moves).
-  With `align: "center"` (core's `centerInMargin`) each key puts the focused row (the innermost child
+  With `align: "center"` (core's `centerInMargin`; a first child that fits in the view, a billboard, is centred whole,
+  so the rows inside it never scroll the page past its start) each key puts the focused row (the innermost child
   of a list along the same axis: a rail, a grid's row) at the view's middle instead, never before the
   list's start nor past where the margins rest its last child; a grid in it whose rows fit its box does
   not scroll itself (one in a clip box does, below), and a list around the focus that lays out puts every margin list around the focus
@@ -926,7 +927,9 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 ### Hero
 
 - `HeroBanner` (`packages/block/src/hero/HeroBanner.tsx`) draws a featured title: backdrop (`image`, or
-  `backdrop`, an element: a muted trailer), scrims, `eyebrow`, then its slots in a column resting on
+  `backdrop`, an element: a muted trailer), scrims, `header` (drawn over the banner's top after the picture, under
+  a scrim of its own: the screen's menu bar, handed by `NavLayout`'s `first(bar)`, so a billboard's picture runs up
+  under the menu; Up from the content goes to it), `eyebrow`, then its slots in a column resting on
   the banner's bottom inset: `rank`, `logo` (in place of the title), `meta`, `chips`, `description`
   (`descriptionLines`, 3 by default), the actions' row (`actions`, and `aside` at its end: the row then
   spans the banner and is one horizontal `List`, so Right from the last action goes to what the aside
@@ -938,12 +941,19 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   kit icon or a picture; `HeroAside`: controls and the age rating past a divider) and
   `@tv-ui/block/hero/button` (`HeroButton`: text with a kit icon, or a round icon with a `label`; the
   theme's focus fill, no scale).
+- The `image` covers the banner with its shape kept on every adapter: `HeroPicture` (`packages/block/src/hero/picture.tsx`)
+  draws a box of the picture's own shape (`coverRect`, from the `loaded` event's natural size: tvstack's
+  `dimensions.width`, solidtv's `dimensions.w`, the test adapter's `width`) inside a box that clips, placed by
+  `imagePosition` (`HERO_IMAGE_POSITION`, `{ x: 1, y: 0 }`: the top right kept), never the renderer's own fit (
+  @tv-stack/renderer's box picture stretches, its cover only centres). Conformance specs "a hero's backdrop keeps its
+  shape…" and "a hero's header lies over the banner's top…".
 - Slides are the feature `slides={heroSlides()}` (`packages/block/src/hero/slides/index.tsx`), with the
   banner's `thumbnails` (or `count`), `index` / `defaultIndex` / `onIndexChange` and `interval`; the app
   draws the other props for the slide shown. It adds the dots (the current one a pill in `accent`,
   default `colors.ring`), the thumbnails (a `List` under the actions' row, in one vertical `List` with
-  it: Down from the actions, Up back; OK or a click turns to a slide; the current one framed in the
-  accent, the focused one the picture's ring), the backdrop that keeps the last picture under the next
+  it: Down from the actions, Up back; OK or a click turns to a slide; one ring each: the focused one the picture's
+  ring, the current one an `imageRing` in the accent while not focused, never both; `$hover` a thin ring in
+  `mutedForeground`), the backdrop that keeps the last picture under the next
   until it is in, swipes (a Focusable around the content takes the press: a move past 12 px mostly
   sideways and 64 px long turns; mostly up or down is let go for the page; a tap turns nothing; the
   focus a press gives it goes back to the last focus inside, as tvstack focuses what a press lands on)

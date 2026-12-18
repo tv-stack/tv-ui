@@ -37,7 +37,7 @@ const CODES: Record<string, number> = { Enter: 13, Escape: 27, ArrowLeft: 37, Ar
 
 /** Writes the place a flex layout gives each child of a row or a column, and its length when it has none (the harness lays out without it). */
 function flexLayout(node: ElementNode): void {
-  // Children first: a flex box without a length takes its children's, which may be flex boxes too.
+  // Children first: a box without a length takes its children's, so theirs must be known.
   for (const child of node.children) if (child instanceof ElementNode) flexLayout(child);
   if (node.display === "flex") {
     const vertical = node.flexDirection === "column";
@@ -47,7 +47,7 @@ function flexLayout(node: ElementNode): void {
       if (!(child instanceof ElementNode)) continue;
       if (vertical ? child.y !== at : child.x !== at) child[vertical ? "y" : "x"] = at;
       if (child[vertical ? "x" : "y"] === undefined) child[vertical ? "x" : "y"] = 0;
-      at += (vertical ? child.height : child.width) + (node.gap ?? 0);
+      at += ((vertical ? child.height : child.width) || 0) + (node.gap ?? 0);
       cross = Math.max(cross, (vertical ? child.width : child.height) || 0);
     }
     // A flex box without a length along its axis takes its children's, as the renderer sizes it.
