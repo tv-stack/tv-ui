@@ -2,6 +2,7 @@ import { createEffect, createSignal, omit, untrack, type Element } from "solid-j
 import type { Color } from "@tv-ui/core";
 import { Box, Focusable, HostList, useHost, type FocusableProps, type HostKeyEvent, type HostLayout, type HostNode, type HostPointerEvent, type OmitProps } from "../host";
 import { useScrollBar, type ScrollBarFeature } from "../list";
+import { useRound } from "../theme";
 
 export interface ScrollBodyProps
   extends OmitProps<FocusableProps, "children" | "onKeyDown" | "onPointerDown" | "onPointerMove" | "onPointerUp" | "width" | "height"> {
@@ -37,6 +38,7 @@ const clamp = (v: number, max: number) => Math.max(0, Math.min(max, v));
  * lists behind the dialog never get them. Without them a mouse or a finger still drags it.
  */
 export function ScrollBody(props: ScrollBodyProps): Element {
+  const round = useRound();
   const scroll = useHost().scroll;
   const bar = useScrollBar(() => props.scrollBar);
   const [y, setY] = createSignal(0, { ownedWrite: true });
@@ -92,7 +94,7 @@ export function ScrollBody(props: ScrollBodyProps): Element {
       </HostList>
       {bar()?.({ target: list, orientation: "vertical", x: 0, y: 0, width: props.width, height: props.height }) ??
         (props.thumbColor && max() > 0 && (
-          <Box x={props.width - 6} y={(y() / max()) * (props.height - thumb())} width={6} height={thumb()} radius={3} color={props.thumbColor} />
+          <Box x={props.width - 6} y={(y() / max()) * (props.height - thumb())} width={6} height={thumb()} radius={round(3)} color={props.thumbColor} />
         ))}
     </Focusable>
   );

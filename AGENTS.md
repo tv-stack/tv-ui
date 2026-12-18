@@ -264,7 +264,7 @@ does not cover it.
   fit and wraps none of them again. The host's Text checks one hook (`textHooks.cut` in
   `packages/adapter-solidtv/src/text-hooks.ts`, `k.cut` in `packages/adapter-tvstack/src/kit.ts`), so a
   plain app carries none of it; the headless test adapter cuts the same way built in. `truncate="word"`
-  on a `Text` keeps the renderer's cut. Label cuts its last line the same way (`headBefore`). A title
+  on a `Text` keeps the renderer's cut. Label cuts its last line the same way (`headBefore`), and Select keeps its value (before the chevron) and its options (before the selected mark) to one line the same way. A title
   that scrolls while focused (a marquee) shows its whole text; the cut is for the text at rest. Specs
   `truncate:` in `test/features.tsx`; size apps `truncate` and `tvstack-truncate` (`TRUNCATE` in
   `scripts/size-check.mjs`).
@@ -390,7 +390,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   Select: `colors.mutedForeground` at the same width, nothing thicker, no second border), else its
   fill tinted `HOVER_TINT` (12%) toward `colors.foreground`, or `colors.background` for a fill
   already near the foreground (`hoverTint` in `packages/core/src/color.ts`; a transparent fill
-  becomes a faint foreground), else nothing. Cards
+  becomes a faint foreground), else nothing. So a pressable gives its fill through `style`, never
+  as a bare `color` prop, or the hover look never reaches it (a Menu's items: `hoverColor`,
+  `destructiveHoverColor`, a faint `destructive` in the styled kit). A drag handle shows `grab`
+  over it and holds `grabbing` (`host.setCursor`) while it drags (the dialog's pill strip). Cards
   keep their own hover ring (`Card`'s artwork: a tint would not show over a picture). Never make
   hover move focus.
 - The focus look under the pointer is opt-in: the adapter's `focusVisible`
@@ -785,6 +788,12 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `color` (`colors.ring`); the desktop themes set a 1-pixel caret in `colors.foreground`. The base
   Input centers it on the boundary between two characters (`x - floor(width / 2)`); its place comes
   from the adapter's `measureText`, the renderer's own, in the same font as the line's `Text`.
+- A shape the kit draws round (a pill, a knob, a track, a thumb, a dot, a badge) takes its radius
+  through `roundRadius(theme, r)` (core, `packages/core/src/round.ts`; base reads the provided theme
+  with `useRound()`), never as a bare literal: it is never rounder than `radius.full`, so an app
+  whose theme sets every radius to 0 (Reel Studio) gets square shapes everywhere and keeps no round
+  default of the kit. Spec "a theme with square corners (radius.full 0) draws the drag pill and
+  every round shape square" in `test/features.tsx`.
 - Colors are `#rrggbbaa` strings; transparent is `"#00000000"`.
 - Every loading placeholder takes the skeleton color, `skeletonColor(theme)` (`colors.secondary`,
   `packages/core/src/skeleton.ts`, re-exported by `@tv-ui/component`): a Skeleton, the loading

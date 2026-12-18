@@ -294,7 +294,7 @@ Nhận mọi prop của [Select của base](/base/select) trừ `style` (`items`
 | `description` | `string` | | Dòng gợi ý dưới ô. |
 | `error` | `string \| boolean` | | Đánh dấu giá trị không hợp lệ: khung đỏ, và một chuỗi hiện bên dưới thay cho `description`. |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Chiều cao và cỡ chữ, cho ô và menu. |
-| `width` | `number` | `480` | Chiều rộng của ô, và của menu nếu không đặt `menuWidth`. |
+| `width` | `number` | `480` | Chiều rộng của ô, và của menu nếu không đặt `menuWidth`. Một giá trị hay một lựa chọn dài hơn thế giữ trên một dòng, cắt bằng dấu ba chấm, và vẫn được đọc lên đầy đủ. |
 | `look` | `Partial<SelectLook>` | | Ghi đè giao diện menu của theme (xem [Select của base](/base/select#props)). |
 
 `selectLook(theme, size)` trả về giao diện menu theo một theme, cho một `Select` base của riêng bạn.

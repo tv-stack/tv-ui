@@ -1,4 +1,4 @@
-import { focusRing, hoverTint, noRing, type Color } from "@tv-ui/core";
+import { roundRadius, focusRing, hoverTint, noRing, type Color } from "@tv-ui/core";
 import { For, createContext, createRenderEffect, createSignal, omit, onCleanup, useContext, type Element } from "solid-js";
 import {
   Box,
@@ -107,7 +107,7 @@ export function Radio<V>(props: RadioProps<V>) {
         <Box
           width={circle()}
           height={circle()}
-          radius={circle() / 2}
+          radius={roundRadius(theme, circle() / 2)}
           color={isHovered() ? tint(TRANSPARENT) : TRANSPARENT}
           border={{ width: 3, color: checked() ? (isHovered() ? tint(c.primary) : c.primary) : isHovered() ? c.mutedForeground : c.border }}
         >
@@ -116,7 +116,7 @@ export function Radio<V>(props: RadioProps<V>) {
             y={(circle() - dot()) / 2}
             width={dot()}
             height={dot()}
-            radius={dot() / 2}
+            radius={roundRadius(theme, dot() / 2)}
             color={isHovered() ? tint(c.primary) : c.primary}
             alpha={checked() ? 1 : 0}
             transition={{ alpha: { duration: theme.motion.duration, easing: theme.motion.easing } }}

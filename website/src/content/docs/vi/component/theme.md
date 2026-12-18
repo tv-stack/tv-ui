@@ -81,7 +81,7 @@ Hai theme dùng chung mọi thứ trừ màu sắc.
 
 | Token | Giá trị |
 | --- | --- |
-| `radius` | `sm` 8, `md` 12, `lg` 20, `full` 999 |
+| `radius` | `sm` 8, `md` 12, `lg` 20, `full` 999. `full` cũng là mức bo góc lớn nhất mà mọi hình tròn do kit vẽ được phép có (pill kéo, rãnh và nút của slider, switch, thanh cuộn, thanh của toast, chấm, badge): ứng dụng có theme đặt mọi bán kính bằng 0 sẽ có góc vuông ở mọi nơi, không còn sót mặc định bo tròn nào (`roundRadius` của core, `useRound` của base). |
 | `spacing` | `xs` 8, `sm` 16, `md` 24, `lg` 40, `xl` 64 |
 | `typography.fontFamily` | `"Roboto"` (tải font trong ứng dụng theo cách adapter của bạn yêu cầu; với adapter-solidtv là `loadFonts` của @solidtv/solid) |
 | `typography.sm` / `md` / `lg` | 24/32, 30/40, 40/52 (cỡ chữ / chiều cao dòng) |

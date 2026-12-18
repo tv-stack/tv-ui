@@ -162,3 +162,22 @@ test("disabled: no menu, no letters", async () => {
   expect(host.overlays.length).toBe(0);
   expect(onValueChange).not.toHaveBeenCalled();
 });
+
+test("a long value and long options keep to one line, cut with an ellipsis, and are announced whole", async () => {
+  const long = "examples/a-very-long-folder-name/another-folder/scene-with-a-long-name.ts";
+  const { root, host } = await setup({ items: [long, "short.ts"], defaultValue: long, width: 220, menuWidth: 260 });
+  const value = [...root.walk()].find((n) => n.kind === "text")!;
+  expect(value.props.maxLines).toBe(1);
+  expect(value.props.width).toBeLessThan(220);
+  expect(value.text.endsWith("…")).toBe(true);
+  expect(root.label).toBe(`Country, pop-up button, ${long}`);
+  host.key("enter");
+  await settle();
+  const [first, second] = rows(host);
+  const [label] = [...first!.walk()].filter((n) => n.kind === "text");
+  expect(label!.props.maxLines).toBe(1);
+  expect(label!.props.width).toBeLessThan(260);
+  expect(label!.text.endsWith("…")).toBe(true);
+  expect(first!.label).toBe(`${long}, selected, 1 of 2`);
+  expect(texts(second!)).toEqual(["short.ts"]);
+});

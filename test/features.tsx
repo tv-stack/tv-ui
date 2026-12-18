@@ -30,7 +30,7 @@ import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 import { createNavigation, type NavigationOptions } from "@tv-ui/app/router";
 import { createRouter } from "@solidjs/router";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
-import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Dialog as StyledDialog, Popover as StyledPopover, Sheet as StyledSheet, ThemeProvider } from "@tv-ui/component";
+import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Menu as StyledMenu, Popover as StyledPopover, Progress as StyledProgress, Select as StyledSelect, Sheet as StyledSheet, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
 import { ELLIPSIS, SCROLL_LAG, boundaries, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 
@@ -1840,6 +1840,42 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       }
     });
 
+    spec("a theme with square corners (radius.full 0) draws the drag pill and every round shape square", async () => {
+      const square = { ...desktopDarkTheme, radius: { sm: 0, md: 0, lg: 0, full: 0 } };
+      for (const theme of [desktopDarkTheme, square]) {
+        let root: HostNode | undefined;
+        let bodyNode: HostNode | undefined;
+        const ui = () => (
+          <ThemeProvider theme={theme}>
+            <Box ref={(n: HostNode) => (root = n)} width={1920} height={1080} direction="column" gap={16}>
+              <StyledSlider label="Volume" defaultValue={40} width={300} />
+              <StyledSwitch label="Loop" defaultPressed />
+              <StyledProgress value={50} width={300} />
+              <StyledBadge>New</StyledBadge>
+              <StyledSpinner />
+              <StyledDialog open width={560} title="Projects" drag={styledDragToClose({ touch: true })}>
+                <Button ref={(n) => (bodyNode = n)} label="Inside" width={120} height={32} />
+              </StyledDialog>
+            </Box>
+          </ThemeProvider>
+        );
+        const a = await mount(ui, ["overlay", "focusScope"]);
+        await a.wait(50);
+        const host = a.host();
+        const walk = (n: HostNode): HostNode[] => [n, ...(host.childNodes!(n) ?? []).flatMap(walk)];
+        let top = bodyNode!;
+        while (host.parentNode!(top)) top = host.parentNode!(top)!;
+        const nodes = [...walk(root!), ...walk(top)];
+        const pill = nodes.find((n) => host.bounds!(n).width === 36 * 2 || host.bounds!(n).width === 36);
+        const radii = nodes.map((n) => a.radius(n));
+        if (theme === square) expect(radii.filter((r) => r > 0)).toEqual([]);
+        // With round corners the pill keeps its round ends, and the round shapes theirs.
+        else expect(radii.some((r) => r > 0)).toBe(true);
+        expect(pill).toBeDefined();
+        cleanup();
+      }
+    });
+
     spec("styled Dialog under desktopDarkTheme uses a slim 36x4 pill close above the title and slides down on drag close", async () => {
       const [open, setOpen] = createSignal(true);
       let bodyNode: HostNode | undefined;
@@ -1885,6 +1921,86 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.mouseUp(cx, cy + 160);
       await a.wait(300);
       expect(open()).toBe(false);
+      cleanup();
+    });
+
+    spec("drag to close: the strip shows grab, grabbing while dragged and grab again once let go; the rest of the dialog keeps its own cursor", async () => {
+      const [open, setOpen] = createSignal(true);
+      let bodyNode: HostNode | undefined;
+      const ui = () => (
+        <ThemeProvider theme={desktopDarkTheme}>
+          <Box width={1920} height={1080}>
+            <StyledDialog open={open()} onOpenChange={setOpen} width={560} height={240} title="Unsaved code" closeButton drag={styledDragToClose({ touch: false, pointer: true })}>
+              <Button ref={(n) => (bodyNode = n)} label="Inside" width={120} height={32} />
+            </StyledDialog>
+          </Box>
+        </ThemeProvider>
+      );
+      // `desktop` holds the drag's cursor wherever the mouse goes while it drags.
+      const a = await mount(ui, ["overlay", "focusScope", "desktop"]);
+      await a.layout();
+      const host = a.host();
+      // The strip is the surface's first child: the surface is the ancestor of the body 240 high.
+      let surface = bodyNode!;
+      while (host.bounds!(surface).height !== 240) surface = host.parentNode!(surface)!;
+      const p = host.bounds!(host.childNodes!(surface)[0]!);
+      const [sx, sy] = [p.x + 40, p.y + p.height / 2];
+      await a.mouseMove(sx, sy);
+      expect(a.cursor()).toBe("grab");
+      // Lower in the dialog, off its controls: not the strip's grab.
+      await a.mouseMove(sx, p.y + 200);
+      expect(a.cursor()).not.toMatch(/grab/);
+      // Dragged a little (not far enough to close): grabbing while it moves, grab again once let go.
+      await a.mouseMove(sx, sy);
+      await a.mouseDown(sx, sy);
+      await a.mouseDrag(sx, sy + 20);
+      expect(a.cursor()).toBe("grabbing");
+      await a.mouseDrag(sx, sy + 30);
+      await a.mouseUp(sx, sy + 30);
+      await a.wait(400);
+      expect(open()).toBe(true);
+      await a.mouseMove(sx, sy + 1);
+      expect(a.cursor()).toBe("grab");
+      // Away from the dialog: the page's own cursor.
+      await a.mouseMove(10, 10);
+      expect(a.cursor()).toBe("");
+      // A drag ends with no click, so the overlay still holds its press: a click away ends it (and
+      // closes the dialog), or the next spec's first click, on a page with no overlay, would end it.
+      await a.mouseDown(10, 10);
+      await a.mouseUp(10, 10);
+      await a.wait(600);
+      cleanup();
+    });
+
+    spec("a menu's item under the mouse shows its hover look and the pointer cursor; the focus stays put", async () => {
+      // An item's content by its label: the last drawn (the menu draws its items again as it opens).
+      const inner = new Map<string, HostNode>();
+      const ui = () => (
+        <ThemeProvider theme={desktopDarkTheme}>
+          <Box width={1920} height={1080}>
+            <StyledMenu
+              open
+              x={400}
+              y={300}
+              width={200}
+              label="Layer"
+              onClose={() => {}}
+              items={[{ label: "Hide" }, { label: "Delete", destructive: true }]}
+              item={(item) => <Box ref={(n) => inner.set(item.label, n)} width={120} height={20} />}
+            />
+          </Box>
+        </ThemeProvider>
+      );
+      const a = await mount(ui, ["overlay", "focusScope"]);
+      await a.layout();
+      const host = a.host();
+      const [hide, del] = ["Hide", "Delete"].map((label) => host.parentNode!(inner.get(label)!)!);
+      const b = host.bounds!(del!);
+      await a.mouseMove(b.x + b.width / 2, b.y + b.height / 2);
+      expect(a.hovered(del!)).toBe(true);
+      expect(a.hovered(hide!)).toBe(false);
+      expect(a.cursor()).toBe("pointer");
+      expect(a.focused()).toBe("Hide");
       cleanup();
     });
 
@@ -4942,6 +5058,40 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           expectTightCut(form, shown, width, measure);
         }
       }
+    });
+
+    spec("truncate: a Select's long value is cut tight inside its field, before the chevron", async () => {
+      const value = "examples/a-very-long-folder-name/another-folder/scene-with-a-long-name.ts";
+      const width = 220;
+      const type = darkTheme.typography.sm;
+      let measure: (s: string) => number = () => 0;
+      let field: HostNode | undefined;
+      function Measure() {
+        const m = useMeasureText();
+        measure = (s) => m(s, { fontFamily: darkTheme.typography.fontFamily, fontSize: type.fontSize });
+        return null;
+      }
+      const a = await mount(
+        () => (
+          <ThemeProvider theme={darkTheme}>
+            <Box width={800} height={200}>
+              <Measure />
+              <StyledSelect ref={(n: HostNode) => (field = n)} size="sm" width={width} items={[value, "short.ts"]} value={value} />
+            </Box>
+          </ThemeProvider>
+        ),
+        ["focusScope", "overlay", "truncate"],
+      );
+      await a.layout();
+      const [text, chevron] = a.host().childNodes!(field!);
+      const shown = a.text(text!);
+      expect(shown).not.toContain("\n");
+      expect(shown.endsWith(ELLIPSIS)).toBe(true);
+      expect(value.startsWith(shown.slice(0, -ELLIPSIS.length))).toBe(true);
+      // The cut line ends before the chevron starts, and the field still announces the whole value.
+      expect(a.drawn(text!).x + measure(shown)).toBeLessThanOrEqual(a.drawn(chevron!).x);
+      expect(a.drawn(chevron!).x).toBeLessThan(a.drawn(field!).x + width);
+      expect(a.labels().some((l) => l.endsWith(value))).toBe(true);
     });
 
     spec("truncate: a marquee at rest is cut tight before the ellipsis; while it moves its line shows the whole title", async () => {

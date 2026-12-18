@@ -348,7 +348,7 @@ import { dragToClose } from "@tv-ui/component/dialog/drag";
 | `label` | `string` | `"Close"` | Điều pill đọc lên; **OK** trên nó sẽ đóng. |
 | `color` | `Color` | `colors.border` | Màu của pill. |
 | `focusColor` | `Color` | màu nền focus | Màu của pill khi dải của nó có focus. |
-| `pill` | `{ width?: number; height?: number }` | `9 × spacing.xs` × `spacing.xs` (`36×4` desktop, `72×8` TV/điện thoại) | Kích thước pill theo pixel stage. |
+| `pill` | `{ width?: number; height?: number; radius?: number }` | `9 × spacing.xs` × `spacing.xs` (`36×4` desktop, `72×8` TV/điện thoại); `radius` bằng nửa chiều cao, tối đa `radius.full` của theme | Kích thước và bán kính góc của pill theo pixel stage: theme có góc vuông (`radius.full` bằng 0) cho pill vuông. |
 
 Khi có chuột mà không có màn hình cảm ứng (ở đây là `touch: false, pointer: true`, để nó hiện trên mọi màn hình):
 

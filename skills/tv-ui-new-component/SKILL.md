@@ -71,7 +71,9 @@ Rules (see `packages/component/src/tag/Tag.tsx`):
 - `export interface <Name>Props extends OmitProps<Base<Name>Props, ...>` and add only look props:
   `size`, `variant` or `tone`, `outline`, `pill`.
 - `const theme = useTheme();` from `../theme`. Every color, size, radius, gap and duration comes
-  from a token. Tones go through `toneColors(theme, tone)`.
+  from a token. Tones go through `toneColors(theme, tone)`. A round shape (a pill, a knob, a
+  track, a dot) takes `roundRadius(theme, size / 2)` (base: `useRound()`), so a theme with square
+  corners draws it square.
 - One style sheet: base values (`border: noRing(theme)`), then `$focus: { scale: theme.focus.scale,
   border: focusRing(theme) }` (the focus ring is outer by default: outside the control, from
   `@tv-ui/core`), or for a button-like control (a button, a tab, a key, a chip, a nav or menu item,

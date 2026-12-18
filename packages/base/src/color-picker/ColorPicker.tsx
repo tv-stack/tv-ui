@@ -26,6 +26,7 @@ import {
   type Padding,
 } from "../host";
 import { Input, type InputProps } from "../input/Input";
+import { useRound } from "../theme";
 
 export type { HslColor, HsvColor } from "@tv-ui/core";
 
@@ -95,6 +96,7 @@ const hPad = (p?: Padding) => (p === undefined ? 0 : typeof p === "number" ? p *
  * (`crosshair` / `ew-resize` cursors) and with keyboard/remote arrows.
  */
 export function ColorPicker(props: ColorPickerProps): Element {
+  const round = useRound();
   const announce = useAnnounce();
   const holdCursor = useCursor();
   const includeAlpha = () => props.alpha !== false;
@@ -327,7 +329,7 @@ export function ColorPicker(props: ColorPickerProps): Element {
           y={Math.round((1 - hsv().v) * areaHeight() - thumb / 2)}
           width={thumb}
           height={thumb}
-          radius={thumb / 2}
+          radius={round(thumb / 2)}
           color={color()}
           border={{ width: 2, color: thumbColor() }}
         />
@@ -369,7 +371,7 @@ export function ColorPicker(props: ColorPickerProps): Element {
           y={0}
           width={8}
           height={barHeight()}
-          radius={3}
+          radius={round(3)}
           color={thumbColor()}
           border={{ width: 1, color: thumbBorder() }}
         />
@@ -418,7 +420,7 @@ export function ColorPicker(props: ColorPickerProps): Element {
             y={0}
             width={8}
             height={barHeight()}
-            radius={3}
+            radius={round(3)}
             color={thumbColor()}
             border={{ width: 1, color: thumbBorder() }}
           />
@@ -428,7 +430,7 @@ export function ColorPicker(props: ColorPickerProps): Element {
       {/* Hex input + preview swatch */}
       <Show when={props.showInput !== false}>
         <Box direction="row" align="center" gap={gap()} width={width()}>
-          <Box width={props.look?.input?.height ?? 32} height={props.look?.input?.height ?? 32} radius={4} clip color={checkers()[0]}>
+          <Box width={props.look?.input?.height ?? 32} height={props.look?.input?.height ?? 32} radius={round(4)} clip color={checkers()[0]}>
             <Box width={props.look?.input?.height ?? 32} height={props.look?.input?.height ?? 32} color={color()} />
           </Box>
           <Input
