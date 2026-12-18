@@ -104,6 +104,8 @@ export interface FeatureApp {
   focusLook(node: HostNode): boolean;
   /** Whether a node shows its hover look (`$hover`). */
   hovered(node: HostNode): boolean;
+  /** Whether a node shows its press look (`$active`: a press is on it). */
+  active(node: HostNode): boolean;
   /** The labels of every focusable made now. */
   labels(): string[];
   /** A real remote key (`"ArrowDown"`, `"Enter"`) pressed and let go, as the page hears it; then the scrolls it starts end. */
@@ -171,6 +173,8 @@ export interface FeatureApp {
   touchStart(x: number, y: number): Promise<void>;
   touchMove(x: number, y: number): Promise<void>;
   touchEnd(x: number, y: number): Promise<void>;
+  /** The browser cancels the finger's touch at (x, y) (`touchcancel`, `pointercancel`): a system gesture took it. */
+  touchCancel(x: number, y: number): Promise<void>;
   /** The canvas's mouse cursor ("" for the page's own). */
   cursor(): string;
   /** The canvas's `touch-action`. */
@@ -1681,6 +1685,140 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       } finally {
         now.mockRestore();
       }
+      cleanup();
+    });
+
+    /** A column of five 200-tall pressable rows in a list that drags (1000 long in an 600-tall view), each with a press look of its own. */
+    const pressRows = (onPress = vi.fn()) => {
+      const refs = { list: undefined as HostNode | undefined, rows: [] as HostNode[] };
+      const sheet = { color: "#333333ff", alpha: 1, $focus: { color: "#ffffffff" }, $active: { alpha: 0.5 } } as const;
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <Box y={100} width={1200} height={600} clip>
+            <List ref={(n) => (refs.list = n)} orientation="vertical" gap={0} width={1200} height={1000} scroll="edge">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Focusable ref={(n) => (refs.rows[i] = n)} label={`Row ${i}`} width={1200} height={200} style={sheet} onPress={onPress} />
+              ))}
+            </List>
+          </Box>
+        </Box>
+      );
+      return { refs, ui };
+    };
+
+    spec("press: a finger down shows the press look at once on what it touches, focused or not, and lifting or a cancel takes it off", async () => {
+      const onPress = vi.fn();
+      const { refs, ui } = pressRows(onPress);
+      const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
+      await a.layout();
+      await a.focus(refs.rows[0]!);
+      // Row 1, not focused: pressed as the finger goes down, no wait.
+      await a.touchStart(600, 400);
+      expect(a.active(refs.rows[1]!)).toBe(true);
+      expect(a.active(refs.rows[0]!)).toBe(false);
+      await a.touchEnd(600, 400);
+      expect(a.active(refs.rows[1]!)).toBe(false);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(a.focused()).toBe("Row 1");
+      await a.wait(1500);
+      // The focused row shows the press too, over its focus look.
+      await a.touchStart(600, 400);
+      expect(a.active(refs.rows[1]!)).toBe(true);
+      expect(a.focusLook(refs.rows[1]!) || a.focused() === "Row 1").toBe(true);
+      // The browser cancels the touch: the look goes, and nothing is pressed.
+      await a.touchCancel(600, 400);
+      expect(a.active(refs.rows[1]!)).toBe(false);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      cleanup();
+    });
+
+    spec("press: a finger that moves past the slop is a swipe: the press look goes, it scrolls, presses nothing and leaves no row pressed", async () => {
+      const onPress = vi.fn();
+      const { refs, ui } = pressRows(onPress);
+      const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
+      await a.layout();
+      await a.focus(refs.rows[0]!);
+      const m = metricsOf(a, refs.list!);
+      await a.touchStart(600, 600);
+      expect(a.active(refs.rows[2]!)).toBe(true);
+      // A jitter within the slop keeps it.
+      await a.touchMove(600, 597);
+      expect(a.active(refs.rows[2]!)).toBe(true);
+      await a.touchMove(600, 500);
+      expect(a.active(refs.rows[2]!)).toBe(false);
+      await a.touchMove(600, 300);
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
+      await a.touchEnd(600, 300);
+      await a.wait(1500);
+      expect(m.get().offset).toBeGreaterThan(0);
+      expect(onPress).not.toHaveBeenCalled();
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
+      // A finger that only stops the glide shows nothing pressed either, before or after.
+      await a.touchStart(600, 600);
+      await a.touchMove(600, 400);
+      await a.touchMove(600, 200);
+      await a.touchEnd(600, 200);
+      await a.touchStart(600, 400);
+      await a.touchEnd(600, 400);
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
+      m.stop();
+      cleanup();
+    });
+
+    spec("press: a control with no fill of its own takes the press fill, and a focused one keeps its focus fill under the press", async () => {
+      const refs: HostNode[] = [];
+      const sheet = { color: "#00000000", alpha: 1, $focus: { color: "#ffffffff" }, $active: { alpha: 0.5, color: "#444444ff" } } as const;
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List x={100} y={100} gap={40}>
+            <Focusable ref={(n) => (refs[0] = n)} label="A" width={200} height={80} style={sheet} />
+            <Focusable ref={(n) => (refs[1] = n)} label="B" width={200} height={80} style={sheet} />
+          </List>
+        </Box>
+      );
+      const a = await mount(ui, ["touch"]);
+      await a.layout();
+      await a.focus(refs[0]!);
+      // B, not focused: the press fill.
+      await a.touchStart(440, 140);
+      expect(a.active(refs[1]!)).toBe(true);
+      expect(a.fill(refs[1]!)).toBe("#444444ff");
+      await a.touchEnd(440, 140);
+      await a.wait(1500);
+      expect(a.focused()).toBe("B");
+      expect(a.fill(refs[1]!)).toBe("#ffffffff");
+      // B, focused: the focus fill stays under the press (only the fade shows).
+      await a.touchStart(440, 140);
+      expect(a.active(refs[1]!)).toBe(true);
+      expect(a.fill(refs[1]!)).toBe("#ffffffff");
+      await a.touchEnd(440, 140);
+      expect(a.active(refs[1]!)).toBe(false);
+      expect(a.fill(refs[1]!)).toBe("#ffffffff");
+      cleanup();
+    });
+
+    spec("press: the mouse's main button shows the press look while it is held, on the hovered control too; a drag takes it off", async () => {
+      const onPress = vi.fn();
+      const { refs, ui } = pressRows(onPress);
+      const a = await mount(ui, ["scroll", "dragScroll"]);
+      await a.layout();
+      await a.focus(refs.rows[0]!);
+      await a.mouseMove(600, 400);
+      await a.mouseDown(600, 400);
+      expect(a.active(refs.rows[1]!)).toBe(true);
+      await a.mouseUp(600, 400);
+      expect(a.active(refs.rows[1]!)).toBe(false);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      // A press that turns into a drag of the list: the look goes as the drag starts, and no click.
+      await a.mouseMove(600, 600);
+      await a.mouseDown(600, 600);
+      expect(a.active(refs.rows[2]!)).toBe(true);
+      await a.mouseDrag(600, 580);
+      await a.mouseDrag(600, 450);
+      expect(a.active(refs.rows[2]!)).toBe(false);
+      await a.mouseUp(600, 450);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
       cleanup();
     });
 

@@ -101,7 +101,11 @@ function listen(options: PointerOptions): () => void {
     const t = e.changedTouches?.[0];
     if (e.type === "touchstart") finger = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY, swiped: false } : undefined;
     else if (e.type === "touchmove") {
-      if (finger && t && isDrag(t.clientX - finger.x, t.clientY - finger.y, TOUCH_SLOP)) finger.swiped = true;
+      if (finger && !finger.swiped && t && isDrag(t.clientX - finger.x, t.clientY - finger.y, TOUCH_SLOP)) {
+        finger.swiped = true;
+        // A swipe presses nothing: its `$active` look goes.
+        pressHooks.cancel?.();
+      }
     } else {
       const tap = finger;
       finger = undefined;

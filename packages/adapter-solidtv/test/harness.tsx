@@ -223,6 +223,13 @@ export function mountWithPointer(app: () => Element, options: Omit<PointerOption
       flush();
       return e;
     },
+    /** The browser cancels the finger's touch at (x, y). Returns the event. */
+    touchCancel: (x: number, y: number) => {
+      const e = touchAt("touchcancel", x, y);
+      win.dispatchEvent(e);
+      flush();
+      return e;
+    },
     /**
      * A finger lifts at (x, y), and the browser follows a tap with the mouse events it makes up
      * (move, down, up, click) unless the touchend was prevented. Returns the touchend.

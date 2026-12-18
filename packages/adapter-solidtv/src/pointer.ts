@@ -2,7 +2,7 @@ import { createEffect, createRoot, getOwner, onCleanup, runWithOwner } from "sol
 import { Config, activeElement, isFocused, rootNode, type ElementNode } from "@solidtv/solid";
 import type { PointerOptions, TargetFilter } from "@tv-ui/base";
 import { clearCursor, cursorArea, setCursor } from "./cursor";
-import { focusNode, hitPath, pressTarget, usePresses } from "./press";
+import { clickableAt, focusNode, pressTarget, usePresses } from "./press";
 import { pressHooks } from "./press-hooks";
 
 const WHEEL_THROTTLE = 250;
@@ -54,12 +54,8 @@ function useWheel(ignoreTarget?: TargetFilter): void {
 
 const ratio = () => Config.rendererOptions?.deviceLogicalPixelRatio || 1;
 
-/** The innermost node under a client point that a click presses: a kit Focusable, or an app's node with `onEnter` or `onMouseClick`. */
-function pressableAt(root: ElementNode, clientX: number, clientY: number, respectClipping: boolean): ElementNode | undefined {
-  const path = hitPath(root, clientX / ratio(), clientY / ratio(), respectClipping);
-  for (let i = path.length - 1; i >= 0; i--) if (path[i]!.onEnter || path[i]!.onMouseClick) return path[i];
-  return undefined;
-}
+/** The innermost node under a client point that a click presses (./press). */
+const pressableAt = (root: ElementNode, clientX: number, clientY: number, respectClipping: boolean) => clickableAt(root, clientX / ratio(), clientY / ratio(), respectClipping);
 
 /**
  * Hover and click. The node under the mouse takes the `$hover` state while it does not hold the

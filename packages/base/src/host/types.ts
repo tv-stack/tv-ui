@@ -26,9 +26,12 @@ export type OmitProps<T, K extends PropertyKey> = { [P in keyof T as Exclude<P, 
 
 /**
  * The states a component's style can react to. `$focus` is set by the adapter's focus engine;
- * `$hover` by its pointer, on the focusable under the mouse while it does not hold the focus.
+ * `$hover` by its pointer, on the focusable under the mouse while it does not hold the focus;
+ * `$active` by its pointer, on the enabled focusable a press is on (a finger down, the mouse's main
+ * button held), as CSS's `:active`, until the press ends, is cancelled or turns into a drag or a
+ * swipe. `$pressed` is a component's own on state (a Switch that is on), set through `states`.
  */
-export type StateName = "$focus" | "$hover" | "$pressed" | "$disabled";
+export type StateName = "$focus" | "$hover" | "$active" | "$pressed" | "$disabled";
 
 /** Space inside a box: all sides, `[vertical, horizontal]`, or `[top, right, bottom, left]`. */
 export type Padding = number | readonly [vertical: number, horizontal: number] | readonly [top: number, right: number, bottom: number, left: number];
@@ -126,7 +129,7 @@ export interface BoxProps extends BoxStyle, BoxPropsExtra {
   colorEnd?: Color;
   /** Which way `color` goes to `colorEnd`: `"vertical"` (top to bottom, the default) or `"horizontal"`. Read once. */
   gradient?: "vertical" | "horizontal";
-  /** Base look plus `$focus`, `$hover`, `$pressed` and `$disabled` overrides. Props set directly win over it. */
+  /** Base look plus `$focus`, `$hover`, `$active`, `$pressed` and `$disabled` overrides. Props set directly win over it. */
   style?: BoxStyleSheet;
   /** States set from outside; `$focus` is the focus engine's. */
   states?: { $pressed?: boolean; $disabled?: boolean };

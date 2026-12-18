@@ -55,6 +55,9 @@ export interface Meta {
   setFocused(on: boolean): void;
   hovered: Accessor<boolean>;
   setHovered(on: boolean): void;
+  /** Whether a press is on it (the `$active` state); a focusable's only. */
+  pressedOn?: Accessor<boolean>;
+  setPressedOn?(on: boolean): void;
   /** A list: the node its children are in, the selected child, its scroll and its axis. */
   content?: Node;
   selected: number;
@@ -262,7 +265,7 @@ export interface TvStackInternal {
   focused(): Node | null;
   /** The focused node, reactive. */
   active: Accessor<Node | null>;
-  /** A press under way is no click (a drag took it): its release presses nothing. */
+  /** A press under way is no click (a drag or a swipe took it): its release presses nothing, and its `$active` look goes. */
   cancelClick(): void;
   /**
    * Set by touch: while a finger is down, the enabled focusable under `scope` (an overlay or the app)

@@ -30,6 +30,7 @@ import { inTopLayer } from "./layer";
 import { animationFrames, prefersReducedMotion } from "./motion";
 import { barAt, inside, ratio, scrollMetrics, shown } from "./scroll";
 import { isList, orientationOf } from "./view";
+import { pressHooks } from "./press-hooks";
 
 /** A browser's mouse events after a touch, and its click after a drag, come within this many ms. */
 const AFTER = 1000;
@@ -132,6 +133,8 @@ function listen(from: ElementNode, ignoreTarget?: TargetFilter): () => void {
     // A press that caught a glide stops any frame still queued on those lists at once too.
     if (caught) for (const a of under) call(() => a.onDrag(0, false));
     press = under.length > 0 ? { x, y, touch, caught, el } : undefined;
+    // A press that caught a glide only stops it: nothing under it shows pressed.
+    if (press?.caught) pressHooks.cancel?.();
   }
 
   /** Follows a move; returns whether the drag took it. */
@@ -154,6 +157,8 @@ function listen(from: ElementNode, ignoreTarget?: TargetFilter): () => void {
       const start = scrollMetrics(area.node, area.o);
       // A finger's fling glides on as a phone's own scrolling does; a mouse's stops sooner.
       drag = { area, start, sent: start.offset, samples: [], tau: press.touch === undefined ? INERTIA_TIME : TOUCH_INERTIA_TIME };
+      // The press is a drag now: it presses nothing, and its `$active` look goes.
+      pressHooks.cancel?.();
       // A finger has no cursor: only a mouse or a pen shows `grabbing`.
       if (press.touch === undefined) holdCursor(press.el, "grabbing");
     }

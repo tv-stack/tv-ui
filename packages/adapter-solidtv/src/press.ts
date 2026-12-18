@@ -8,6 +8,7 @@ import { onCleanup, runWithOwner } from "solid-js";
 import { Config, ElementNode, isFocused } from "@solidtv/solid";
 import type { FocusableProps, HostPointerEvent, HostPointerType, HostPointerUpEvent, TargetFilter } from "@tv-ui/base";
 import { listHooks } from "./list-hooks";
+import { pressHooks } from "./press-hooks";
 
 /** What a kit Focusable hangs on its node for this layer. */
 export interface PressTarget {
@@ -120,6 +121,15 @@ function targetAt(root: ElementNode, x: number, y: number, respectClipping: bool
   return undefined;
 }
 
+const ACTIVE = "$active";
+
+/** The innermost node under a stage point that a click presses: a kit Focusable, or an app's node with `onEnter` or `onMouseClick`. */
+export function clickableAt(root: ElementNode, x: number, y: number, respectClipping: boolean): ElementNode | undefined {
+  const path = hitPath(root, x, y, respectClipping);
+  for (let i = path.length - 1; i >= 0; i--) if (path[i]!.onEnter || path[i]!.onMouseClick) return path[i];
+  return undefined;
+}
+
 const styled = new WeakSet<object>();
 /**
  * The app's canvas takes touches as the app's: no double-tap zoom, no long-press callout or page
@@ -203,10 +213,26 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
 
   const recentTouch = () => Date.now() - lastTouch < COMPAT_MOUSE;
 
+  // The node a press is on shows `$active` (as CSS's `:active`) from the press until it ends, is
+  // cancelled, or a drag, a swipe or a scroll bar takes it (`pressHooks.cancel`).
+  let pressed: ElementNode | undefined;
+  const activate = (node: ElementNode | undefined) => {
+    if (pressed === node) return;
+    if (pressed) pressed.states.remove(ACTIVE);
+    pressed = node;
+    if (node && !node.states.has(ACTIVE)) node.states.add(ACTIVE);
+  };
+  pressHooks.cancel = () => activate(undefined);
+  const activeOn = (clientX: number, clientY: number) => {
+    const node = clickableAt(root, clientX / ratio(), clientY / ratio(), respectClipping);
+    activate(node?.states.has("$disabled") ? undefined : node);
+  };
+
   const onMouseDown = (e: MouseEvent) => {
     if (ignoreTarget?.(e.target)) return;
     styleCanvas(e.target);
     if (recentTouch() || (e.button !== undefined && e.button !== 0)) return;
+    activeOn(e.clientX, e.clientY);
     if (press) end(press.x, press.y, true);
     const clicks = Math.max(1, Math.min(3, e.detail || 1));
     // Kept from the page: no text selection, and the canvas does not take focus from a text input.
@@ -219,6 +245,7 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
     e.stopImmediatePropagation();
   };
   const onMouseUp = (e: MouseEvent) => {
+    if (!recentTouch()) activate(undefined);
     if (press?.type === "mouse") end(e.clientX, e.clientY, false, e);
   };
 
@@ -233,11 +260,13 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
     styleCanvas(e.target);
     if (e.touches.length > 1) {
       // A second finger: a pinch, the page's.
+      activate(undefined);
       if (press) end(press.x, press.y, true);
       return;
     }
     const touch = e.changedTouches[0] as TouchLike | undefined;
     if (!touch) return;
+    activeOn(touch.clientX, touch.clientY);
     const now = Date.now();
     const near = Math.hypot(touch.clientX - lastTap.x, touch.clientY - lastTap.y) <= MULTI_TAP_DISTANCE;
     const clicks = now - lastTap.time <= MULTI_TAP && near ? Math.min(3, lastTap.clicks + 1) : 1;
@@ -259,6 +288,7 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
   };
   const onTouchEnd = (e: TouchEvent) => {
     lastTouch = Date.now();
+    if (e.touches.length === 0) activate(undefined);
     if (press?.type !== "touch") return;
     const touch = find(e.changedTouches as ArrayLike<TouchLike>, press.touch);
     if (!touch) return;
@@ -279,7 +309,9 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
   };
   // The window losing focus ends a press (an element's blur reaches this capture listener too: not those).
   const onBlur = (e: Event) => {
-    if (e.target === window && press) end(press.x, press.y, true);
+    if (e.target !== window) return;
+    activate(undefined);
+    if (press) end(press.x, press.y, true);
   };
 
   const capture = { capture: true };
@@ -299,6 +331,8 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
   for (const [type, fn, options] of listeners) window.addEventListener(type, fn, options);
   if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") document.querySelectorAll("canvas").forEach(styleCanvas);
   onCleanup(() => {
+    activate(undefined);
+    pressHooks.cancel = undefined;
     for (const [type, fn, options] of listeners) window.removeEventListener(type, fn, options);
   });
 }

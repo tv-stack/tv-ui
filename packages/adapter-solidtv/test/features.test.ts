@@ -111,6 +111,7 @@ runFeatures("solidtv", {
       focused: () => activeElement()?.announce as string | undefined,
       focusLook: (node) => (node as ElementNode).states.has("$focus"),
       hovered: (node) => (node as ElementNode).states.has("$hover"),
+      active: (node) => (node as ElementNode).states.has("$active"),
       labels: () => labels(pointer.root),
       async key(name) {
         const e = Object.assign(new Event("keydown", { cancelable: true }), { key: name, keyCode: CODES[name] ?? 0 });
@@ -237,6 +238,10 @@ runFeatures("solidtv", {
       },
       async touchEnd(x, y) {
         await pointer.tapEnd(x, y);
+      },
+      async touchCancel(x, y) {
+        pointer.touchCancel(x, y);
+        await wait(32);
       },
       cursor: pointer.cursor,
       touchAction: () => win.style.touchAction ?? "",

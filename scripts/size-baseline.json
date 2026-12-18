@@ -1,54 +1,54 @@
 {
   "plain-base": {
-    "min": 38828,
-    "gzip": 14458
+    "min": 39253,
+    "gzip": 14641
   },
   "plain-button": {
-    "min": 20720,
-    "gzip": 8122
+    "min": 21146,
+    "gzip": 8286
   },
   "plain-component": {
-    "min": 45087,
-    "gzip": 16426
+    "min": 45552,
+    "gzip": 16647
   },
   "plain-tvstack": {
-    "min": 50046,
-    "gzip": 19065
+    "min": 50370,
+    "gzip": 19207
   },
   "app-fps": {
-    "min": 31022,
-    "gzip": 11864
+    "min": 31450,
+    "gzip": 12045
   },
   "app-frame": {
-    "min": 28331,
-    "gzip": 10741
+    "min": 28756,
+    "gzip": 10918
   },
   "app-pixel-ratio": {
-    "min": 23856,
-    "gzip": 9243
+    "min": 24282,
+    "gzip": 9411
   },
   "app-router": {
-    "min": 55023,
-    "gzip": 19767
+    "min": 55450,
+    "gzip": 19927
   },
   "app-setup": {
-    "min": 22883,
-    "gzip": 8913
+    "min": 23309,
+    "gzip": 9084
   },
   "app-solidtv": {
-    "min": 60038,
-    "gzip": 21627
+    "min": 60889,
+    "gzip": 21944
   },
   "app-tvstack": {
-    "min": 78338,
-    "gzip": 29163
+    "min": 79191,
+    "gzip": 29469
   },
   "app-viewport": {
-    "min": 27605,
-    "gzip": 10769
+    "min": 28034,
+    "gzip": 10931
   },
   "block-search": {
-    "min": 39711,
-    "gzip": 14453
+    "min": 40137,
+    "gzip": 14592
   }
 }

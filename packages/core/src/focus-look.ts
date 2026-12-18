@@ -98,3 +98,19 @@ export const hoverRing = (theme: ThemeTokens, width: number = hoverWidth(theme))
   color: hoverColor(theme),
   offset: theme.focus.ringOffset ?? DEFAULT_RING_OFFSET,
 });
+
+/** How opaque a pressed control is when the theme sets no `focus.pressAlpha`. */
+export const PRESS_ALPHA = 0.72;
+
+/** How opaque a control is while the pointer presses it: `focus.pressAlpha`, else {@link PRESS_ALPHA}. */
+export const pressAlpha = (theme: ThemeTokens): number => theme.focus.pressAlpha ?? PRESS_ALPHA;
+
+/** The fill a control with no fill of its own takes while pressed: `colors.pressed`, else `colors.secondary`. */
+export const pressFill = (theme: ThemeTokens): Color => theme.colors.pressed ?? theme.colors.secondary;
+
+/**
+ * Whether a fill is sheer: clear or translucent (`#rrggbbaa` with `aa` below `ff`, or the number form a
+ * build may write): a control with no solid fill of its own (a nav item, a glass button over a picture).
+ */
+export const isSheer = (color: Color | number | undefined): boolean =>
+  color !== undefined && (typeof color === "number" ? color & 255 : parseInt(color.slice(-2), 16)) < 255;
