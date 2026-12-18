@@ -26,11 +26,12 @@ export const pointerTarget: HostAdapterExtension = (adapter) => {
   };
   /**
    * The target under a stage point: none where a focusable is (a button in a title region keeps its
-   * press) or where an overlay above the target's covers the point; of several, the one in the
+   * press, and a finger's press within reach of one) or where an overlay above the target's covers the point; of several, the one in the
    * topmost overlay, then the innermost.
    */
   const targetAt = (x: number, y: number): Node | undefined => {
-    if (k.pressableAt(x, y)) return undefined;
+    // A finger's press beside a button (./touch) is the button's too.
+    if (k.pressableAt(x, y) || k.near?.()) return undefined;
     let best: Node | undefined;
     let bestLayer = -2;
     let bestDepth = -1;

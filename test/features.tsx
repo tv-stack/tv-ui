@@ -2361,6 +2361,34 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    spec("pointerTarget: a finger's tap in the title region beside the × presses the ×, and drags nothing", async () => {
+      const [open, setOpen] = createSignal(true);
+      let bodyNode: HostNode | undefined;
+      const ui = () => (
+        <ThemeProvider theme={desktopDarkTheme}>
+          <Box width={1920} height={1080}>
+            <StyledDialog open={open()} onOpenChange={setOpen} width={560} height={240} title="Unsaved code" closeButton drag={styledDragToClose({ touch: false, pointer: true })}>
+              <Button ref={(n) => (bodyNode = n)} label="Inside" width={120} height={32} />
+            </StyledDialog>
+          </Box>
+        </ThemeProvider>
+      );
+      const a = await mount(ui, ["overlay", "focusScope", "desktop", "pointerTarget", "scroll", "dragScroll", "touch"]);
+      await a.layout();
+      const host = a.host();
+      let surface = bodyNode!;
+      while (host.bounds!(surface).height !== 240) surface = host.parentNode!(surface)!;
+      const header = host.childNodes!(host.childNodes!(host.childNodes!(surface)[1]!)[0]!)[0]!;
+      const x = host.bounds!(host.childNodes!(header).at(-1)!);
+      // 8 pixels left of the ×, in the title region the pointer target drags.
+      const [tx, ty] = [x.x - 8, x.y + x.height / 2];
+      await a.touchStart(tx, ty);
+      await a.touchEnd(tx, ty);
+      await a.wait(400);
+      expect(open()).toBe(false);
+      cleanup();
+    });
+
     spec("a menu's item under the mouse shows its hover look and the pointer cursor; the focus stays put", async () => {
       // An item's content by its label: the last drawn (the menu draws its items again as it opens).
       const inner = new Map<string, HostNode>();

@@ -54,8 +54,9 @@ export const touch: HostAdapterExtension = (adapter) => {
     const i = nearestWithin(boxes, x, y, TOUCH_REACH * (finger?.scale ?? 1));
     return i < 0 ? undefined : isDisabled(metas.get(nodes[i]!)!) ? null : nodes[i]!;
   };
-  // The overlay extension asks it for the layer a press lands in: a docked panel's controls may reach
-  // past its overlay's box.
+  // The overlay extension asks `reach` for the layer a press lands in (a docked panel's controls may
+  // reach past its overlay's box), the pointer target `near` before it takes a press.
+  k.near = () => finger?.near ?? null;
   k.reach = (scope, x, y) => (finger ? (within(scope, x, y) ?? null) : null);
 
   /**

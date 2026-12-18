@@ -270,6 +270,8 @@ export interface TvStackInternal {
    * overlay's `layerAt` asks it.
    */
   reach?(scope: Node, x: number, y: number): Node | null;
+  /** Set by touch: the control a finger's press that landed on none goes to, found as it went down (./touch). */
+  near?(): Node | null;
   /** Set by the extensions: forgets the focus last given, so a layout does not reveal it again (./reveal). */
   settle?(): void;
   /** Set by spring-scroll: the spring that moves a list's `content` now, if one does (./mask-slide). */
