@@ -1,6 +1,6 @@
-import { For, Show, untrack, type Element } from "solid-js";
+import { For, Show, createSignal, untrack, type Element } from "solid-js";
 import { withAlpha } from "@tv-ui/core";
-import { Box, List, Text, useTheme, useViewport, type Color } from "@tv-ui/component";
+import { Box, List, Text, useTheme, useViewport, type Color, type HostLayout, type HostNode } from "@tv-ui/component";
 import { HeroPicture, type HeroImagePosition } from "./picture";
 import { textOf } from "../shared/style";
 import { HERO_HEIGHT, actionsHeight, heroContentWidth } from "../shared/layout";
@@ -17,6 +17,8 @@ export interface HeroSlidesContext {
   /** The width of the actions' row: the banner's less its insets. */
   rowWidth: () => number;
   accent: () => Color;
+  /** The box holding the banner's `header` (the menu bar over its top), once made: its focus is not the banner's. */
+  header: () => HostNode | undefined;
 }
 
 /** The parts a {@link HeroSlidesFeature} adds to the banner. */
@@ -25,7 +27,11 @@ export interface HeroSlidesParts {
   backdrop: Element;
   /** Draws the actions' row with what goes under it: the dots and the thumbnails. */
   actions: (row: Element) => Element;
-  /** Wraps the banner's text and controls: the swipe surface and the box the focus is looked for in. */
+  /**
+   * Wraps the banner's text and controls: the swipe surface and the box the focus is looked for in.
+   * With a `header`, it wraps the header too, so the header's controls lie above the surface and a
+   * click or a tap on them reaches them; the header's focus still does not count as the banner's.
+   */
   wrap: (content: Element) => Element;
 }
 
@@ -113,7 +119,8 @@ export function HeroBanner(props: HeroBannerProps) {
   const inset = theme.spacing.xl;
   const contentWidth = () => heroContentWidth(theme, width(), props.contentWidth);
   const rowWidth = () => width() - 2 * inset;
-  const slides = untrack(() => props.slides?.({ props, width, height, rowWidth, accent: () => props.accent ?? theme.colors.ring }));
+  let header: HostNode | undefined;
+  const slides = untrack(() => props.slides?.({ props, width, height, rowWidth, accent: () => props.accent ?? theme.colors.ring, header: () => header }));
   // The actions' row spans the banner when something sits at its end or under it.
   const wide = () => !!(slides || props.aside);
   const actions = () => (
@@ -159,6 +166,22 @@ export function HeroBanner(props: HeroBannerProps) {
       {slides ? slides.actions(row()) : row()}
     </Box>
   );
+  // The header's box is as tall as the header (a pointer only looks inside a box that holds its point),
+  // and the content's box starts under it, its content drawn up by as much: it stays where it rests
+  // without a header, and nothing of it lies over the header.
+  const [top, setTop] = createSignal(0, { ownedWrite: true });
+  const withHeader = (inner: Element) => (
+    <List orientation="vertical" gap={0} width={width()} height={height()} scroll="none" selected={1}>
+      <Box ref={(n: HostNode) => (header = n)} width={width()} direction="column" onLayout={(l: HostLayout) => setTop(Math.min(l.height, height()))}>
+        {props.header}
+      </Box>
+      <Box width={width()} height={height() - top()}>
+        <Box y={-top()} width={width()} height={height()}>
+          {inner}
+        </Box>
+      </Box>
+    </List>
+  );
   return (
     <Box width={width()} height={height()}>
       <Show
@@ -186,14 +209,11 @@ export function HeroBanner(props: HeroBannerProps) {
         {/* The header's own scrim, from the top edge; the header takes no room, so the content stays where it rests. */}
         <For each={STEPS}>{(i) => <Box width={width()} height={((i + 1) * theme.spacing.lg) / 2} color={withAlpha(theme.colors.background, 0.065)} />}</For>
         {/* The content is selected: focus coming from a row below lands on the actions, never the bar. */}
-        <List orientation="vertical" gap={0} width={width()} height={height()} scroll="none" selected={1}>
-          <Box width={width()} height={0}>
-            {props.header}
-          </Box>
-          <Box width={width()} height={height()}>
-            {slides ? slides.wrap(content) : content}
-          </Box>
-        </List>
+        {/*
+          With slides, the swipe surface wraps the header as well: a pointer lands on the deepest control
+          under it, and a surface drawn over the header from a later sibling took every click on the bar.
+        */}
+        {slides ? slides.wrap(withHeader(content)) : withHeader(content)}
       </Show>
     </Box>
   );
