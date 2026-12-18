@@ -59,7 +59,7 @@ Hãy đọc `t()` ở chỗ chữ được vẽ. Một chuỗi chép vào một 
 
 ## Giao diện: `liveTheme`
 
-`liveTheme` từ `@tv-ui/component/theme/live` (tùy chọn) là nửa giao diện: đưa cho `ThemeProvider`, hay `theme` của `AppFrame`, một giao diện sống, và việc chuyển sẽ tô lại mọi node tại chỗ. Xem [Theme](/component/theme).
+`liveTheme` từ `@tv-ui/component/theme/live` (tùy chọn) là nửa giao diện: đưa cho `ThemeProvider`, hay `theme` của `AppFrame`, một giao diện sống, và việc chuyển sẽ tô lại mọi node tại chỗ. Xem [Theme](/components/theme).
 
 ```tsx
 <AppFrame theme={liveTheme(() => (dark() ? darkTheme : lightTheme))}>

@@ -59,7 +59,7 @@ Read `t()` where the text is drawn. A string copied into a `const` at setup (`co
 
 ## The theme: `liveTheme`
 
-`liveTheme` from `@tv-ui/component/theme/live` (opt-in) is the theme half: give the `ThemeProvider`, or `AppFrame`'s `theme`, one live theme, and a switch recolors every node in place. See [Theme](/component/theme#switching-the-theme-while-the-app-runs).
+`liveTheme` from `@tv-ui/component/theme/live` (opt-in) is the theme half: give the `ThemeProvider`, or `AppFrame`'s `theme`, one live theme, and a switch recolors every node in place. See [Theme](/components/theme#switching-the-theme-while-the-app-runs).
 
 ```tsx
 <AppFrame theme={liveTheme(() => (dark() ? darkTheme : lightTheme))}>
