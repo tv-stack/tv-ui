@@ -253,9 +253,10 @@ by default (owner rule 2):
 - **Turning the phone starts the app again** at the new size (`setupBrowser`): the renderer fixes
   its size when it starts. The stage is as tall as the window shows with the browser's bars out
   (`shownHeight`: `innerHeight`, at most CSS `100svh`), so the bars coming and going start nothing
-  and never cover the last row; a window that turns out shorter than the stage (a first visit, whose
-  address bar settles after the stage was read) starts again, never while text is typed (the
-  on-screen keyboard changes the height alone then). On a desktop a
+  and never cover the last row; the height alone never starts the app again. A window that still
+  turns out shorter than the stage (a first visit, whose address bar settles after the stage was
+  read) is followed in place by `createViewport({ heightOnly: true })` with the adapter's
+  `liveViewport`, never while text is typed; screens then read `useViewport().height`. On a desktop a
   new size, zoom or pixel ratio (the window moved to another screen, told by a `resolution` media
   query that stops matching) starts it again, so the canvas is drawn sharp for it.
 - **Back to the remote**: the start adds `nearestVisible` (`@tv-ui/adapter-solidtv/focus-entry`,

@@ -3,12 +3,20 @@
 // `liveViewport` extension: an app that reloads on resize pays nothing for it.
 import { createSignal, onCleanup, type Accessor } from "solid-js";
 import { isEditingText, useHost } from "@tv-ui/base";
-import { createStage, isTouch, type Stage, type StageOptions } from "./stage";
+import { createStage, isTouch, stage as started, type Stage, type StageOptions } from "./stage";
 import { readPixelRatio, watchPixelRatio, zoomedPixelRatio } from "./pixel-ratio";
 
 export interface ViewportOptions extends StageOptions {
   /** Custom stage computation for the current window. Default: `createStage({ desktop })`. */
   compute?: () => Stage;
+  /**
+   * Follows the window's height alone: the width, the scale and the pixel ratio stay the stage's at
+   * start (`stage`), so values an app worked out once from the width stay right. For an app that keeps
+   * `reloadOnResize` (a phone that turns starts again) and lays out to `useViewport().height`: a
+   * window that turns shorter (the browser's bars coming back) resizes the stage in place, with no
+   * reload. Default `false`.
+   */
+  heightOnly?: boolean;
   /** Waits this many milliseconds after the window's last change before the stage follows. Default `0` (at once). */
   debounce?: number;
   /** Called after the stage has a new size, scale or pixel ratio. */
@@ -42,6 +50,12 @@ export function createViewport(options: ViewportOptions = {}): Accessor<Stage> {
   const zoom = options.zoom !== false;
   const compute =
     options.compute ??
+    (options.heightOnly
+      ? () => {
+          const now = createStage({ desktop: options.desktop });
+          return { ...started, height: (now.height * now.ratio) / started.ratio };
+        }
+      : undefined) ??
     (() => {
       const stage = createStage({ desktop: options.desktop });
       const now = readPixelRatio(zoom);
@@ -54,7 +68,7 @@ export function createViewport(options: ViewportOptions = {}): Accessor<Stage> {
   apply();
   if (typeof addEventListener !== "function") return current;
 
-  const keepsHeight = !options.compute && !options.desktop && isTouch();
+  const keepsHeight = (!options.compute || options.heightOnly) && !options.desktop && isTouch();
   let width = innerWidth;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const update = () => {

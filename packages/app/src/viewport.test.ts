@@ -202,7 +202,7 @@ test("on a phone the stage is as tall as the window shows with the browser's bar
   vi.unstubAllGlobals();
 });
 
-test("setupBrowser on a phone starts again when the window turns shorter than the stage, never while text is typed", () => {
+test("setupBrowser on a phone never starts again for its height (the bars, the keyboard), only when it turns", () => {
   vi.useFakeTimers();
   fakeWindow(393, 760);
   const page = phonePage(760);
@@ -211,30 +211,56 @@ test("setupBrowser on a phone starts again when the window turns shorter than th
   const listeners = new Set<() => void>();
   globalThis.addEventListener = ((type: string, fn: () => void) => type === "resize" && listeners.add(fn)) as any;
   globalThis.removeEventListener = ((_: string, fn: () => void) => listeners.delete(fn)) as any;
-  const resize = (height: number, small = height) => {
-    set({ innerHeight: height });
-    page.small = small;
+  const resize = (width: number, height: number) => {
+    set({ innerWidth: width, innerHeight: height });
+    page.small = height;
     for (const fn of listeners) fn();
     vi.advanceTimersByTime(400);
   };
   const stop = setupBrowser({ inputMode: false });
-  // The keyboard shortens the window while a field is typed in: nothing starts again.
-  page.focus = { tagName: "INPUT" };
-  resize(400);
+  // The keyboard, the bars hiding, the bars coming back after the stage was read: no reload, which
+  // would lose the app's state (createViewport({ heightOnly: true }) follows a shorter window in place).
+  for (const height of [400, 860, 660]) resize(393, height);
   expect(reload).not.toHaveBeenCalled();
-  page.focus = null;
-  resize(760);
-  expect(reload).not.toHaveBeenCalled();
-  // The bars hide: the window grows past its small viewport, and the stage stays.
-  resize(860, 760);
-  expect(reload).not.toHaveBeenCalled();
-  // The address bar settles after the stage was read: the window is shorter than the stage, whose
-  // last row would sit under the bar. It starts again at the height it shows.
-  resize(660);
+  // Turned: the stage is laid out again for the new width.
+  resize(852, 393);
   expect(reload).toHaveBeenCalledTimes(1);
   stop();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+});
+
+test("createViewport({ heightOnly: true }) follows a shorter window in place and keeps the start's width, scale and pixel ratio", async () => {
+  // The stage at start (the module's `stage`) is read outside a browser in this test: 1920x1080 at 1.
+  const win = fakeWindow(393, 760);
+  const page = phonePage(760);
+  const { vp, host, stop } = await start({ heightOnly: true });
+  const { stage } = await import("./stage");
+  expect(vp()).toMatchObject({ width: stage.width, ratio: stage.ratio, pixelRatio: stage.pixelRatio });
+  expect(vp().height * vp().ratio).toBeCloseTo(760);
+  // The bars come back: the window shows 660, and the stage follows at once, with no reload.
+  set({ innerHeight: 660 });
+  page.small = 660;
+  win.emit("resize", {});
+  flush();
+  expect(vp().height * vp().ratio).toBeCloseTo(660);
+  expect(host.viewport!()).toEqual({ width: stage.width, height: vp().height });
+  // Turned: the width stays (the page starts again for it), only the height follows.
+  set({ innerWidth: 852, innerHeight: 393 });
+  page.small = 393;
+  win.emit("resize", {});
+  flush();
+  expect(vp().width).toBe(stage.width);
+  // The keyboard while text is typed: the stage keeps its height.
+  const before = vp();
+  page.focus = { tagName: "INPUT" };
+  set({ innerHeight: 200 });
+  page.small = 200;
+  win.emit("resize", {});
+  flush();
+  expect(vp().height).toBe(before.height);
+  stop();
+  vi.unstubAllGlobals();
 });
 
 test("on a touch screen the stage follows a shorter window, keeps its height while text is typed; debounce waits for the last change", async () => {

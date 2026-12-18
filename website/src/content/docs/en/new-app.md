@@ -114,7 +114,7 @@ Each default, what it does, and how to turn it off. The adapters columns say whe
 | Default | What it does | Where | Turn it off | solidtv | tvstack |
 | --- | --- | --- | --- | --- | --- |
 | Stage | 1920x1080 or more on a TV or a desktop (a wide or tall window grows it), sized for the phone on a phone or a tablet (half a CSS pixel per stage pixel, at least 960x540), as tall as the window shows with the browser's bars out (`shownHeight`: the window's height, at most CSS `100svh`), so a bar never covers the page's last row, with a canvas within a pixel budget there (the screen's own pixel ratio up to 3, within 2560x1440 device pixels); on a TV the canvas is at most 1920x1080 device pixels, whatever pixel ratio the TV reports. Read once: a TV does no resize work. | `stage` from `@tv-ui/app` | Pass your own `stage` to the start | yes | yes |
-| Reload on resize | A desktop starts again when the window's size, its zoom or the screen's pixel ratio changes (the window moved to another screen), so the canvas is drawn sharp for it; a phone when it turns or its pixel ratio changes, or when the window turns out shorter than the stage (a first visit, whose address bar settles after the stage was read), never while text is typed. | `setupBrowser` | `browser: { reloadOnResize: false }` (and follow the window with no reload: [Live resize](#live-resize)) | yes | yes |
+| Reload on resize | A desktop starts again when the window's size, its zoom or the screen's pixel ratio changes (the window moved to another screen), so the canvas is drawn sharp for it; a phone only when it turns or its pixel ratio changes: the browser's bars and the on-screen keyboard never reload it (a shorter window is followed in place with `createViewport({ heightOnly: true })`: [Live resize](#live-resize)). | `setupBrowser` | `browser: { reloadOnResize: false }` (and follow the window with no reload: [Live resize](#live-resize)) | yes | yes |
 | Remote keys | The arrows, Space, Enter and Backspace never scroll the page or go back. | `setupBrowser` | `browser: { remoteKeys: false }` | yes | yes |
 | Input modes | `<html data-input="key">` after a remote key, `pointer` after the mouse; the cursor hides in key mode. | `setupBrowser`, the preset's CSS | `browser: { inputMode: false }` (keeps the mouse cursor visible when using arrows/Enter in desktop apps) | yes | yes |
 | Wheel | The wheel and the trackpad scroll the canvas, never the page; `preventZoom: true` also blocks browser zoom on `Ctrl+wheel` for canvas zoom. | `setupBrowser` | `browser: { wheel: false }` | yes | yes |
@@ -194,6 +194,7 @@ The window's size and its pixel ratio (the page's zoom, another screen) then res
 | --- | --- | --- |
 | `desktop` | `false` | One stage pixel per CSS pixel, as `createStage({ desktop: true })`. |
 | `debounce` | `0` | Milliseconds to wait after the last change. |
+| `heightOnly` | `false` | Follows the window's height alone, keeping the width, scale and pixel ratio of the stage at start: an app that keeps `reloadOnResize` for a phone that turns follows the browser's bars in place, with no reload. |
 | `compute` | the stage's own rules | `() => Stage`: your own rule, called at start and after each change of the window. |
 | `onResize` | | Called with the new stage after each change. |
 | `zoom` | `true` | Draws the canvas sharp for a pinch of the page. |
