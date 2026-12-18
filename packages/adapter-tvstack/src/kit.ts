@@ -329,6 +329,8 @@ export interface TvStackInternal {
   reduced: Accessor<boolean>;
   /** How many animations run now (tweens of the renderer's animator and the adapter's own): what tests count. */
   animations(): number;
+  /** How many nodes hold a width, height or color tween of the adapter (none once they end): what tests count. */
+  tweened(): number;
   /** Calls `callback` each frame with the time, until the returned function is called. */
   frames(callback: (time: number) => void): () => void;
   /** Hooks the extensions fill: the core calls each, when set. */

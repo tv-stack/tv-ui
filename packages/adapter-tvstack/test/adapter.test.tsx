@@ -5,6 +5,7 @@ import { Box, HOVER_TINT, HostImage, Image, List, Text, Button, Icon, usePointer
 import { Checkbox, Radio, RadioGroup, Switch, ThemeProvider, darkTheme } from "@tv-ui/component";
 import { toRgba, type Node } from "@tv-stack/renderer";
 import { kitChildren, metaOf } from "../src";
+import { internalOf } from "../src/kit";
 import { Card } from "@tv-ui/block/card";
 import { mount } from "./harness";
 
@@ -130,6 +131,34 @@ describe("adapter-tvstack", () => {
     expect(a._color).toBe(0x262626ff);
     expect(a._borderWidth).toBe(0);
     dispose();
+  });
+
+  test("a color or size tween lets its node go when it ends, or when a new one replaces it", async () => {
+    const [color, setColor] = createSignal<`#${string}`>("#000000ff");
+    const [width, setWidth] = createSignal(100);
+    const h = await mount(
+      () => <Box width={width()} height={100} style={{ color: color() }} transition={{ color: { duration: 100 }, width: { duration: 100 } }} />,
+      { animate: true },
+    );
+    Object.assign(h.stage, { canvas: undefined });
+    const internal = internalOf(h.adapter);
+    setColor("#ffffffff");
+    setWidth(200);
+    flush();
+    expect(internal.animations()).toBe(2);
+    expect(internal.tweened()).toBe(1);
+    h.advance(50);
+    // A new color while it runs: the old tween ends, the new one holds the node.
+    setColor("#ff0000ff");
+    flush();
+    expect(internal.tweened()).toBe(1);
+    h.advance(200);
+    expect(internal.animations()).toBe(0);
+    expect(toRgba(h.root._color)).toBe(0xff0000ff);
+    expect(h.root.w).toBe(200);
+    // Nothing holds the node any more (a card unmounted after its focus color would stay held for good).
+    expect(internal.tweened()).toBe(0);
+    h.dispose();
   });
 
   test("an image's color tints its picture and never fills the box (an Icon is white by default)", async () => {

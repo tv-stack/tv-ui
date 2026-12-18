@@ -186,7 +186,9 @@ that adapter in the same PR. A new adapter ships only when it runs the whole sui
 probe's optional `countAnimations()` turns the adapter's transitions on and counts its animations
 (adapter-solidtv: the ones that start; adapter-tvstack: the ones running,
 `internalOf(adapter).animations()`): the instant focus spec (`focus(node, { instant: true })`)
-expects none, and some for a plain focus. A probe's optional `bounds(node)` gives where a node
+expects none, and some for a plain focus. `internalOf(adapter).tweened()` counts the nodes adapter-tvstack holds for its
+own width, height and color tweens: none once they end (a test in `adapter.test.tsx` checks a
+node is let go). A probe's optional `bounds(node)` gives where a node
 shows on the stage after layout and every list's scroll (adapter-tvstack: `adapter.bounds`, the
 renderer's `liveRect`; adapter-solidtv: each node's `x`/`y` summed up the tree); the headless test
 adapter, which lays nothing out, leaves it out and its specs return early. The spec "a key scrolls
