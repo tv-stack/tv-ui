@@ -26,8 +26,9 @@ import {
 import type { HostAdapterExtension, HostScroll, PointerOptions, TargetFilter } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 import { cursorArea, holdCursor } from "./cursor";
+import { inTopLayer } from "./layer";
 import { animationFrames, prefersReducedMotion } from "./motion";
-import { inside, ratio, scrollMetrics, shown } from "./scroll";
+import { barAt, inside, ratio, scrollMetrics, shown } from "./scroll";
 import { isList, orientationOf } from "./view";
 
 /** A browser's mouse events after a touch, and its click after a drag, come within this many ms. */
@@ -94,7 +95,8 @@ function areasAt(x: number, y: number): Area[] {
     }
   };
   if (root && scrollTo) visit(root);
-  return [...barred, ...own];
+  // Only the topmost layer's lists: a dialog's, or none over its scrim, never the app's behind it.
+  return [...barred, ...own].filter((a) => inTopLayer(a.node, x, y));
 }
 
 /** The cursor over a stage point no pressable covers: `grab` over a list that drags and can scroll. */
@@ -125,7 +127,8 @@ function listen(from: ElementNode, ignoreTarget?: TargetFilter): () => void {
   function down(x: number, y: number, el: unknown, touch?: number): void {
     const caught = stopGlide !== undefined;
     glide();
-    const under = areasAt(x / ratio(), y / ratio());
+    // A press on a scroll bar is the bar's (its thumb drags the other way).
+    const under = barAt(x / ratio(), y / ratio()) ? [] : areasAt(x / ratio(), y / ratio());
     // A press that caught a glide stops any frame still queued on those lists at once too.
     if (caught) for (const a of under) call(() => a.onDrag(0, false));
     press = under.length > 0 ? { x, y, touch, caught, el } : undefined;

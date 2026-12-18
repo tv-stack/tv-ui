@@ -25,7 +25,7 @@ import {
 import type { HostAdapterExtension, HostScroll } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 import { call, internalOf, metas, shown, startOf } from "./kit";
-import { areasAt, scrollMetrics } from "./scroll";
+import { areasAt, layerAt, scrollMetrics } from "./scroll";
 
 interface Area {
   node: Node;
@@ -95,10 +95,7 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
       const m = metas.get(n);
       if (m?.content && !m.virtual && !taken.has(n) && shown(n) && inside(n)) own.push(ownArea(n, m.vertical ? "vertical" : "horizontal"));
     };
-    const overlays = k.overlayRoot.children;
-    let top: Node | undefined;
-    for (let i = overlays.length - 1; i >= 0 && !top; i--) if (!metas.get(overlays[i]!)?.props.inert && inside(overlays[i]!)) top = overlays[i];
-    visit(top ?? k.app);
+    visit(layerAt(k, x, y));
     return [...barred, ...own];
   };
   /** The items' starts along the list, in content coordinates, for `snap`. */

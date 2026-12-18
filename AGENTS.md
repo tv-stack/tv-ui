@@ -382,6 +382,17 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   first), and the reveal below brings the item it lands on into view; OK on a focused item out of view,
   or an arrow with nowhere to go, brings it back into view first (`revealFocus` in
   `packages/adapter-solidtv/src/scroll.ts`), so OK never presses what does not show.
+  The wheel, a drag and a bar reach only the lists of the topmost layer under the pointer: the
+  topmost overlay whose box holds the point (a dialog's panel; its scrim, which holds no list, takes
+  them and scrolls nothing), else the app; never a screen behind an open dialog (`inTopLayer` in
+  `packages/adapter-solidtv/src/layer.ts`, `layerAt` in `packages/adapter-tvstack/src/scroll.ts`;
+  under adapter-solidtv, drag scrolling also leaves a press on a bar to the bar, `barAt`). A
+  scrolling dialog or sheet body (`ScrollBody`, `packages/base/src/dialog/ScrollBody.tsx`: the
+  styled `bodyHeight`) holds its content in a List with `scroll="none"`, moved through the
+  adapter's `scroll` (keys by `step`, PageUp/PageDown by a view), so the wheel, its bar (its
+  `scrollBar`, else the app's default from `useScrollBar`), a drag and a swipe scroll it as any list;
+  without `scroll` it moves the List itself. Spec "scroll: a dialog's scrolling body…" in
+  `test/features.tsx`.
   Focus that lands without a list's own arrows (a key into a rail the pointer scrolled, focus memory
   or `useFocus` to a far row, a row a grid makes as focus comes to it) is brought into view too: after
   each focus change, every list around the focused node that leaves it fully or partly hidden scrolls

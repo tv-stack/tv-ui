@@ -285,7 +285,7 @@ When it opens, focus goes to its first item; when it closes, back to the trigger
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, hover marks what is under the pointer inside the sheet, a click focuses and presses, the wheel and a drag scroll a scrolling body, and a click on the dimmed app closes it (unless `closeOnPressOutside` is `false`). The app takes no hover and no press while it is open.
+With [`usePointer`](/base/pointer) running, hover marks what is under the pointer inside the sheet, a click focuses and presses, the wheel, the trackpad, a drag and its scroll bar scroll a scrolling body (never the app behind the sheet), and a click on the dimmed app closes it (unless `closeOnPressOutside` is `false`). The app takes no hover and no press while it is open.
 
 ## Touch
 

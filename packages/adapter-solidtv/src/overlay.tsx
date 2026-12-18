@@ -6,11 +6,9 @@ import { Config, ElementNode, insertNode } from "@solidtv/solid";
 import type { HostAdapterExtension, HostLayout, OverlayProps } from "@tv-ui/base";
 import { viewport } from "./viewport";
 import { microtask } from "@tv-ui/core";
+import { OVERLAY_Z } from "./layer";
 
 const ratio = () => Config.rendererOptions?.deviceLogicalPixelRatio || 1;
-
-/** Above any zIndex an app is likely to use. */
-const OVERLAY_Z = 100000;
 
 /** Is the stage point (x, y) inside `node`'s drawn box? */
 const inside = (node: ElementNode, x: number, y: number) => {

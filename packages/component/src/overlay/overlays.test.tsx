@@ -92,13 +92,15 @@ describe("styled Dialog", () => {
     ));
     await settle();
     expect(host.focused()?.label).toBe("Terms");
-    const content = host.focused()!.children[0]!;
+    // The body's List, which it moves (the adapter has no scroll), and the content in it.
+    const list = host.focused()!.children[0]!;
+    const content = list.children[0]!;
     // A layout pass: 500 tall content in a 200 tall view.
     content.layout({ height: 500 });
     host.key("down");
-    expect(content.props.y).toBe(-80);
+    expect(list.props.y).toBe(-80);
     for (let i = 0; i < 5; i++) host.key("down");
-    expect(content.props.y).toBe(-300);
+    expect(list.props.y).toBe(-300);
     host.key("down");
     expect(host.focused()?.label).toBe("Accept");
   });

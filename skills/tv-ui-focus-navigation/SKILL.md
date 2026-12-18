@@ -355,7 +355,10 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
 - With the adapter's `scroll` extension and a Scroll Bar on a list (`scrollBar` prop or
   `<ScrollBar target>`), the wheel and the trackpad scroll that list by pixels instead, and focus
   stays where it was: the innermost list that can still move along the wheel's axis takes the
-  gesture (Shift or a sideways swipe scrolls a rail). The next arrow goes on from the focused item
+  gesture (Shift or a sideways swipe scrolls a rail), among the lists of the topmost layer under the
+  pointer only (an open dialog's, never the screen behind it; nothing over its scrim). A dialog's or a
+  sheet's scrolling body (`ScrollBody`, the styled `bodyHeight`) is such a list: the wheel, its bar
+  (the app's default), a drag and a swipe scroll it, and the keys step it. The next arrow goes on from the focused item
   as if it showed, in one press (Down to the row below, Right to the neighbour), and the reveal
   scrolls the item it lands on into view. OK on a focused item out of view, or an arrow that moves
   nothing, scrolls it back into view first (`revealFocus`; OK is consumed, so it never presses what

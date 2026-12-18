@@ -285,7 +285,7 @@ Khi nó mở, focus đi tới mục đầu tiên của nó; khi nó đóng, quay
 
 ## Chuột và con trỏ
 
-Khi [`usePointer`](/base/pointer) đang chạy, rê chuột đánh dấu thứ nằm dưới con trỏ bên trong sheet, click để chuyển focus và nhấn, con lăn và kéo cuộn một phần thân cuộn, và một cú click lên phần ứng dụng bị làm tối sẽ đóng nó (trừ khi `closeOnPressOutside` là `false`). Ứng dụng không nhận rê chuột hay lần nhấn nào khi nó đang mở.
+Khi [`usePointer`](/base/pointer) đang chạy, rê chuột đánh dấu thứ nằm dưới con trỏ bên trong sheet, click để chuyển focus và nhấn, con lăn, trackpad, thao tác kéo và thanh cuộn của nó cuộn một phần thân cuộn (không bao giờ cuộn ứng dụng phía sau sheet), và một cú click lên phần ứng dụng bị làm tối sẽ đóng nó (trừ khi `closeOnPressOutside` là `false`). Ứng dụng không nhận rê chuột hay lần nhấn nào khi nó đang mở.
 
 ## Cảm ứng
 
