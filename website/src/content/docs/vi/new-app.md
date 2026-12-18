@@ -86,7 +86,7 @@ render(() => (
 ));
 ```
 
-Một màn hình mở màn hình khác bằng `nav.push(url)`; Back (nút Back của remote, Escape hoặc Backspace mà không block nào nhận) quay lại. Màn hình dàn theo `stage.width` và `stage.height` từ `@tv-ui/app`, không bao giờ cố định 1920x1080.
+Một màn hình mở màn hình khác bằng `nav.push(url)`; Back (nút Back của remote, Escape hoặc Backspace mà không block nào nhận, nút Back của trình duyệt, nút lùi của chuột) đóng lớp đang mở trước, rồi quay lại; ở màn hình đầu ứng dụng TV thoát. [Quay lại](/docs/back) có mọi nền tảng. Màn hình dàn theo `stage.width` và `stage.height` từ `@tv-ui/app`, không bao giờ cố định 1920x1080.
 
 Với `@tv-ui/adapter-tvstack`, hàm khởi động là `startTvStack`, và ứng dụng không có route đặt màn hình của nó trong `AppFrame`:
 
@@ -126,6 +126,7 @@ Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho bi
 | Thanh cuộn | Mọi danh sách mà block hay màn hình cuộn đều vẽ thanh cuộn trên máy tính (kéo được bằng cách nhấn) và trên màn hình cảm ứng (hiện khi đang cuộn); TV không có. | `AppFrame` với `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` ẩn chúng lúc chạy (`createScrollBarSetting()` giữ lựa chọn của người dùng) | có | có |
 | Trả tiêu điểm và vị trí cuộn | Quay lại một màn hình thì khôi phục tiêu điểm cùng vị trí cuộn và mục đã nhớ của mọi danh sách trên màn hình (mọi dãy thẻ, danh sách dọc và cả trang), hiện ngay ở khung hình đầu tiên không có hoạt ảnh cuộn hay tiêu điểm, kể cả dãy thẻ cửa sổ hóa và dãy thẻ tải thêm nhiều trang. | `nav.Frame` (`useFocusMemory`) | Dùng `AppFrame` với `onBack` của bạn | có | có |
 | Route cho remote | Mỗi màn hình một mục lịch sử: Back của remote và Back của trình duyệt là một bước; Back từ deep link mở `info.parent` của route; trang 404 của host tĩnh quay về qua `?route=`. | `createNavigation` | Không import `@tv-ui/app/router` | có | có |
+| Back ở mọi nơi | Back của remote (webOS 461, Tizen 10009), Escape, Backspace, Back của trình duyệt (`popstate`: nút bấm, cử chỉ trên điện thoại), nút lùi của chuột và Alt+Left hay Cmd+[ đi cùng một đường: lớp đang mở đóng trước, rồi màn hình quay lại; ở màn hình đầu là `platformBack` của webOS hay `exit` của Tizen ([Quay lại](/docs/back)). | `nav.Frame` (`@tv-ui/app/back`) | `createNavigation({ exit: false, backButtons: false })` | có | có |
 | Liên kết | Một [`Link`](/base/link) có đường dẫn của chính ứng dụng đi tới đó như một màn hình trên ngăn xếp (`push`), nên Back quay về. | `nav.Frame` (một `LinkProvider`) | Đặt `LinkProvider` của bạn bên trong khung | có | có |
 | Hiện tiêu điểm | Tiêu điểm rơi xa được cuộn vào tầm nhìn, và mục mà một cú click focus nhưng bị danh sách che ở mép được cuộn vừa đủ để hiện đầy đủ; lưới dài chỉ tạo các hàng gần tầm nhìn, dãy thẻ dài chỉ tạo các thẻ gần tầm nhìn; `listState` và `restoreList` giúp bộ nhớ tiêu điểm khôi phục vị trí cuộn của mọi danh sách khi nhấn Back. | extension `reveal` | `off: ["reveal"]` | có | có |
 | Hover, cuộn, kéo | Kiểu hover; con lăn và thanh cuộn cuộn danh sách; nhấn kéo hoặc vuốt để kéo mọi danh sách cuộn được, có hay không có thanh cuộn (một hàng chip, một rail). | extension `hover`, `scroll`, `dragScroll` | `off: ["hover", "scroll", "dragScroll"]` | có | có |
@@ -237,7 +238,7 @@ Theo [kiểm tra kích thước](https://github.com/tv-stack/tv-ui/blob/main/scr
 | --- | --- |
 | `@tv-ui/app` (`stage`, `setupBrowser`) | khoảng 0,6 KB |
 | `@tv-ui/app/frame` (`AppFrame`, thanh cuộn) | khoảng 2,4 KB |
-| `@tv-ui/app/router` (`createNavigation`, khung, bộ nhớ tiêu điểm) | khoảng 4,2 KB |
+| `@tv-ui/app/router` (`createNavigation`, khung, bộ nhớ tiêu điểm, [Quay lại](/docs/back) trên mọi nền tảng) | khoảng 4,9 KB |
 | `@tv-ui/app/solidtv` (mọi extension mặc định) và khung | khoảng 9,5 KB |
 | `@tv-ui/app/tvstack` (mọi extension mặc định) và khung, so với một ứng dụng có một Input có style trên `@tv-ui/adapter-tvstack` | khoảng 7,4 KB |
 | `@tv-ui/app/viewport` và `liveViewport` của adapter ([đổi kích thước trực tiếp](#đổi-kích-thước-trực-tiếp), tuỳ chọn) | khoảng 2,3 KB |
@@ -248,4 +249,4 @@ Theo [kiểm tra kích thước](https://github.com/tv-stack/tv-ui/blob/main/scr
 
 ## Kiểm tra
 
-Mở mọi màn hình ở 1920x1080, ở cửa sổ thấp (1280x720), trên điện thoại cầm dọc và ngang, và trên máy tính bảng: mỗi màn hình cuộn được đến cuối bằng mọi cách nhập, hoặc vừa khung. Quay lại từ một thẻ ở xa và thấy đúng thẻ đó có tiêu điểm ngay ở khung hình đầu tiên. Tải lại ở một deep link và nhấn Back cho đến màn hình đầu tiên.
+Mở mọi màn hình ở 1920x1080, ở cửa sổ thấp (1280x720), trên điện thoại cầm dọc và ngang, và trên máy tính bảng: mỗi màn hình cuộn được đến cuối bằng mọi cách nhập, hoặc vừa khung. Quay lại từ một thẻ ở xa và thấy đúng thẻ đó có tiêu điểm ngay ở khung hình đầu tiên. Tải lại ở một deep link và nhấn Back cho đến màn hình đầu tiên. Mở một dialog và nhấn Back: nó đóng và màn hình giữ nguyên; làm lại với nút Back của trình duyệt và nút lùi của chuột.

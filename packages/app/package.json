@@ -39,6 +39,10 @@
       "types": "./dist/router.d.ts",
       "import": "./dist/router.js"
     },
+    "./back": {
+      "types": "./dist/back.d.ts",
+      "import": "./dist/back.js"
+    },
     "./no-server-functions": {
       "types": "./dist/no-server-functions.d.ts",
       "import": "./dist/no-server-functions.js"

@@ -3,14 +3,18 @@
 // entry the app was opened at (a deep link, a reload) Back opens the screen's parent instead
 // (`info.parent`). Going back to a screen gives the focus back (./focus-memory). A static host that
 // has no file at a deep URL (GitHub Pages) serves its 404 page, which comes back to the root with
-// `?route=<path>`: `restoreRoute` puts the URL back before the router reads it.
-import { useLocation, useNavigate, type Navigator } from "@solidjs/router";
-import { omit, runWithOwner, type Element } from "solid-js";
+// `?route=<path>`: `restoreRoute` puts the URL back before the router reads it. Every way to go back
+// takes one path (./back): the remote's Back, Escape and Backspace, the browser's Back (`popstate`:
+// its button, a phone's Back gesture, a shortcut), the mouse's back button and the desktop's shortcuts
+// close an open layer first, then go back a screen; on the first screen a TV's app exits.
+import { useBeforeLeave, useLocation, useNavigate, type Navigator } from "@solidjs/router";
+import { omit, onCleanup, runWithOwner, type Element } from "solid-js";
 import type { HostNode } from "@tv-ui/base";
 import { LinkProvider } from "@tv-ui/base/link";
 import { AppFrame, type AppFrameProps } from "./frame";
 import { forgetFocus, useFocusMemory } from "./focus-memory";
 import { appRoot } from "./browser";
+import { exitApp, listenBackButtons, sendBack, type BackButtonOptions } from "./back";
 
 export { appRoot };
 
@@ -39,6 +43,20 @@ export interface NavigationOptions {
   root?: string;
   /** The router's matches for a path, deepest last: `(path) => Router.match(path)`. */
   match: (path: string) => readonly { info?: { parent?: (params: Record<string, string | undefined>) => string }; params: Record<string, string | undefined> }[];
+  /**
+   * Called with Back on the first screen (no entry the app added, no `info.parent`): return `true` when
+   * it took the key. Default {@link exitApp}: LG webOS goes back to where the app was opened from,
+   * Samsung Tizen exits, and anywhere else the key goes on unhandled (a phone shell then closes the
+   * app). `false` leaves the key unhandled everywhere. An app that asks before it exits opens its
+   * dialog here and returns `true`.
+   */
+  exit?: (() => boolean | void) | false;
+  /**
+   * The mouse's back button and the desktop's Back shortcuts (Alt+Left; Cmd+[ and Cmd+Left on a Mac,
+   * never while text is typed), heard by the frame and sent down the same path as the remote's Back,
+   * so a desktop app with no browser bar goes back too. `false` leaves them to the browser. Default `true`.
+   */
+  backButtons?: BackButtonOptions | false;
 }
 
 /** The app's screen stack over the router: see {@link createNavigation}. */
@@ -78,6 +96,9 @@ export interface NavigationFrameProps extends Omit<AppFrameProps, "onBack" | "re
 
 const entryKey = (pathname: string, depth: number) => `${depth} ${pathname}`;
 
+/** How long after the mouse's back button or a shortcut the browser's own Back for it is held back, in ms. */
+const BUTTON_ECHO = 500;
+
 /**
  * The screen stack of an app on @solidjs/router: `push`, `replace`, `reset` and `back` over the
  * router's `navigate`, which `Frame` binds. Create it next to the router; `match` is read only when
@@ -96,6 +117,12 @@ export function createNavigation(options: NavigationOptions): Navigation {
     navigate!(to, { replace, state: { [DEPTH_KEY]: at } });
   };
   const replace = (to: string | { toString(): string }, at = depth()) => go(String(to), at, true);
+  // Back that came from the browser's history (`popstate`), which has already gone back: `back()` then
+  // only says it would (`reached`). `own` counts the steps back the app itself asked of the history.
+  let fromHistory = false;
+  let reached = false;
+  let own = 0;
+  let echoUntil = 0;
 
   function Frame(props: NavigationFrameProps): Element {
     navigate = useNavigate();
@@ -106,7 +133,30 @@ export function createNavigation(options: NavigationOptions): Navigation {
       () => entryKey(location.pathname, ((location.state as Record<string, unknown> | null)?.[DEPTH_KEY] as number | undefined) ?? depth()),
     );
     // Key handlers can run under an owner where Solid refuses signal writes: navigate with none.
-    const onBack = () => runWithOwner(null, back) as boolean;
+    const exit = options.exit ?? exitApp;
+    const onBack = () => (runWithOwner(null, back) as boolean) || (!fromHistory && !!exit && exit() === true);
+    // The browser's Back (its button, a phone's Back gesture, a shortcut it runs itself): the same
+    // Back down the focus path. A layer or a screen that takes it keeps the entry (the router steps
+    // forward again); one that reaches back() lets the router show the entry the browser went to.
+    useBeforeLeave((e) => {
+      if (typeof e.to !== "number" || e.to >= 0) return;
+      if (own > 0) return void own--;
+      if (Date.now() < echoUntil) return e.preventDefault();
+      fromHistory = true;
+      reached = false;
+      try {
+        if (sendBack() && !reached) e.preventDefault();
+      } finally {
+        fromHistory = false;
+      }
+    });
+    if (options.backButtons !== false)
+      onCleanup(
+        listenBackButtons(() => {
+          echoUntil = Date.now() + BUTTON_ECHO;
+          sendBack();
+        }, options.backButtons),
+      );
     return (
       <LinkProvider navigate={(to) => runWithOwner(null, () => push(to))}>
         <AppFrame {...omit(props, "screen")} ref={(n: HostNode) => (frame = n)} onBack={onBack} />
@@ -115,7 +165,9 @@ export function createNavigation(options: NavigationOptions): Navigation {
   }
 
   function back(): boolean {
+    if (fromHistory) return (reached = true);
     if (depth() > 0) {
+      own++;
       history.back();
       return true;
     }
@@ -137,6 +189,7 @@ export function createNavigation(options: NavigationOptions): Navigation {
       const steps = depth();
       if (steps === 0) return replace(to, 0);
       addEventListener("popstate", () => replace(to, 0), { once: true });
+      own++;
       history.go(-steps);
     },
     back,

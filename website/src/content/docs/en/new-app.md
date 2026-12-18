@@ -86,7 +86,7 @@ render(() => (
 ));
 ```
 
-A screen opens another with `nav.push(url)`; Back (the remote's Back, Escape or Backspace that no block took) goes back. Screens lay out to `stage.width` and `stage.height` from `@tv-ui/app`, never a fixed 1920x1080.
+A screen opens another with `nav.push(url)`; Back (the remote's Back, Escape or Backspace that no block took, the browser's Back, the mouse's back button) closes an open layer first, then goes back; on the first screen a TV's app exits. [Back](/docs/back) has every platform. Screens lay out to `stage.width` and `stage.height` from `@tv-ui/app`, never a fixed 1920x1080.
 
 On `@tv-ui/adapter-tvstack` the start is `startTvStack`, and an app without routes puts its screen in `AppFrame`:
 
@@ -126,6 +126,7 @@ Each default, what it does, and how to turn it off. The adapters columns say whe
 | Scroll bars | Every list a block or a screen scrolls draws a bar on a desktop (drags with a press) and on a touch screen (shows while it scrolls); none on a TV. | `AppFrame` with `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` hides them at runtime (`createScrollBarSetting()` keeps the user's choice) | yes | yes |
 | Focus and scroll given back | Back to a screen restores the focus and the scroll position and remembered item of every list on the screen (every rail, vertical list, and the page itself), shown at once on the first frame with no scroll or focus animation, including windowed rails and paged rails whose restored offset is past the first page. | `nav.Frame` (`useFocusMemory`) | Use `AppFrame` with your own `onBack` | yes | yes |
 | Routes for a remote | One history entry per screen: the remote's Back and the browser's Back are one step; a deep link's Back opens the route's `info.parent`; a static host's 404 page comes back through `?route=`. | `createNavigation` | Do not import `@tv-ui/app/router` | yes | yes |
+| Back everywhere | The remote's Back (webOS 461, Tizen 10009), Escape, Backspace, the browser's Back (`popstate`: its button, a phone's gesture), the mouse's back button and Alt+Left or Cmd+[ take one path: the open layer closes first, then the screen goes back; on the first screen webOS's `platformBack` or Tizen's `exit` ([Back](/docs/back)). | `nav.Frame` (`@tv-ui/app/back`) | `createNavigation({ exit: false, backButtons: false })` | yes | yes |
 | Links | A [`Link`](/base/link) with a path of the app's own goes there as a screen on the stack (`push`), so Back comes back. | `nav.Frame` (a `LinkProvider`) | Put your own `LinkProvider` inside the frame | yes | yes |
 | Focus reveal | Focus that lands far away is scrolled into view, and an item a click focuses that a list cuts at its edge just far enough to show in full; a long grid makes only the rows near the view, a long rail only the cards; `listState` and `restoreList` let focus memory restore every list's scroll on Back. | `reveal` extension | `off: ["reveal"]` | yes | yes |
 | Hover, scroll, drag | Hover looks; the wheel and the bars scroll lists; a press or a swipe drags any list that scrolls, with a bar or without one (a row of chips, a rail). | `hover`, `scroll`, `dragScroll` extensions | `off: ["hover", "scroll", "dragScroll"]` | yes | yes |
@@ -237,7 +238,7 @@ From the [size check](https://github.com/tv-stack/tv-ui/blob/main/scripts/size-c
 | --- | --- |
 | `@tv-ui/app` (`stage`, `setupBrowser`) | about 0.6 KB |
 | `@tv-ui/app/frame` (`AppFrame`, the scroll bars) | about 2.4 KB |
-| `@tv-ui/app/router` (`createNavigation`, the frame, the focus memory) | about 4.2 KB |
+| `@tv-ui/app/router` (`createNavigation`, the frame, the focus memory, [Back](/docs/back) on every platform) | about 4.9 KB |
 | `@tv-ui/app/solidtv` (every default extension) and the frame | about 9.5 KB |
 | `@tv-ui/app/tvstack` (every default extension) and the frame, over an app with one styled Input on `@tv-ui/adapter-tvstack` | about 7.4 KB |
 | `@tv-ui/app/viewport` and the adapter's `liveViewport` (the opt-in [live resize](#live-resize)) | about 2.3 KB |
@@ -248,4 +249,4 @@ An app that imports none of `@tv-ui/app` pays nothing: the kit's plain apps hold
 
 ## Check it
 
-Open every screen at 1920x1080, at a short window (1280x720), on a phone held both ways and on a tablet: each screen scrolls to its end by every input, or fits. Go back from a far card and see the same card focused on the first frame. Reload on a deep link and press Back until the first screen.
+Open every screen at 1920x1080, at a short window (1280x720), on a phone held both ways and on a tablet: each screen scrolls to its end by every input, or fits. Go back from a far card and see the same card focused on the first frame. Reload on a deep link and press Back until the first screen. Open a dialog and press Back: it closes and the screen stays; do it again with the browser's Back button and the mouse's back button.
