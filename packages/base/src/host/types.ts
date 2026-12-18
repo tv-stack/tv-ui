@@ -895,7 +895,8 @@ export interface HostAdapter {
    * `onScroll` listeners when its offset changed so windowed rails and grids build the items there.
    * Clamps `offset` to the list's current scrollable range and returns `true` when the list was long
    * enough to reach `offset` and `selected`, or `false` when it still awaits layout or more pages.
-   * Optional, with {@link listState}.
+   * A list whose `selected` prop the app sets keeps the app's index (a grid's rows following one
+   * column): only its offset is placed. Optional, with {@link listState}.
    */
   restoreList?(node: HostNode, state: { offset?: number; selected?: number }): boolean;
   /**

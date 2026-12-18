@@ -13,6 +13,7 @@
 // (`catchUp`), so on a slow TV the row never falls behind the focus and catches up as the key is let go.
 // Opt-in: `render(app, renderer, { extensions: [reveal] })`, from `@tv-ui/adapter-tvstack/reveal`.
 // The `scroll` extension applies it too.
+import { untrack } from "solid-js";
 import type { Node } from "@tv-stack/renderer";
 import type { HostAdapterExtension, HostListState, HostView } from "@tv-ui/base";
 import { catchUp, type Orientation, microtask } from "@tv-ui/core";
@@ -105,7 +106,9 @@ export function listState(k: TvStackInternal, node: unknown): HostListState | nu
 /**
  * Places a list at `state` (`offset` and `selected`) at once without animation, and notifies
  * `onScroll` listeners when its offset changed. Returns whether the list was long enough to reach
- * the requested offset and selected index.
+ * the requested offset and selected index. A list whose `selected` prop the app sets keeps the app's
+ * index: a grid's rows follow one column, and a row put back at the index it had once would send the
+ * next Up or Down to an older column.
  */
 export function restoreList(k: TvStackInternal, node: unknown, state: { offset?: number; selected?: number }): boolean {
   const n = node as Node;
@@ -120,7 +123,7 @@ export function restoreList(k: TvStackInternal, node: unknown, state: { offset?:
     offsetDone = g.max >= target - 1;
   }
   let selectedDone = true;
-  if (state.selected !== undefined) {
+  if (state.selected !== undefined && untrack(() => m.props.selected) === undefined) {
     const want = Math.max(0, state.selected);
     const count = m.virtual ? m.virtual.count() : m.content.children.length;
     if (count > want) {

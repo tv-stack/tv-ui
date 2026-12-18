@@ -973,6 +973,31 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       stop?.();
     });
 
+    spec("restoreList leaves the index of a list whose selected the app sets to the app, and places its offset", async () => {
+      let host: ReturnType<typeof useHost> | undefined;
+      let list!: HostNode;
+      function Probe() {
+        host = useHost();
+        return (
+          <List orientation="vertical" width={400} height={300} gap={10} selected={2} ref={(n: HostNode) => (list = n)}>
+            {Array.from({ length: 12 }, (_, i) => (
+              <Focusable label={`Row ${i}`} y={i * 110} width={400} height={100} />
+            ))}
+          </List>
+        );
+      }
+      const app = await mount(() => <Probe />);
+      await app.settle();
+      // A grid's row, restored to the column it had once, would send the next Up or Down there.
+      expect(host!.restoreList!(list, { offset: 200, selected: 5 })).toBe(true);
+      await app.settle();
+      expect(host!.listState!(list)!.offset).toBeCloseTo(200, 0);
+      expect(host!.listState!(list)!.selected).toBe(2);
+      host!.focus(list);
+      await app.settle();
+      expect(app.focused()).toBe("Row 2");
+    });
+
     spec("a key scrolls the focused item into view: a rail past the stage's end, and a page of rails at their own x", async () => {
       const rows = 6;
       const app = await mount(() => (
