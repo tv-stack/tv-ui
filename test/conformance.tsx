@@ -73,6 +73,7 @@ import {
   ThemeProvider,
   Button as StyledButton,
   Dialog as StyledDialog,
+  Image as StyledImage,
   Tabs as StyledTabs,
   Tag as StyledTag,
 } from "@tv-ui/component";
@@ -414,6 +415,7 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
 
     spec("a live theme switches in place: the page, a focused card's ring and an open dialog take the new colors, the focus stays", async () => {
       const [light, setLight] = createSignal(false, { ownedWrite: true });
+      const statuses: string[] = [];
       const app = await mount(() => (
         <ThemeProvider theme={liveTheme(() => (light() ? lightTheme : darkTheme))}>
           <Box width={1920} height={1080}>
@@ -423,6 +425,7 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
             </List>
             <StyledDialog open animated={false} title="Settings">
               <StyledButton autofocus>Close</StyledButton>
+              <StyledImage src="https://example.com/logo.png" width={240} height={31} fit="contain" alt="Logo" onStatusChange={(s) => statuses.push(s)} />
             </StyledDialog>
           </Box>
         </ThemeProvider>
@@ -438,6 +441,16 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
         return found!;
       };
       expect(app.focused()).toBe("Close");
+      const picture = () => {
+        let found: ProbeNode | undefined;
+        const walk = (n: ProbeNode) => (n.image()?.src === "https://example.com/logo.png" ? (found = n) : n.children().forEach(walk));
+        app.overlays().forEach(walk);
+        return found!;
+      };
+      await app.loadImage(picture(), 240, 31);
+      await app.settle();
+      expect(statuses.at(-1)).toBe("loaded");
+      const loads = statuses.length;
       const overlays = app.overlays().length;
       expect(details!.fill()).toBe(darkTheme.colors.secondary.toLowerCase());
       expect(close().fill()).toBe(focusFill(darkTheme).fill.toLowerCase());
@@ -451,6 +464,8 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       expect(details!.fill()).toBe(lightTheme.colors.secondary.toLowerCase());
       expect(close().fill()).toBe(focusFill(lightTheme).fill.toLowerCase());
       expect(app.overlays().length).toBe(overlays);
+      // A picture already in stays in: it is not made again, so nothing loads again.
+      expect(statuses.length).toBe(loads);
       await app.focus(card!);
       expect((card!.children()[0]!.children()[0]!.style("border") as { color: string }).color.toLowerCase()).toBe(lightTheme.colors.ring.toLowerCase());
     });

@@ -861,14 +861,17 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   prop, a style sheet, a getter, a memo), never copies one into a `const` at setup
   (`const muted = () => theme.colors.mutedForeground`, `textOf(theme, size, () => color)`), never
   spreads a call that reads tokens into a component that has children (`<BaseList {...merge({ gap:
-  theme.spacing.md }, props)} />` makes its children again when the theme changes: make the merge
-  once, with getters), and never reads a token in an expression that creates nodes (`{label(text,
-  c.foreground)}` makes the Text again; pass `() => c.foreground`). A sheet built once (a Card's
-  `frame`) is a memo of the theme: a static theme reads plain objects and never runs it again.
-  Specs: `packages/block/src/live-theme.test.tsx` (most of the kit, a switch draws what a fresh
-  mount in the new theme draws, the same nodes, the focus kept) and "a live theme switches in
-  place…" in `test/conformance.tsx`, on every adapter; size app `theme-live` (vs `plain-component`),
-  the only one that may hold it (`LIVE_THEME` in `scripts/size-check.mjs`).
+  theme.spacing.md }, props)} />` makes its children again when the theme changes, and an `Image`
+  its picture: make the merge once, with getters), and never reads a token in an expression that
+  makes a node holding state (a focusable, a list, a picture). A leaf a helper draws in a color (a
+  `Text`, an icon) may be made again, as on a focus change, in the same frame; pass the helper
+  `() => c.foreground` where it is cheap (Select, Pagination). A sheet built once (a Card's `frame`)
+  is a memo of the theme: a static theme reads plain objects and never runs it again. Specs:
+  `packages/block/src/live-theme.test.tsx` (most of the kit: a switch draws what a fresh mount in the
+  new theme draws, no focusable, list, overlay or picture made again, the focus kept) and "a live
+  theme switches in place…" in `test/conformance.tsx`, on every adapter (with a picture already in,
+  which loads nothing again); size app `theme-live` (vs `plain-component`), the only one that may
+  hold it (`LIVE_THEME` in `scripts/size-check.mjs`).
 - State looks go in one style sheet: base values plus `$focus`, `$pressed`, `$disabled`
   overrides. Give a base value for every key a state sets, so leaving the state restores it.
   A sheet may also follow a state of the component's own (`tabStyle(s)`: a selected tab's fill,

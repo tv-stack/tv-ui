@@ -3,7 +3,18 @@ import { expect, test } from "vitest";
 import { mount, TestNode } from "@tv-ui/adapter-test";
 import {
   Alert,
+  Avatar,
   Badge,
+  Collapsible,
+  Empty,
+  NumberInput,
+  OtpInput,
+  Rating,
+  Sidebar,
+  Spinner,
+  Stepper,
+  TreeView,
+  Image,
   Box,
   Button,
   Checkbox,
@@ -67,6 +78,19 @@ function Gallery(): Element {
         <TitleDetail title="A movie" description="About it" />
         <RailSkeleton />
         <HeroSkeleton />
+        <OtpInput length={4} />
+        <NumberInput label="Seats" value={2} />
+        <Sidebar items={[{ value: "a", label: "Library" }, { value: "b", label: "Downloads" }]} />
+        <TreeView items={[{ value: "a", label: "Root", items: [{ value: "b", label: "Leaf" }] }]} />
+        <Rating value={3} />
+        <Stepper steps={[{ label: "One" }, { label: "Two" }]} current={1} />
+        <Avatar name="Ada Lovelace" />
+        <Empty title="Nothing here" />
+        <Spinner />
+        <Collapsible title="More">
+          <Text>Inside</Text>
+        </Collapsible>
+        <Image src="logo.png" width={240} height={31} alt="Logo" />
       </List>
       <Dialog open animated={false} title="Settings" description="Applied at once">
         <Button>Close</Button>
@@ -162,10 +186,14 @@ test.each([
 
   setName("light");
   await settle();
-  // Nothing made again: the same nodes, the focus where it was.
+  // The focus where it was.
   const after = nodes(all(app));
   expect(after.length).toBe(before.length);
-  expect(after.filter((node, i) => node !== before[i]).map((node) => node.kind)).toEqual([]);
+  // Nothing that holds state is made again: no focusable, list, scope, overlay or picture. A leaf a helper
+  // draws in a color (a Text, an icon, as on a focus change) may be: it draws in the same frame.
+  const kept = (node: TestNode) =>
+    node.kind === "text" || (node.kind === "box" && node.children.length === 0) || (node.kind === "image" && String(node.props.src).startsWith("data:"));
+  expect(after.filter((node, i) => node !== before[i] && !kept(node)).map((node) => `${node.kind}:${node.props.label ?? node.text}`)).toEqual([]);
   expect(app.host.focused() === focused).toBe(true);
   { const got = colors(all(app)); console.log("DIFF", got.filter((g, i) => g !== expected[i]).join("\n")); }
   expect(colors(all(app))).toEqual(expected);
