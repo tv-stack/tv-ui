@@ -285,6 +285,12 @@ export function Select<V = string>(props: SelectProps<V>) {
     $focus: { color: look().focusColor ?? "#3b82f6ff" },
   });
 
+  /** The room the value's text has: the field less its padding, the chevron and a gap before it. */
+  const valueWidth = () => {
+    const chevron = props.chevron === false ? 0 : (images ? fontSize() : Math.round(fontSize() / 2)) + Math.round(itemPad() / 2);
+    return Math.max(0, (props.width ?? 400) - 2 * itemPad() - chevron);
+  };
+
   const field = (
     <Focusable
       {...rest}
@@ -312,7 +318,8 @@ export function Select<V = string>(props: SelectProps<V>) {
       {props.renderValue ? (
         props.renderValue(selectedOption())
       ) : (
-        <Text fontFamily={look().fontFamily} fontSize={fontSize()} color={selectedOption() ? textColor() : muted()}>
+        // One line, cut with an ellipsis before the chevron: a long value never runs over it or out of the field.
+        <Text fontFamily={look().fontFamily} fontSize={fontSize()} color={selectedOption() ? textColor() : muted()} width={valueWidth()} maxLines={1}>
           {selectedOption()?.label ?? props.placeholder ?? ""}
         </Text>
       )}
@@ -469,6 +476,10 @@ function Menu<V>(m: MenuProps<V>, k: Metrics): Element {
     const fg = () => (option.disabled ? k.muted() : on() ? (k.look().focusTextColor ?? k.textColor()) : k.textColor());
     const radius = () => Math.max(0, (k.look().radius ?? 12) - k.pad() / 2);
     const inner = width() - 2 * k.pad();
+    const dot = Math.round(k.fontSize() / 3);
+    // An option's text keeps to one line beside the selected mark, cut with an ellipsis; its label
+    // (announced, and the field's once chosen) stays whole.
+    const textWidth = Math.max(0, inner - 2 * k.itemPad() - dot - Math.round(k.itemPad() / 2));
     const heading =
       entry.first && entry.group ? (
         <Box height={k.headingHeight()} width={inner} direction="row" align="end" padding={[0, k.itemPad(), Math.round(k.small() * 0.3), k.itemPad()]}>
@@ -482,17 +493,16 @@ function Menu<V>(m: MenuProps<V>, k: Metrics): Element {
         props.renderItem(option as SelectOption<V>, { focused: on(), selected: selected() })
       ) : (
         <Box direction="column" justify="center" height={rowHeight(entry) - (heading ? k.headingHeight() : 0)}>
-          <Text fontFamily={k.look().fontFamily} fontSize={k.fontSize()} color={fg()}>
+          <Text fontFamily={k.look().fontFamily} fontSize={k.fontSize()} color={fg()} width={textWidth} maxLines={1}>
             {option.label}
           </Text>
           {option.description ? (
-            <Text fontFamily={k.look().fontFamily} fontSize={k.small()} color={on() ? fg() : k.muted()} alpha={on() ? 0.8 : 1}>
+            <Text fontFamily={k.look().fontFamily} fontSize={k.small()} color={on() ? fg() : k.muted()} alpha={on() ? 0.8 : 1} width={textWidth} maxLines={1}>
               {option.description}
             </Text>
           ) : null}
         </Box>
       );
-    const dot = Math.round(k.fontSize() / 3);
     return (
       <Focusable
         ref={(node: HostNode) => (nodes[index] = node)}

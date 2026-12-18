@@ -160,6 +160,8 @@ Nhận mọi prop của [Focusable](/base/host#focusable) trừ `children`, `onP
 
 `SelectLook`: `fontFamily`, `fontSize` (26), `textColor`, `mutedColor` (placeholder, tiêu đề nhóm, mô tả), `menuColor`, `focusColor`, `focusTextColor`, `checkColor`, `border`, `radius` (12), `padding` (8), `itemHeight` (`fontSize * 2`), `itemPadding` (20), `offset` (8, giữa ô và menu).
 
+Một giá trị hay một lựa chọn quá dài so với hộp của nó giữ trên một dòng, cắt bằng dấu ba chấm (`maxLines={1}`): giá trị của ô trước mũi tên, nhãn và mô tả của một lựa chọn trước dấu chọn. Ô và lựa chọn vẫn đọc lên cả nhãn. Một `renderValue` hay `renderItem` của riêng bạn tự đặt kích thước cho chữ của nó.
+
 `Chevron` là mũi tên của ô dưới dạng component (`color`, `size`), cho một `renderValue` của riêng bạn.
 
 ## Trạng thái

@@ -264,7 +264,7 @@ does not cover it.
   fit and wraps none of them again. The host's Text checks one hook (`textHooks.cut` in
   `packages/adapter-solidtv/src/text-hooks.ts`, `k.cut` in `packages/adapter-tvstack/src/kit.ts`), so a
   plain app carries none of it; the headless test adapter cuts the same way built in. `truncate="word"`
-  on a `Text` keeps the renderer's cut. Label cuts its last line the same way (`headBefore`). A title
+  on a `Text` keeps the renderer's cut. Label cuts its last line the same way (`headBefore`), and Select keeps its value (before the chevron) and its options (before the selected mark) to one line the same way. A title
   that scrolls while focused (a marquee) shows its whole text; the cut is for the text at rest. Specs
   `truncate:` in `test/features.tsx`; size apps `truncate` and `tvstack-truncate` (`TRUNCATE` in
   `scripts/size-check.mjs`).
