@@ -74,6 +74,31 @@ function Panel(props: { children: Element }) {
 | `desktopLightTheme` | `ThemeTokens` | Theme sáng mật độ gọn tỉ lệ 1:1 CSS pixel cho ứng dụng biên tập trên máy tính. |
 | `useTheme` | `() => ThemeTokens` | Theme được cung cấp gần nhất, nếu không có thì là `darkTheme`. |
 | `ThemeProvider` | component | Export lại từ base: props `theme` và `children`. |
+| `liveTheme` | `(current: () => ThemeTokens) => ThemeTokens` | Từ `@tv-ui/component/theme/live` (tùy chọn): theme đi theo `current`, để đổi theme tại chỗ. |
+
+## Đổi theme khi app đang chạy
+
+Một cài đặt chuyển giữa tối và sáng đưa cho provider một theme sống, một lần, thay vì vẽ lại cả app với theme khác. `liveTheme` là tùy chọn (`@tv-ui/component/theme/live`): app không bao giờ đổi theme thì không mang theo nó.
+
+```tsx
+import { createSignal } from "solid-js";
+import { ThemeProvider, darkTheme, lightTheme } from "@tv-ui/component";
+import { liveTheme } from "@tv-ui/component/theme/live";
+
+const [name, setName] = createSignal<"dark" | "light">("dark");
+
+function App() {
+  return (
+    <ThemeProvider
+      theme={liveTheme(() => (name() === "dark" ? darkTheme : lightTheme))}
+    >
+      <Screens />
+    </ThemeProvider>
+  );
+}
+```
+
+Mọi component giữ cùng một object theme, và mỗi token nó đọc là token của theme hiện tại: `setName("light")` tô lại mọi node tại chỗ. Không có gì được tạo lại, nên focus, vị trí cuộn của mọi list, một dialog đang mở và focus của nó vẫn ở nguyên chỗ, không có khung hình trống. Các phần của nó cũng sống (`const c = theme.colors` vẫn theo kịp khi đổi). Một token chép ra khỏi theme lúc setup (`const muted = theme.colors.mutedForeground`) giữ giá trị cũ: hãy đọc token ở chỗ vẽ, hoặc qua một hàm.
 
 ## Giá trị token
 

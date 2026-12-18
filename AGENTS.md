@@ -853,6 +853,22 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   both rules.
 - Styled components read the theme with `useTheme()` from `packages/component/src/theme` (dark
   by default). Base components take a look through props and read tokens only for defaults.
+- A theme may change while the app runs: `liveTheme(() => theme)` (opt-in,
+  `@tv-ui/base/theme/live`, styled re-export `@tv-ui/component/theme/live`; a Proxy whose every read,
+  at every depth, reads the current theme, so `theme.colors` is live too) given once to the
+  `ThemeProvider` (or `AppFrame`'s `theme`) recolors every node in place: nothing is made again, the
+  focus, the scroll and an open dialog stay. So a component reads a color token where it draws it (a
+  prop, a style sheet, a getter, a memo), never copies one into a `const` at setup
+  (`const muted = () => theme.colors.mutedForeground`, `textOf(theme, size, () => color)`), never
+  spreads a call that reads tokens into a component that has children (`<BaseList {...merge({ gap:
+  theme.spacing.md }, props)} />` makes its children again when the theme changes: make the merge
+  once, with getters), and never reads a token in an expression that creates nodes (`{label(text,
+  c.foreground)}` makes the Text again; pass `() => c.foreground`). A sheet built once (a Card's
+  `frame`) is a memo of the theme: a static theme reads plain objects and never runs it again.
+  Specs: `packages/block/src/live-theme.test.tsx` (most of the kit, a switch draws what a fresh
+  mount in the new theme draws, the same nodes, the focus kept) and "a live theme switches in
+  place…" in `test/conformance.tsx`, on every adapter; size app `theme-live` (vs `plain-component`),
+  the only one that may hold it (`LIVE_THEME` in `scripts/size-check.mjs`).
 - State looks go in one style sheet: base values plus `$focus`, `$pressed`, `$disabled`
   overrides. Give a base value for every key a state sets, so leaving the state restores it.
   A sheet may also follow a state of the component's own (`tabStyle(s)`: a selected tab's fill,

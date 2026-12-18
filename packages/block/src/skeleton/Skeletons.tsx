@@ -339,7 +339,7 @@ export function TitleDetailSkeleton(props: TitleDetailSkeletonProps): Element {
     const posterWidth = detailPosterWidth(width);
     const textWidth = detailTextWidth(theme, width, poster);
     const line = Math.min(textWidth, DETAIL_LINE);
-    const quiet = theme.colors.mutedForeground;
+    const quiet = () => theme.colors.mutedForeground;
     // Each line of the header in a box as tall as its text, in the page's own column.
     const bar = (size: TextSize, w: number, lines = 1) => (
       <Box width={w} height={lines * lineOf(theme, size)}>

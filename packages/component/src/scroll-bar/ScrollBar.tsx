@@ -14,21 +14,40 @@ export interface ScrollBarProps extends OmitProps<BaseScrollBarProps, Look> {}
  * `muted` track and a `mutedForeground` thumb that turns `foreground` under the pointer and while it
  * drags.
  */
+// Getters, so a theme that changes (`liveTheme`) restyles the bar in place.
 function themed(theme: ThemeTokens) {
-  const t = theme.scrollBar;
-  const thumb = t?.thumb ?? theme.colors.mutedForeground;
+  const t = () => theme.scrollBar;
   return {
-    thickness: t?.thickness ?? SCROLL_BAR_THICKNESS,
+    get thickness() {
+      return t()?.thickness ?? SCROLL_BAR_THICKNESS;
+    },
     // Without one the bar draws its own `thickness` under the pointer too.
-    hoverThickness: t?.hoverThickness,
-    hitThickness: t?.hitThickness ?? SCROLL_BAR_HIT,
-    minThumb: t?.minThumb ?? 48,
-    track: { color: t?.track ?? theme.colors.muted },
-    thumb: { color: thumb },
-    thumbActive: { color: t?.thumbActive ?? theme.colors.foreground },
+    get hoverThickness() {
+      return t()?.hoverThickness;
+    },
+    get hitThickness() {
+      return t()?.hitThickness ?? SCROLL_BAR_HIT;
+    },
+    get minThumb() {
+      return t()?.minThumb ?? 48;
+    },
+    get track() {
+      return { color: t()?.track ?? theme.colors.muted };
+    },
+    get thumb() {
+      return { color: t()?.thumb ?? theme.colors.mutedForeground };
+    },
+    get thumbActive() {
+      return { color: t()?.thumbActive ?? theme.colors.foreground };
+    },
     // Without a token of its own, the thumb keeps its hover color while it drags.
-    thumbPressed: t?.thumbPressed && { color: t.thumbPressed },
-    motion: { duration: theme.motion.duration, easing: theme.motion.easing },
+    get thumbPressed() {
+      const pressed = t()?.thumbPressed;
+      return pressed && { color: pressed };
+    },
+    get motion() {
+      return { duration: theme.motion.duration, easing: theme.motion.easing };
+    },
   };
 }
 
@@ -40,7 +59,8 @@ function themed(theme: ThemeTokens) {
  */
 export function ScrollBar(props: ScrollBarProps): Element {
   const theme = useTheme();
-  return <BaseScrollBar {...(merge(themed(theme), props) as BaseScrollBarProps)} />;
+  const merged = merge(themed(theme), props) as BaseScrollBarProps;
+  return <BaseScrollBar {...merged} />;
 }
 
 /** Props of the bar a {@link scrollBar} feature draws. */

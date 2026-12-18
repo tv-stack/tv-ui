@@ -94,7 +94,7 @@ export function PlayerControls(props: PlayerControlsProps) {
     return true;
   };
   const scrim = withAlpha(theme.colors.background, 0.7);
-  const muted = theme.colors.mutedForeground;
+  const muted = () => theme.colors.mutedForeground;
   const track = 8;
   const thumb = 24;
   const trackY = theme.spacing.xs + (thumb - track) / 2;

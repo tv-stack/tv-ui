@@ -74,6 +74,31 @@ function Panel(props: { children: Element }) {
 | `desktopLightTheme` | `ThemeTokens` | Compact 1:1 CSS-pixel density light theme for desktop editor apps. |
 | `useTheme` | `() => ThemeTokens` | The nearest provided theme, else `darkTheme`. |
 | `ThemeProvider` | component | Re-exported from base: `theme` and `children` props. |
+| `liveTheme` | `(current: () => ThemeTokens) => ThemeTokens` | From `@tv-ui/component/theme/live` (opt-in): a theme that follows `current`, for a theme switch in place. |
+
+## Switching the theme while the app runs
+
+A setting that switches between dark and light gives the provider a live theme once, instead of drawing the app again with another theme. `liveTheme` is opt-in (`@tv-ui/component/theme/live`): an app that never switches ships none of it.
+
+```tsx
+import { createSignal } from "solid-js";
+import { ThemeProvider, darkTheme, lightTheme } from "@tv-ui/component";
+import { liveTheme } from "@tv-ui/component/theme/live";
+
+const [name, setName] = createSignal<"dark" | "light">("dark");
+
+function App() {
+  return (
+    <ThemeProvider
+      theme={liveTheme(() => (name() === "dark" ? darkTheme : lightTheme))}
+    >
+      <Screens />
+    </ThemeProvider>
+  );
+}
+```
+
+Every component keeps the same theme object, and each token it reads reads the current theme: `setName("light")` recolors every node in place. Nothing is made again, so the focus, every list's scroll, an open dialog and its focus stay where they are, with no blank frame. Its parts are live too (`const c = theme.colors` still follows a switch). A token copied out of the theme at setup (`const muted = theme.colors.mutedForeground`) keeps the value it had: read tokens where you draw them, or through a function.
 
 ## Token values
 
