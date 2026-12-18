@@ -46,6 +46,10 @@
       "types": "./dist/hero/slides/index.d.ts",
       "import": "./dist/hero/slides/index.js"
     },
+    "./picture-viewer": {
+      "types": "./dist/picture-viewer/index.d.ts",
+      "import": "./dist/picture-viewer/index.js"
+    },
     "./grid": {
       "types": "./dist/grid/index.d.ts",
       "import": "./dist/grid/index.js"

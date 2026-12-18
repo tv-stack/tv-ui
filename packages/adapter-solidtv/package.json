@@ -26,6 +26,10 @@
       "types": "./dist/pointer-target.d.ts",
       "import": "./dist/pointer-target.js"
     },
+    "./gestures": {
+      "types": "./dist/gestures.d.ts",
+      "import": "./dist/gestures.js"
+    },
     "./links": {
       "types": "./dist/links.d.ts",
       "import": "./dist/links.js"

@@ -43,7 +43,7 @@ const write = process.argv.includes("--write");
 // app that does not use one must not ship any of them. So do the navigation components (a folder in
 // base and component, a file in core), and @tv-ui/app (the app setup), which only the app-* apps import.
 const FEATURE =
-  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|number-input\/scrub|number-scrub|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|highlight|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask|marquee|link|split-pane|collapsible|color-picker|tree-view|live-texture)\/|\/dist\/(icon|avatar|badge|highlight|highlight-mark|image|carousel|grid)\.js$|\/(progress|loop|motion|marquee|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|mask-slide|scroll-past-end|scroll-margin|spring-scroll|truncate|live-viewport|live-texture|desktop|pointer-target)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/adapter-(solidtv|tvstack)\/dist\/links\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group|split-pane|collapsible|color-picker)\.js|\/(packages|@tv-ui)\/app\/dist\//;
+  /\/(input\/(context-menu|touch-menu|edit-menu|tokens)|select\/search|number-input\/scrub|number-scrub|scroll-bar|keyboard\/layouts|keyboard-layouts|edit-commands|text-tokens|image|icon|icons|avatar|badge|tag|label|highlight|carousel|grid-layout|grid-edit|progress|spinner|skeleton|shimmer|motion|alert|empty|overlay|dialog|alert-dialog|sheet|popover|tooltip|notification|toast|focus-mask|marquee|link|split-pane|collapsible|color-picker|tree-view|live-texture)\/|\/dist\/(icon|avatar|badge|highlight|highlight-mark|image|carousel|grid)\.js$|\/(progress|loop|motion|marquee|feedback|scroll|drag-scroll|touch|focus-entry|focus-visible|fixed-focus|mask-slide|scroll-past-end|scroll-margin|spring-scroll|truncate|live-viewport|live-texture|desktop|pointer-target|gestures|zoom-pan)\.js$|\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/adapter-tvstack\/dist\/(overlay|focus-scope|clipboard|paste-files|hover|right-click|reveal)\.js$|\/adapter-(solidtv|tvstack)\/dist\/links\.js$|\/dist\/(tabs|pagination|stepper|menu|sidebar|navigation)\/|\/core\/dist\/(tabs|pagination|stepper|menu|popup|tree|focus-group|split-pane|collapsible|color-picker)\.js|\/(packages|@tv-ui)\/app\/dist\//;
 // Paths of components a plain app does not use: their modules must be shaken out.
 const UNUSED = /\/(radio|slider|rating|select|number-input|otp-input|keyboard)\/|\/core\/dist\/(range|slider|choice|select|number|otp|keyboard)\.js$|\/component\/dist\/theme\/desktop\.js$/;
 // The opt-in keyboard layouts: only an app named keyboard-<something> may hold them (keyboard.tsx,
@@ -93,6 +93,11 @@ const DESKTOP = /\/adapter-(solidtv|tvstack)\/dist\/desktop\.js$|\/base\/dist\/h
 // The adapter's pointer-target extension (a press on a box that is no focusable, a dialog's title
 // region): only pointer-target and tvstack-pointer-target may hold it.
 const POINTER_TARGET = /\/adapter-(solidtv|tvstack)\/dist\/pointer-target\.js$/;
+// The adapter's gestures extension (every finger of a pinch, the mouse and the wheel on a box): only
+// gestures and tvstack-gestures may hold it.
+const GESTURES = /\/adapter-(solidtv|tvstack)\/dist\/gestures\.js$/;
+// The Picture Viewer block and its zoom and pan arithmetic in core: only block-picture-viewer may hold them.
+const PICTURE_VIEWER = /\/block\/dist\/picture-viewer\/|\/core\/dist\/zoom-pan\.js$/;
 // Live resize (`live-viewport`): only live-viewport, tvstack-live-viewport and app-viewport may hold it.
 const LIVE_VIEWPORT = /\/adapter-(solidtv|tvstack)\/dist\/live-viewport\.js$/;
 // Live pixels in a box (the LiveTexture component and the adapters' `live-texture`): only live-texture
@@ -160,6 +165,7 @@ const BLOCK_DEPS = {
   "hero-button": ["hero", "card"],
   "hero-parts": ["hero", "card"],
   "hero-slides": ["hero", "card"],
+  "picture-viewer": ["picture-viewer"],
 };
 // What the opt-in search filters bring: the Tabs (base, styled, core), allowed only in block-search-filters.
 const TABS_CODE = /\/dist\/(tabs|navigation)\/|\/core\/dist\/(tabs|focus-group)\.js$/;
@@ -240,11 +246,14 @@ for (const file of apps) {
     const marquee = name === "block-card-marquee";
     // The hero's button and chips (in its parts) draw the kit's icons, and so does the nav rail's toggle.
     const heroIcons = name === "block-hero-button" || name === "block-hero-parts" || name === "block-nav-layout-rail";
+    // The Picture Viewer draws the kit's icons (the arrows, its close button), reads a finger's touches
+    // with the drag's arithmetic (core's scroll-bar) and follows reduced motion.
+    const viewer = name === "block-picture-viewer";
     // The nav rail follows reduced motion (base's motion module).
     const rail = name === "block-nav-layout-rail";
     // The pages' placeholders are a folder named as the base Skeleton's is.
     const places = name === "block-skeleton";
-    const leaked = paths.filter((m) => FEATURE.test(m) && !(places && m.includes("/block/dist/skeleton/")) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(tabs && TABS_CODE.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(heroIcons && ICON_CODE_ANY.test(m)) && !(rail && /\/base\/dist\/motion\//.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
+    const leaked = paths.filter((m) => FEATURE.test(m) && !(places && m.includes("/block/dist/skeleton/")) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(tabs && TABS_CODE.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(heroIcons && ICON_CODE_ANY.test(m)) && !(viewer && (ICON_CODE_ANY.test(m) || /\/core\/dist\/(scroll-bar\/|zoom-pan\.js$)|\/base\/dist\/motion\//.test(m))) && !(rail && /\/base\/dist\/motion\//.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
     if (leaked.length) errors.push(`${name} contains opt-in Input modules:\n    ${leaked.join("\n    ")}`);
   }
   if (!feature.startsWith("drag-scroll") && !DEFAULTS.test(name)) {
@@ -310,6 +319,14 @@ for (const file of apps) {
   if (feature !== "pointer-target") {
     const held = r.modules.filter((m) => POINTER_TARGET.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains pointer-target code it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (feature !== "gestures") {
+    const held = r.modules.filter((m) => GESTURES.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains gestures code it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (name !== "block-picture-viewer") {
+    const held = r.modules.filter((m) => PICTURE_VIEWER.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains the Picture Viewer it does not import:\n    ${held.join("\n    ")}`);
   }
   if (feature !== "live-texture") {
     const held = r.modules.filter((m) => LIVE_TEXTURE.test(m.replaceAll("\\", "/")));
