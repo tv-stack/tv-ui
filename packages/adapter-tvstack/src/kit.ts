@@ -312,6 +312,8 @@ export interface TvStackInternal {
   addKeyLayer(fn: (e: DomKey) => boolean | void): () => void;
   /** The deepest enabled focusable at a stage point (overlays first). */
   pressableAt(x: number, y: number): Node | null;
+  /** The deepest enabled focusable at a stage point under `node` (an overlay), inert or not. */
+  hitIn(node: Node, x: number, y: number): Node | null;
   /** A pointer event at `p` as a handler of `node` gets it. */
   eventAt(node: Node, p: StagePoint, clicks: number): HostPointerEvent;
   /** A stage point in `node`'s own coordinates. */
@@ -355,6 +357,11 @@ export interface TvStackInternal {
      * core then runs no tween of its own. Not called when motion is off.
      */
     scroll?(list: Node, content: Node, axis: "x" | "y", to: number, step: boolean, animator: Animator): boolean;
+    /**
+     * What the click that ends a press at (x, y) presses, in place of `pressableAt` (the overlay
+     * extension: only in the layer the press went down on).
+     */
+    click?(x: number, y: number): Node | null;
     /** Where a list shows (see {@link ListGeometry}), as the core measured it: an extension may change it (springScroll). */
     geometry?(list: Node, g: ListGeometry): ListGeometry;
   };

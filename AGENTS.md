@@ -313,6 +313,18 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   activated, `Tooltip` cancels any pending delay, hides immediately (no `closeDelay`, fade linger,
   or `skipDelay` carry-over), and stays suppressed while the same focus/hover persists until a fresh
   focus-in or hover-in.
+- A layer with a scrim is modal: the scrim (never inert, from mount to the end of the exit, while the
+  panel goes inert as it leaves) takes every press, hover, cursor, right click, drag, wheel and touch
+  over the app; a `Dialog` with `scrim={false}` keeps a transparent one. A press lands in the layer it
+  went down on: the overlay extension records that layer on the press and the click that ends it
+  presses only there (adapter-solidtv: `pressOf` and `pressHooks.click` in `src/overlay.tsx`, read by
+  the pointer's click through `src/press-hooks.ts`, with `topLayerAt` in `src/layer.ts`;
+  adapter-tvstack: `hooks.click` and the order-5 pointer layer in `src/overlay.ts`, out of the core),
+  so a press on a scrim that closes its dialog presses nothing behind it, even with no exit. The mouse
+  events a browser sends after a tap are that tap's (`tapped`), not a press of their own. `onPressOutside` reaches only the overlays above the one the
+  press lands in (a dialog over a sheet closes alone; adapter-solidtv: `isAbove`), and only for the
+  main button (a right click on a scrim does nothing). A Popover (no scrim) is not modal: a press
+  outside closes it and goes on. Specs `modal:` in `test/features.tsx`.
 - Overlay motion: Dialog and AlertDialog (styled) fade in growing from 96% and Sheet slides in, over
   the theme's `motion` (200 ms, ease-out), the scrim fading with them, and leave in reverse; under
   reduced motion (`useReducedMotion`) they only fade (`packages/base/src/dialog/Dialog.tsx`,

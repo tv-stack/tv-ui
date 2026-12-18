@@ -127,15 +127,19 @@ export interface LayerProps extends OmitProps<FocusScopeProps, "x" | "y" | "widt
   autoHeight?: boolean;
   /** Moves the panel inside its area: where a slide starts from. Give `transition` an `x` or a `y` to animate it. */
   offset?: { x?: number; y?: number };
-  /** A full-stage fill under the panel that keeps the pointer from the app. None when unset. */
+  /**
+   * A full-stage fill under the panel that keeps the pointer from the app: a press, a hover, a drag, the
+   * wheel or a finger over it reaches nothing behind it, from the moment the layer opens to the end of
+   * its exit (`#00000000` for a modal layer that does not dim). None when unset: the layer is not modal.
+   */
   scrim?: Color;
   /** The scrim's opacity, for a fade. Default 1. */
   scrimAlpha?: number;
   /** The scrim's transition. */
   scrimTransition?: Motion;
   /**
-   * False while the layer leaves (its exit runs): focus has gone back and the pointer passes
-   * through. Default `true`.
+   * False while the layer leaves (its exit runs): focus has gone back and the panel lets the pointer
+   * through (the scrim, when there is one, still holds it until it is gone). Default `true`.
    */
   active?: boolean;
   /** Called for Back or Escape left over inside it; the key is consumed. Without it, the key goes on. */
@@ -261,7 +265,9 @@ export function Layer(props: LayerProps): Element {
   return (
     <>
       {props.scrim !== undefined && (
-        <Overlay x={0} y={0} width={viewport().width} height={viewport().height} layer={props.layer} inert={!active()}>
+        // Never inert: from the moment it opens to the end of its exit, the scrim takes every press, hover,
+        // drag and wheel over the app (a dialog is modal), and a press on it reaches only `onPressOutside`.
+        <Overlay x={0} y={0} width={viewport().width} height={viewport().height} layer={props.layer}>
           <Box
             width={viewport().width}
             height={viewport().height}

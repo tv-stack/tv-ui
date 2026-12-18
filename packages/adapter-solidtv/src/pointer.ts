@@ -3,6 +3,7 @@ import { Config, isFocused, rootNode, type ElementNode } from "@solidtv/solid";
 import type { PointerOptions, TargetFilter } from "@tv-ui/base";
 import { clearCursor, cursorArea, setCursor } from "./cursor";
 import { focusNode, hitPath, pressTarget, usePresses } from "./press";
+import { pressHooks } from "./press-hooks";
 
 const WHEEL_THROTTLE = 250;
 const HOVER = "$hover";
@@ -120,7 +121,7 @@ function useHoverAndClick(root: ElementNode, throttle: number, respectClipping: 
     if (e.isTrusted !== false) leave();
   };
   const onClick = (e: MouseEvent) => {
-    if (ignoreTarget?.(e.target)) return;
+    if (ignoreTarget?.(e.target) || pressHooks.click?.(e.clientX, e.clientY) === false) return;
     const node = pressableAt(root, e.clientX, e.clientY, respectClipping);
     if (!node) return;
     runWithOwner(owner, () => {

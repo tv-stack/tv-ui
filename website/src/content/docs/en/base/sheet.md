@@ -83,7 +83,7 @@ As [Dialog](/base/dialog#focus-and-remote-keys). A sheet keeps the arrows by def
 
 ## Mouse and pointer
 
-As [Dialog](/base/dialog#mouse-and-pointer): a press on the scrim closes it.
+As [Dialog](/base/dialog#mouse-and-pointer): a press on the scrim closes it and presses nothing behind it, and a dialog over the sheet closes alone.
 
 ## Touch
 

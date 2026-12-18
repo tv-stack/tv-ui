@@ -231,7 +231,18 @@ When it opens, focus goes to the first focus stop inside it (or the one with `au
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, presses and hover reach the dialog's content only. A press on the scrim, or anywhere outside the panel, calls `onPressOutside` (closing it unless `closeOnPressOutside` is `false`); without a scrim, the app still takes no press while it is open.
+With [`usePointer`](/base/pointer) running, presses and hover reach the dialog's content only: the dialog is modal. A press on the scrim, or anywhere outside the panel, calls `onPressOutside` (closing it unless `closeOnPressOutside` is `false`); without a scrim, the app still takes no press while it is open.
+
+The scrim holds every pointer gesture over the app, from the moment the dialog opens to the end of its exit:
+
+- **Nothing behind is pressed.** The press that closes the dialog ends there: its click, and a drag that follows it, reach nothing behind it, even though the dialog is gone (or leaving) by the time the button comes up. A press lands in the layer it went down on.
+- **No hover and no cursor** behind it, **no right click** (a right click on the scrim neither closes the dialog nor opens a menu behind it), and **no wheel, drag or swipe**: the screen behind keeps its scroll, while the dialog is open and after it closes.
+- **While it leaves**, the panel lets the pointer through but the scrim still holds it, so a second click as it fades presses nothing either.
+- **Stacked layers.** A press on the topmost scrim reaches only the layers above it: a dialog over a sheet closes alone, and the sheet stays until a press on its own scrim.
+
+A [Popover](/base/popover) has no scrim and is not modal: a press outside closes it and goes on to what is under it.
+
+`Layer` does the same for an overlay of your own once it has a `scrim` (`"#00000000"` for a modal layer that does not dim).
 
 ## Touch
 
