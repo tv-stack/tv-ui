@@ -970,13 +970,24 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     return untrack(() => {
       const node = new KitNode();
       made("text", props, node);
+      // The last cut and what it was made of: a change of color, alpha or place (a focus move, a
+      // recycled card) reruns this compute, and must not measure the same text again.
+      let cutOf: unknown[] = [];
+      let cutText = "";
       createRenderEffect(
         () => {
           const c = props.children;
           const text = Array.isArray(c) ? c.join("") : c == null || c === false ? "" : String(c);
+          if (internal.cut) {
+            const of = [text, props.width, props.maxLines, props.fontFamily, props.fontSize, props.truncate];
+            if (of.some((v, i) => v !== cutOf[i])) {
+              cutOf = of;
+              cutText = internal.cut(text, props);
+            }
+          }
           return {
             // With the truncate extension, text cut by maxLines comes as lines that each fit.
-            text: internal.cut ? internal.cut(text, props) : text,
+            text: internal.cut ? cutText : text,
             x: props.x ?? 0,
             y: props.y ?? 0,
             w: props.width,

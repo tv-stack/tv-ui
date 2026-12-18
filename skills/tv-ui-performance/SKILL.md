@@ -148,6 +148,15 @@ A reused row: about 59 ms to update, and 35 ms of frame.
 - **Measure text only when it is needed**: a `Marquee` measures its line only while it is `active`.
 - **Effects and memos per card add up**: running them is 22 of the 59 ms of a reused row. Leave out those
   that only one state needs.
+- **Keep a measure out of an effect that also reads look or place**: a Text's effect reads its color, alpha
+  and place too, and every focus move or reused card reran its cut and measured the same title again (518
+  cuts for 306 titles in one held Down). The adapter keeps the last cut and cuts again only when the text,
+  width, `maxLines`, font or `truncate` changes. A size every card reads (a grid's columns, card width, row
+  height) is a memo, not a getter through merged props.
+- **Pictures, not script, were the cost of a held Down in a grid (TV trace, Chrome 53)**: 7 new posters a
+  step, and a worker's request and the `blob:` decode both cost the page's main thread there (1.85 s of
+  4.5 s). The renderer loads at most 6 pictures at once, the newest first, and never loads one that no node
+  draws by its turn (stack PR #44): 26 of 40 keys became 40 of 40 in LinkFim's Genres grid on TV_KH.
 - **Parts that show on demand are made when asked for** (a dialog: the first time it opens).
 
 ## Measure

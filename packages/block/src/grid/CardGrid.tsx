@@ -123,11 +123,12 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
   const mask = untrack(() => (props.flat ? undefined : props.focusMask));
   const gap = () => gridGap(theme);
   const least = () => props.cardWidth ?? cardSize(props.variant).width;
-  const columns = () => gridColumns(theme, props);
-  const cardWidth = () => gridCardWidth(theme, props);
+  // Memos: every card of every row reads these on each step of a held key, through the merged props.
+  const columns = createMemo(() => gridColumns(theme, props));
+  const cardWidth = createMemo(() => gridCardWidth(theme, props));
   // The column the focus is in, so moving to another row lands in the same column.
   const [column, setColumn] = createSignal(0);
-  const rowHeight = () => cardHeight(theme, props.variant, cardWidth(), props.showText);
+  const rowHeight = createMemo(() => cardHeight(theme, props.variant, cardWidth(), props.showText));
   // The rows, for a scroll bar to follow.
   const [list, setList] = createSignal<HostNode | undefined>(undefined, { ownedWrite: true });
   const ref = (node: HostNode) => {
