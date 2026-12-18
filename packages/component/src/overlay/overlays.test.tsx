@@ -213,8 +213,8 @@ describe("styled Dialog", () => {
     expect(pillBar.props.width).toBe(72);
     expect(pillBar.props.height).toBe(8);
     expect(pillBar.props.y).toBe(16);
-    // Pill retains its rounded capsule radius even when theme.radius.* are 0, and centers on the panel.
-    expect(pillBar.props.radius).toBe(4);
+    // The pill follows the theme's square corners (radius.full 0), and centers on the panel.
+    expect(pillBar.props.radius).toBe(0);
     expect(pillBar.props.color).toBe(zeroRadiusTheme.colors.border);
     expect(pillBar.props.x + pillBar.props.width / 2).toBe(innerWidth / 2);
     // Title column is balanced and centered on the same centerline alongside CloseButton.

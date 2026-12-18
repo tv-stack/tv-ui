@@ -321,7 +321,7 @@ import { dragToClose } from "@tv-ui/component/dialog/drag";
 | `label` | `string` | `"Close"` | What the pill announces; **OK** on it closes. |
 | `color` | `Color` | `colors.border` | The pill's color. |
 | `focusColor` | `Color` | the focus fill | The pill's color while its strip has the focus. |
-| `pill` | `{ width?: number; height?: number }` | `9 × spacing.xs` by `spacing.xs` (`36×4` desktop, `72×8` TV/phone) | The pill's size in stage pixels. |
+| `pill` | `{ width?: number; height?: number; radius?: number }` | `9 × spacing.xs` by `spacing.xs` (`36×4` desktop, `72×8` TV/phone); `radius` half the height, at most the theme's `radius.full` | The pill's size and corner radius in stage pixels: a theme with square corners (`radius.full` 0) gets a square pill. |
 
 With a mouse and no touch screen (`touch: false, pointer: true` here, so it shows on any screen):
 

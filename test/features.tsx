@@ -22,7 +22,7 @@ import { LinkStatus } from "@tv-ui/base/link/status";
 import { dragToClose } from "@tv-ui/base/dialog/drag";
 import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
-import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Dialog as StyledDialog, Select as StyledSelect, ThemeProvider } from "@tv-ui/component";
+import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Progress as StyledProgress, Select as StyledSelect, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
 import { ELLIPSIS, SCROLL_LAG, boundaries, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 
@@ -1202,6 +1202,42 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         await a.mouseUp(headerCenter, pillY + 320);
         await a.wait(300);
         expect(open()).toBe(false);
+        cleanup();
+      }
+    });
+
+    spec("a theme with square corners (radius.full 0) draws the drag pill and every round shape square", async () => {
+      const square = { ...desktopDarkTheme, radius: { sm: 0, md: 0, lg: 0, full: 0 } };
+      for (const theme of [desktopDarkTheme, square]) {
+        let root: HostNode | undefined;
+        let bodyNode: HostNode | undefined;
+        const ui = () => (
+          <ThemeProvider theme={theme}>
+            <Box ref={(n: HostNode) => (root = n)} width={1920} height={1080} direction="column" gap={16}>
+              <StyledSlider label="Volume" defaultValue={40} width={300} />
+              <StyledSwitch label="Loop" defaultPressed />
+              <StyledProgress value={50} width={300} />
+              <StyledBadge>New</StyledBadge>
+              <StyledSpinner />
+              <StyledDialog open width={560} title="Projects" drag={styledDragToClose({ touch: true })}>
+                <Button ref={(n) => (bodyNode = n)} label="Inside" width={120} height={32} />
+              </StyledDialog>
+            </Box>
+          </ThemeProvider>
+        );
+        const a = await mount(ui, ["overlay", "focusScope"]);
+        await a.wait(50);
+        const host = a.host();
+        const walk = (n: HostNode): HostNode[] => [n, ...(host.childNodes!(n) ?? []).flatMap(walk)];
+        let top = bodyNode!;
+        while (host.parentNode!(top)) top = host.parentNode!(top)!;
+        const nodes = [...walk(root!), ...walk(top)];
+        const pill = nodes.find((n) => host.bounds!(n).width === 36 * 2 || host.bounds!(n).width === 36);
+        const radii = nodes.map((n) => a.radius(n));
+        if (theme === square) expect(radii.filter((r) => r > 0)).toEqual([]);
+        // With round corners the pill keeps its round ends, and the round shapes theirs.
+        else expect(radii.some((r) => r > 0)).toBe(true);
+        expect(pill).toBeDefined();
         cleanup();
       }
     });

@@ -1,4 +1,4 @@
-import { focusFill, focusFills, focusRing, borderWidth } from "@tv-ui/core";
+import { roundRadius, focusFill, focusFills, focusRing, borderWidth } from "@tv-ui/core";
 import { merge, omit, untrack, type Accessor, type Element } from "solid-js";
 import {
   Box,
@@ -137,7 +137,7 @@ export function Tabs(props: TabsProps) {
           )}
         </Box>
         {variant() === "underline" && (
-          <Box width={width() + badgeWidth(item)} height={4} radius={2} color={s().selected && !slides ? c.primary : CLEAR} transition={{ color: motion() }} />
+          <Box width={width() + badgeWidth(item)} height={4} radius={roundRadius(theme, 2)} color={s().selected && !slides ? c.primary : CLEAR} transition={{ color: motion() }} />
         )}
       </Box>
     );

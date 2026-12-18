@@ -723,6 +723,12 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `color` (`colors.ring`); the desktop themes set a 1-pixel caret in `colors.foreground`. The base
   Input centers it on the boundary between two characters (`x - floor(width / 2)`); its place comes
   from the adapter's `measureText`, the renderer's own, in the same font as the line's `Text`.
+- A shape the kit draws round (a pill, a knob, a track, a thumb, a dot, a badge) takes its radius
+  through `roundRadius(theme, r)` (core, `packages/core/src/round.ts`; base reads the provided theme
+  with `useRound()`), never as a bare literal: it is never rounder than `radius.full`, so an app
+  whose theme sets every radius to 0 (Reel Studio) gets square shapes everywhere and keeps no round
+  default of the kit. Spec "a theme with square corners (radius.full 0) draws the drag pill and
+  every round shape square" in `test/features.tsx`.
 - Colors are `#rrggbbaa` strings; transparent is `"#00000000"`.
 - Every loading placeholder takes the skeleton color, `skeletonColor(theme)` (`colors.secondary`,
   `packages/core/src/skeleton.ts`, re-exported by `@tv-ui/component`): a Skeleton, the loading

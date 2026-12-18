@@ -81,7 +81,7 @@ Both themes share everything except colors.
 
 | Token | Value |
 | --- | --- |
-| `radius` | `sm` 8, `md` 12, `lg` 20, `full` 999 |
+| `radius` | `sm` 8, `md` 12, `lg` 20, `full` 999. `full` is also the most any round shape the kit draws may take (a drag pill, a slider's track and thumb, a switch, a scroll bar, a toast's bar, a dot, a badge): an app whose theme sets every radius to 0 gets square corners everywhere, with no round default left over (core's `roundRadius`, base's `useRound`). |
 | `spacing` | `xs` 8, `sm` 16, `md` 24, `lg` 40, `xl` 64 |
 | `typography.fontFamily` | `"Roboto"` (load it in your app as your adapter requires; with adapter-solidtv, @solidtv/solid's `loadFonts`) |
 | `typography.sm` / `md` / `lg` | 24/32, 30/40, 40/52 (font size / line height) |

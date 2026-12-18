@@ -14,6 +14,7 @@ import type { Orientation } from "@tv-ui/core";
 import { Box, useHost, type BoxProps, type BoxStyle, type HostNode, type Motion, type OmitProps } from "../host";
 import { DefaultScrollBarContext, type ScrollBarFeature, type ScrollBarSlot } from "../list";
 import { useReducedMotion } from "../motion";
+import { useRound } from "../theme";
 
 export type { ScrollBarShow, ScrollMetrics } from "@tv-ui/core/scroll-bar";
 
@@ -105,6 +106,7 @@ export interface ScrollBarProps extends OmitProps<BoxProps, "children" | "direct
  * it, it draws nothing.
  */
 export function ScrollBar(props: ScrollBarProps): Element {
+  const round = useRound();
   const host = useHost();
   const scroll = host.scroll;
   if (!scroll) return null;
@@ -265,7 +267,7 @@ export function ScrollBar(props: ScrollBarProps): Element {
   };
   // The drawn track and thumb hug the far edge: the right of a vertical bar, the bottom of a row's.
   const edge = () => across() - drawn();
-  const radius = () => drawn() / 2;
+  const radius = () => round(drawn() / 2);
   const ref = (n: HostNode) => {
     setBar(n);
     if (typeof props.ref === "function") (props.ref as (n: HostNode) => void)(n);

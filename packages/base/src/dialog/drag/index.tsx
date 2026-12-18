@@ -1,7 +1,7 @@
 // Drag to close: a pill at the top of a dialog or a sheet that a finger or the mouse drags down. Opt-in: `drag={dragToClose()}` from `@tv-ui/base/dialog/drag`; a dialog without it ships
 // none of it.
 import { createSignal, type Element } from "solid-js";
-import { focusFill, type Color, type Easing } from "@tv-ui/core";
+import { focusFill, roundRadius, type Color, type Easing } from "@tv-ui/core";
 import { Box, Focusable, useFocusVisible, useHost, type HostNode, type HostPointerEvent, type HostPointerUpEvent, type Motion, type Padding } from "../../host";
 import { useProvidedTheme } from "../../theme";
 import type { DialogDrag, DialogDragControl } from "../Dialog";
@@ -31,9 +31,11 @@ export interface DragToCloseOptions {
   focusColor?: Color;
   /**
    * The pill's size in stage pixels. Default: scaled from the theme's `spacing.xs` (`36×4` in
-   * compact desktop themes, `72×8` in 1080p/phone themes or without a theme).
+   * compact desktop themes, `72×8` in 1080p/phone themes or without a theme). Its corner `radius`
+   * defaults to half its height (round ends), at most the theme's `radius.full`, so a theme with
+   * square corners (`radius.full` 0) gets a square pill.
    */
-  pill?: { width?: number; height?: number };
+  pill?: { width?: number; height?: number; radius?: number };
 }
 
 /** How far a flick carries: its speed (pixels per millisecond) times this many milliseconds. */
@@ -154,7 +156,7 @@ function Pill(props: { control: DialogDragControl; options: DragToCloseOptions }
         y={row() - below - pillHeight}
         width={pillWidth}
         height={pillHeight}
-        radius={pillHeight / 2}
+        radius={o.pill?.radius ?? roundRadius(theme, pillHeight / 2)}
         color={
           focused() && visible()
             ? (o.focusColor ?? (theme ? focusFill(theme).fill : "#ffffffcc"))

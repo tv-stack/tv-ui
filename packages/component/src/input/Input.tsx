@@ -1,5 +1,5 @@
 import { createSignal, omit, onCleanup, untrack, type Element } from "solid-js";
-import { textLength, withAlpha, focusRing, noRing, borderWidth, fieldFocusWidth } from "@tv-ui/core";
+import { roundRadius, textLength, withAlpha, focusRing, noRing, borderWidth, fieldFocusWidth } from "@tv-ui/core";
 import {
   Box,
   Button,
@@ -67,10 +67,11 @@ const TRANSPARENT: Color = "#00000000";
 
 /** Three dots that pulse in turn, for `loading`. */
 function Dots(props: { color: Color; size: number }) {
+  const theme = useTheme();
   const [step, setStep] = createSignal(0);
   const timer = setInterval(() => setStep((s) => (s + 1) % 3), 300);
   onCleanup(() => clearInterval(timer));
-  const dot = (i: number) => <Box width={props.size} height={props.size} radius={props.size} color={props.color} alpha={step() === i ? 1 : 0.3} />;
+  const dot = (i: number) => <Box width={props.size} height={props.size} radius={roundRadius(theme, props.size / 2)} color={props.color} alpha={step() === i ? 1 : 0.3} />;
   return (
     <Box direction="row" align="center" gap={props.size / 2} height={props.size}>
       {dot(0)}

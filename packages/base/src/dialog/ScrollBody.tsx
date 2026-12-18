@@ -1,6 +1,7 @@
 import { createSignal, omit, type Element } from "solid-js";
 import type { Color } from "@tv-ui/core";
 import { Box, Focusable, type FocusableProps, type HostKeyEvent, type HostLayout, type HostPointerEvent, type OmitProps } from "../host";
+import { useRound } from "../theme";
 
 export interface ScrollBodyProps
   extends OmitProps<FocusableProps, "children" | "onKeyDown" | "onPointerDown" | "onPointerMove" | "onPointerUp" | "width" | "height"> {
@@ -24,6 +25,7 @@ const clamp = (v: number, max: number) => Math.max(0, Math.min(max, v));
  * buttons); the wheel does the same through the pointer; a mouse or a finger drags it.
  */
 export function ScrollBody(props: ScrollBodyProps): Element {
+  const round = useRound();
   const [y, setY] = createSignal(0);
   const [content, setContent] = createSignal(0);
   const max = () => Math.max(0, content() - props.height);
@@ -71,7 +73,7 @@ export function ScrollBody(props: ScrollBodyProps): Element {
           y={(y() / max()) * (props.height - thumb())}
           width={6}
           height={thumb()}
-          radius={3}
+          radius={round(3)}
           color={props.thumbColor}
         />
       )}
