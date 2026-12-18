@@ -390,7 +390,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   Select: `colors.mutedForeground` at the same width, nothing thicker, no second border), else its
   fill tinted `HOVER_TINT` (12%) toward `colors.foreground`, or `colors.background` for a fill
   already near the foreground (`hoverTint` in `packages/core/src/color.ts`; a transparent fill
-  becomes a faint foreground), else nothing. Cards
+  becomes a faint foreground), else nothing. So a pressable gives its fill through `style`, never
+  as a bare `color` prop, or the hover look never reaches it (a Menu's items: `hoverColor`,
+  `destructiveHoverColor`, a faint `destructive` in the styled kit). A drag handle shows `grab`
+  over it and holds `grabbing` (`host.setCursor`) while it drags (the dialog's pill strip). Cards
   keep their own hover ring (`Card`'s artwork: a tint would not show over a picture). Never make
   hover move focus.
 - The focus look under the pointer is opt-in: the adapter's `focusVisible`
