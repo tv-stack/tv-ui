@@ -1,7 +1,7 @@
-import { For, Show, type Element } from "solid-js";
+import { For, Show, untrack, type Element } from "solid-js";
 import { withAlpha } from "@tv-ui/core";
-import { Box, List, Text, useTheme, useViewport } from "@tv-ui/component";
-import { Artwork } from "../card";
+import { Box, List, Text, useTheme, useViewport, type Color } from "@tv-ui/component";
+import { HeroPicture, type HeroImagePosition } from "./picture";
 import { textOf } from "../shared/style";
 import { HERO_HEIGHT, actionsHeight, heroContentWidth } from "../shared/layout";
 
@@ -9,17 +9,87 @@ import { HERO_HEIGHT, actionsHeight, heroContentWidth } from "../shared/layout";
 // each one wider, so the text side is darkened to about 58% and the shade fades out to the right.
 const STEPS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 
+/** What a {@link HeroSlidesFeature} is given: the banner's props, its size, its accent and its row's width. */
+export interface HeroSlidesContext {
+  props: HeroBannerProps;
+  width: () => number;
+  height: () => number;
+  /** The width of the actions' row: the banner's less its insets. */
+  rowWidth: () => number;
+  accent: () => Color;
+}
+
+/** The parts a {@link HeroSlidesFeature} adds to the banner. */
+export interface HeroSlidesParts {
+  /** Drawn in place of the backdrop: the slide's picture, the one before it kept under it until the new one is in. */
+  backdrop: Element;
+  /** Draws the actions' row with what goes under it: the dots and the thumbnails. */
+  actions: (row: Element) => Element;
+  /** Wraps the banner's text and controls: the swipe surface and the box the focus is looked for in. */
+  wrap: (content: Element) => Element;
+}
+
+/** Slides for a {@link HeroBanner}: `heroSlides()` from `@tv-ui/block/hero/slides`. */
+export type HeroSlidesFeature = (context: HeroSlidesContext) => HeroSlidesParts;
+
 export interface HeroBannerProps {
+  /** The title, drawn big (up to two lines) unless `logo` is set. */
   title: string;
-  /** Backdrop image URL (16:9). */
+  /**
+   * Backdrop image URL. It covers the banner with its own shape kept (never stretched), cut where it
+   * overflows, the part at `imagePosition` kept in view.
+   */
   image?: string;
+  /** The point of the backdrop kept in view when the banner cuts it: `{ x, y }`, 0 to 1 from its left and top edges. Default `{ x: 1, y: 0 }`, its top right. */
+  imagePosition?: HeroImagePosition;
+  /**
+   * Drawn over the banner's top, its backdrop reaching up under it with a scrim from the top edge:
+   * the screen's menu bar (`NavLayout`'s `first`), so the picture fills the screen's top. Up from the
+   * banner's content goes to it, Down comes back.
+   */
+  header?: Element;
+  /** Drawn in place of `image`, under the scrims: a muted trailer (a `LiveTexture` of a video). */
+  backdrop?: Element;
   /** A short line above the title: "New season", "Featured". */
   eyebrow?: string;
-  /** Facts shown in one line under the title, joined by " · ": year, rating, runtime, genre. */
+  /** A line above the title: a `HeroRank` from `@tv-ui/block/hero/parts` (a "TOP 10" badge and "#1 in Action today"). */
+  rank?: Element;
+  /** Drawn in place of the title: a `HeroLogo` from `@tv-ui/block/hero/parts` (the title's art, the title again while it cannot show). */
+  logo?: Element;
+  /** Facts shown in one line under the title, joined by " · ": year, country, runtime, age rating. */
   meta?: readonly string[];
+  /** A row under the facts: `HeroChips` of `HeroChip`s from `@tv-ui/block/hero/parts` (a rating, the picture's quality, the sound). */
+  chips?: Element;
   description?: string;
-  /** The buttons (usually kit `Button`s). They sit in a horizontal `List`: Left and Right move between them. */
+  /** The most lines the description takes before it ends with "…". Default 3. */
+  descriptionLines?: number;
+  /** The buttons (kit `Button`s, or `HeroButton`s from `@tv-ui/block/hero/button`). They sit in a horizontal `List`: Left and Right move between them. */
   actions?: Element;
+  /**
+   * At the right end of the actions' row, which then spans the banner: a `HeroAside` from
+   * `@tv-ui/block/hero/parts` (a mute button and the age rating). Right from the last action goes to
+   * what it holds that takes focus.
+   */
+  aside?: Element;
+  /** The badge, the current dot, the current thumbnail's frame. Default the theme's `colors.ring`. */
+  accent?: Color;
+  /**
+   * Slides: dots, thumbnails, swipes and turning on by itself, from `heroSlides()` in
+   * `@tv-ui/block/hero/slides`. Without it the next five props do nothing. Read once.
+   */
+  slides?: HeroSlidesFeature;
+  /** The slide shown (controlled). The app draws the banner's other props for it. */
+  index?: number;
+  /** The slide shown first when `index` is not set. Default 0. */
+  defaultIndex?: number;
+  /** Called with the slide the user (OK on a thumbnail, a swipe) or the timer turns to. */
+  onIndexChange?: (index: number) => void;
+  /** How many slides. Default the number of `thumbnails`. */
+  count?: number;
+  /** One picture per slide (16:9), drawn as a row of focusable thumbnails: OK or a click turns to its slide. */
+  thumbnails?: readonly string[];
+  /** Turns to the next slide every this many milliseconds, while the focus is not in the banner. Default off. */
+  interval?: number;
   /** Default: The stage's width (`useViewport`): 1920 on a TV. */
   width?: number;
   /** Default 640. */
@@ -31,8 +101,9 @@ export interface HeroBannerProps {
 }
 
 /**
- * The featured title at the top of a screen: a full-bleed backdrop under a scrim, an eyebrow, a big
- * title, a facts line, a short description and a row of actions.
+ * The featured title at the top of a screen: a full-bleed backdrop under a scrim, an eyebrow, a
+ * rank, a big title (or its logo), a facts line, chips, a short description and a row of actions
+ * with an aside at its end; with `slides`, dots and thumbnails to turn between featured titles.
  */
 export function HeroBanner(props: HeroBannerProps) {
   const theme = useTheme();
@@ -41,9 +112,65 @@ export function HeroBanner(props: HeroBannerProps) {
   const height = () => props.height ?? HERO_HEIGHT;
   const inset = theme.spacing.xl;
   const contentWidth = () => heroContentWidth(theme, width(), props.contentWidth);
+  const rowWidth = () => width() - 2 * inset;
+  const slides = untrack(() => props.slides?.({ props, width, height, rowWidth, accent: () => props.accent ?? theme.colors.ring }));
+  // The actions' row spans the banner when something sits at its end or under it.
+  const wide = () => !!(slides || props.aside);
+  const actions = () => (
+    <Show when={props.actions}>
+      <List autofocus={props.autofocus} height={actionsHeight(theme)} align="center">
+        {props.actions}
+      </List>
+    </Show>
+  );
+  const row = () => (
+    <Show when={props.aside} fallback={actions()}>
+      <List width={rowWidth()} height={actionsHeight(theme)} justify="space-between" align="center">
+        {actions()}
+        {props.aside}
+      </List>
+    </Show>
+  );
+  const content = (
+    <Box x={inset} y={inset} width={wide() ? rowWidth() : contentWidth()} height={height() - 2 * inset} direction="column" justify="end" gap={theme.spacing.sm}>
+      <Show when={props.eyebrow}>
+        <Text {...textOf(theme, "sm", theme.colors.mutedForeground)}>{props.eyebrow!.toUpperCase()}</Text>
+      </Show>
+      {props.rank}
+      <Show
+        when={props.logo}
+        fallback={
+          <Text {...textOf(theme, "display")} width={contentWidth()} maxLines={2}>
+            {props.title}
+          </Text>
+        }
+      >
+        {props.logo}
+      </Show>
+      <Show when={props.meta?.length}>
+        <Text {...textOf(theme, "sm", theme.colors.mutedForeground)}>{props.meta!.join(" · ")}</Text>
+      </Show>
+      {props.chips}
+      <Show when={props.description}>
+        <Text {...textOf(theme, "md")} width={contentWidth()} maxLines={props.descriptionLines ?? 3}>
+          {props.description}
+        </Text>
+      </Show>
+      {slides ? slides.actions(row()) : row()}
+    </Box>
+  );
   return (
     <Box width={width()} height={height()}>
-      <Artwork src={props.image} width={width()} height={height()} radius={0} color={theme.colors.surface} />
+      <Show
+        when={slides?.backdrop ?? props.backdrop}
+        fallback={
+          <Box width={width()} height={height()} color={theme.colors.surface}>
+            <HeroPicture src={props.image} width={width()} height={height()} position={props.imagePosition} />
+          </Box>
+        }
+      >
+        {slides?.backdrop ?? props.backdrop}
+      </Show>
       {/*
         Scrims keep the text readable on any backdrop. The host components have no gradient, so each
         is a stack of bands that fade out in steps: from the left edge behind the text, and from the
@@ -55,27 +182,19 @@ export function HeroBanner(props: HeroBannerProps) {
       <For each={STEPS}>
         {(i) => <Box y={height() - ((i + 1) * theme.spacing.lg) / 2} width={width()} height={((i + 1) * theme.spacing.lg) / 2} color={withAlpha(theme.colors.background, 0.065)} />}
       </For>
-      <Box x={inset} y={inset} width={contentWidth()} height={height() - 2 * inset} direction="column" justify="end" gap={theme.spacing.sm}>
-        <Show when={props.eyebrow}>
-          <Text {...textOf(theme, "sm", theme.colors.mutedForeground)}>{props.eyebrow!.toUpperCase()}</Text>
-        </Show>
-        <Text {...textOf(theme, "display")} width={contentWidth()} maxLines={2}>
-          {props.title}
-        </Text>
-        <Show when={props.meta?.length}>
-          <Text {...textOf(theme, "sm", theme.colors.mutedForeground)}>{props.meta!.join(" · ")}</Text>
-        </Show>
-        <Show when={props.description}>
-          <Text {...textOf(theme, "md")} width={contentWidth()} maxLines={3}>
-            {props.description}
-          </Text>
-        </Show>
-        <Show when={props.actions}>
-          <List autofocus={props.autofocus} height={actionsHeight(theme)} align="center">
-            {props.actions}
-          </List>
-        </Show>
-      </Box>
+      <Show when={props.header} fallback={slides ? slides.wrap(content) : content}>
+        {/* The header's own scrim, from the top edge; the header takes no room, so the content stays where it rests. */}
+        <For each={STEPS}>{(i) => <Box width={width()} height={((i + 1) * theme.spacing.lg) / 2} color={withAlpha(theme.colors.background, 0.065)} />}</For>
+        {/* The content is selected: focus coming from a row below lands on the actions, never the bar. */}
+        <List orientation="vertical" gap={0} width={width()} height={height()} scroll="none" selected={1}>
+          <Box width={width()} height={0}>
+            {props.header}
+          </Box>
+          <Box width={width()} height={height()}>
+            {slides ? slides.wrap(content) : content}
+          </Box>
+        </List>
+      </Show>
     </Box>
   );
 }

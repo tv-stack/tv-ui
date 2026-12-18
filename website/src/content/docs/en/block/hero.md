@@ -1,16 +1,26 @@
 ---
 title: HeroBanner
-description: The featured title at the top of a screen, with its actions.
+description: The featured title at the top of a screen, with its actions, and slides to turn between featured titles.
 group: Block
 order: 43
 ---
 
-`HeroBanner` shows one featured title across the top of a screen: a full-bleed backdrop under a scrim, an eyebrow line, a big title, a line of facts, a short description and a row of actions (usually [Buttons](/components/button)).
+`HeroBanner` shows one featured title across the top of a screen: a full-bleed backdrop under a scrim, an eyebrow line, a big title, a line of facts, a short description and a row of actions (usually [Buttons](/components/button)). Its richer parts are opt-in: a rank line with a badge, the title's logo, chips, round buttons with icons, an age rating at the end of the actions' row, and slides with dots, thumbnails, swipes and a timer. A banner that uses none of them ships none of their code.
 
 ## Import
 
 ```tsx
 import { HeroBanner, metaLine } from "@tv-ui/block/hero";
+// Opt-in parts, each its own subpath:
+import {
+  HeroAside,
+  HeroChip,
+  HeroChips,
+  HeroLogo,
+  HeroRank,
+} from "@tv-ui/block/hero/parts";
+import { HeroButton } from "@tv-ui/block/hero/button";
+import { heroSlides } from "@tv-ui/block/hero/slides";
 ```
 
 ## Usage
@@ -38,35 +48,163 @@ import { HeroBanner, metaLine } from "@tv-ui/block/hero";
 
 `metaLine(facts)` joins facts the way the banner does, leaving out empty ones: `metaLine(["2024", undefined, "PG"])` is `"2024 · PG"`.
 
+## Billboard with slides
+
+The banner as a home screen's billboard: a rank with a badge, the title's logo, chips, buttons with icons, a mute button and the age rating at the end of the actions' row, and slides. Down goes from the buttons to the thumbnails; OK on one, a swipe or a drag sideways turns the slide; it turns by itself every 8 seconds while the focus is elsewhere.
+
+<tv-preview name="block/hero/billboard"></tv-preview>
+
+```tsx
+const [index, setIndex] = createSignal(0);
+const item = () => featured[index()];
+
+<HeroBanner
+  autofocus
+  accent="#f5a524ff"
+  title={item().title}
+  image={item().backdrop}
+  rank={
+    <HeroRank badge="TOP 10" color="#f5a524ff">
+      {`#${index() + 1} in Drama today`}
+    </HeroRank>
+  }
+  logo={<HeroLogo src={item().logo} title={item().title} height={160} />}
+  meta={[item().year, item().country, item().runtime, item().age]}
+  chips={
+    <HeroChips>
+      <HeroChip icon={star} iconFill iconColor="#f5a524ff">
+        {item().rating}
+      </HeroChip>
+      <HeroChip color="#f5a524ff">4K</HeroChip>
+      <HeroChip icon={monitor}>HDR</HeroChip>
+      <HeroChip>Multi-language</HeroChip>
+      <HeroChip icon={mic}>Dubbed</HeroChip>
+    </HeroChips>
+  }
+  description={item().description}
+  descriptionLines={2}
+  actions={
+    <>
+      <HeroButton icon={play} iconFill onPress={watch}>
+        Watch now
+      </HeroButton>
+      <HeroButton variant="secondary" icon={info} onPress={openDetails}>
+        Details
+      </HeroButton>
+      <HeroButton variant="secondary" icon={heart} label="Add to my list" />
+    </>
+  }
+  aside={
+    <HeroAside ageRating={item().age}>
+      <HeroButton
+        variant="secondary"
+        icon={muted() ? volumeX : volume2}
+        label={muted() ? "Sound on" : "Sound off"}
+        onPress={() => setMuted(!muted())}
+      />
+    </HeroAside>
+  }
+  slides={heroSlides()}
+  thumbnails={featured.map((f) => f.thumbnail)}
+  index={index()}
+  onIndexChange={setIndex}
+  interval={8000}
+/>;
+```
+
+The icons are the kit's own, from `@tv-ui/core/icons` (they draw with the adapter's images: `@tv-ui/app` turns them on). The banner draws the slide `index` says: the app gives it that slide's title, backdrop and parts.
+
 ## Props
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `title` | `string` | required | The big title (up to two lines). |
-| `image` | `string` | | Backdrop URL (16:9). |
+| `title` | `string` | required | The big title (up to two lines), unless `logo` is set. |
+| `image` | `string` | | Backdrop URL. It covers the banner with its own shape kept, never stretched: scaled until it fills both ways, then cut where it overflows, at every stage size. |
+| `imagePosition` | `{ x: number; y: number }` | `{ x: 1, y: 0 }` | Which part of the backdrop stays in view when it is cut: `0` keeps the left (top) edge, `1` the right (bottom), `0.5` the middle. The default keeps the top right, where a billboard's picture puts its subject. |
+| `backdrop` | `Element` | | Drawn in place of `image`, under the scrims: a muted trailer, a [LiveTexture](/components/live-texture) of a video. |
+| `header` | `Element` | | Drawn over the banner's top, above the picture and a scrim of its own: the screen's menu bar, so the backdrop runs up under it (see [Under the menu bar](#under-the-menu-bar)). **Up** from the banner's content goes to it, **Down** comes back. |
 | `eyebrow` | `string` | | A short line above the title, drawn in capitals. |
+| `rank` | `Element` | | A line above the title: a `HeroRank`. |
+| `logo` | `Element` | | Drawn in place of the title: a `HeroLogo`. |
 | `meta` | `readonly string[]` | | Facts in one line, joined by " · ". |
-| `description` | `string` | | Up to three lines. |
+| `chips` | `Element` | | A row under the facts: `HeroChips` of `HeroChip`s. |
+| `description` | `string` | | Ends with "…" after `descriptionLines` lines. |
+| `descriptionLines` | `number` | `3` | |
 | `actions` | `Element` | | The buttons, laid out in a horizontal `List`. |
+| `aside` | `Element` | | At the right end of the actions' row, which then spans the banner: a `HeroAside`. |
+| `accent` | `Color` | `colors.ring` | The current dot and the current thumbnail's ring. |
+| `slides` | `HeroSlidesFeature` | | `heroSlides()`: dots, thumbnails, swipes and the timer. Read once. |
+| `index` | `number` | | The slide shown (controlled). |
+| `defaultIndex` | `number` | `0` | The slide shown first when `index` is not set. |
+| `onIndexChange` | `(index: number) => void` | | Called with the slide a thumbnail, a swipe or the timer turns to. |
+| `count` | `number` | the number of `thumbnails` | How many slides. |
+| `thumbnails` | `readonly string[]` | | One picture per slide (16:9), drawn as a row of focusable thumbnails. |
+| `interval` | `number` | off | Turns to the next slide every this many milliseconds while the focus is not in the banner. |
 | `autofocus` | `boolean` | `false` | The actions take focus when the banner mounts. |
 | `width` | `number` | the stage's width | `useViewport()`: 1920 on a TV, the window's on a desktop app that grows its stage. |
 | `height` | `number` | `640` | |
 | `contentWidth` | `number` | `960`, or the banner's width less its insets when narrower | Width of the text column. On a narrow stage (a phone's), it shrinks to fit. |
 
+Without `slides`, `index`, `defaultIndex`, `onIndexChange`, `count`, `thumbnails` and `interval` do nothing. The column rests on the banner's bottom inset: give the banner the height its parts need (a billboard with a logo, chips and thumbnails takes about 760 at 1080p with two lines of description).
+
+## Under the menu bar
+
+On a home screen the billboard starts at the top of the screen and the menu bar lies over its picture, with no band of plain background above it. [NavLayout](/blocks/nav-layout)'s `first` hands its bar to the page's first row, and the banner draws it as its `header`, after the picture, under a short scrim that keeps the menu readable:
+
+```tsx
+<NavLayout
+  items={items}
+  value={section()}
+  onValueChange={setSection}
+  first={(bar) => <HeroBanner height={860} header={bar} {...billboard} />}
+>
+  <ContentRail title="Trending" items={trending} />
+</NavLayout>;
+```
+
+Give the banner the bar's height on top of what its parts need. The focus still goes from the bar down into the banner and back up.
+
+## Parts
+
+### HeroRank
+
+A small badge in `color` (default `colors.ring`) and a line: `<HeroRank badge="TOP 10">#1 in Action today</HeroRank>`.
+
+### HeroLogo
+
+The title's art, a picture with a transparent background, fitted in `width` x `height` (default 640, or the text column when narrower, by 200) and resting on the box's bottom left corner. The box keeps its size, so nothing moves when the picture comes; the picture shows once its size is known. While the adapter draws no images, while there is no `src` and when it fails, it draws `title` as the banner does. An SVG is known by its address (`.svg`, `data:image/svg+xml`); `svg` says so for any other.
+
+### HeroChip and HeroChips
+
+A thin frame with a small radius around a text (`children`), a vector `icon` (with `iconColor` and `iconFill`), a picture of its own (`image`, `imageWidth`: a sound or a picture format's mark), or both. `color` highlights it: frame and text in that color. `HeroChips` lays them out in a row. Chips are not focusable.
+
+### HeroButton
+
+A button as tall as the actions' row: its text with an `icon` before it, or a round icon alone (give it a `label`). `variant` `"primary"` (default) is the theme's `colors.primary` with `primaryForeground` text, white with dark text in the dark theme; `"secondary"` is a dark see-through fill. `iconFill` fills the icon's shapes (a heart once the title is in the list).
+
+### HeroAside
+
+The end of the actions' row: its children (controls, such as a round mute button) in a horizontal list, then `ageRating` past a thin divider.
+
+### heroSlides
+
+`heroSlides({ swipe, dots, label })`: `swipe` (default `true`) turns the slide on a swipe or a drag sideways; `dots` (default `true`) draws one dot per slide, the current one a long pill in `accent`; `label(index, count)` is what a thumbnail announces (default "Slide 2 of 5"). It also keeps the last backdrop under the next one until that one is in, so there is no empty frame between slides.
+
 ## Focus and remote keys
 
-- The actions are a horizontal [List](/components/list): **Left / Right** move between them, **Enter** presses one.
-- Put the banner and the rails below it in a vertical `List`: **Down** goes from the actions to the first rail, **Up** back.
-- The rest of the banner is not focusable.
+- The actions are a horizontal [List](/components/list): **Left / Right** move between them, **Enter** presses one. With an `aside`, **Right** from the last action goes on to its controls (the mute button).
+- With `slides` and `thumbnails`, the actions' row and the thumbnails are a vertical list: **Down** goes to the thumbnails (landing on the current slide's), **Up** back to the button that had the focus. **Left / Right** move between thumbnails and **Enter** turns to that slide. A thumbnail shows one ring at a time: the focused one the picture's ring (no gap, no scale), the current slide's a ring in the accent while it does not hold the focus. The dots are not focusable.
+- The timer waits while the focus is anywhere in the banner, and while a finger or the mouse is down on it. It needs the adapter's `activeNode` and `parentNode` (its `focusScope` extension, on with `@tv-ui/app`).
+- Put the banner and the rails below it in a vertical `List`: **Down** goes from the bottom of the banner to the first rail, **Up** back.
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, hovering an action shows its hover look and a click focuses and presses it. The banner itself takes no pointer input.
+With [`usePointer`](/base/pointer) running, hovering a button shows its hover look and a thumbnail a thin ring in `mutedForeground`, and a click focuses and presses it: on a thumbnail, it turns to that slide. Hover never moves the focus. With `slides`, a swipe sideways over the banner (a finger moving more than 64 pixels, mostly sideways) or a drag with the mouse turns the slide: to the left, the next; to the right, the one before. A move mostly up or down is left to the page, which scrolls; a tap on the backdrop turns nothing and leaves the focus where it was.
 
 ## Accessibility
 
-Each action announces its own label. The banner's text is drawn, not announced: give the main action a label that names the title when it helps, such as `label="Play The Glass Orchard"`.
+Each action announces its own label; a round `HeroButton` has no text, so give it a `label`. A thumbnail announces its place and whether it is the current slide ("Slide 2 of 5, selected"). The banner's text is drawn, not announced: give the main action a label that names the title when it helps, such as `label="Play The Glass Orchard"`.
 
 ## Theme tokens
 
-`colors.background` (scrims: twelve stepped bands of 7% on the left and 6.5% at the bottom, as the host components have no gradient), `surface` (backdrop placeholder), `foreground`, `mutedForeground`; `typography.lg` (the title, ×1.6), `md`, `sm`; `spacing.xl` (insets), `sm`.
+`colors.background` (scrims: twelve stepped bands of 7% on the left and 6.5% at the bottom, as the host components have no gradient), `surface` (backdrop placeholder), `foreground`, `mutedForeground`, `primary` and `primaryForeground` (a primary `HeroButton`), `secondary` (a secondary one, at 72%), `ring` (the default accent), `focus` and `focusForeground` (a focused button, the badge's text); `typography.lg` (the title, ×1.6), `md`, `sm`; `spacing.xl` (insets), `md`, `sm`, `xs`; `radius.md`, `sm`; `focus.ringWidth` (the thumbnails' focus and accent rings); `borderWidth` (a chip's frame, at half; a thumbnail's hover ring).

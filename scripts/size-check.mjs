@@ -12,8 +12,9 @@
 // - Each block app (block-<name>.tsx) imports one block of @tv-ui/block: it may contain only that
 //   block's modules and those of the blocks it is built from (BLOCK_DEPS), and no opt-in Input
 //   module. block-root-hero imports the hero from the package root, to show the root tree-shakes the same.
-//   An opt-in module of a block (pointer-seek, search/keyboard, card/shimmer, card/marquee) may appear only in the app named after
-//   it (block-player-controls-pointer-seek, block-search-keyboard, block-card-shimmer, block-card-marquee), and a
+//   An opt-in module of a block (pointer-seek, search/keyboard, card/shimmer, card/marquee, hero/button, hero/parts,
+//   hero/slides) may appear only in the app named after it (block-player-controls-pointer-seek, block-search-keyboard,
+//   block-card-shimmer, block-card-marquee, block-hero-button, block-hero-parts, block-hero-slides), and a
 //   block's scroll bar only in a block app named <block>-scroll-bar.
 // - plain-tvstack is the plain styled Input on @tv-ui/adapter-tvstack: it holds none of that adapter's
 //   extensions (one opt-in subpath each) and is held to the baseline too. Each tvstack-<name> app adds
@@ -141,9 +142,12 @@ const BLOCK_DEPS = {
   "rail-focus-mask": ["rail", "card"],
   "card-shimmer": ["card"],
   "card-marquee": ["card"],
+  "hero-button": ["hero", "card"],
+  "hero-parts": ["hero", "card"],
+  "hero-slides": ["hero", "card"],
 };
 // Opt-in modules inside a block: absent from every block app but the one named after it.
-const BLOCK_OPT_IN = /\/block\/dist\/(?:player-controls\/(pointer-seek)|search\/(keyboard)|card\/(shimmer|marquee))\//;
+const BLOCK_OPT_IN = /\/block\/dist\/(?:player-controls\/(pointer-seek)|search\/(keyboard)|card\/(shimmer|marquee)|hero\/(button|parts|slides))\//;
 // What a block's scroll bar brings (the bar, the adapter's scroll module, the reduced-motion check):
 // allowed only in a block app named <block>-scroll-bar.
 const SCROLL_BAR_CODE = /\/scroll-bar\/|\/adapter-solidtv\/dist\/(scroll|motion|reveal|view)\.js$|\/base\/dist\/motion\//;
@@ -153,6 +157,9 @@ const SHIMMER_CODE = /\/block\/dist\/card\/shimmer\/|\/base\/dist\/(skeleton|mot
 // What the card's opt-in title marquee brings (the Marquee, its clock, the reduced-motion and
 // focus-visible checks): allowed only in block-card-marquee.
 const MARQUEE_CODE = /\/block\/dist\/card\/marquee\/|\/(base|component)\/dist\/marquee\/|\/base\/dist\/motion\/|\/core\/dist\/(marquee|loop)\.js$/;
+// The icon code the hero's button and chips bring (the Icon component, base and styled, and the icons they draw):
+// allowed only in block-hero-button and block-hero-parts.
+const ICON_CODE_ANY = /\/(base|component)\/dist\/icon\/|\/core\/dist\/(icons\/|icon\.js$)/;
 const BLOCK_MODULE = /\/block\/dist\/(?:([^/]+)\/)?[^/]+\.js$/;
 
 async function measure(file) {
@@ -202,7 +209,7 @@ for (const file of apps) {
     if (extra.length) errors.push(`${name} contains other blocks' modules:\n    ${extra.join("\n    ")}`);
     const optIn = paths.filter((m) => {
       const hit = BLOCK_OPT_IN.exec(m);
-      return hit && !block.endsWith(`-${hit[1] ?? hit[2] ?? hit[3]}`);
+      return hit && !block.endsWith(`-${hit[1] ?? hit[2] ?? hit[3] ?? hit[4]}`);
     });
     if (optIn.length) errors.push(`${name} contains an opt-in block module it does not import:\n    ${optIn.join("\n    ")}`);
     const bar = block.endsWith("-scroll-bar");
@@ -212,9 +219,11 @@ for (const file of apps) {
     const mask = block.endsWith("-focus-mask");
     const shimmer = name === "block-card-shimmer";
     const marquee = name === "block-card-marquee";
+    // The hero's button and chips (in its parts) draw the kit's icons.
+    const heroIcons = name === "block-hero-button" || name === "block-hero-parts";
     // The pages' placeholders are a folder named as the base Skeleton's is.
     const places = name === "block-skeleton";
-    const leaked = paths.filter((m) => FEATURE.test(m) && !(places && m.includes("/block/dist/skeleton/")) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
+    const leaked = paths.filter((m) => FEATURE.test(m) && !(places && m.includes("/block/dist/skeleton/")) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(heroIcons && ICON_CODE_ANY.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
     if (leaked.length) errors.push(`${name} contains opt-in Input modules:\n    ${leaked.join("\n    ")}`);
   }
   if (!feature.startsWith("drag-scroll") && !DEFAULTS.test(name)) {

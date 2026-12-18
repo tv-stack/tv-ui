@@ -56,7 +56,8 @@ const width = navPageWidth(position(), stage.width);
 | `gap` | `number` | `spacing.md` | Khoảng cách giữa các hàng của trang. |
 | `scrollBar` | `ScrollBarFeature` | thanh cuộn mặc định của app | Thanh cuộn của trang, cho con trỏ. |
 | `scrollMargin` | `number \| { start?: number; end?: number }` | | Khoảng trang chừa phía trên (`start`) và phía dưới (`end`) hàng có focus khi remote cuộn nó: thấy một phần hàng kế tiếp, chỗ cho tiêu đề của một rail. Cần extension `scrollMargin` của adapter. Xem [Khoảng chừa khi cuộn](/base/list#khoảng-chừa-khi-cuộn). |
-| `children` | `Element` | bắt buộc | Các hàng của trang. |
+| `children` | `Element` | | Các hàng của trang. |
+| `first` | `(bar: Element \| undefined) => Element` | | Hàng đầu tiên của trang, được trao thanh menu để tự vẽ đè lên mình: `header` của một [HeroBanner](/blocks/hero), để ảnh của nó chạy lên tới dưới menu. Khi menu ở bên trái, nó không nằm trong trang, và hàng này được trao `undefined`. |
 
 `navPageWidth(position, width)` trả về chiều rộng của trang bên cạnh menu ở `position` trên một stage rộng `width`.
 

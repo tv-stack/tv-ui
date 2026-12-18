@@ -11,6 +11,9 @@ import { ScrollBar, ScrollBarProvider, scrollBar } from "@tv-ui/base/scroll-bar"
 import { tabsIndicator } from "@tv-ui/base/tabs/indicator";
 import { CardGrid } from "@tv-ui/block/grid";
 import { HeroBanner } from "@tv-ui/block/hero";
+import { HeroButton } from "@tv-ui/block/hero/button";
+import { HeroAside, HeroChip, HeroChips, HeroLogo, HeroRank } from "@tv-ui/block/hero/parts";
+import { heroSlides } from "@tv-ui/block/hero/slides";
 import { ContentRail } from "@tv-ui/block/rail";
 import { SearchPanel } from "@tv-ui/block/search";
 import { CardPlace, GridSkeleton, HeroSkeleton, RailSkeleton, SearchSkeleton, TitleDetailSkeleton } from "@tv-ui/block/skeleton";
@@ -3499,6 +3502,51 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       ["ArrowUp", "R0C0", 0],
     ];
 
+    spec("scrollMargin: centred, a first row that fits in the view (a billboard) keeps the page at its start while the focus moves in it", async () => {
+      const refs = { page: undefined as HostNode | undefined, top: undefined as HostNode | undefined };
+      const buttons = (label: string, height: number, ref?: (n: HostNode) => void) => (
+        <List orientation="horizontal" gap={24} width={1800} height={height}>
+          {Array.from({ length: 3 }, (_, j) => (
+            <Button ref={(n) => j === 0 && ref?.(n)} label={`${label}.${j}`} width={280} height={height} />
+          ))}
+        </List>
+      );
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (refs.page = n)} orientation="vertical" gap={40} width={1920} height={4000} scroll="edge" scrollMargin={centred}>
+            {/* An 860 tall billboard: its actions and its thumbnails low in it, in a vertical list of their own. */}
+            <Box width={1920} height={860}>
+              <List orientation="vertical" y={600} gap={24} width={1800}>
+                {buttons("Action", 64, (n) => (refs.top = n))}
+                {buttons("Thumb", 90)}
+              </List>
+            </Box>
+            {buttons("R1", 400)}
+            {buttons("R2", 400)}
+            {buttons("R3", 400)}
+          </List>
+        </Box>
+      );
+      const a = await mount(ui, ["scrollMargin", "scroll"]);
+      await a.layout();
+      await a.focus(refs.top!);
+      const m = metricsOf(a, refs.page!);
+      // In the billboard the page stays at its start: its rows would each be centred past it otherwise.
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Thumb.0");
+      expect(m.get().offset).toBeCloseTo(0, 0);
+      await a.key("ArrowRight");
+      expect(m.get().offset).toBeCloseTo(0, 0);
+      // The rows after it are centred as always (R1 at 900, 400 tall: its middle at 540).
+      await a.key("ArrowDown");
+      expect(a.focused()).toMatch(/^R1\./);
+      expect(m.get().offset).toBeCloseTo(560, 0);
+      await a.key("ArrowUp");
+      expect(a.focused()).toMatch(/^Thumb\./);
+      expect(m.get().offset).toBeCloseTo(0, 0);
+      cleanup();
+    });
+
     // Rails (0 and 440, 400 tall), a list of 10 rows (135 tall, 16 apart) with no height of its own in a
     // clip box that shows 4 of them (880 to 1468), a grid of 3 rows (1508, 1785 and 2062, 237 tall), and
     // rails again (2339 and on). The list scrolls itself in its box, by at most 906: 6 rows.
@@ -4413,6 +4461,28 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           () => <HeroBanner width={1920} height={600} title="Title" meta={["2026"]} description="One line" actions={button()} />,
           () => <HeroSkeleton width={1920} height={600} lines={1} actions={[180]} />,
         ],
+        slides: [
+          () => (
+            <HeroBanner
+              width={1920}
+              height={1080}
+              title="Title"
+              rank={<HeroRank badge="TOP 10">#1 today</HeroRank>}
+              logo={<HeroLogo src="logo.png" title="Title" />}
+              meta={["2026"]}
+              chips={
+                <HeroChips>
+                  <HeroChip>4K</HeroChip>
+                </HeroChips>
+              }
+              description="One line"
+              actions={button()}
+              slides={heroSlides()}
+              thumbnails={["a.jpg", "b.jpg", "c.jpg"]}
+            />
+          ),
+          () => <HeroSkeleton width={1920} height={1080} lines={1} actions={[180]} rank logo chips thumbnails={3} />,
+        ],
         title: [
           () => <TitleDetail width={1920} height={1080} poster="p.jpg" title="Title" meta={["2026"]} tags={["Action"]} description="One line" credits="Somebody" actions={button()} />,
           () => <TitleDetailSkeleton width={1920} height={1080} title="Title" meta={["2026"]} tags={["Action"]} description="One line" actions={[180]} />,
@@ -4428,7 +4498,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
               <Box ref={(n: HostNode) => (places = n)}>{skeleton()}</Box>
             </Box>
           ),
-          ["focusScope", "reveal", "overlay"],
+          ["focusScope", "reveal", "overlay", ...(name === "slides" ? (["image"] as const) : [])],
         );
         await settle(a);
         // A string in a text is a child too, with no children and no place of its own.
@@ -4438,7 +4508,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         };
         const rects = all(block!).map((n) => a.host().bounds!(n));
         // A column of text has no places where the test's renderer gives a wrapped text no height.
-        if ((name === "hero" || name === "title") && rects.some((r) => r.width > 0 && r.height === 0)) continue;
+        if ((name === "hero" || name === "slides" || name === "title") && rects.some((r) => r.width > 0 && r.height === 0)) continue;
         // Its solid places: a card's picture, a key, a button. The bars stand for lines of text.
         const solid = all(places!)
           .filter((n) => !a.host().childNodes!(n)?.length)
@@ -5088,6 +5158,162 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(keys).toEqual(["p"]);
       await a.key("r");
       expect(keys).toEqual(["p", "r"]);
+    });
+    spec("hero: an aside with nothing to focus (the age rating alone) leaves Right on the last action", async () => {
+      const a = await mount(
+        () => (
+          <Box width={1920} height={1080}>
+            <HeroBanner
+              width={1920}
+              height={1080}
+              title="Title"
+              autofocus
+              actions={
+                <>
+                  <HeroButton label="Watch now">Watch now</HeroButton>
+                  <HeroButton label="Details">Details</HeroButton>
+                </>
+              }
+              aside={<HeroAside ageRating="18+" />}
+            />
+          </Box>
+        ),
+        ["focusScope"],
+      );
+      await a.layout();
+      expect(a.focused()).toBe("Watch now");
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Details");
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Details");
+      await a.key("ArrowLeft");
+      expect(a.focused()).toBe("Watch now");
+      cleanup();
+    });
+
+    spec("hero slides: the mouse over a thumbnail marks it (no focus moved, the pointer cursor), and a click turns to its slide", async () => {
+      const [index, setIndex] = createSignal(0);
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <HeroBanner
+            width={1920}
+            height={1080}
+            title={`Title ${index()}`}
+            slides={heroSlides()}
+            thumbnails={["t0.jpg", "t1.jpg", "t2.jpg"]}
+            index={index()}
+            onIndexChange={setIndex}
+            autofocus
+            actions={<HeroButton label="Watch now">Watch now</HeroButton>}
+          />
+        </Box>
+      );
+      const a = await mount(ui, ["focusScope", "overlay"]);
+      await a.layout();
+      await a.key("ArrowDown");
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Slide 2 of 3, not selected");
+      const thumb = a.host().activeNode!()!;
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("Watch now");
+      // The thumbnail's middle, where the adapter lays it out.
+      const box = a.host().bounds!(thumb);
+      const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      await a.mouseMove(at.x, at.y);
+      expect(a.hovered(thumb)).toBe(true);
+      expect(a.focused()).toBe("Watch now");
+      expect(a.cursor()).toBe("pointer");
+      expect(index()).toBe(0);
+      await a.click(at.x, at.y);
+      expect(index()).toBe(1);
+      cleanup();
+    });
+
+    spec("hero slides: the remote goes from the actions to the controls and down to the thumbnails; OK, a swipe and a drag turn the slide; a tap keeps the focus", async () => {
+      const [index, setIndex] = createSignal(0);
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <HeroBanner
+            width={1920}
+            height={1080}
+            title={`Title ${index()}`}
+            description="One line"
+            slides={heroSlides()}
+            thumbnails={["t0.jpg", "t1.jpg", "t2.jpg"]}
+            index={index()}
+            onIndexChange={setIndex}
+            autofocus
+            actions={
+              <>
+                <HeroButton label="Watch now">Watch now</HeroButton>
+                <HeroButton label="Details" variant="secondary">
+                  Details
+                </HeroButton>
+              </>
+            }
+            aside={
+              <HeroAside ageRating="18+">
+                <HeroButton label="Sound" variant="secondary" />
+              </HeroAside>
+            }
+          />
+        </Box>
+      );
+      const a = await mount(ui, ["focusScope", "touch"]);
+      await a.layout();
+      expect(a.focused()).toBe("Watch now");
+      await a.key("ArrowRight");
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Sound");
+      await a.key("ArrowLeft");
+      expect(a.focused()).toBe("Details");
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Slide 1 of 3, selected");
+      await a.key("ArrowRight");
+      await a.key("Enter");
+      expect(index()).toBe(1);
+      expect(a.focused()).toBe("Slide 2 of 3, selected");
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("Details");
+      // The mouse drags: to the right, the slide before.
+      await a.mouseDown(1300, 300);
+      await a.mouseDrag(1400, 300);
+      await a.mouseDrag(1500, 300);
+      await a.mouseUp(1500, 300);
+      expect(index()).toBe(0);
+      await a.layout();
+      expect(a.focused()).toBe("Details");
+      await a.mouseDown(1500, 300);
+      await a.mouseDrag(1400, 300);
+      await a.mouseDrag(1300, 300);
+      await a.mouseUp(1300, 300);
+      expect(index()).toBe(1);
+      // A finger's swipe to the left, over the backdrop and over the text: the next slide.
+      await a.touchStart(1500, 300);
+      await a.touchMove(1400, 305);
+      await a.touchMove(1300, 310);
+      await a.touchEnd(1300, 310);
+      expect(index()).toBe(2);
+      await a.wait(1100);
+      await a.touchStart(300, 600);
+      await a.touchMove(400, 600);
+      await a.touchMove(500, 600);
+      await a.touchEnd(500, 600);
+      expect(index()).toBe(1);
+      // A tap on the backdrop turns nothing and leaves the focus where it was.
+      await a.wait(1100);
+      await a.touchStart(1500, 300);
+      await a.touchEnd(1500, 300);
+      await a.layout();
+      expect(index()).toBe(1);
+      expect(a.focused()).toBe("Details");
+      // A mostly vertical move is not a swipe.
+      await a.touchStart(1500, 300);
+      await a.touchMove(1490, 400);
+      await a.touchMove(1480, 500);
+      await a.touchEnd(1480, 500);
+      expect(index()).toBe(1);
+      cleanup();
     });
   });
 }

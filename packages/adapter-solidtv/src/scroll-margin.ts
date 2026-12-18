@@ -77,14 +77,16 @@ function keep(list: ElementNode, child: ElementNode, focused: ElementNode, insta
   if (margin.center) {
     // The row to centre: the innermost child of a list along this one's axis around the focus (a
     // grid's row, else the child itself), so Left and Right in it keep the same place.
+    // The first child, when it fits in the view (a billboard at the page's top), is centred whole:
+    // the rows inside it never scroll the page past its start.
+    const kids = list.children.filter((c): c is ElementNode => c instanceof ElementNode);
     let row = child;
-    for (let n = focused; n.parent && n !== child; n = n.parent) {
+    for (let n = focused; n.parent && n !== child && !(child === kids[0] && length <= metrics.viewport); n = n.parent) {
       if (isList(n.parent) && orientationOf(n.parent) === o) {
         row = n;
         break;
       }
     }
-    const kids = list.children.filter((c): c is ElementNode => c instanceof ElementNode);
     const lastChild = kids[kids.length - 1];
     const lastEnd = lastChild ? ((lastChild[axis] as number) || 0) + ((lastChild[size] as number) || 0) : 0;
     const next = centerInMargin(placeOf(row, o) - placeOf(list, o), (row[size] as number) || 0, metrics.viewport, max, margin.start, margin.end, lastEnd);

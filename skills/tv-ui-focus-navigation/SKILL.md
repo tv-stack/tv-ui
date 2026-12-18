@@ -274,7 +274,8 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   and `hooks.laidOut`. `NavLayout` and `TitleDetail` pass `scrollMargin` to their page list, and
   `CardGrid` (it takes List props) to its rows. Specs `scrollMargin:` in `test/features.tsx`.
   With `align: "center"` (`scrollMargin={{ start, end, align: "center" }}`; core's `centerInMargin`)
-  each key puts the focused row at the view's middle instead: the row is the innermost child of a
+  each key puts the focused row at the view's middle instead (a first child that fits in the view, a
+  billboard, is centred whole, so the rows inside it never scroll the page past its start): the row is the innermost child of a
   list along the same axis around the focus (a rail, a grid's row), so Left and Right in a row and a
   turn back keep to one row's step; it never scrolls before 0 nor past where the margins rest the last
   child (`last - view + end`, or the list's max), so the end is as without it. A list inside it along

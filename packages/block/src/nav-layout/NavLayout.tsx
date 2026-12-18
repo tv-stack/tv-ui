@@ -37,8 +37,15 @@ export interface NavLayoutProps {
    * none.
    */
   scrollMargin?: number | ScrollMargin;
+  /**
+   * The page's first row, handed the bar to draw over itself (`HeroBanner`'s `header`): a billboard
+   * whose picture reaches the top of the screen, under the menu. Up from the row's content goes to the
+   * bar, Down comes back, and the bar scrolls away with the row. Without it the bar is the page's own
+   * first row. On the left the bar is beside the page: it is handed `undefined`.
+   */
+  first?: (bar: Element | undefined) => Element;
   /** The page's rows: Up and Down move between them, and the page scrolls with the focus. */
-  children: Element;
+  children?: Element;
 }
 
 /** The width a page has beside a menu at `position`, on a stage `width` wide. */
@@ -64,7 +71,7 @@ export function NavLayout(props: NavLayoutProps) {
   const pageList = (top: Element, clip?: boolean) => (
     <Box width={width()} height={height()} clip={clip}>
       <List ref={setPage} orientation="vertical" width={width()} gap={props.gap ?? theme.spacing.md} padding={[0, 0, theme.spacing.xl, 0]} scroll="edge" scrollMargin={props.scrollMargin}>
-        {top}
+        {props.first ? props.first(top) : top}
         {props.children}
       </List>
       {bar()?.({ target: page, orientation: "vertical", x: 0, y: 0, width: width(), height: height() })}
