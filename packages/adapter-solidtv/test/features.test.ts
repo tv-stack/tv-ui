@@ -4,6 +4,7 @@ import { vi } from "vitest";
 import { flush } from "solid-js";
 import { activeElement, ElementNode } from "@solidtv/solid";
 import { extendAdapter, type HostAdapter } from "@tv-ui/base";
+import { numberToColor } from "@tv-ui/core";
 import { runFeatures, type FeatureName } from "../../../test/features";
 import { layout, mountWithPointer } from "./harness";
 import { solidtv } from "../src";
@@ -146,6 +147,7 @@ runFeatures("solidtv", {
         await wait(ms);
       },
       radius: (node) => Number((node as ElementNode).borderRadius ?? 0),
+      fill: (node) => String(numberToColor(((node as ElementNode).color ?? 0) as number)).toLowerCase(),
       drawn(node) {
         // The renderer's own values, which its eases step: summed up the tree.
         let [x, y] = [0, 0];

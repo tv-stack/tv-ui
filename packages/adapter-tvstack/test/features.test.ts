@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import { flush } from "solid-js";
 import { Node } from "@tv-stack/renderer";
 import { useHost, type HostAdapter } from "@tv-ui/base";
+import { numberToColor } from "@tv-ui/core";
 import { runFeatures, type FeatureName } from "../../../test/features";
 import { metaOf, render, type Stage } from "../src";
 import { internalOf, type KitNode } from "../src/kit";
@@ -184,6 +185,7 @@ runFeatures("tvstack", {
         await wait(ms);
       },
       radius: (node) => (node as KitNode).radius,
+      fill: (node) => numberToColor((node as KitNode)._color).toLowerCase(),
       // The renderer's nodes hold the eased values: their bounds are where they draw.
       drawn: (node) => adapter.bounds!(node),
       // The stage's frames run on the fake clock: the renderer's tweens move with it.

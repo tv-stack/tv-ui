@@ -492,6 +492,15 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   slot, and its mask slides there. `startSolidTV` and `startTvStack` turn it on by default.
   A row's `scrollBar()` takes the wheel and draws no bar unless `horizontal: true`; `ScrollBarProvider`
   (`enabled`) turns every bar below it off at runtime, and the wheel still scrolls.
+  A bar's look: its track and thumb are drawn `thickness` thick (`SCROLL_BAR_THICKNESS`, 5) against the
+  list's far edge, in a strip the pointer takes that is `hitThickness` wide (`SCROLL_BAR_HIT`, 16;
+  `scrollBarAcross` in `packages/base/src/scroll-bar/ScrollBar.tsx`). Hover and a drag change only the
+  thumb's color (`thumbActive`, then `thumbPressed`), never the bar's size: `hoverThickness` defaults to
+  `thickness`. The styled bar reads the theme's optional `scrollBar` tokens (`thickness`,
+  `hoverThickness`, `hitThickness`, `track`, `thumb`, `thumbActive`, `thumbPressed`, `minThumb`), else a
+  `muted` track and a `mutedForeground` thumb that turns `foreground` under the pointer and while it
+  drags (no color math: `thumbPressed` only from a token). Spec "scroll: the theme's bar is 5 pixels thick…" in
+  `test/features.tsx` reads the size and fill on both adapters (the probes' `fill(node)`).
 - Every screen scrolls by default: an app gives its bar once as `ScrollBarProvider`'s `bar`
   (undefined on a TV), and every block that scrolls a list reads it with
   `useScrollBar(() => props.scrollBar)` (`packages/base/src/list/default-scroll-bar.ts`, its own

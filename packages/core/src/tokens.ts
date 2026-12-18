@@ -132,19 +132,25 @@ export interface ThemeTokens {
   };
   /**
    * Scroll bars (`@tv-ui/component/scroll-bar`). Optional, and so is each field: without them a
-   * bar is 8 pixels thick (16 while the pointer is over it or drags it), with a `mutedForeground`
-   * thumb (`foreground` while active) on a `muted` track, and a thumb never shorter than 48.
+   * bar's track and thumb are 5 pixels thick and stay so while the pointer is over the bar or drags
+   * it (only the thumb's color changes), in a 16-pixel strip the pointer takes; the thumb is
+   * `mutedForeground` (`foreground` under the pointer and while it drags) on a `muted` track, and
+   * never shorter than 48.
    */
   scrollBar?: {
-    /** Thickness at rest, in pixels. */
+    /** Thickness of the drawn track and thumb, in pixels. Default 5. */
     thickness?: number;
-    /** Thickness while the pointer is over the bar or drags it. */
+    /** Thickness of the drawn track and thumb while the pointer is over the bar or drags it. Default `thickness`: the bar does not grow. */
     hoverThickness?: number;
+    /** Width (or height) of the strip along the list's edge that takes the pointer, wider than the drawn bar. Default 16. */
+    hitThickness?: number;
     /** The shortest the thumb gets. */
     minThumb?: number;
     track?: Color;
     thumb?: Color;
-    /** The thumb while the pointer is over the bar or drags it. */
+    /** The thumb while the pointer is over the bar. */
     thumbActive?: Color;
+    /** The thumb while the pointer drags it or holds a press on the track. Default `thumbActive`. */
+    thumbPressed?: Color;
   };
 }

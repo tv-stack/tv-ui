@@ -134,6 +134,9 @@ Scroll Bar drag, chaining, `revealFocus`). It replaces `requestAnimationFrame` w
 `HostScroll` instead (`packages/base/src/scroll-bar/ScrollBar.test.tsx`), and the scroll math is
 plain core tests (`packages/core/src/scroll-bar/scroll-bar.test.ts`). The `scroll` member of the
 host contract has no conformance spec: the test adapter has no layout to measure.
+The scroll bar's look on each real adapter (5 pixels thick, the same size under hover and a drag,
+the thumb's color per state) is the spec "scroll: the theme's bar is 5 pixels thick…" in
+`test/features.tsx`, which reads a node's fill through the feature probes' `fill(node)`.
 
 `page-scroll.test.tsx` checks the rule that every screen scrolls: a screen's page list with the
 app's default bar (`ScrollBarProvider bar`, read with `useScrollBar`) scrolls by the wheel, a swipe

@@ -375,6 +375,9 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   over a sheet closes alone), for the main button only. Never add a full-stage Focusable or a listener
   of your own to block the app: give the layer a scrim (`"#00000000"` to not dim). A Popover, with no
   scrim, lets a press outside go on after it closes. Specs `modal:` in `test/features.tsx`.
+- A Scroll Bar is a 5-pixel track and thumb in a 16-pixel strip the pointer takes (`thickness`,
+  `hitThickness`); hover and a drag change only the thumb's color (`thumbActive`, `thumbPressed`, from
+  the theme's `scrollBar` tokens in the styled kit), never the bar's size. Do not make it grow.
 - With the adapter's `scroll` extension and a Scroll Bar on a list (`scrollBar` prop or
   `<ScrollBar target>`), the wheel and the trackpad scroll that list by pixels instead, and focus
   stays where it was: the innermost list that can still move along the wheel's axis takes the

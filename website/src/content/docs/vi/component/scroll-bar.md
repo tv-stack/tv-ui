@@ -305,7 +305,7 @@ Không phần nào của nó chạy cho tới khi một ngón tay chạm màn h�
 
 ## Props
 
-Mọi prop của [Scroll Bar base](/base/scroll-bar#props) trừ `track`, `thumb` và `thumbActive`, vốn lấy từ theme. Các prop của base:
+Mọi prop của [Scroll Bar base](/base/scroll-bar#props) trừ `track`, `thumb`, `thumbActive` và `thumbPressed`, vốn lấy từ theme. Các prop của base:
 
 | Prop | Kiểu | Mặc định | Mô tả |
 | --- | --- | --- | --- |
@@ -313,15 +313,16 @@ Mọi prop của [Scroll Bar base](/base/scroll-bar#props) trừ `track`, `thumb
 | `orientation` | `"vertical" \| "horizontal"` | `"vertical"` | Hướng của danh sách. Đọc một lần. |
 | `show` | `"pointer" \| "scroll" \| "always" \| "never"` | `"pointer"` | Khi nào thanh hiện. `never` không vẽ gì, và con lăn vẫn cuộn. Không bao giờ hiện khi mọi thứ đều vừa. |
 | `hideDelay` | `number` | `1000` | Số mili giây thanh còn hiện sau khi danh sách dừng, với `show="scroll"`. |
-| `thickness` | `number` | `scrollBar.thickness`, nếu không có thì 8 | Độ dày của rãnh và con chạy khi nghỉ. |
-| `hoverThickness` | `number` | `scrollBar.hoverThickness`, nếu không có thì 16 | Độ dày khi con trỏ nằm trên thanh hoặc đang kéo nó, và là bề rộng (hoặc chiều cao) của thanh với con trỏ. |
+| `thickness` | `number` | `scrollBar.thickness`, nếu không có thì 5 | Độ dày của rãnh và con chạy. |
+| `hoverThickness` | `number` | `scrollBar.hoverThickness`, nếu không có thì `thickness` | Độ dày khi con trỏ nằm trên thanh hoặc đang kéo nó. Mặc định thanh không dày lên. |
+| `hitThickness` | `number` | `scrollBar.hitThickness`, nếu không có thì 16 | Bề rộng (hoặc chiều cao) của thanh với con trỏ: một dải rộng hơn thanh được vẽ, để chuột dễ tìm thấy. |
 | `minThumb` | `number` | `scrollBar.minThumb`, nếu không có thì 48 | Độ dài ngắn nhất của con chạy. |
-| `motion` | `Motion` | `motion.duration`, `motion.easing` | Cách thanh mờ dần và lớn lên. Không có khi giảm chuyển động. |
+| `motion` | `Motion` | `motion.duration`, `motion.easing` | Cách thanh mờ dần. Không có khi giảm chuyển động. |
 | `wheel` | `boolean` | `true` | Con lăn và bàn di chuột cuộn danh sách khi con trỏ nằm trên nó. Đọc một lần. |
 | `drag` | `boolean \| { snap?: boolean }` | `false` | Nhấn và kéo để cuộn danh sách (cần `dragScroll` của adapter); `snap` dừng đúng một mục. Xem [Kéo để cuộn](#kéo-để-cuộn). Đọc một lần. |
 | `onScroll` | `(offset: number) => void` | | Được gọi với offset mà thanh đã cuộn danh sách tới. |
 | `x`, `y` | `number` | | Vị trí của thanh. |
-| `width`, `height` | `number` | | Với thanh dọc, `height` là chiều dài (mặc định: viewport của danh sách) và `width` là bề rộng (mặc định `hoverThickness`); với một hàng thì ngược lại. |
+| `width`, `height` | `number` | | Với thanh dọc, `height` là chiều dài (mặc định: viewport của danh sách) và `width` là bề rộng (mặc định `hitThickness`); với một hàng thì ngược lại. |
 
 `scrollBar(options)` nhận cùng các prop trừ `target`, `orientation`, `x`, `y`, `width` và `height`, thêm:
 
@@ -343,9 +344,10 @@ Mọi prop của [Scroll Bar base](/base/scroll-bar#props) trừ `track`, `thumb
 | --- | --- |
 | Ẩn | `alpha` 0: ở chế độ phím với `show="pointer"`, khi danh sách đứng yên với `show="scroll"`, hoặc khi mọi thứ đều vừa. |
 | Hiện | Rãnh `colors.muted` và con chạy `colors.mutedForeground`, dày `thickness`, sát cạnh xa. |
-| Hover, kéo | Cả hai dày lên `hoverThickness`; con chạy chuyển sang `colors.foreground`. |
+| Hover | Con chạy chuyển sang `colors.foreground` (`scrollBar.thumbActive`); rãnh và con chạy giữ nguyên kích thước. |
+| Kéo | Con chạy vẫn là `colors.foreground` (`scrollBar.thumbPressed`, nếu không có thì `thumbActive`); vẫn giữ nguyên kích thước. |
 
-Việc mờ dần và lớn lên dùng `motion.duration` và `motion.easing`.
+Việc mờ dần dùng `motion.duration` và `motion.easing`.
 
 ## Focus và phím remote
 
@@ -355,7 +357,7 @@ Thanh không nhận focus và không nhận phím: remote cuộn danh sách bằ
 
 Khi [`usePointer`](/base/pointer) đang chạy:
 
-- **Hover** trên thanh làm nó dày lên và hiện con trỏ `pointer`. Nó không chuyển focus tới thứ nằm bên dưới.
+- **Hover** trên dải 16 pixel của thanh làm con chạy chuyển sang `colors.foreground` và hiện con trỏ `pointer`; thanh không dày lên. Nó không chuyển focus tới thứ nằm bên dưới.
 - **Kéo** con chạy: danh sách đi theo, theo tỉ lệ chiều dài nội dung trên khoảng mà con chạy có thể di chuyển.
 - **Click** vào rãnh trước hoặc sau con chạy: danh sách lật một trang theo hướng đó, bằng 90% viewport, chuyển động mượt. Cú click không nhấn thứ nằm dưới thanh.
 - **Con lăn** và **bàn di chuột**: xem [Con lăn và bàn di chuột](#con-lăn-và-bàn-di-chuột).
@@ -371,11 +373,17 @@ Nó cần `scroll` không bắt buộc của adapter (xem [Host components](/bas
 
 ## Theme token
 
-`scrollBar.thickness`, `scrollBar.hoverThickness`, `scrollBar.minThumb`, `scrollBar.track`, `scrollBar.thumb` và `scrollBar.thumbActive`, đều không bắt buộc; khi không có thì dùng `colors.muted` (rãnh), `colors.mutedForeground` (con chạy), `colors.foreground` (con chạy khi đang dùng), 8, 16 và 48. `motion.duration` và `motion.easing` cho việc mờ dần và lớn lên.
+`scrollBar.thickness`, `scrollBar.hoverThickness`, `scrollBar.hitThickness`, `scrollBar.minThumb`, `scrollBar.track`, `scrollBar.thumb`, `scrollBar.thumbActive` và `scrollBar.thumbPressed`, đều không bắt buộc; khi không có thì dùng `colors.muted` (rãnh), `colors.mutedForeground` (con chạy), `colors.foreground` (con chạy dưới con trỏ và, khi không có `thumbPressed`, lúc đang kéo), thanh dày 5 pixel giữ nguyên kích thước dưới con trỏ, dải 16 pixel nhận con trỏ, và con chạy ngắn nhất 48 pixel. `motion.duration` và `motion.easing` cho việc mờ dần.
 
 ```tsx
 const theme = {
   ...darkTheme,
-  scrollBar: { thickness: 6, hoverThickness: 14, thumb: "#737373ff" },
+  scrollBar: {
+    thickness: 4,
+    hitThickness: 20,
+    thumb: "#737373ff",
+    thumbActive: "#a3a3a3ff",
+    thumbPressed: "#fafafaff",
+  },
 };
 ```
