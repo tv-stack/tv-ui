@@ -1431,7 +1431,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
-    spec("scroll: the wheel, a drag, its glide and a swipe's glide stop with a row's last item flush against its end, the row's inset after it, as the keys do", async () => {
+    spec("scroll: the wheel, a drag, its glide and a swipe's glide stop with a row's last item as far from the stage's end as its first item is from its start, as the keys do", async () => {
       const { refs, ui: row } = chips();
       // The row with its bar under it, which takes the wheel.
       const ui = () => (
@@ -1440,15 +1440,20 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           <ScrollBar target={() => refs.list} orientation="horizontal" x={64} y={80} width={1856} />
         </Box>
       );
-      const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
+      const a = await mount(ui, ["scroll", "dragScroll", "touch", "overlay"]);
       await a.layout();
       await a.focus(refs.chips[0]!);
       const m = metricsOf(a, refs.list!, "horizontal");
+      // The gap before the first chip, which the last one keeps before the stage's end.
+      const lead = a.drawn(refs.chips[0]!).x;
+      expect(lead).toBe(64);
+      const gap = () => 1920 - (a.drawn(refs.chips[11]!).x + 200);
       // The end: chip 11 ends 64 before the stage's edge, as far in as the row starts.
       const end = 12 * 224 - 24 + 64 - 1856;
       await a.mouseMove(600, 40);
       await a.wheel(600, 40, 5000, 0);
       expect(m.get().offset).toBeCloseTo(end, 0);
+      expect(gap()).toBeCloseTo(lead, 0);
       expect(shownOf(a, refs.chips[11]!).end).toBeCloseTo(264, 0);
       await a.wheel(600, 40, 300, 0);
       expect(m.get().offset).toBeCloseTo(end, 0);
@@ -1476,6 +1481,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         expect(m.get().offset).toBeLessThanOrEqual(end + 0.5);
       }
       expect(m.get().offset).toBeCloseTo(end, 0);
+      expect(gap()).toBeCloseTo(lead, 0);
       expect(a.focused()).toBe("Chip 0");
       // The keys stop at the same end.
       await a.wait(1500);
@@ -1484,6 +1490,89 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.focused()).toBe("Chip 11");
       expect(m.get().offset).toBeCloseTo(end, 0);
       cleanup();
+    });
+
+    spec("scroll: scrolled to its end by a drag, its glide, a swipe or the wheel, a row leaves after its last item the gap it leaves before its first: its padding on both sides, in a clipping box too", async () => {
+      const items = Array.from({ length: 30 }, (_, i) => ({ id: `g${i}`, title: `G ${i}` }));
+      // Each row and where its view starts and ends on the stage.
+      const rows: Record<string, { ui: (ref: (n: HostNode) => void) => Element; from: number; to: number }> = {
+        // The page's gutter as the row's own padding, the row as wide as the stage.
+        padded: {
+          ui: (ref) => (
+            <List ref={(n) => ref(n)} width={1920} height={200} padding={[0, 64]} gap={24} scroll="auto">
+              {items.map((item) => (
+                <Button label={item.title} width={200} height={200} />
+              ))}
+            </List>
+          ),
+          from: 0,
+          to: 1920,
+        },
+        // A title page's rail: in its page, 64 in from the clipping box the page scrolls in.
+        clipped: {
+          ui: (ref) => (
+            <Box width={1920} height={1080} clip>
+              <List orientation="vertical" x={64} y={64} width={1792} scroll="auto">
+                <ContentRail width={1856} items={items} cardWidth={200} ref={(n: HostNode) => ref(n)} />
+              </List>
+            </Box>
+          ),
+          from: 0,
+          to: 1920,
+        },
+        // The same in a clipping box that does not start at the stage's edge.
+        boxed: {
+          ui: (ref) => (
+            <Box x={100} width={1700} height={1080} clip>
+              <List orientation="vertical" x={64} y={64} width={1572} scroll="auto">
+                <ContentRail width={1636} items={items} cardWidth={200} ref={(n: HostNode) => ref(n)} />
+              </List>
+            </Box>
+          ),
+          from: 100,
+          to: 1800,
+        },
+      };
+      for (const [name, row] of Object.entries(rows)) {
+        let list: HostNode | undefined;
+        const a = await mount(() => <Box width={1920} height={1080}>{row.ui((n) => (list = n))}</Box>, ["scroll", "dragScroll", "touch", "overlay", "focusScope"]);
+        await a.layout();
+        const kids = a.host().childNodes!(list!);
+        const first = kids[0]!;
+        const last = kids[kids.length - 1]!;
+        // The space before the first item, from where the row's view starts.
+        const lead = a.host().bounds!(first).x - row.from;
+        expect(lead, name).toBeGreaterThan(0);
+        const y = a.host().bounds!(first).y + 50;
+        const m = metricsOf(a, list!, "horizontal");
+        const gap = () => row.to - (a.drawn(last).x + a.host().bounds!(last).width);
+        // A fast drag toward the end, then its glide, again and again: the last item never comes further in than the gap.
+        for (let i = 0; i < 6; i++) {
+          await a.mouseDown(row.to - 100, y);
+          await a.mouseDrag(row.to - 500, y);
+          await a.mouseDrag(row.to - 1300, y);
+          await a.mouseUp(row.to - 1300, y);
+          for (let f = 0; f < 60; f++) {
+            await a.wait(16);
+            expect(gap(), name).toBeLessThanOrEqual(lead + 0.5);
+          }
+        }
+        expect(gap(), name).toBeCloseTo(lead, 0);
+        const end = m.get().offset;
+        // A swipe and its glide stop at the same place.
+        a.host().scroll!.scrollTo(list!, "horizontal", 0);
+        await a.wait(1500);
+        for (let i = 0; i < 6; i++) {
+          await a.touchStart(row.to - 100, y);
+          await a.touchMove(row.to - 500, y);
+          await a.touchMove(row.to - 1300, y);
+          await a.touchEnd(row.to - 1300, y);
+          await a.wait(1000);
+        }
+        expect(m.get().offset, name).toBeCloseTo(end, 0);
+        expect(gap(), name).toBeCloseTo(lead, 0);
+        cleanup();
+      }
     });
 
     spec("reveal: a click on a chip in full view, or a row in full view, scrolls nothing", async () => {

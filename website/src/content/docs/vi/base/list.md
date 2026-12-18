@@ -94,7 +94,9 @@ Khi cuộn tới cuối, danh sách chừa sau mục cuối đúng khoảng nó 
 - **Trong một cha cắt nội dung** (`clip`), cha là vùng nhìn: danh sách dừng ở cuối cha, với `padding` cuối của chính nó sau mục cuối.
 - `padding` của chính danh sách được tính ở cả hai đầu: khoảng sau mục cuối là khoảng lề cộng `padding` cuối.
 
-Remote, con lăn, trackpad, kéo, cú vuốt cùng đoạn trôi sau nó, và [Scroll Bar](/base/scroll-bar) đều dừng ở cùng một chỗ này: mục cuối sát điểm cuối, không bao giờ xa hơn. Với `@tv-ui/adapter-solidtv`, điểm cuối được đặt khi danh sách được dàn trang và mỗi lần chọn mục (`endOffset` của Row hoặc Column), không tốn thêm việc gì mỗi khung hình.
+Remote, con lăn, trackpad, kéo, cú vuốt cùng đoạn trôi sau nó, và [Scroll Bar](/base/scroll-bar) đều dừng ở điểm cuối này, không bao giờ xa hơn. Với `@tv-ui/adapter-solidtv`, điểm cuối được đặt khi danh sách được dàn trang và mỗi lần chọn mục (`endOffset` của Row hoặc Column), không tốn thêm việc gì mỗi khung hình.
+
+Một hàng được con trỏ cuộn tới cuối (con lăn, trackpad, kéo, cú vuốt cùng đoạn trôi, thanh cuộn) còn chừa sau mục cuối ít nhất đúng khoảng nó chừa trước mục đầu: `padding` của hàng được tính ở cả hai bên. Một hàng được trang cho khoảng lề, cách 64 điểm ảnh từ mép đầu màn hình hoặc từ hộp cắt nội dung mà trang cuộn bên trong, hay bằng `padding` đầu của chính nó trên một hàng rộng bằng màn hình, sẽ dừng với mục cuối cách điểm cuối 64 điểm ảnh, không bao giờ sát vào. Hàng vừa đủ chỗ thì không cuộn, còn các phím vẫn dừng ở chỗ như trước.
 
 ### Focus đến từ nơi khác
 
@@ -195,7 +197,7 @@ const { render } = createRendererWith([scrollPastEnd]);
 ```
 
 - **Focus đi vào danh sách** và **focus được trả lại khi Back** cũng về đúng chỗ như vậy, kể cả mục cuối.
-- **Con lăn chuột, trackpad, kéo, đoạn trôi sau cú vuốt và Scroll Bar** dừng ở điểm cuối của chính danh sách, mục cuối sát nó và khoảng lùi cuối phía sau, như khi không có `scrollPastEnd`: chỉ các phím đi qua khỏi đó. Khi các phím đã đưa danh sách qua khỏi điểm cuối ấy, con trỏ cuộn nó về phía đầu được, nhưng không đi xa thêm.
+- **Con lăn chuột, trackpad, kéo, đoạn trôi sau cú vuốt và Scroll Bar** dừng ở điểm cuối của chính danh sách, mục cuối cách nó đúng khoảng mục đầu cách điểm đầu, như khi không có `scrollPastEnd`: chỉ các phím đi qua khỏi đó. Khi các phím đã đưa danh sách qua khỏi điểm cuối ấy, con trỏ cuộn nó về phía đầu được, nhưng không đi xa thêm.
 - **Một danh sách vừa màn hình** cũng cuộn, để mục có focus luôn ở đúng chỗ.
 - **Danh sách dọc và lưới** dùng nó như vậy: các hàng cuộn tiếp cho đến khi hàng cuối nằm ở đúng chỗ.
 

@@ -94,7 +94,9 @@ Scrolled to its end, a list leaves after its last item the space it leaves befor
 - **In a clipping parent** (`clip`), the parent is the viewport: the list stops at the parent's end, with its own end `padding` after its last item.
 - The list's own `padding` counts at both ends: the space after the last item is the inset plus the end padding.
 
-The remote, the wheel, a trackpad, a drag, a swipe and the glide after it, and a [Scroll Bar](/base/scroll-bar) all stop at this same end: the last item flush against it, never further. Under `@tv-ui/adapter-solidtv` the end is set when the list is laid out and on each selection (the Row's or Column's `endOffset`), with no work per frame.
+The remote, the wheel, a trackpad, a drag, a swipe and the glide after it, and a [Scroll Bar](/base/scroll-bar) all stop at this end, never further. Under `@tv-ui/adapter-solidtv` the end is set when the list is laid out and on each selection (the Row's or Column's `endOffset`), with no work per frame.
+
+A row scrolled to its end by the pointer (the wheel, a trackpad, a drag, a swipe and their glide, the bar) also keeps after its last item at least the gap it shows before its first: the row's padding counts on both sides. A row whose page gives it its gutter, 64 pixels in from the screen's start or from the clipping box its page scrolls in, or as its own start `padding` on a row as wide as the screen, stops with its last item 64 pixels before the end, never flush against it. A row that fits does not scroll, and the keys stop where they always did.
 
 ### Focus that arrives from elsewhere
 
@@ -195,7 +197,7 @@ const { render } = createRendererWith([scrollPastEnd]);
 ```
 
 - **Focus that enters the list** and **focus given back on Back** land at the place the same way, the last item included.
-- **The wheel, a trackpad, a drag, a swipe's glide and a Scroll Bar** stop at the list's own end, with the last item against it and its end inset after it, as without `scrollPastEnd`: only the keys run past it. Once the keys took the list past that end, the pointer scrolls it back toward the start but no further on.
+- **The wheel, a trackpad, a drag, a swipe's glide and a Scroll Bar** stop at the list's own end, with the last item as far before it as the first item starts after its start, as without `scrollPastEnd`: only the keys run past it. Once the keys took the list past that end, the pointer scrolls it back toward the start but no further on.
 - **A list that fits on the screen** scrolls too, so its focused item is always at the place.
 - **Vertical lists and grids** take it the same way: the rows scroll on until the last row sits at the place.
 

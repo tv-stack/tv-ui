@@ -124,7 +124,7 @@ const { render } = createRendererWith([scrollPastEnd]);
 
 - **Every arrow** moves the cards by one, to the last card; the ring holds still from the first card to the last.
 - **Entering the rail** and **Back** land the focused card at the start, the last card included.
-- **The wheel, a trackpad, a drag, a swipe's glide and the scroll bar** stop at the row's own end, the last card flush against it with the row's inset after it: only the keys take the row past it.
+- **The wheel, a trackpad, a drag, a swipe's glide and the scroll bar** stop at the row's own end, the last card as far before it as the first card starts after the row's start (its inset or padding on both sides): only the keys take the row past it.
 - **Holding Left or Right** to the end and back never shows an empty place where a card should be.
 - Without a focus mask, each card's own ring stays at the start the same way.
 

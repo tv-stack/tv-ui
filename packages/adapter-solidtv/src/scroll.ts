@@ -26,21 +26,47 @@ export { listView };
  * that shows from where the list rests: to its clipping parent's end, else to the stage's. Past the
  * viewport, the content takes the space the remote leaves after the last child (`listView`'s
  * `trail`: the list's inset from the stage's start), so the wheel, a drag, a glide and the bar stop
- * with the last child against the view's end, its inset after it. A list the keys run on past its end
- * (`scrollPastEnd`) ends there for the pointer all the same; when the keys took it further, the
- * pointer stops where it is.
+ * with the last child against the view's end, its inset after it. A row ({@link rowView}) ends at
+ * least as far after its last child as it starts before its first: its end gap is the row's padding on
+ * both sides alike. A list the keys run on past its end (`scrollPastEnd`) ends there for the pointer
+ * all the same; when the keys took it further, the pointer stops where it is.
  */
 export function scrollMetrics(node: ElementNode, o: Orientation): HostScrollMetrics {
   const list = node as ListNode;
   const position = ((list.lng[axisOf(o)] as number | undefined) ?? (list[axisOf(o)] as number)) || 0;
-  const view = listView(list, o);
+  const row = o === "horizontal" ? rowView(list) : undefined;
+  const view = row ?? listView(list, o);
   const viewport = Math.max(0, view.end - view.at);
   const past = listHooks.pastEnd?.(list) ?? 0;
   let content = contentOf(list, o) - past;
-  if (content > viewport) content += view.trail;
+  if (content > viewport) content = row ? Math.max(content + row.trail, row.reach) : content + view.trail;
   const offset = restOf(list, o) - position;
   if (past > 0) content = Math.max(content, viewport + offset);
   return { content, viewport, offset };
+}
+
+/**
+ * Where a row shows for the pointer, as `listView` gives it but cut by its nearest clipping ancestor
+ * (as adapter-tvstack cuts it), and `reach`: how far its content goes when it leaves after its last
+ * child the space it leaves before its first, from where its view starts (that ancestor's start, else
+ * the stage's) to its first child (the row's inset and its start padding). Without it a row with its
+ * own width (whose box no longer holds its end padding) or in a clipping box (where it keeps no inset
+ * after it) stopped with its last child flush against the view's end.
+ */
+function rowView(list: ElementNode): { at: number; end: number; trail: number; reach: number } {
+  const view = listView(list, "horizontal") as { at: number; end: number; trail: number; reach: number };
+  let clip = list.parent;
+  while (clip && !clip.clipping) clip = clip.parent;
+  const from = clip ? absOf(clip, "horizontal") : 0;
+  if (clip && clip !== list.parent) {
+    view.end = Math.min(view.end, from + ((clip.width as number) || 0));
+    view.trail = 0;
+  }
+  const kids = list.children as ElementNode[];
+  let last = 0;
+  for (let i = 0; i < kids.length; i++) last = Math.max(last, ((kids[i]!.x as number) || 0) + ((kids[i]!.width as number) || 0));
+  view.reach = last + Math.max(0, view.at - from) + (((kids[0]?.x as number) || 0));
+  return view;
 }
 
 // Settings that place a value at once: one object, so the renderer reuses its controller for it.
