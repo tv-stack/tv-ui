@@ -474,7 +474,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   parent, read through `view`) scrolls, eased, as little as it takes for it to show in full, with the
   list's start padding (its first child's start) and, at its end, the list's inset from the stage's
   start (the space it keeps after its last child) around it (`clickOffset` and `revealClicked` in
-  each adapter's `reveal.ts`; specs `reveal: a click on a chip …` in `test/features.tsx`). It is the opt-in
+  each adapter's `reveal.ts`; a list whose child is a group longer than its view, such as a toolbar's
+  buttons and a timecode in one row, does not move while the clicked node itself shows in full; specs `reveal: a click on a chip …` in `test/features.tsx`). It is the opt-in
   `reveal` extension (`@tv-ui/adapter-solidtv/reveal`), which `scroll` applies too; a TV-only app
   that gives focus back to far items or shows a long grid adds it. The OTT app lists it first. With the
   opt-in `nearestVisible` (`@tv-ui/adapter-solidtv/focus-entry`, after `scroll`), a key into a
@@ -797,7 +798,16 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   (`@tv-ui/adapter-solidtv/touch`). It drops the mouse events a browser sends after a tap (all
   but the click, which presses), so a touch never sets `$hover` or a cursor (`pointer`, `grab`; a
   finger's drag holds no `grabbing` either), and sets `touch-action: none` on the
-  canvas (no page pan, pinch or double-tap zoom). `startSolidTV` adds it on anything with a touch screen
+  canvas (no page pan, pinch or double-tap zoom). A finger that moves past `TOUCH_SLOP` is a swipe and
+  presses nothing, whether or not a list scrolled under it (a list that fits presses nothing either:
+  adapter-tvstack's `touch` cancels the click from a pointer layer at order 0, adapter-solidtv's keeps
+  the browser's click with `preventDefault` on the `touchend`). A tap that lands on nothing pressable
+  presses the enabled focusable nearest it within `TOUCH_REACH` (12 CSS pixels,
+  `packages/core/src/touch-reach.ts`: `boxDistance`, `nearestWithin`), in the layer it lands in (the
+  topmost overlay whose box holds it, else the app), each box cut by its clipping parents; the
+  adapters ask it only on a miss (adapter-tvstack `k.reach` from `target`, adapter-solidtv
+  `pressHooks.reach` from `pressableAt` and `targetAt`), so a plain app carries two optional calls.
+  Specs `touch:` in `test/features.tsx`. `startSolidTV` adds it on anything with a touch screen
   (`hasTouch` in `packages/app/src/stage.ts`: `navigator.maxTouchPoints` or `any-pointer: coarse`,
   never the user agent or the window's size), so a phone, a tablet and a laptop with a mouse and a
   touch screen all get it; the mouse keeps working beside it. A phone or a

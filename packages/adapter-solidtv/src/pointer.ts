@@ -58,7 +58,7 @@ const ratio = () => Config.rendererOptions?.deviceLogicalPixelRatio || 1;
 function pressableAt(root: ElementNode, clientX: number, clientY: number, respectClipping: boolean): ElementNode | undefined {
   const path = hitPath(root, clientX / ratio(), clientY / ratio(), respectClipping);
   for (let i = path.length - 1; i >= 0; i--) if (path[i]!.onEnter || path[i]!.onMouseClick) return path[i];
-  return undefined;
+  return pressHooks.reach?.(root, clientX / ratio(), clientY / ratio());
 }
 
 /**

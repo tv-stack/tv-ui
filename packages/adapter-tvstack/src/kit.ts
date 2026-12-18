@@ -264,6 +264,11 @@ export interface TvStackInternal {
   active: Accessor<Node | null>;
   /** A press under way is no click (a drag took it): its release presses nothing. */
   cancelClick(): void;
+  /**
+   * Set by touch: the focusable a finger's tap goes to when it lands on none under `scope` (an
+   * overlay or the app), the nearest within reach, or null (./touch).
+   */
+  reach?(scope: Node, x: number, y: number): Node | null;
   /** Set by the extensions: forgets the focus last given, so a layout does not reveal it again (./reveal). */
   settle?(): void;
   /** Set by spring-scroll: the spring that moves a list's `content` now, if one does (./mask-slide). */

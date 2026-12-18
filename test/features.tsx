@@ -1435,6 +1435,35 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    spec("reveal: a click on a button in full view inside a group wider than the row scrolls nothing", async () => {
+      // A transport bar: one row that scrolls, holding a group of four buttons and a long label (2400 wide).
+      const refs = { list: undefined as HostNode | undefined, buttons: [] as HostNode[] };
+      const onPress = vi.fn();
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (refs.list = n)} width={1920} height={100} gap={0} scroll="auto">
+            <List gap={20} width={2400} height={100} scroll="none">
+              {[0, 1, 2, 3].map((i) => (
+                <Button ref={(n) => (refs.buttons[i] = n)} label={`Button ${i}`} width={100} height={100} onPress={onPress} />
+              ))}
+              <Box width={1920} height={100} />
+            </List>
+          </List>
+        </Box>
+      );
+      const a = await mount(ui, ["scroll"]);
+      await a.layout();
+      const m = metricsOf(a, refs.list!, "horizontal");
+      await a.mouseMove(300, 50);
+      await a.mouseDown(300, 50);
+      await a.mouseUp(300, 50);
+      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(a.focused()).toBe("Button 2");
+      await a.wait(1000);
+      expect(m.get().offset).toBe(0);
+      cleanup();
+    });
+
     spec("drag-scroll: monotonic vertical and horizontal drags (including glide) never jump backwards", async () => {
       // Deterministic timestamps for releaseVelocity (the test harnesses fake timers, not Date.now).
       let clock = 10_000;
@@ -1607,6 +1636,57 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(m.get().offset).toBeGreaterThanOrEqual(300);
       expect(onPress).toHaveBeenCalledTimes(1);
       m.stop();
+      cleanup();
+    });
+
+    spec("touch: a tap beside a small button presses it (the nearer of two), none past reach, and a swipe over a list that does not scroll presses nothing", async () => {
+      const pressed: string[] = [];
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <Button label="A" x={100} y={100} width={40} height={40} onPress={() => pressed.push("A")} />
+          <Button label="B" x={160} y={100} width={40} height={40} onPress={() => pressed.push("B")} />
+          <List orientation="vertical" y={400} width={1200} height={300} gap={0}>
+            {[0, 1, 2].map((i) => (
+              <Button label={`Row ${i}`} width={1200} height={100} onPress={() => pressed.push(`Row ${i}`)} />
+            ))}
+          </List>
+        </Box>
+      );
+      const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
+      await a.layout();
+      const tap = async (x: number, y: number) => {
+        await a.touchStart(x, y);
+        await a.touchEnd(x, y);
+      };
+      // 6 pixels right of A, 14 left of B.
+      await tap(146, 120);
+      expect(pressed).toEqual(["A"]);
+      // 15 right of A, 5 left of B.
+      await tap(155, 120);
+      expect(pressed).toEqual(["A", "B"]);
+      expect(a.focused()).toBe("B");
+      // 20 below A: past reach.
+      await tap(120, 160);
+      expect(pressed).toEqual(["A", "B"]);
+      // A swipe up from Row 2 to Row 0: the rows fit, nothing scrolls, and nothing is pressed.
+      await a.touchStart(600, 650);
+      await a.touchMove(600, 600);
+      await a.touchMove(600, 450);
+      await a.touchEnd(600, 450);
+      expect(pressed).toEqual(["A", "B"]);
+      expect(a.focused()).toBe("B");
+      // The mouse is no finger: a click beside A, a while after the last touch, presses nothing.
+      await a.wait(1500);
+      const later = Date.now() + 5000;
+      const now = vi.spyOn(Date, "now").mockImplementation(() => later);
+      try {
+        await a.mouseMove(146, 120);
+        await a.mouseDown(146, 120);
+        await a.mouseUp(146, 120);
+        expect(pressed).toEqual(["A", "B"]);
+      } finally {
+        now.mockRestore();
+      }
       cleanup();
     });
 

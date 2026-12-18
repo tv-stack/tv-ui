@@ -483,9 +483,10 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       if (metas.get(o)?.props.inert) continue;
       const node = hit(o, x, y);
       if (node) return { node, overlay: o };
-      if (inside(o, x, y)) return { node: null, overlay: o };
+      // A finger's tap that misses reaches past it, in the layer it is in (./touch).
+      if (inside(o, x, y)) return { node: internal.reach?.(o, x, y) ?? null, overlay: o };
     }
-    return { node: hit(app, x, y), overlay: null };
+    return { node: hit(app, x, y) ?? internal.reach?.(app, x, y) ?? null, overlay: null };
   };
   const pressableAt = (x: number, y: number) => target(x, y).node;
   const local = (node: Node, x: number, y: number) => {

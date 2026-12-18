@@ -80,11 +80,18 @@ export function clickOffset(k: TvStackInternal, list: Node, child: Node): number
   return Math.abs(next - m.offset) < 0.5 ? null : next;
 }
 
-/** Scrolls each list around a clicked `node` that cuts it, eased, just enough to show it in full (see {@link clickOffset}). */
+/**
+ * Scrolls each list around a clicked `node` that cuts it, eased, just enough to show it in full (see
+ * {@link clickOffset}). A list whose child is a group wider than its view (a row of buttons and a
+ * timecode) does not move while the clicked node itself shows in full.
+ */
 export function revealClicked(k: TvStackInternal, node: Node): void {
   let child = node;
   for (let list = k.kitParent(node); list; child = list, list = k.kitParent(list)) {
-    if (!metas.get(list)?.content) continue;
+    const m = metas.get(list);
+    if (!m?.content) continue;
+    const shown = viewOf(k, node, m.vertical ? "vertical" : "horizontal");
+    if (child !== node && shown.start <= 0.5 && shown.end >= (m.vertical ? node._h : node._w) - 0.5) continue;
     const next = clickOffset(k, list, child);
     if (next !== null) k.setOffset(list, next, true);
   }
