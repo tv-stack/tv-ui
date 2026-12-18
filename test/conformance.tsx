@@ -59,9 +59,10 @@ import {
   Collapsible,
   TreeView,
   Tabs,
+  ThemeProvider,
 } from "@tv-ui/base";
 import { tabsIndicator } from "@tv-ui/base/tabs/indicator";
-import { IMAGE_RING_OVERLAP, Switch, darkTheme, focusFill, skeletonColor, Button as StyledButton, Tabs as StyledTabs, Tag as StyledTag } from "@tv-ui/component";
+import { IMAGE_RING_OVERLAP, Switch, darkTheme, focusFill, skeletonColor, ColorPicker as StyledColorPicker, Button as StyledButton, Tabs as StyledTabs, Tag as StyledTag } from "@tv-ui/component";
 import { Artwork, Card } from "@tv-ui/block/card";
 import { HeroBanner } from "@tv-ui/block/hero";
 import { titleMarquee } from "@tv-ui/block/card/marquee";
@@ -494,6 +495,35 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       await app.key("left");
       await app.key("left");
       expect(fills()).toEqual([focus, selected, "#00000000"]);
+    });
+
+    spec("the styled Color Picker's panel, swatches and preview take the theme's frame border; a focused swatch its ring", async () => {
+      // A theme whose frames are 3 wide, and a swatch the color of the panel: its outline still shows it.
+      const theme = { ...darkTheme, borderWidth: 3 };
+      const frame = { width: 3, color: theme.colors.border.toLowerCase() };
+      const app = await mount(() => (
+        <ThemeProvider theme={theme}>
+          <StyledColorPicker size="sm" alpha={false} defaultValue="#3b82f6ff" swatches={[theme.colors.surface, "#ff0000ff"]} />
+        </ThemeProvider>
+      ));
+      await app.settle();
+      const all = (n: ProbeNode): ProbeNode[] => [n, ...n.children().flatMap(all)];
+      const nodes = all(app.root);
+      const panel = nodes.find((n) => n.style("color") === theme.colors.surface.toLowerCase() && n.style("width") === 240)!;
+      expect(panel.style("border")).toMatchObject(frame);
+      const swatches = nodes.filter((n) => n.label()?.startsWith("Color swatch"));
+      expect(swatches).toHaveLength(2);
+      for (const swatch of swatches) expect(swatch.style("border")).toMatchObject(frame);
+      // The first swatch is the panel's own color: only its outline tells it apart.
+      expect(swatches[0]!.fill()).toBe(panel.fill());
+      // The preview beside the hex input: an outline above its color.
+      const outlines = nodes.filter((n) => n.fill() === "#00000000" && (n.style("border") as { width?: number } | undefined)?.width === 3);
+      expect(outlines.length).toBeGreaterThan(0);
+      await app.focus(swatches[0]!);
+      expect(swatches[0]!.style("border")).toMatchObject({ width: theme.focus.ringWidth, color: theme.colors.ring.toLowerCase(), offset: theme.focus.ringOffset });
+      await app.focus(swatches[1]!);
+      expect(swatches[0]!.style("border")).toMatchObject(frame);
+      expect((swatches[0]!.style("border") as { offset?: number }).offset ?? 0).toBe(0);
     });
 
     spec("a horizontal List moves with Left/Right and skips disabled items", async () => {

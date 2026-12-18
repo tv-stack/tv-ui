@@ -18,6 +18,7 @@ import {
   useAnnounce,
   useCursor,
   type BoxProps,
+  type Border,
   type BoxStyleSheet,
   type HostKeyEvent,
   type HostPointerEvent,
@@ -44,6 +45,12 @@ export interface ColorPickerLook {
   thumbBorderColor?: Color;
   /** Alternating checkerboard colors behind the alpha slider and preview swatch. */
   checkerColors?: readonly [Color, Color];
+  /**
+   * The preview swatch beside the hex input: its corner `radius` (default 4, no more than the theme's
+   * `radius.full`) and an outline drawn over its color, so a color the same as the panel's still shows
+   * its edge. Default: no outline.
+   */
+  preview?: { radius?: number; border?: Border };
   /** Props forwarded to the hex `Input`. */
   input?: Partial<InputProps>;
 }
@@ -430,8 +437,18 @@ export function ColorPicker(props: ColorPickerProps): Element {
       {/* Hex input + preview swatch */}
       <Show when={props.showInput !== false}>
         <Box direction="row" align="center" gap={gap()} width={width()}>
-          <Box width={props.look?.input?.height ?? 32} height={props.look?.input?.height ?? 32} radius={round(4)} clip color={checkers()[0]}>
+          <Box width={props.look?.input?.height ?? 32} height={props.look?.input?.height ?? 32} radius={props.look?.preview?.radius ?? round(4)} clip color={checkers()[0]}>
             <Box width={props.look?.input?.height ?? 32} height={props.look?.input?.height ?? 32} color={color()} />
+            <Show when={props.look?.preview?.border}>
+              {(border) => (
+                <Box
+                  width={props.look?.input?.height ?? 32}
+                  height={props.look?.input?.height ?? 32}
+                  radius={props.look?.preview?.radius ?? round(4)}
+                  border={border()}
+                />
+              )}
+            </Show>
           </Box>
           <Input
             {...props.look?.input}

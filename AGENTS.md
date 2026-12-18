@@ -796,7 +796,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `motion.duration`, `motion.easing`, `borderWidth`. A component reads meanings; it never adds a token field of its
   own. Optional tokens (`success`, `warning`, `info`, `overlay`, `caret`, `scrollBar`) need a fallback
   in the component (see `toneColors`; the focus tokens through `packages/core/src/focus-look.ts`).
-- A frame's border (a field, a menu, a popover, a dialog, a sheet, a tooltip's key chip, every
+- A frame's border (a field, a menu, a popover, a dialog, a sheet, a tooltip's key chip, a color
+  picker's panel, hex input, preview and swatches, so a swatch the panel's color still shows, every
   outline variant) is `borderWidth(theme)` wide (`frameBorder(theme)`, `packages/core/src/focus-look.ts`):
   the optional `borderWidth` token, else 2. Never write a border width literal for a frame. A
   focused field (Input, Select, Number Input, OTP Input) draws `fieldFocus(theme)` /
