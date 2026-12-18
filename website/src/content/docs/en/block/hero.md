@@ -144,8 +144,17 @@ The icons are the kit's own, from `@tv-ui/core/icons` (they draw with the adapte
 | `width` | `number` | the stage's width | `useViewport()`: 1920 on a TV, the window's on a desktop app that grows its stage. |
 | `height` | `number` | `640` | |
 | `contentWidth` | `number` | `960`, or the banner's width less its insets when narrower | Width of the text column. On a narrow stage (a phone's), it shrinks to fit. |
+| `bottomFade` | `number` | `0.3` | The share of the banner's height over which the backdrop fades into `colors.background` at its bottom, so its edge never shows above the row below (see [The bottom edge](#the-bottom-edge)). `0` turns it off. |
 
 Without `slides`, `index`, `defaultIndex`, `onIndexChange`, `count`, `thumbnails` and `interval` do nothing. The column rests on the banner's bottom inset: give the banner the height its parts need (a billboard with a logo, chips and thumbnails takes about 760 at 1080p with two lines of description).
+
+## The bottom edge
+
+The backdrop fades into the theme's `colors.background` at the banner's bottom: from the background at alpha 0, over the bottom 30% of the banner (`bottomFade`), to the background itself on the bottom edge. A rail under the banner, on a screen drawn in the same background, meets no edge. The fade, and the scrim behind the text, are each one gradient quad the renderer draws (a box's `colorEnd`), on both adapters: no stack of bands, so no banding and nothing more to draw on an old TV. They take the theme's colors, in dark and light, and follow a theme switched while the app runs.
+
+```tsx
+<HeroBanner title="Taller fade" image={still} bottomFade={0.4} />;
+```
 
 ## Under the menu bar
 
@@ -176,7 +185,7 @@ The title's art, a picture with a transparent background, fitted in `width` x `h
 
 ### HeroChip and HeroChips
 
-A thin frame with a small radius around a text (`children`), a vector `icon` (with `iconColor` and `iconFill`), a picture of its own (`image`, `imageWidth`: a sound or a picture format's mark), or both. `color` highlights it: frame and text in that color. `HeroChips` lays them out in a row. Chips are not focusable.
+A soft pill around a text (`children`), a vector `icon` (with `iconColor` and `iconFill`), a picture of its own (`image`, `imageWidth`: a sound or a picture format's mark), or both. It is filled with `colors.secondary` at 60%, a little see-through over the backdrop, with no frame, and is fully round (square when the theme's `radius.full` is 0). `color` highlights it: a thin frame and its text in that color. Give a rating's star the theme's own color, `iconColor={theme.colors.primary}`, rather than a color literal, so it follows the theme. `HeroChips` lays them out in a row. Chips are not focusable.
 
 ### HeroButton
 
@@ -207,4 +216,4 @@ Each action announces its own label; a round `HeroButton` has no text, so give i
 
 ## Theme tokens
 
-`colors.background` (scrims: twelve stepped bands of 7% on the left and 6.5% at the bottom, as the host components have no gradient), `surface` (backdrop placeholder), `foreground`, `mutedForeground`, `primary` and `primaryForeground` (a primary `HeroButton`), `secondary` (a secondary one, at 72%), `ring` (the default accent), `focus` and `focusForeground` (a focused button, the badge's text); `typography.lg` (the title, ×1.6), `md`, `sm`; `spacing.xl` (insets), `md`, `sm`, `xs`; `radius.md`, `sm`; `focus.ringWidth` (the thumbnails' focus and accent rings); `borderWidth` (a chip's frame, at half; a thumbnail's hover ring).
+`colors.background` (the scrim behind the text, at 58% fading out to the right; the bottom fade, from alpha 0 to the background; the header's scrim, at 55% fading out downward: each one gradient quad), `surface` (backdrop placeholder), `foreground`, `mutedForeground`, `primary` and `primaryForeground` (a primary `HeroButton`), `secondary` (a secondary one, at 72%; a chip's fill, at 60%), `ring` (the default accent), `focus` and `focusForeground` (a focused button, the badge's text); `typography.lg` (the title, ×1.6), `md`, `sm`; `spacing.xl` (insets), `md`, `sm`, `xs`; `radius.md`, `sm`, `full` (a chip's pill); `focus.ringWidth` (the thumbnails' focus and accent rings); `borderWidth` (a highlighted chip's frame, at half; a thumbnail's hover ring).

@@ -73,7 +73,9 @@ Rules (see `packages/component/src/tag/Tag.tsx`):
 - `const theme = useTheme();` from `../theme`. Every color, size, radius, gap and duration comes
   from a token. Tones go through `toneColors(theme, tone)`. A round shape (a pill, a knob, a
   track, a dot) takes `roundRadius(theme, size / 2)` (base: `useRound()`), so a theme with square
-  corners draws it square.
+  corners draws it square. A fade or a scrim is one box with `colorEnd` (a gradient the renderer draws
+  on its quad), from `withAlpha(colors.background, 0)` rather than `"#00000000"`, never a stack of
+  bands.
 - Read a color token where it is drawn (a prop, a style sheet, a getter), never into a `const` at
   setup, and never in an expression that makes nodes (pass `() => c.foreground` to a helper that
   makes a `Text`): under `liveTheme` (`@tv-ui/component/theme/live`) a theme switch then recolors the

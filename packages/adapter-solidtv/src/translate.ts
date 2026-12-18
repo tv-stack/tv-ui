@@ -187,6 +187,15 @@ function mapProps(props: BoxProps, drop: readonly string[], axis?: "row" | "colu
       });
     }
   }
+  // A gradient is the renderer's corner colors on the node's one quad: `color` at the start, `colorEnd`
+  // at the end (the end falls back to the start, a plain fill). Set at creation after `color`, and on
+  // their own after it, so a new color (a theme switched live) never flattens the gradient.
+  if ("colorEnd" in props) {
+    const h = props.gradient === "horizontal";
+    define(h ? "colorLeft" : "colorTop", () => props.color);
+    define(h ? "colorRight" : "colorBottom", () => props.colorEnd ?? props.color);
+    drop = [...drop, "color", "colorEnd", "gradient"];
+  }
   return merge(omit(props, ...RENAMED, ...drop), mapped) as NodeProps;
 }
 

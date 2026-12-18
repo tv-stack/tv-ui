@@ -59,6 +59,7 @@ Một hình chữ nhật: bố cục, màu nền, viền, độ mờ, tỉ lệ,
 | `align` | `"start" \| "center" \| "end"` | Vị trí các phần tử con theo chiều vuông góc với hàng. |
 | `grow` | `number` | Phần chia của khoảng trống còn lại trong hàng của phần tử cha; 0 giữ nguyên kích thước của box. |
 | `color` | `Color` | Màu nền, một chuỗi `#rrggbbaa` 8 chữ số. |
+| `colorEnd`, `gradient` | `Color`, `"vertical" \| "horizontal"` | Có `colorEnd` thì box là một gradient từ `color` (trên, hoặc trái khi `gradient` là `"horizontal"`) tới `colorEnd` (dưới hoặc phải), do renderer vẽ trên chính quad của box: một node, không có dải. Một lớp mờ vào màu nền bắt đầu từ màu nền với alpha 0 (`withAlpha(background, 0)`), không phải `"#00000000"`. Là prop của box, không thuộc style sheet; `gradient` chỉ đọc một lần. |
 | `radius` | `number` | Bán kính bo góc tính bằng pixel. |
 | `border` | `{ width, color, offset? }` | Viền bên trong box. Có `offset` thì là vòng viền ngoài: vẽ bên ngoài box, cách mép `offset` pixel, góc bo theo `radius`; nó không chiếm chỗ và không làm dịch chuyển gì (cha có cắt vẫn cắt nó). Vòng focus là một vòng như vậy (`focusRing(theme)`). |
 | `alpha` | `number` | Độ mờ đục, từ 0 đến 1. |

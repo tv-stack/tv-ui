@@ -66,6 +66,9 @@ export const heroThumbSize = (theme: ThemeTokens): { width: number; height: numb
 /** A hero chip's height: a small text's line and a little room. */
 export const heroChipHeight = (theme: ThemeTokens): number => theme.typography.sm.lineHeight + theme.spacing.xs / 2;
 
+/** The room on each side of a hero chip's text, inside its pill: half again the theme's `spacing.xs`. */
+export const heroChipPadding = (theme: ThemeTokens): number => Math.round(theme.spacing.xs * 1.5);
+
 /** The height of a hero's or a title page's row of buttons. */
 export const actionsHeight = (theme: ThemeTokens): number => lineOf(theme, "md") + 2 * theme.spacing.xs;
 

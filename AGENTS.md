@@ -827,6 +827,13 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   default of the kit. Spec "a theme with square corners (radius.full 0) draws the drag pill and
   every round shape square" in `test/features.tsx`.
 - Colors are `#rrggbbaa` strings; transparent is `"#00000000"`.
+- A gradient is a box's `colorEnd` (with `gradient`: `"vertical"` by default, or `"horizontal"`; a prop of
+  the box, not of its style sheet), from `color` to `colorEnd` on the box's one quad: adapter-solidtv
+  hands the renderer its corner colors (`colorTop`/`colorBottom`, `colorLeft`/`colorRight`, `color`
+  left out so a new color never flattens it), adapter-tvstack the renderer's own `colorEnd` and
+  `gradient`. Never stack bands of a color to fake one: each band is a node an old TV draws. A fade into
+  a background starts from `withAlpha(background, 0)`, never `"#00000000"`, so the colors between stay
+  the background's. The probes read it with `gradient()`.
 - Every loading placeholder takes the skeleton color, `skeletonColor(theme)` (`colors.secondary`,
   `packages/core/src/skeleton.ts`, re-exported by `@tv-ui/component`): a Skeleton, the loading
   state's rows, the box behind an Image and a card's artwork while its picture loads, fails or is
@@ -1037,10 +1044,18 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   banner carries none of their code (the slots and the slides' hooks cost the hero block about 200 B
   gzip): `@tv-ui/block/hero/parts` (`HeroRank`: a badge in the accent and a line; `HeroLogo`: the title's
   art fitted in its box on its bottom left corner, shown once its size is known, the title again without
-  images or when it fails, an SVG known by its address; `HeroChip`/`HeroChips`: thin framed facts with a
+  images or when it fails, an SVG known by its address; `HeroChip`/`HeroChips`: facts in soft pills
+  (`colors.secondary` at `HERO_CHIP_FILL`, 60%, no frame unless `color` highlights one; `roundRadius`, so
+  square in a square theme; `heroChipPadding` in `shared/layout.ts`, which the skeleton reads too) with a
   kit icon or a picture; `HeroAside`: controls and the age rating past a divider) and
   `@tv-ui/block/hero/button` (`HeroButton`: text with a kit icon, or a round icon with a `label`; the
   theme's focus fill, no scale).
+- The scrims are gradient quads, never stacks of bands: the text's scrim (`colors.background` at 58%, a
+  solid box then one horizontal gradient out to alpha 0), the header's (55% to 0 downward) and the bottom
+  fade (`bottomFade`, 0.3 of the height by default, `HERO_BOTTOM_FADE`; `0` turns it off), from the
+  background at alpha 0 to the background on the bottom edge, so the row below meets no edge. Each reads
+  the theme in its getter, so a live theme recolors it in place. Four nodes where there were 36. Spec "a
+  hero's backdrop fades into the background at its bottom…" in `test/conformance.tsx`.
 - The `image` covers the banner with its shape kept on every adapter: `HeroPicture` (`packages/block/src/hero/picture.tsx`)
   draws a box of the picture's own shape (`coverRect`, from the `loaded` event's natural size: tvstack's
   `dimensions.width`, solidtv's `dimensions.w`, the test adapter's `width`) inside a box that clips, placed by

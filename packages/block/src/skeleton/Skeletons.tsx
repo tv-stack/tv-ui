@@ -2,7 +2,7 @@
 // lay its block out and reads the same layout functions (../shared/layout), so nothing moves when the
 // content takes its place. Still fills in the skeleton color: no timer, no frame, few boxes.
 import { For, Show, untrack, type Element } from "solid-js";
-import { keyboardGeometry, keyboardWidth, withAlpha, type KeyRect, type KeyboardLayout } from "@tv-ui/core";
+import { keyboardGeometry, keyboardWidth, roundRadius, withAlpha, type KeyRect, type KeyboardLayout } from "@tv-ui/core";
 import { Box, Focusable, Text, imageRing, noImageRing, skeletonColor, useMeasureText, useTheme, useViewport, type ThemeTokens } from "@tv-ui/component";
 import { cardRadius, cardSize, type CardVariant } from "../card";
 import { lineOf, textOf, type TextSize } from "../shared/style";
@@ -292,7 +292,7 @@ export function HeroSkeleton(props: HeroSkeletonProps): Element {
         </Show>
         <TextSkeleton x={inset} y={meta} width={Math.round(content * 0.35)} size="sm" />
         <Show when={props.chips}>
-          <Box x={inset} y={chips} width={Math.round(content * 0.5)} height={heroChipHeight(theme)} radius={theme.radius.sm / 2} color={skeletonColor(theme)} />
+          <Box x={inset} y={chips} width={Math.round(content * 0.5)} height={heroChipHeight(theme)} radius={roundRadius(theme, heroChipHeight(theme) / 2)} color={skeletonColor(theme)} />
         </Show>
         <TextSkeleton x={inset} y={description} width={content} lines={lines} />
         <ActionsSkeleton x={inset} y={actions} widths={props.actions ?? [180, 140]} />

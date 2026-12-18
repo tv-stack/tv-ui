@@ -2,10 +2,10 @@
 // logo, the chips and the aside at the end of the actions' row. Opt-in: a banner without them ships
 // none of this.
 import { Show, createEffect, createSignal, untrack, type Element } from "solid-js";
-import { borderWidth, withAlpha } from "@tv-ui/core";
+import { borderWidth, roundRadius, withAlpha } from "@tv-ui/core";
 import { Box, Focusable, HostImage, Icon, List, Text, useHasImages, useTheme, useViewport, type Color, type IconData, type ImageSize } from "@tv-ui/component";
 import { textOf } from "../../shared/style";
-import { actionsHeight, heroBadgeText, heroChipHeight, heroContentWidth, heroLogoSize } from "../../shared/layout";
+import { actionsHeight, heroBadgeText, heroChipHeight, heroChipPadding, heroContentWidth, heroLogoSize } from "../../shared/layout";
 
 export interface HeroRankProps {
   /** A small label in `color` before the text: "TOP 10". */
@@ -114,13 +114,17 @@ export interface HeroChipProps {
   image?: string;
   /** Default twice the icon's height. */
   imageWidth?: number;
-  /** Highlights the chip: its frame and text in this color (a "4K" chip in the banner's accent). */
+  /** Highlights the chip: a thin frame and its text in this color (a "4K" chip in the banner's accent). */
   color?: Color;
 }
 
+/** How opaque a hero chip's fill is: the theme's `colors.secondary` at this alpha over the backdrop. */
+export const HERO_CHIP_FILL = 0.6;
+
 /**
- * A small fact in a hero's chip row: a thin frame with a small radius around a text, an icon or a
- * picture. Not focusable. Put a row of them, in {@link HeroChips}, in the banner's `chips`.
+ * A small fact in a hero's chip row: a soft pill filled with the theme's `colors.secondary`, a little
+ * see-through over the backdrop, with no frame, around a text, an icon or a picture (square corners
+ * when the theme's `radius.full` is 0). Not focusable. Put a row of them, in {@link HeroChips}, in the banner's `chips`.
  */
 export function HeroChip(props: HeroChipProps) {
   const theme = useTheme();
@@ -133,10 +137,10 @@ export function HeroChip(props: HeroChipProps) {
       align="center"
       gap={theme.spacing.xs / 2}
       height={heroChipHeight(theme)}
-      padding={[0, theme.spacing.xs]}
-      radius={theme.radius.sm / 2}
-      color={withAlpha(theme.colors.background, 0.4)}
-      border={{ width: Math.max(1, borderWidth(theme) / 2), color: props.color ?? withAlpha(theme.colors.foreground, 0.35) }}
+      padding={[0, heroChipPadding(theme)]}
+      radius={roundRadius(theme, heroChipHeight(theme) / 2)}
+      color={withAlpha(theme.colors.secondary, HERO_CHIP_FILL)}
+      border={props.color ? { width: Math.max(1, borderWidth(theme) / 2), color: props.color } : undefined}
     >
       <Show when={props.icon}>
         <Icon icon={props.icon} fill={props.iconFill} size={glyph} color={props.iconColor ?? ink()} />

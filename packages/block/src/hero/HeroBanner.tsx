@@ -1,13 +1,16 @@
-import { For, Show, createSignal, untrack, type Element } from "solid-js";
+import { Show, createSignal, untrack, type Element } from "solid-js";
 import { withAlpha } from "@tv-ui/core";
 import { Box, List, Text, useTheme, useViewport, type Color, type HostLayout, type HostNode } from "@tv-ui/component";
 import { HeroPicture, type HeroImagePosition } from "./picture";
 import { textOf } from "../shared/style";
 import { HERO_HEIGHT, actionsHeight, heroContentWidth } from "../shared/layout";
 
-// Without gradient fills, a scrim is twelve thin bands of the background (7% each), stacked and
-// each one wider, so the text side is darkened to about 58% and the shade fades out to the right.
-const STEPS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+/** How dark the scrim behind the text is: the background at this alpha. */
+const TEXT_SCRIM = 0.58;
+/** The header's scrim at the banner's top edge, fading out below it. */
+const HEADER_SCRIM = 0.55;
+/** The share of the banner's height the bottom fade takes by default. */
+export const HERO_BOTTOM_FADE = 0.3;
 
 /** What a {@link HeroSlidesFeature} is given: the banner's props, its size, its accent and its row's width. */
 export interface HeroSlidesContext {
@@ -96,6 +99,12 @@ export interface HeroBannerProps {
   thumbnails?: readonly string[];
   /** Turns to the next slide every this many milliseconds, while the focus is not in the banner. Default off. */
   interval?: number;
+  /**
+   * The backdrop fades into the theme's `colors.background` at the banner's bottom, over this share
+   * of its height, so its edge never shows above the row under it: the background at alpha 0 at the
+   * fade's top, the background itself at the bottom edge. One gradient quad. `0` turns it off. Default 0.3.
+   */
+  bottomFade?: number;
   /** Default: The stage's width (`useViewport`): 1920 on a TV. */
   width?: number;
   /** Default 640. */
@@ -119,6 +128,7 @@ export function HeroBanner(props: HeroBannerProps) {
   const inset = theme.spacing.xl;
   const contentWidth = () => heroContentWidth(theme, width(), props.contentWidth);
   const rowWidth = () => width() - 2 * inset;
+  const fade = () => Math.round(height() * Math.max(0, Math.min(1, props.bottomFade ?? HERO_BOTTOM_FADE)));
   let header: HostNode | undefined;
   const slides = untrack(() => props.slides?.({ props, width, height, rowWidth, accent: () => props.accent ?? theme.colors.ring, header: () => header }));
   // The actions' row spans the banner when something sits at its end or under it.
@@ -195,19 +205,25 @@ export function HeroBanner(props: HeroBannerProps) {
         {slides?.backdrop ?? props.backdrop}
       </Show>
       {/*
-        Scrims keep the text readable on any backdrop. The host components have no gradient, so each
-        is a stack of bands that fade out in steps: from the left edge behind the text, and from the
-        bottom edge into the content below.
+        Scrims keep the text readable on any backdrop, each one gradient quad drawn by the renderer (no
+        bands): the background behind the text, fading out to the right, and the backdrop fading into
+        the background at the bottom edge, so the row below it meets no edge.
       */}
-      <For each={STEPS}>
-        {(i) => <Box width={contentWidth() + 2 * inset + i * inset} height={height()} color={withAlpha(theme.colors.background, 0.07)} />}
-      </For>
-      <For each={STEPS}>
-        {(i) => <Box y={height() - ((i + 1) * theme.spacing.lg) / 2} width={width()} height={((i + 1) * theme.spacing.lg) / 2} color={withAlpha(theme.colors.background, 0.065)} />}
-      </For>
+      <Box width={contentWidth() + 2 * inset} height={height()} color={withAlpha(theme.colors.background, TEXT_SCRIM)} />
+      <Box
+        x={contentWidth() + 2 * inset}
+        width={11 * inset}
+        height={height()}
+        gradient="horizontal"
+        color={withAlpha(theme.colors.background, TEXT_SCRIM)}
+        colorEnd={withAlpha(theme.colors.background, 0)}
+      />
+      <Show when={fade() > 0}>
+        <Box y={height() - fade()} width={width()} height={fade()} color={withAlpha(theme.colors.background, 0)} colorEnd={theme.colors.background} />
+      </Show>
       <Show when={props.header} fallback={slides ? slides.wrap(content) : content}>
         {/* The header's own scrim, from the top edge; the header takes no room, so the content stays where it rests. */}
-        <For each={STEPS}>{(i) => <Box width={width()} height={((i + 1) * theme.spacing.lg) / 2} color={withAlpha(theme.colors.background, 0.065)} />}</For>
+        <Box width={width()} height={6 * theme.spacing.lg} color={withAlpha(theme.colors.background, HEADER_SCRIM)} colorEnd={withAlpha(theme.colors.background, 0)} />
         {/* The content is selected: focus coming from a row below lands on the actions, never the bar. */}
         {/*
           With slides, the swipe surface wraps the header as well: a pointer lands on the deepest control
