@@ -57,6 +57,22 @@ import { searchKeyboard } from "@tv-ui/block/search/keyboard";
 
 Both are opt-in: an app that keeps the default keyboard ships neither the Keyboard nor any layout. The keyboard is as wide as the layouts' widest row, with the default's key size, and the results take the rest of the width. Back calls `onBack` and a hardware keyboard types, as on the default keyboard.
 
+### Compact TV keyboard
+
+`searchKeyboard(compactLayouts)` (or `compactVietnameseLayouts`) is the compact TV keyboard: a column of square keys six to a row, Space, Delete, Clear and the page keys on top, then a to z and the digits, as narrow as the default keyboard, so 5 results still fit a row on a 1920 stage. Make the layouts with `withKeyIcons` for the icons of Space, Delete and Clear (see the [Keyboard](/components/keyboard#compact-tv-keyboard)). With `searchKeyboard`, **Left** from the results' first column (or the first chip) lands on the key at the same height, the last of its row, where the adapter has `bounds` (the `overlay` extension); without it, on the key the keyboard had.
+
+```tsx
+import { compactLayouts } from "@tv-ui/component/keyboard/layouts";
+import { withKeyIcons } from "@tv-ui/component/keyboard/icons";
+
+<SearchPanel
+  query={query()}
+  onQueryChange={setQuery}
+  results={results()}
+  keyboard={searchKeyboard(compactLayouts.map(withKeyIcons))}
+/>;
+```
+
 ## Filter chips
 
 To filter the results (All, Movies, TV shows), give `filters` a `<SearchFilters>` from `@tv-ui/block/search/filters`: a row of chips under the heading, a styled [Tabs](/components/tabs) bar of `variant="chip"` and `size="sm"`. It takes the Tabs' props but `variant` and `size`; the app owns the value and asks for the results again in `onValueChange`.
@@ -129,7 +145,7 @@ A panel that reaches the stage's bottom edge (its `height` the stage's less wher
 ## Focus and remote keys
 
 - The keyboard starts with the focus ([keys](/blocks/keyboard#focus-and-remote-keys)).
-- **Right** from the keyboard's last column goes to the results (to the chips first, with `filters`); **Left** from their first column, or from the first chip, comes back.
+- **Right** from the keyboard's last column goes to the results (to the chips first, with `filters`); **Left** from their first column, or from the first chip, comes back (with `searchKeyboard`, to the key at the same height).
 - With `filters`: **Left** and **Right** move between the chips, **OK** selects one (the focus does, after `activationDelay`, with `activation="automatic"`); **Down** goes to the results and **Up** from their first row back to the chips.
 - In the results, the [grid's keys](/blocks/grid#focus-and-remote-keys) apply; **Enter** calls `onSelect`.
 

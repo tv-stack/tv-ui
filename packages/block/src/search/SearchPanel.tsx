@@ -1,5 +1,5 @@
 import { Show, untrack, type Element } from "solid-js";
-import { Box, List, Text, useTheme, useViewport, type ScrollBarFeature } from "@tv-ui/component";
+import { Box, FocusScope, List, Text, useActiveNode, useBounds, useTheme, useViewport, type HostKeyEvent, type ScrollBarFeature } from "@tv-ui/component";
 import type { CardItem, CardVariant, TitleMarquee } from "../card";
 import { CardGrid } from "../grid";
 import { OnScreenKeyboard } from "../keyboard";
@@ -12,7 +12,18 @@ import { SEARCH_HEIGHT, SEARCH_KEY, gridTop, searchCardWidth, searchColumns, sea
  * props and the size of a key: it returns the keyboard, which edits `query` through `onQueryChange`
  * and calls `onBack`, and its width, which the query field takes too.
  */
-export type SearchKeyboard = (panel: Pick<SearchPanelProps, "query" | "onQueryChange" | "onBack" | "autofocus">, keySize: number) => { width: number; view: Element };
+export type SearchKeyboard = (
+  panel: Pick<SearchPanelProps, "query" | "onQueryChange" | "onBack" | "autofocus">,
+  keySize: number,
+) => {
+  width: number;
+  view: Element;
+  /**
+   * Gives the focus to the key at stage height `y`, as Left from the results comes back to the
+   * keyboard; `false` leaves the Left to the panel's list (the key the keyboard had focused).
+   */
+  enter?: (y: number) => boolean;
+};
 
 export interface SearchPanelProps<T extends CardItem = CardItem> {
   /** The text typed so far (controlled). */
@@ -94,6 +105,16 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
   const filters = untrack(() => props.filters);
   const title = () => props.resultsTitle ?? (hasQuery() ? `Results for "${props.query}"` : "Popular");
   const resultsWidth = () => width() - keyboardWidth - theme.spacing.xl;
+  // Left past the results' first column (or the first chip) lands on the key at the same height.
+  const active = useActiveNode();
+  const bounds = useBounds();
+  const enter = custom?.enter;
+  const toKeyboard = (e: HostKeyEvent) => {
+    if (e.key !== "ArrowLeft" || !enter) return false;
+    const node = active();
+    const at = node && bounds(node);
+    return !!at && enter(at.y + at.height / 2);
+  };
   const results = (heading: string | undefined, gridHeight: number) => (
     <CardGrid
       title={heading}
@@ -145,6 +166,7 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
           />
         )}
       </Box>
+      <FocusScope width={resultsWidth()} height={height()} onKeyDown={toKeyboard}>
       {filters ? (
         <Box width={resultsWidth()} height={height()}>
           <Text {...textOf(theme, "md")}>{title()}</Text>
@@ -158,6 +180,7 @@ export function SearchPanel<T extends CardItem = CardItem>(props: SearchPanelPro
       ) : (
         results(title(), height())
       )}
+      </FocusScope>
     </List>
   );
 }

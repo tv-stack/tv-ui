@@ -573,7 +573,14 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   bottom edge (its rows scroll right down to it, as LinkFim's search results do) gives the screen's
   inset as `endPadding`, so scrolled to its end its last row rests that far above the edge. A
   `SearchPanel` puts as many result cards in a row as fit at `cardWidth`, at most 5 (`searchColumns`
-  in `packages/block/src/shared/layout.ts`, read by its skeleton too).
+  in `packages/block/src/shared/layout.ts`, read by its skeleton too). The compact TV keyboard
+  (`compactLayouts`, `compactVietnameseLayouts` in `packages/core/src/keyboard-layouts/compact.ts`: six
+  square keys a row, Space, Delete, Clear and the page keys on top, a to z, the digits; in Vietnamese an
+  `ăá` page of ă â đ ê ô ơ ư and the tones) is as narrow as the panel's default keyboard. With
+  `searchKeyboard`, Left from the results' first column (or first chip) reaches the panel's results
+  `FocusScope` and lands on the key at the same height (the Keyboard's `control`, `focusRow(y, side)`,
+  read through the adapter's `bounds`); spec "focus scope: Left from the search results' first column…"
+  in `test/features.tsx`.
 - Fixed focus is opt-in: a List's `fixedFocus` (`true`, or the index of the item whose place the
   focus keeps) holds the focus at one place while the list scrolls under it: past that place each
   arrow moves the row by one item; near its start and end, where it cannot scroll further, the focus

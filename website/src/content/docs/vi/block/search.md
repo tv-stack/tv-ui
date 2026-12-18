@@ -57,6 +57,22 @@ import { searchKeyboard } from "@tv-ui/block/search/keyboard";
 
 Cả hai đều là tùy chọn: app giữ bàn phím mặc định không mang theo Keyboard lẫn bố cục nào. Bàn phím rộng bằng hàng dài nhất của các bố cục, phím có cùng cỡ với bàn phím mặc định, và kết quả lấy phần bề rộng còn lại. Back gọi `onBack` và bàn phím thật vẫn gõ được, như ở bàn phím mặc định.
 
+### Bàn phím TV gọn
+
+`searchKeyboard(compactLayouts)` (hoặc `compactVietnameseLayouts`) là bàn phím TV gọn: một cột phím vuông sáu phím một hàng, Space, Delete, Clear và các phím chuyển trang ở trên, rồi a tới z và các chữ số, hẹp bằng bàn phím mặc định, nên một hàng vẫn vừa 5 kết quả trên stage 1920. Tạo các bố cục bằng `withKeyIcons` để có icon của Space, Delete và Clear (xem [Keyboard](/components/keyboard#bàn-phím-tv-gọn)). Với `searchKeyboard`, **Left** từ cột đầu của kết quả (hoặc chip đầu) về phím ở cùng độ cao, phím cuối của hàng đó, khi adapter có `bounds` (extension `overlay`); không có thì về phím bàn phím đang giữ.
+
+```tsx
+import { compactLayouts } from "@tv-ui/component/keyboard/layouts";
+import { withKeyIcons } from "@tv-ui/component/keyboard/icons";
+
+<SearchPanel
+  query={query()}
+  onQueryChange={setQuery}
+  results={results()}
+  keyboard={searchKeyboard(compactLayouts.map(withKeyIcons))}
+/>;
+```
+
 ## Chip lọc
 
 Để lọc kết quả (Tất cả, Phim lẻ, Phim bộ), truyền cho `filters` một `<SearchFilters>` từ `@tv-ui/block/search/filters`: một hàng chip dưới tiêu đề, là thanh [Tabs](/components/tabs) có style với `variant="chip"` và `size="sm"`. Nó nhận các prop của Tabs trừ `variant` và `size`; app giữ giá trị và hỏi lại kết quả trong `onValueChange`.
@@ -129,7 +145,7 @@ Panel chạm mép dưới của stage (`height` bằng chiều cao stage trừ c
 ## Focus và phím remote
 
 - Bàn phím nhận focus đầu tiên ([phím](/blocks/keyboard#focus-and-remote-keys)).
-- **Right** từ cột cuối của bàn phím sang kết quả (sang các chip trước, khi có `filters`); **Left** từ cột đầu của kết quả, hoặc từ chip đầu, quay lại.
+- **Right** từ cột cuối của bàn phím sang kết quả (sang các chip trước, khi có `filters`); **Left** từ cột đầu của kết quả, hoặc từ chip đầu, quay lại (với `searchKeyboard`, về phím ở cùng độ cao).
 - Khi có `filters`: **Left** và **Right** chuyển giữa các chip, **OK** chọn một chip (với `activation="automatic"`, focus tự chọn sau `activationDelay`); **Down** xuống kết quả và **Up** từ hàng kết quả đầu quay lên các chip.
 - Trong kết quả, [phím của lưới](/blocks/grid#focus-and-remote-keys) áp dụng; **Enter** gọi `onSelect`.
 
