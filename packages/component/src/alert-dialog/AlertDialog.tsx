@@ -1,7 +1,7 @@
 import { createSignal, omit, untrack, type Accessor, type Element, type Setter } from "solid-js";
 import { borderWidth } from "@tv-ui/core";
 import { type OmitProps, useViewport, AlertDialog as BaseAlertDialog, useOverlay, type AlertDialogProps as BaseAlertDialogProps, type CloseReason, type HostNode, type Padding } from "@tv-ui/base";
-import { useTheme } from "../theme";
+import { ThemeProvider, useTheme } from "../theme";
 import { Button } from "../button";
 import { Panel, scrimColor } from "../overlay";
 
@@ -84,7 +84,12 @@ function Actions(props: {
       {props.cancelLabel || ""}
     </Button>
   );
-  const ok = (
+  // The main action stands out the same in every theme: the page's own text color as its fill (white
+  // on a dark theme, near-black on a light one) and the background's as its text, whatever the brand's
+  // `primary` is. A danger action keeps the destructive fill.
+  const inverse = { ...theme, colors: { ...theme.colors, primary: theme.colors.foreground, primaryForeground: theme.colors.background } };
+  // A function, so the Button is made inside the provider and reads its theme.
+  const ok = () => (
     <Button
       variant={props.variant === "danger" ? "danger" : "primary"}
       focusStyle="ring"
@@ -100,7 +105,7 @@ function Actions(props: {
   return (
     <>
       {props.cancelLabel !== false && cancel}
-      {ok}
+      {props.variant === "danger" ? ok() : <ThemeProvider theme={inverse}>{ok()}</ThemeProvider>}
     </>
   );
 }
@@ -108,7 +113,8 @@ function Actions(props: {
 /**
  * A styled alert dialog: a question that needs an answer before anything else, its title and
  * description centered, with Cancel (the secondary fill) and the main action (the primary fill) side
- * by side below, as wide as the panel together, each showing focus with the ring. Cancel has the focus (the safe choice); a press outside does nothing;
+ * by side below, as wide as the panel together (the main action in the theme's foreground color, white
+ * on a dark theme), each showing focus with the ring. Cancel has the focus (the safe choice); a press outside does nothing;
  * Back cancels. The title and description are spoken at once. With `variant="danger"` the action is
  * red. An async `onConfirm` keeps it open, its buttons disabled, until the work is done.
  */

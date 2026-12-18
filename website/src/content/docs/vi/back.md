@@ -38,7 +38,7 @@ Phím Return tới trang mà không cần `registerKey` (chỉ các phím media 
 
 ## Hỏi trước khi thoát
 
-Back ở màn hình đầu của ứng dụng TV mở một câu hỏi trước khi ứng dụng rời đi: một [Alert Dialog](/components/alert-dialog) với dáng mặc định, một khung tối bo góc có tiêu đề và mô tả căn giữa (mô tả dài xuống dòng, mỗi dòng căn giữa), và hai nút cạnh nhau bên dưới, cùng nhau rộng bằng khung: **Cancel** bên trái màu xám, **Exit** bên phải màu chính (trắng trên giao diện tối). Không có thanh kéo, trên TV, máy tính hay màn hình cảm ứng. Focus nằm ở Cancel, nên bấm Back thừa một lần không đóng ứng dụng; focus hiện bằng vòng quanh nút, không bao giờ phóng to:
+Back ở màn hình đầu của ứng dụng TV mở một câu hỏi trước khi ứng dụng rời đi: một [Alert Dialog](/components/alert-dialog) với dáng mặc định, một khung tối bo góc có tiêu đề và mô tả căn giữa (mô tả dài xuống dòng, mỗi dòng căn giữa), và hai nút cạnh nhau bên dưới, cùng nhau rộng bằng khung: **Cancel** bên trái màu xám, **Exit** bên phải màu chữ của giao diện (nền trắng chữ tối trên giao diện tối). Không có thanh kéo, trên TV, máy tính hay màn hình cảm ứng. Focus nằm ở Cancel, nên bấm Back thừa một lần không đóng ứng dụng; focus hiện bằng vòng quanh nút, không bao giờ phóng to:
 
 - OK trên Cancel, hoặc Back lần nữa, đóng câu hỏi, và focus trở về chỗ cũ (thẻ trên màn hình đầu).
 - Phím phải sang Exit; OK trên đó rời ứng dụng (`exit`).

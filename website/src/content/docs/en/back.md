@@ -38,7 +38,7 @@ The Return key reaches the page without `registerKey` (only the media and color 
 
 ## Asking before it exits
 
-Back on the first screen of a TV's app opens a question before the app leaves: an [Alert Dialog](/components/alert-dialog) as it looks by default, a dark rounded panel with its title and description centered (a long description wraps, each line centered), and two buttons side by side under them, as wide as the panel together: **Cancel** on the left in gray, **Exit** on the right in the primary fill (white on the dark theme). There is no drag pill, on a TV, a desktop or a touch screen. The focus is on Cancel, so a Back pressed once too often does not close the app; focus shows as the ring around the button, never a scale:
+Back on the first screen of a TV's app opens a question before the app leaves: an [Alert Dialog](/components/alert-dialog) as it looks by default, a dark rounded panel with its title and description centered (a long description wraps, each line centered), and two buttons side by side under them, as wide as the panel together: **Cancel** on the left in gray, **Exit** on the right in the theme's text color (white with dark text on the dark theme). There is no drag pill, on a TV, a desktop or a touch screen. The focus is on Cancel, so a Back pressed once too often does not close the app; focus shows as the ring around the button, never a scale:
 
 - OK on Cancel, or Back again, closes the question, and the focus goes back to where it was (the card on the first screen).
 - Right moves to Exit; OK on it leaves the app (`exit`).

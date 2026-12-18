@@ -355,7 +355,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   adapter's `measureText`; each line is its own `Text`, since a text box centers no line), so a long
   description wraps into centered lines. The styled `AlertDialog`, tv-ui's confirm dialog, looks the
   same by default everywhere: `titleAlign` `"center"`, Cancel (`secondary`, gray) and the main action
-  (`primary`) side by side as wide as the panel (`(inner width - spacing.sm) / 2` each, `md` text,
+  (filled `colors.foreground` with `colors.background` text, a `ThemeProvider` around it, whatever the
+  brand's `primary`; `danger` keeps its fill) side by side as wide as the panel (`(inner width - spacing.sm) / 2` each, `md` text,
   `lineHeight + 2 * spacing.sm` tall), `spacing.lg` above them (Panel's `footerGap`), focus shown with
   `focusStyle="ring"` (the ring, no fill change, no scale), no pill without `drag`. `@tv-ui/app`'s
   `ExitConfirm` is that dialog.

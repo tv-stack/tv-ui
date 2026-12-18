@@ -397,9 +397,24 @@ describe("styled AlertDialog", () => {
     expect([cancel.props.width, confirm.props.width]).toEqual([(inner - darkTheme.spacing.sm) / 2, (inner - darkTheme.spacing.sm) / 2]);
     expect(cancel.props.height).toBe(darkTheme.typography.md.lineHeight + 2 * darkTheme.spacing.sm);
     expect(cancel.get("color")).toBe(darkTheme.colors.secondary);
-    expect(confirm.get("color")).toBe(darkTheme.colors.primary);
+    expect(confirm.get("color")).toBe(darkTheme.colors.foreground);
     expect(confirm.get("border")).toEqual(focusRing(darkTheme));
     expect(confirm.get("scale")).toBe(1);
+  });
+
+  test("its main action takes the theme's text color as its fill whatever the brand's primary, and the background's as its text", async () => {
+    const brand = { ...lightTheme, colors: { ...lightTheme.colors, primary: "#14b8a6ff" as const } };
+    const { host } = await mount(() => (
+      <ThemeProvider theme={brand}>
+        <AlertDialog defaultOpen animated={false} title="Exit" confirmLabel="Exit" focusConfirm />
+      </ThemeProvider>
+    ));
+    await settle();
+    const exit = host.focused()!;
+    expect(exit.label).toBe("Exit");
+    expect(exit.get("color")).toBe(brand.colors.foreground);
+    const label = (node: TestNode): TestNode | undefined => (node.text === "Exit" ? node : node.children.map(label).find(Boolean));
+    expect(label(exit)?.get("color")).toBe(brand.colors.background);
   });
 
   test("desktopDarkTheme AlertDialog with dragToClose() keeps the pill close above the title and slides down on pill click", async () => {
