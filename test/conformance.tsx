@@ -80,6 +80,7 @@ import {
 import { liveTheme } from "@tv-ui/component/theme/live";
 import { Artwork, Card } from "@tv-ui/block/card";
 import { HeroBanner } from "@tv-ui/block/hero";
+import { heroSlides } from "@tv-ui/block/hero/slides";
 import { titleMarquee } from "@tv-ui/block/card/marquee";
 import { FPS_METER_WIDTH, FpsMeter, fpsMeterHeight } from "@tv-ui/app/fps";
 
@@ -356,6 +357,95 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       // The fade ends on the banner's bottom edge.
       const b = bounds(bottom(fades!));
       expect(b.y + b.height).toBe(bounds(fades!).y + 800);
+    });
+
+    spec('a hero with imageFit="width" draws its picture whole below its box, as wide as the banner and as tall as its shape; its scrims and bottom fade reach down with it, and a row after it lies over it and takes the click', async () => {
+      const onPress = vi.fn();
+      const { root, loadImage, settle, bounds, click } = await mount(() => (
+        <ThemeProvider theme={darkTheme}>
+          <Box width={1920} height={1600}>
+            <HeroBanner title="Whole" image="https://example.com/still.jpg" imageFit="width" width={1920} height={860} />
+            <Button label="Row" y={860} width={400} height={200} onPress={onPress} />
+          </Box>
+        </ThemeProvider>
+      ));
+      const [banner, row] = root.children();
+      const clip = banner!.children()[0]!.children()[0]!;
+      const picture = clip.children()[0]!;
+      const background = darkTheme.colors.background.toLowerCase();
+      const bottom = () => banner!.children().find((n) => n.gradient()?.to === background)!;
+      const rect = (n: ProbeNode) => [n.style("x"), n.style("y"), n.style("width"), n.style("height")];
+      // Taken as 16:9 until its size is known: 1080 tall on the first frame, the fade on its last 30%.
+      expect(clip.style("height")).toBe(1080);
+      expect([bottom().style("y"), bottom().style("height")]).toEqual([756, 324]);
+      await loadImage(picture, 1280, 720);
+      await settle();
+      expect(rect(picture)).toEqual([0, 0, 1920, 1080]);
+      // The text's scrim reaches as far down: no edge where the banner's box ends.
+      expect(banner!.children().filter((n) => !n.gradient() && n.style("height") === 1080).length).toBeGreaterThanOrEqual(2);
+      // A taller picture reaches further, the fade on its bottom edge.
+      await loadImage(picture, 1000, 800);
+      await settle();
+      expect(rect(picture)).toEqual([0, 0, 1920, 1536]);
+      expect([bottom().style("y"), bottom().style("height")]).toEqual([1075, 461]);
+      // A picture shorter than the banner covers it, as "cover" does.
+      await loadImage(picture, 1500, 500);
+      await settle();
+      expect(rect(picture)).toEqual([-660, 0, 2580, 860]);
+      expect([bottom().style("y"), bottom().style("height")]).toEqual([602, 258]);
+      await loadImage(picture, 1280, 720);
+      await settle();
+      // The banner's own box, where a page lays out its next row, stays 860 tall; the row lies over the picture.
+      if (bounds) {
+        expect(bounds(banner!).height).toBe(860);
+        expect(bounds(picture).y + bounds(picture).height).toBe(bounds(banner!).y + 1080);
+        expect(bounds(row!).y).toBeLessThan(bounds(picture).y + 1080);
+      }
+      // A row drawn after the banner, over the picture, takes the press.
+      await click(row!, 200, 100);
+      expect(onPress).toHaveBeenCalledOnce();
+    });
+
+    spec("hero slides crossfade their backdrop: the next picture loads under the shown one, which fades out over it once it is in, on the theme's motion, then goes; never more than two", async () => {
+      const [index, setIndex] = createSignal(0, { ownedWrite: true });
+      const images = ["https://example.com/a.jpg", "https://example.com/b.jpg", "https://example.com/c.jpg"];
+      const { root, loadImage, settle, wait } = await mount(() => (
+        <ThemeProvider theme={darkTheme}>
+          <Box width={1920} height={1080}>
+            <HeroBanner title="Slides" image={images[index()]} slides={heroSlides()} count={3} index={index()} onIndexChange={setIndex} width={1920} height={860} />
+          </Box>
+        </ThemeProvider>
+      ));
+      // Each picture of the backdrop, in drawing order: its clipping box's alpha and its image (the
+      // unit test in hero.test.tsx reads their sources).
+      const pictures = () => root.children()[0]!.children()[0]!.children().map((clip) => ({ alpha: clip.style("alpha"), image: clip.children()[0]! }));
+      const seen = () => pictures().map((p) => p.alpha);
+      // The first picture shows at once.
+      expect(pictures().length).toBe(1);
+      await loadImage(pictures()[0]!.image, 1280, 720);
+      await settle();
+      expect(seen()).toEqual([1]);
+      // The next one loads under it, whole (a box at alpha 0 asks for no picture), hidden by the one shown.
+      setIndex(1);
+      await settle();
+      expect(seen()).toEqual([1, 1]);
+      // While it loads, the one shown stays whole: no empty frame, nothing fades yet.
+      await wait(600);
+      expect(seen()).toEqual([1, 1]);
+      // The one under (the next) comes in: the one shown over it fades out.
+      await loadImage(pictures()[0]!.image, 1280, 720);
+      await settle();
+      expect(seen()).toEqual([1, 0]);
+      // Twice the theme's motion (400 ms), then the one that faded out goes.
+      await wait(500);
+      await settle();
+      expect(seen()).toEqual([1]);
+      // A slide picked while the next one loads takes its place: still two pictures.
+      setIndex(2);
+      await settle();
+      setIndex(0);
+      await settle();
+      expect(seen()).toEqual([1, 1]);
     });
 
     spec("an image box paints nothing until its image is in: a card's artwork shows the skeleton color while it loads, never white", async () => {

@@ -487,7 +487,10 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   both mark the adapter `rightClick: true`). The link's menu is the kit's own (`linkMenu()` from
   `@tv-ui/base/link/menu`, built on `createMenuTrigger().context` and `Menu`), never the browser's.
 - `onPointerDown` / `onPointerMove` / `onPointerUp` are for drags (a slider's thumb, text
-  selection). Return `true` from `onPointerDown` to take the press.
+  selection). Return `true` from `onPointerDown` to take the press, and `true` from `onPointerMove`
+  for each move you keep: a move you do not keep goes on to the page, whose `dragScroll` then drags
+  the list around you (a swipe surface that claims only sideways moves lets a vertical drag scroll the
+  page), on both adapters.
 - A disabled focusable ignores the pointer; a non-focusable never receives it.
 
 ## Testing focus

@@ -5870,6 +5870,62 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    spec("hero slides: a finger's vertical drag over the banner scrolls the page, and its sideways swipe still turns the slide; the wheel over it scrolls the page", async () => {
+      const [index, setIndex] = createSignal(0);
+      let list: HostNode | undefined;
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List ref={(n) => (list = n)} orientation="vertical" gap={0} width={1920} height={2260} scroll="edge">
+            <HeroBanner
+              width={1920}
+              height={860}
+              title={`Title ${index()}`}
+              slides={heroSlides()}
+              thumbnails={["t0.jpg", "t1.jpg", "t2.jpg"]}
+              index={index()}
+              onIndexChange={setIndex}
+              autofocus
+              actions={<HeroButton label="Watch now">Watch now</HeroButton>}
+            />
+            <Box y={860} width={1920} height={1400}>
+              <Button label="Below" width={300} height={100} />
+            </Box>
+          </List>
+          <ScrollBar target={() => list} x={1904} y={0} height={1080} show="always" />
+        </Box>
+      );
+      const a = await mount(ui, ["focusScope", "scroll", "dragScroll", "touch"]);
+      await a.layout();
+      expect(a.focused()).toBe("Watch now");
+      const m = metricsOf(a, list!);
+      // Sideways over the backdrop: the next slide, and the page stays.
+      await a.touchStart(1500, 400);
+      await a.touchMove(1400, 405);
+      await a.touchMove(1300, 410);
+      await a.touchEnd(1300, 410);
+      await a.wait(100);
+      expect(index()).toBe(1);
+      expect(m.get().offset).toBe(0);
+      // The wheel over the banner scrolls the page.
+      await a.wheel(1500, 400, 0, 300);
+      await a.wait(600);
+      expect(m.get().offset).toBeGreaterThan(0);
+      a.host().scroll!.scrollTo(list!, "vertical", 0, false);
+      await a.wait(100);
+      expect(m.get().offset).toBe(0);
+      // Up over the backdrop: the page follows the finger (and glides on), and the slide stays.
+      await a.wait(1100);
+      await a.touchStart(1500, 500);
+      for (const y of [490, 460, 400, 340, 300]) await a.touchMove(1500, y);
+      expect(m.get().offset).toBeGreaterThanOrEqual(150);
+      await a.touchEnd(1500, 300);
+      await a.wait(1000);
+      expect(index()).toBe(1);
+      expect(m.get().offset).toBeGreaterThanOrEqual(200);
+      m.stop();
+      cleanup();
+    });
+
     spec("hero slides: the mouse over a thumbnail marks it (no focus moved, the pointer cursor), and a click turns to its slide", async () => {
       const [index, setIndex] = createSignal(0);
       const ui = () => (

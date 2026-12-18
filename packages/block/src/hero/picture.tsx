@@ -2,7 +2,7 @@
 // the part at `position` kept in view. Drawn the same on every adapter: a box of the picture's shape,
 // as large as covering takes, in a box that clips; no renderer's own crop, which only centers.
 import { createSignal, type Element } from "solid-js";
-import { Box, type BoxProps } from "@tv-ui/component";
+import { Box, type BoxProps, type Motion } from "@tv-ui/component";
 
 /** The point of a picture that stays in view when it is cut: `x` 0 its left edge, 1 its right; `y` 0 its top, 1 its bottom. */
 export interface HeroImagePosition {
@@ -37,6 +37,12 @@ export interface HeroPictureProps {
   position?: HeroImagePosition;
   /** Hears which `src` shows once it is in, `undefined` (and `true`) when it failed. */
   onShown?: (src: string | undefined, failed?: boolean) => void;
+  /** Hears the picture's own size once it is in: what a banner reaching as far down as its picture reads. */
+  onSize?: (width: number, height: number) => void;
+  /** The picture's opacity, 0 to 1. Default 1. */
+  alpha?: number;
+  /** How `alpha` moves to a new value: a crossfade between slides. */
+  transition?: Motion;
 }
 
 /**
@@ -56,13 +62,14 @@ export function HeroPicture(props: HeroPictureProps): Element {
         const w = d?.width ?? d?.w;
         const h = d?.height ?? d?.h;
         if (w && h && w * size()[1] !== h * size()[0]) setSize([w, h]);
+        if (w && h) props.onSize?.(w, h);
         props.onShown?.(props.src);
       },
       failed: () => props.onShown?.(undefined, true),
     },
   } as unknown as BoxProps;
   return (
-    <Box width={props.width} height={props.height} clip>
+    <Box width={props.width} height={props.height} clip alpha={props.alpha ?? 1} transition={props.transition ? { alpha: props.transition } : undefined}>
       <Box x={rect().x} y={rect().y} width={rect().width} height={rect().height} color="#ffffffff" {...image} />
     </Box>
   );

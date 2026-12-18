@@ -121,6 +121,7 @@ Các icon là của chính kit, từ `@tv-ui/core/icons` (vẽ bằng ảnh củ
 | `title` | `string` | bắt buộc | Tiêu đề lớn (tối đa hai dòng), trừ khi có `logo`. |
 | `image` | `string` | | URL ảnh nền. Ảnh phủ kín banner và giữ nguyên tỉ lệ, không bao giờ bị kéo giãn: phóng tới khi lấp đầy cả hai chiều rồi cắt phần thừa, ở mọi kích thước stage. |
 | `imagePosition` | `{ x: number; y: number }` | `{ x: 1, y: 0 }` | Phần nào của ảnh nền được giữ lại khi bị cắt: `0` giữ mép trái (trên), `1` mép phải (dưới), `0.5` phần giữa. Mặc định giữ góc trên bên phải, nơi ảnh billboard đặt chủ thể. |
+| `imageFit` | `"cover" \| "width"` | `"cover"` | `"cover"` cắt `image` ở các mép banner. `"width"` vẽ trọn ảnh, rộng bằng banner và cao theo đúng tỉ lệ của ảnh, kéo xuống dưới banner, sau hàng kế tiếp (xem [Ảnh nền cao hơn](#ảnh-nền-cao-hơn)). |
 | `backdrop` | `Element` | | Vẽ thay cho `image`, dưới lớp phủ: một trailer tắt tiếng, một [LiveTexture](/components/live-texture) của video. |
 | `header` | `Element` | | Vẽ đè lên phần trên của banner, trên ảnh và một lớp phủ riêng: thanh menu của màn hình, để ảnh nền chạy lên tới dưới nó (xem [Dưới thanh menu](#dưới-thanh-menu)). **Lên** từ nội dung banner đi tới nó, **Xuống** trở lại. |
 | `eyebrow` | `string` | | Một dòng ngắn trên tiêu đề, viết hoa. |
@@ -144,7 +145,7 @@ Các icon là của chính kit, từ `@tv-ui/core/icons` (vẽ bằng ảnh củ
 | `width` | `number` | chiều rộng stage | `useViewport()`: 1920 trên TV, bằng cửa sổ với ứng dụng desktop có stage lớn hơn. |
 | `height` | `number` | `640` | |
 | `contentWidth` | `number` | `960`, hoặc chiều rộng banner trừ lề khi hẹp hơn | Chiều rộng cột chữ. Trên stage hẹp (của điện thoại), nó co lại cho vừa. |
-| `bottomFade` | `number` | `0.3` | Phần chiều cao của banner mà trên đó ảnh nền mờ dần vào `colors.background` ở đáy, để mép của nó không bao giờ lộ ra trên hàng bên dưới (xem [Mép dưới](#mép-dưới)). `0` thì tắt. |
+| `bottomFade` | `number` | `0.3` | Phần chiều cao của ảnh nền (của banner, hoặc của ảnh với `imageFit="width"`) mà trên đó ảnh nền mờ dần vào `colors.background` ở đáy, để mép của nó không bao giờ lộ ra trên hàng bên dưới (xem [Mép dưới](#mép-dưới)). `0` thì tắt. |
 
 Không có `slides` thì `index`, `defaultIndex`, `onIndexChange`, `count`, `thumbnails` và `interval` không làm gì. Cột nội dung tựa vào lề dưới của banner: hãy cho banner chiều cao đủ cho các phần của nó (billboard có logo, chip và ảnh thu nhỏ cần khoảng 760 ở 1080p với mô tả hai dòng).
 
@@ -154,6 +155,19 @@ Không có `slides` thì `index`, `defaultIndex`, `onIndexChange`, `count`, `thu
 
 ```tsx
 <HeroBanner title="Taller fade" image={still} bottomFade={0.4} />;
+```
+
+## Ảnh nền cao hơn
+
+Với `imageFit="width"`, `image` được vẽ trọn vẹn: rộng bằng banner và cao theo đúng tỉ lệ của ảnh, đáy ảnh không bao giờ bị cắt. Một ảnh 16:9 trên banner rộng 1920 cao 1080, nên trên một billboard cao 860 nó kéo xuống 220 pixel dưới banner, sau rail đầu tiên; trang vẽ rail sau banner nên rail nằm trên ảnh. Box của chính banner vẫn cao `height`: trang xếp hàng kế tiếp ở chỗ cũ, việc cuộn và focus không đổi. Lớp phủ sau chữ và lớp mờ ở đáy đi xuống cùng ảnh, nên ảnh tan vào `colors.background` ở chính mép dưới của nó (lớp mờ là `bottomFade` của chiều cao ảnh). Khi chưa biết kích thước ảnh, nó được coi là 16:9, nên ảnh phim được đặt đúng ngay khung đầu tiên. Một ảnh thấp hơn banner (ảnh rất rộng) vẫn phủ kín banner như `"cover"`. Nó vẽ đúng các node như `"cover"`, chỉ lớn hơn: TV cũ không phải vẽ thêm gì.
+
+```tsx
+<HeroBanner
+  title="Whole picture"
+  image={still}
+  imageFit="width"
+  height={860}
+/>;
 ```
 
 ## Dưới thanh menu
@@ -197,7 +211,9 @@ Phần cuối của hàng nút: các phần tử con (control, như nút tắt t
 
 ### heroSlides
 
-`heroSlides({ swipe, dots, label })`: `swipe` (mặc định `true`) chuyển slide khi vuốt hoặc kéo sang ngang; `dots` (mặc định `true`) vẽ mỗi slide một chấm, chấm hiện tại là một viên thuốc dài màu `accent`; `label(index, count)` là điều một ảnh thu nhỏ đọc lên (mặc định "Slide 2 of 5"). Nó cũng giữ ảnh nền trước dưới ảnh kế cho tới khi ảnh kế tải xong, nên không có khung trống giữa các slide.
+`heroSlides({ swipe, dots, label, crossfade })`: `swipe` (mặc định `true`) chuyển slide khi vuốt hoặc kéo sang ngang; `dots` (mặc định `true`) vẽ mỗi slide một chấm, chấm hiện tại là một viên thuốc dài màu `accent`; `label(index, count)` là điều một ảnh thu nhỏ đọc lên (mặc định "Slide 2 of 5"). `crossfade` là thời gian ảnh nền chuyển mờ sang ảnh của slide kế, tính bằng mili giây (mặc định gấp đôi `motion.duration` của theme, 400 ms, theo `motion.easing`; `0` thì đổi ngay).
+
+Ảnh nền giữ nhiều nhất hai ảnh. Ảnh của slide kế chờ ở alpha 0 trên ảnh đang hiện cho tới khi tải xong, rồi hiện dần lên trên nó, và ảnh bên dưới được bỏ đi: ảnh đang hiện vẫn nguyên vẹn tới lúc đó, nên không có khung trống hay chớp giữa các slide. Một slide được chọn khi đang chuyển mờ sẽ chờ lần chuyển đó xong; một slide được chọn khi ảnh kế còn đang tải sẽ thế chỗ ảnh đó. Khi giảm chuyển động, ảnh đổi ngay khi tải xong. Ảnh đầu tiên, và ảnh khi màn hình quay lại, hiện ngay.
 
 ## Focus và phím remote
 
@@ -208,7 +224,7 @@ Phần cuối của hàng nút: các phần tử con (control, như nút tắt t
 
 ## Chuột và con trỏ
 
-Khi [`usePointer`](/base/pointer) chạy, rê chuột lên một nút sẽ hiện kiểu hover của nó, lên một ảnh thu nhỏ sẽ hiện một vòng mảnh màu `mutedForeground`, và click sẽ focus rồi nhấn nó: trên ảnh thu nhỏ, nó chuyển tới slide đó. Hover không bao giờ di chuyển focus. Với `slides`, vuốt ngang trên banner (ngón tay di chuyển hơn 64 pixel, chủ yếu theo chiều ngang) hoặc kéo bằng chuột sẽ chuyển slide: sang trái là slide kế, sang phải là slide trước. Một chuyển động chủ yếu lên xuống được để lại cho trang cuộn; một cú chạm lên ảnh nền không chuyển gì và giữ focus nguyên chỗ. Các nút của `header` nằm trên bề mặt vuốt: click hay chạm vào một mục menu trên ảnh sẽ focus rồi nhấn nó, và focus ở đó không làm slide dừng.
+Khi [`usePointer`](/base/pointer) chạy, rê chuột lên một nút sẽ hiện kiểu hover của nó, lên một ảnh thu nhỏ sẽ hiện một vòng mảnh màu `mutedForeground`, và click sẽ focus rồi nhấn nó: trên ảnh thu nhỏ, nó chuyển tới slide đó. Hover không bao giờ di chuyển focus. Với `slides`, vuốt ngang trên banner (ngón tay di chuyển hơn 64 pixel, chủ yếu theo chiều ngang) hoặc kéo bằng chuột sẽ chuyển slide: sang trái là slide kế, sang phải là slide trước. Một chuyển động chủ yếu lên xuống được để lại cho trang, trang cuộn theo ngón tay và trôi tiếp sau đó (với `dragScroll` của adapter, trên cả hai adapter), cũng như con lăn chuột trên banner cuộn trang; một cú chạm lên ảnh nền không chuyển gì và giữ focus nguyên chỗ. Các nút của `header` nằm trên bề mặt vuốt: click hay chạm vào một mục menu trên ảnh sẽ focus rồi nhấn nó, và focus ở đó không làm slide dừng.
 
 ## Khả năng tiếp cận
 

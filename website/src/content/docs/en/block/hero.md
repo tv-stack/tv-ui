@@ -121,6 +121,7 @@ The icons are the kit's own, from `@tv-ui/core/icons` (they draw with the adapte
 | `title` | `string` | required | The big title (up to two lines), unless `logo` is set. |
 | `image` | `string` | | Backdrop URL. It covers the banner with its own shape kept, never stretched: scaled until it fills both ways, then cut where it overflows, at every stage size. |
 | `imagePosition` | `{ x: number; y: number }` | `{ x: 1, y: 0 }` | Which part of the backdrop stays in view when it is cut: `0` keeps the left (top) edge, `1` the right (bottom), `0.5` the middle. The default keeps the top right, where a billboard's picture puts its subject. |
+| `imageFit` | `"cover" \| "width"` | `"cover"` | `"cover"` cuts the `image` at the banner's edges. `"width"` draws it whole, as wide as the banner and as tall as its own shape, reaching below the banner behind the next row (see [A taller backdrop](#a-taller-backdrop)). |
 | `backdrop` | `Element` | | Drawn in place of `image`, under the scrims: a muted trailer, a [LiveTexture](/components/live-texture) of a video. |
 | `header` | `Element` | | Drawn over the banner's top, above the picture and a scrim of its own: the screen's menu bar, so the backdrop runs up under it (see [Under the menu bar](#under-the-menu-bar)). **Up** from the banner's content goes to it, **Down** comes back. |
 | `eyebrow` | `string` | | A short line above the title, drawn in capitals. |
@@ -144,7 +145,7 @@ The icons are the kit's own, from `@tv-ui/core/icons` (they draw with the adapte
 | `width` | `number` | the stage's width | `useViewport()`: 1920 on a TV, the window's on a desktop app that grows its stage. |
 | `height` | `number` | `640` | |
 | `contentWidth` | `number` | `960`, or the banner's width less its insets when narrower | Width of the text column. On a narrow stage (a phone's), it shrinks to fit. |
-| `bottomFade` | `number` | `0.3` | The share of the banner's height over which the backdrop fades into `colors.background` at its bottom, so its edge never shows above the row below (see [The bottom edge](#the-bottom-edge)). `0` turns it off. |
+| `bottomFade` | `number` | `0.3` | The share of the backdrop's height (the banner's, or the picture's with `imageFit="width"`) over which the backdrop fades into `colors.background` at its bottom, so its edge never shows above the row below (see [The bottom edge](#the-bottom-edge)). `0` turns it off. |
 
 Without `slides`, `index`, `defaultIndex`, `onIndexChange`, `count`, `thumbnails` and `interval` do nothing. The column rests on the banner's bottom inset: give the banner the height its parts need (a billboard with a logo, chips and thumbnails takes about 760 at 1080p with two lines of description).
 
@@ -154,6 +155,19 @@ The backdrop fades into the theme's `colors.background` at the banner's bottom: 
 
 ```tsx
 <HeroBanner title="Taller fade" image={still} bottomFade={0.4} />;
+```
+
+## A taller backdrop
+
+With `imageFit="width"` the `image` is drawn whole: as wide as the banner and as tall as its own shape makes it, its bottom never cut. A 16:9 still on a 1920 wide banner is 1080 tall, so on an 860 tall billboard it reaches 220 pixels below the banner, behind the first rail, which the page draws after the banner and so over the picture. The banner's own box stays `height` tall: the page lays the next row out where it did, and its scrolling and focus do not change. The scrim behind the text and the bottom fade go down with the picture, so it melts into `colors.background` at its own bottom edge (the fade is `bottomFade` of the picture's height). Until the picture's size is known it is taken as 16:9, so a film's still is placed right on the first frame. A picture shorter than the banner (a very wide one) still covers the banner, as `"cover"` does. It draws the same nodes as `"cover"`, only larger: nothing more for an old TV.
+
+```tsx
+<HeroBanner
+  title="Whole picture"
+  image={still}
+  imageFit="width"
+  height={860}
+/>;
 ```
 
 ## Under the menu bar
@@ -197,7 +211,9 @@ The end of the actions' row: its children (controls, such as a round mute button
 
 ### heroSlides
 
-`heroSlides({ swipe, dots, label })`: `swipe` (default `true`) turns the slide on a swipe or a drag sideways; `dots` (default `true`) draws one dot per slide, the current one a long pill in `accent`; `label(index, count)` is what a thumbnail announces (default "Slide 2 of 5"). It also keeps the last backdrop under the next one until that one is in, so there is no empty frame between slides.
+`heroSlides({ swipe, dots, label, crossfade })`: `swipe` (default `true`) turns the slide on a swipe or a drag sideways; `dots` (default `true`) draws one dot per slide, the current one a long pill in `accent`; `label(index, count)` is what a thumbnail announces (default "Slide 2 of 5"). `crossfade` is how long the backdrop takes to crossfade to the next slide's picture, in milliseconds (default twice the theme's `motion.duration`, 400 ms, on its `motion.easing`; `0` switches at once).
+
+The backdrop holds at most two pictures. The next slide's picture waits at alpha 0 over the one shown until it is in, then fades in over it, and the one under goes: the one shown stays whole until then, so there is no empty or flashing frame between slides. A slide picked while a fade runs waits for it to end; one picked while the next picture still loads takes its place. Under reduced motion the picture switches at once, as soon as it is in. The first picture, and the picture when the screen comes back, show at once.
 
 ## Focus and remote keys
 
@@ -208,7 +224,7 @@ The end of the actions' row: its children (controls, such as a round mute button
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, hovering a button shows its hover look and a thumbnail a thin ring in `mutedForeground`, and a click focuses and presses it: on a thumbnail, it turns to that slide. Hover never moves the focus. With `slides`, a swipe sideways over the banner (a finger moving more than 64 pixels, mostly sideways) or a drag with the mouse turns the slide: to the left, the next; to the right, the one before. A move mostly up or down is left to the page, which scrolls; a tap on the backdrop turns nothing and leaves the focus where it was. The `header`'s controls lie above the swipe surface: a click or a tap on a menu item over the picture focuses and presses it, and its focus does not pause the slides.
+With [`usePointer`](/base/pointer) running, hovering a button shows its hover look and a thumbnail a thin ring in `mutedForeground`, and a click focuses and presses it: on a thumbnail, it turns to that slide. Hover never moves the focus. With `slides`, a swipe sideways over the banner (a finger moving more than 64 pixels, mostly sideways) or a drag with the mouse turns the slide: to the left, the next; to the right, the one before. A move mostly up or down is left to the page, which scrolls with the finger and glides on after it (with the adapter's `dragScroll`, on both adapters), as the wheel over the banner scrolls it; a tap on the backdrop turns nothing and leaves the focus where it was. The `header`'s controls lie above the swipe surface: a click or a tap on a menu item over the picture focuses and presses it, and its focus does not pause the slides.
 
 ## Accessibility
 

@@ -1,6 +1,6 @@
 // Slides for a HeroBanner: dots, a row of thumbnails, swipes and turning on by itself. Opt-in: an app
 // that shows one featured title ships none of it.
-import { For, Show, createEffect, createSignal, untrack, type Element } from "solid-js";
+import { For, Show, createEffect, createSignal, onCleanup, untrack, type Element } from "solid-js";
 import { hoverColor, hoverWidth, imageRing, noImageRing, stateLabel, withAlpha } from "@tv-ui/core";
 import { Box, Focusable, List, useActiveNode, useFocus, useHost, useTheme, type HostNode, type HostPointerEvent } from "@tv-ui/component";
 import { Artwork } from "../../card";
@@ -18,6 +18,12 @@ export interface HeroSlidesOptions {
   dots?: boolean;
   /** What a thumbnail announces. Default "Slide 2 of 5". The current one adds ", selected". */
   label?: (index: number, count: number) => string;
+  /**
+   * How long the backdrop takes to crossfade to the next slide's picture, in milliseconds, on the
+   * theme's `motion.easing`, once that picture is in. `0` switches at once. Default twice the theme's
+   * `motion.duration` (400 ms). Under reduced motion it always switches at once. Read once.
+   */
+  crossfade?: number;
 }
 
 // A finger moves this far (stage pixels) before a press is a swipe, and this far in all to turn.
@@ -128,33 +134,92 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
     </Show>
   );
 
-  // The last picture shown stays under the next one until it is in: no empty frame between slides.
-  const [under, setUnder] = createSignal<string | undefined>(undefined, { ownedWrite: true });
-  let shown: string | undefined;
+  // The backdrop: at most two pictures, the one shown and the next under it. The next one loads under
+  // the one shown, which hides it (a renderer asks for no picture of a box at alpha 0, so it is never
+  // hidden that way); once it is in, the one shown fades out over it (a crossfade with no frame of the
+  // fill between them) and then goes. A slide picked while a fade runs waits for it to end; one picked
+  // while the next is still loading takes its place.
+  // Reduced motion as `useReducedMotion` reads it (the theme's or the platform's), without its module.
+  const reduced = () => !!theme.motion.reduced || !!host.reducedMotion?.();
+  const crossfade = untrack(() => options.crossfade);
+  const fadeTime = () => (reduced() ? 0 : (crossfade ?? 2 * theme.motion.duration));
+  interface Picture {
+    id: number;
+    src: string;
+    /** `"wait"` until its picture is in, `"in"` while it shows, `"out"` while it fades out over the next one. */
+    state: "wait" | "in" | "out";
+  }
+  // In drawing order: the next one (waiting) first, under the one shown.
+  const [pictures, setPictures] = createSignal<Picture[]>([], { ownedWrite: true });
+  let made = 0;
+  let failed: string | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  onCleanup(() => clearTimeout(timer));
+  const advance = () => {
+    const src = untrack(() => props.image);
+    const list = pictures();
+    const top = list[list.length - 1];
+    if (!src || src === failed || top?.state === "out") return;
+    if (!top) {
+      setPictures([{ id: ++made, src, state: "wait" }]);
+      return;
+    }
+    if (top.state === "wait") {
+      // The first picture, still loading: the new one takes its place.
+      if (top.src !== src) setPictures([{ id: ++made, src, state: "wait" }]);
+      return;
+    }
+    if (src === top.src) {
+      if (list.length > 1) setPictures([top]);
+      return;
+    }
+    if (list.length > 1 && list[0]!.src === src) return;
+    setPictures([{ id: ++made, src, state: "wait" }, top]);
+  };
   createEffect(
     () => props.image,
-    (src) => {
-      if (src !== shown) setUnder(shown);
-    },
+    () => advance(),
   );
+  const shown = (picture: Picture, src: string | undefined) => {
+    const list = pictures();
+    if (picture.state !== "wait" || !list.some((p) => p.id === picture.id)) return;
+    if (!src) {
+      // It failed: the one shown stays.
+      failed = picture.src;
+      setPictures(list.filter((p) => p.id !== picture.id));
+      return;
+    }
+    failed = undefined;
+    const top = list[list.length - 1]!;
+    const now = { ...picture, state: "in" as const };
+    if (top.id === picture.id || fadeTime() <= 0) {
+      setPictures([now]);
+      advance();
+      return;
+    }
+    setPictures([now, { ...top, state: "out" }]);
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      setPictures((list) => (list[0]?.id === picture.id ? [list[0]!] : list));
+      advance();
+    }, fadeTime());
+  };
   const backdrop = (
-    <Box width={c.width()} height={c.height()} color={theme.colors.surface}>
-      <Show when={under()}>
-        <HeroPicture src={under()} width={c.width()} height={c.height()} position={props.imagePosition} />
-      </Show>
-      <Show when={props.image}>
-        <HeroPicture
-          src={props.image}
-          width={c.width()}
-          height={c.height()}
-          position={props.imagePosition}
-          onShown={(src) => {
-            if (!src) return;
-            shown = src;
-            setUnder(undefined);
-          }}
-        />
-      </Show>
+    <Box width={c.width()} height={c.backdropHeight()} color={theme.colors.surface}>
+      <For each={pictures()} keyed={(p) => p.id}>
+        {(picture) => (
+          <HeroPicture
+            src={picture().src}
+            width={c.width()}
+            height={c.backdropHeight()}
+            position={props.imagePosition}
+            alpha={picture().state === "out" ? 0 : 1}
+            transition={fadeTime() > 0 ? { duration: fadeTime(), easing: theme.motion.easing } : undefined}
+            onSize={(w, h) => picture().state !== "out" && c.onBackdropSize(w, h)}
+            onShown={(src) => shown(picture(), src)}
+          />
+        )}
+      </For>
     </Box>
   );
 
