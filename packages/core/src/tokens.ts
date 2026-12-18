@@ -192,4 +192,17 @@ export interface ThemeTokens {
     /** The thumb while the pointer drags it or holds a press on the track. Default `thumbActive`. */
     thumbPressed?: Color;
   };
+  /**
+   * Frosted panels (`Backdrop`, and the open left rail with `navRail({ backdrop: true })`): what is
+   * behind them blurred, with a tint over it. Optional, and so is each field: without them the blur is
+   * 28 pixels (the Gaussian's standard deviation, as CSS `blur()` takes) and the tint `surface` at 65%.
+   */
+  backdrop?: {
+    /** The blur, in stage pixels. Default 28. */
+    blur?: number;
+    /** Mixed over the blur; its alpha is how much. Default `surface` at 65%. */
+    tint?: Color;
+    /** How much of the scrim (`overlay`) a rail open over the page keeps while it is frosted, 0 to 1. Default 0.5. */
+    scrim?: number;
+  };
 }

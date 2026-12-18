@@ -1,6 +1,6 @@
 // Live versions of the examples on docs/block/nav-layout.
 import { createSignal } from "solid-js";
-import { Button, Icon, Text, useTheme, useViewport, type Color, type IconData } from "@tv-ui/component";
+import { Backdrop, Button, Icon, Text, useTheme, useViewport, type Color, type IconData } from "@tv-ui/component";
 import { film, house, search, settings, tv } from "@tv-ui/component/icons";
 import { NavLayout, navPageWidth, type NavPosition } from "@tv-ui/block/nav-layout";
 import { NavRailButton, navRail } from "@tv-ui/block/nav-layout/rail";
@@ -63,6 +63,28 @@ export const railUsage = () => {
       onActivate={setActive}
       start={<Text fontSize={theme.typography.lg.fontSize} color={theme.colors.foreground}>O</Text>}
       end={<NavRailButton icon={iconOf(settings)} label="Settings" onPress={() => {}} />}
+    >
+      <ContentRail autofocus title="Popular" items={posters} x={theme.spacing.xl} width={width() - 2 * theme.spacing.xl} />
+      <ContentRail title="New" items={posters} x={theme.spacing.xl} width={width() - 2 * theme.spacing.xl} />
+    </NavLayout>
+  );
+};
+
+const frosted = navRail({ backdrop: Backdrop });
+
+export const railFrosted = () => {
+  const theme = useTheme();
+  const viewport = useViewport();
+  const [active, setActive] = createSignal("home");
+  const width = () => navPageWidth("left", viewport().width);
+  return (
+    <NavLayout
+      position="left"
+      rail={frosted}
+      items={railSections}
+      active={active()}
+      onActivate={setActive}
+      start={<Text fontSize={theme.typography.lg.fontSize} color={theme.colors.foreground}>O</Text>}
     >
       <ContentRail autofocus title="Popular" items={posters} x={theme.spacing.xl} width={width() - 2 * theme.spacing.xl} />
       <ContentRail title="New" items={posters} x={theme.spacing.xl} width={width() - 2 * theme.spacing.xl} />

@@ -2,6 +2,7 @@ import { createRenderer } from "@tv-stack/renderer";
 import { runLive } from "../../../test/live";
 import { render } from "../src";
 import { liveTexture } from "../src/live-texture";
+import { backdrop } from "../src/backdrop";
 import { liveViewport } from "../src/live-viewport";
 import { motion } from "../src/motion";
 import { focusScope } from "../src/focus-scope";
@@ -14,7 +15,7 @@ import { springScroll } from "../src/spring-scroll";
 runLive("tvstack", {
   mount(ui, canvas) {
     const renderer = createRenderer({ canvas, imageWorker: false });
-    const app = render(ui, renderer, { extensions: [liveTexture, liveViewport, motion, reveal, overlay, focusScope, fixedFocus, scrollMargin, springScroll()] });
+    const app = render(ui, renderer, { extensions: [liveTexture, backdrop, liveViewport, motion, reveal, overlay, focusScope, fixedFocus, scrollMargin, springScroll()] });
     return {
       dispose() {
         app.dispose();

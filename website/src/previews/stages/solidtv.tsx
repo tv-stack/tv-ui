@@ -21,6 +21,7 @@ import { fixedFocus } from "@tv-ui/adapter-solidtv/fixed-focus";
 import { scrollPastEnd } from "@tv-ui/adapter-solidtv/scroll-past-end";
 import { scrollMargin } from "@tv-ui/adapter-solidtv/scroll-margin";
 import { liveTexture } from "@tv-ui/adapter-solidtv/live-texture";
+import { backdrop } from "@tv-ui/adapter-solidtv/backdrop";
 import { desktop } from "@tv-ui/adapter-solidtv/desktop";
 import { liveViewport } from "@tv-ui/adapter-solidtv/live-viewport";
 import { gestures } from "@tv-ui/adapter-solidtv/gestures";
@@ -53,7 +54,7 @@ export const start: StageFactory = async ({ Preview, theme, target }) => {
 
   // The Input pages show the opt-in menus and file paste, the overlay pages dialogs, popovers and
   // notifications, the Link pages links (new tabs, OK held for the menu, the link chip), the media pages images and icons, the Scroll Bar pages scrolling, the List and rail pages a fixed focus and scrolling past the end, the Live Texture pages a canvas, the Tooltip and Split Pane pages the desktop extension, the Picture Viewer page the gestures: the extensions they need from the adapter.
-  const { render, renderer } = createRendererWith([overlay, focusScope, rightClick, links, hover, clipboard, pasteFiles, image, scroll, fixedFocus, scrollPastEnd, scrollMargin, liveTexture, desktop, liveViewport, gestures], undefined, target);
+  const { render, renderer } = createRendererWith([overlay, focusScope, rightClick, links, hover, clipboard, pasteFiles, image, scroll, fixedFocus, scrollPastEnd, scrollMargin, liveTexture, backdrop, desktop, liveViewport, gestures], undefined, target);
   // borderRadius, border and shadow draw through these shader types, as an app registers them at startup.
   registerDefaultShaders(renderer as Parameters<typeof registerDefaultShaders>[0]);
 

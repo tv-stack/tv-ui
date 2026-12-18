@@ -3,15 +3,15 @@
 // ./features) have no GPU to look at.
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { Show, createSignal, flush, onCleanup, type Element } from "solid-js";
-import { Box, Dialog, Focusable, List, LiveTexture, Sheet, ThemeProvider, createLiveSource, useHost, useViewport, type FocusPlace, type HostAdapter, type HostNode, type LiveTextureSource } from "@tv-ui/base";
+import { Backdrop, Box, Dialog, Focusable, List, LiveTexture, Sheet, ThemeProvider, createLiveSource, useHost, useViewport, type FocusPlace, type HostAdapter, type HostNode, type LiveTextureSource } from "@tv-ui/base";
 import { FocusMask } from "@tv-ui/base/list/focus-mask";
 import { dialogResize } from "@tv-ui/base/dialog/resize";
 import { darkTheme } from "@tv-ui/component";
-import { easingToFunction, type Easing } from "@tv-ui/core";
+import { easingToFunction, type Color, type Easing } from "@tv-ui/core";
 import { fakeGl, fakePixels, type FakeGl } from "./fake-gl";
 
 export interface LiveProbe {
-  /** Starts the adapter's renderer on `canvas` with its `liveTexture`, `liveViewport`, `reveal`, `fixedFocus`, `scrollMargin`, `springScroll` and `overlay` and renders `ui`. */
+  /** Starts the adapter's renderer on `canvas` with its `liveTexture`, `backdrop`, `liveViewport`, `reveal`, `fixedFocus`, `scrollMargin`, `springScroll` and `overlay` and renders `ui`. */
   mount(ui: () => Element, canvas: HTMLCanvasElement): { dispose(): void };
 }
 
@@ -26,8 +26,8 @@ export function runLive(name: string, probe: LiveProbe): void {
     });
 
     /** Mounts `ui` and lets frames run (and what waits for a frame or a timer). */
-    async function mount(ui: () => Element) {
-      const gl = fakeGl();
+    async function mount(ui: () => Element, gpu: { noFramebuffer?: boolean } = {}) {
+      const gl = fakeGl(gpu);
       vi.stubGlobal("requestAnimationFrame", (cb: (t: number) => void) => setTimeout(() => cb(performance.now()), 4));
       vi.stubGlobal("cancelAnimationFrame", (h: ReturnType<typeof setTimeout>) => clearTimeout(h));
       const page = Object.assign(new EventTarget(), { hidden: false, baseURI: "http://localhost/", createElement: () => fakePixels(0, 0), getElementById: () => null });
@@ -62,6 +62,38 @@ export function runLive(name: string, probe: LiveProbe): void {
       expect(gl.whole).toHaveLength(1);
       expect(gl.inPlace).toEqual([canvas]);
       expect(gl.textures.size).toBe(made);
+    });
+
+    test("a backdrop blurs what is drawn behind it, again only when that changes, never what is drawn over it", async () => {
+      // Colors as numbers, as the Vite preset makes the literals of an app (a renderer may not parse strings).
+      const rgba = (n: number) => n as unknown as Color;
+      const [x, setX] = createSignal(100);
+      const [ink, setInk] = createSignal(0xffff00ff);
+      const said: [boolean, string | null][] = [];
+      const { gl, frames } = await mount(() => (
+        <Box width={800} height={480}>
+          <Box x={x()} y={100} width={80} height={80} color={rgba(0xff0000ff)} />
+          <Box x={600} y={100} width={80} height={80} color={rgba(0x00ff00ff)} />
+          <Backdrop width={300} height={480} blur={12} tint={rgba(0x00000080)} color={rgba(0xff00ffff)} onActive={(on, why) => said.push([on, why])} />
+          <Box x={20} y={20} width={40} height={40} color={rgba(ink())} />
+        </Box>
+      ));
+      expect(said).toEqual([[true, null]]);
+      const passes = gl.passes;
+      expect(passes).toBeGreaterThan(0);
+      expect(gl.framebuffers.size).toBeGreaterThan(0);
+      setInk(0x00ffffff);
+      await frames();
+      expect(gl.passes).toBe(passes);
+      setX(120);
+      await frames();
+      expect(gl.passes).toBeGreaterThan(passes);
+    });
+
+    test("a GPU that cannot draw into a texture: the backdrop draws its color and says why", async () => {
+      const said: [boolean, string | null][] = [];
+      await mount(() => <Backdrop width={300} height={480} blur={12} tint="#00000080" color="#ff00ffff" onActive={(on, why) => said.push([on, why])} />, { noFramebuffer: true });
+      expect(said.at(-1)).toEqual([false, "unsupported"]);
     });
 
     test("one source in two boxes is one texture, freed when the last of them unmounts", async () => {

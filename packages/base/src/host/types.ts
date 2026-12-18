@@ -641,6 +641,25 @@ export interface HostLiveTextureProps extends BoxProps {
   fit?: ImageFit;
 }
 
+/** Why a frosted box draws its own fill instead of the blur: the GPU cannot, is too slow, or the renderer has no way to. */
+export type BackdropFallback = "unsupported" | "slow" | "subpixel";
+
+/**
+ * Props of the adapter's backdrop: a box drawn as a blurred copy of what is drawn behind it, with
+ * `tint` mixed over it, its corners following `radius`. Its `color` is what it draws instead while
+ * `enabled` is false or the adapter falls back.
+ */
+export interface HostBackdropProps extends BoxProps {
+  /** The blur, in stage pixels: the Gaussian's standard deviation, as CSS `blur()` takes. */
+  blur: number;
+  /** Mixed over the blur; its alpha is how much. */
+  tint: Color;
+  /** Draws the blur (true, the default) or `color`. */
+  enabled?: boolean;
+  /** Called with whether the blur is drawn: once it is known, and each time it changes. */
+  onActive?: (active: boolean, fallback: BackdropFallback | null) => void;
+}
+
 /** What the platform's text entry is asked to edit. */
 export interface TextInputSession {
   value: string;
@@ -921,6 +940,12 @@ export interface HostAdapter {
    * its fallback.
    */
   LiveTexture?: Component<HostLiveTextureProps>;
+  /**
+   * Draws a box as a blur of what is drawn behind it (a frosted panel), drawn again only when that
+   * changes, and its `color` where the GPU cannot. Optional, from the adapter's `backdrop` extension:
+   * without it, `Backdrop` draws its `color`.
+   */
+  Backdrop?: Component<HostBackdropProps>;
   /**
    * Calls `callback` before every frame the platform draws, with the time in milliseconds, until the
    * returned function is called: the clock of looping animations (a spinner, a shimmer). Optional:

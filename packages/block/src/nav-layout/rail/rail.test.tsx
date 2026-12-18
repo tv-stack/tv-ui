@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { mount } from "@tv-ui/adapter-test";
-import { Button } from "@tv-ui/component";
+import { Backdrop, Button } from "@tv-ui/component";
 import { SIDE_NAV_WIDTH } from "../../side-nav";
 import { NavLayout } from "..";
 import { NAV_RAIL_OPEN_WIDTH, NavRailButton, navRail } from ".";
@@ -10,11 +10,11 @@ const items = [
   { id: "search", label: "Search" },
 ];
 
-const screen = (onActivate = vi.fn(), onSettings = vi.fn()) =>
+const screen = (onActivate = vi.fn(), onSettings = vi.fn(), backdrop?: typeof Backdrop) =>
   mount(() => (
     <NavLayout
       position="left"
-      rail={navRail({ expandLabel: "Open", collapseLabel: "Close" })}
+      rail={navRail({ expandLabel: "Open", collapseLabel: "Close", backdrop })}
       items={items}
       active="home"
       onActivate={onActivate}
@@ -86,4 +86,28 @@ test("navRail: choosing another section closes it and leaves the focus to that s
   host.key("enter");
   expect(onActivate).toHaveBeenLastCalledWith("home");
   expect(host.focused()!.label).toBe("Play");
+});
+
+test("navRail: frosted, a backdrop behind the panel follows its width; the panel is clear and the scrim keeps half its strength", async () => {
+  const { root, host } = await screen(vi.fn(), vi.fn(), Backdrop);
+  await Promise.resolve();
+  await Promise.resolve();
+  const frost = root.find((n) => n.kind === "backdrop")!;
+  expect(frost.get("width")).toBe(SIDE_NAV_WIDTH);
+  expect(panelOf(root).get("color")).toBe("#00000000");
+  host.key("left");
+  expect(frost.get("width")).toBe(NAV_RAIL_OPEN_WIDTH);
+  const scrim = root.find((n) => n.kind === "box" && n.get("x") === SIDE_NAV_WIDTH && n.get("alpha") !== undefined)!;
+  expect(scrim.get("alpha")).toBe(0.5);
+  host.key("right");
+  expect(scrim.get("alpha")).toBe(0);
+});
+
+test("navRail: not frosted by default: no backdrop, a solid panel, the full scrim", async () => {
+  const { root, host } = await screen();
+  await Promise.resolve();
+  expect(root.find((n) => n.kind === "backdrop")).toBeUndefined();
+  host.key("left");
+  const scrim = root.find((n) => n.kind === "box" && n.get("x") === SIDE_NAV_WIDTH && n.get("alpha") !== undefined)!;
+  expect(scrim.get("alpha")).toBe(1);
 });

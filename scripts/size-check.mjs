@@ -103,6 +103,10 @@ const LIVE_VIEWPORT = /\/adapter-(solidtv|tvstack)\/dist\/live-viewport\.js$/;
 // Live pixels in a box (the LiveTexture component and the adapters' `live-texture`): only live-texture
 // and tvstack-live-texture may hold them.
 const LIVE_TEXTURE = /\/live-texture\/|\/adapter-(solidtv|tvstack)\/dist\/live-texture\.js$/;
+// A frosted box (the Backdrop component, and the adapters' `backdrop` extension): only backdrop and
+// tvstack-backdrop may hold it (a nav rail is given the component by the app).
+const BACKDROP = /\/(base|component)\/dist\/backdrop\//;
+const BACKDROP_EXTENSION = /\/adapter-(solidtv|tvstack)\/dist\/backdrop\.js$/;
 // Reactive viewport tracking (`@tv-ui/app/viewport`): only app-viewport may hold it.
 const APP_VIEWPORT = /\/app\/dist\/viewport\.js$/;
 // The pixel ratio and the pinch followed (`@tv-ui/app/pixel-ratio`): only app-viewport (createViewport
@@ -327,6 +331,12 @@ for (const file of apps) {
   if (name !== "block-picture-viewer") {
     const held = r.modules.filter((m) => PICTURE_VIEWER.test(m.replaceAll("\\", "/")));
     if (held.length) errors.push(`${name} contains the Picture Viewer it does not import:\n    ${held.join("\n    ")}`);
+  }
+  if (feature !== "backdrop") {
+    const ext = r.modules.filter((m) => BACKDROP_EXTENSION.test(m.replaceAll("\\", "/")));
+    if (ext.length) errors.push(`${name} contains the backdrop extension it does not import:\n    ${ext.join("\n    ")}`);
+    const held = r.modules.filter((m) => BACKDROP.test(m.replaceAll("\\", "/")));
+    if (held.length) errors.push(`${name} contains backdrop code it does not import:\n    ${held.join("\n    ")}`);
   }
   if (feature !== "live-texture") {
     const held = r.modules.filter((m) => LIVE_TEXTURE.test(m.replaceAll("\\", "/")));
