@@ -432,6 +432,21 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   the picture as the focus ring is. A drag handle shows `grab` over it and holds `grabbing`
   (`host.setCursor`) while it drags (the dialog's pill strip). Spec "hover: the hover ring shows
   outside a control the focus is not on…" in `test/features.tsx`. Never make hover move focus.
+- A press shows like CSS's `:active`: each adapter's pointer gives the enabled focusable a press is on
+  the `$active` state at once as a finger goes down or while the mouse's main button is held (focused or
+  not), and takes it off at the release, a cancel (`touchcancel`, `pointercancel`, the window's blur), or
+  when the press turns into a drag or a swipe and so presses nothing (past `TOUCH_SLOP` for a finger, a
+  list's drag for the mouse; a press that catches a glide or lands on a scroll bar shows nothing).
+  adapter-tvstack sets it in the core's pointer layers and drops it in `cancelClick` (called by
+  `dragScroll`, `touch`, `scroll`'s bar); adapter-solidtv in `usePresses` (`src/press.ts`) and drops it
+  through `pressHooks.cancel` (called by `dragScroll`, `touch` and a bar's press). `$pressed` stays a
+  component's own on state (a Switch that is on). The look: under a theme and once `usePointer` runs,
+  base `Focusable` gives a style sheet without its own `$active` a fade of the whole control, `alpha` at
+  `pressAlpha(theme)` (the optional `focus.pressAlpha`, else `PRESS_ALPHA`, 0.72, core's
+  `focus-look.ts`) of its own alpha, with that base `alpha` to fall back to. It shows over the hover ring
+  and the focus look (a focused control still shows it), never scales, and `$disabled` wins over it.
+  Specs `press:` in `test/features.tsx` (the probes' `active(node)` and `touchCancel`). The press code
+  is in the core pointer of each adapter (about 100 B gzip in a plain app with a pointer).
 - The focus look under the pointer is opt-in: the adapter's `focusVisible`
   (`@tv-ui/adapter-solidtv/focus-visible`, a pointer extension, so it runs only with `usePointer`)
   takes the `$focus` state off the focused node while the mouse moves, a button goes down, the wheel
@@ -847,7 +862,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 
 - `ThemeTokens` (`packages/core/src/tokens.ts`) are semantic: `colors.primary`, `colors.surface`,
   `colors.ring`, `colors.focus`, `radius.sm`, `spacing.md`, `typography.md`, `focus.scale`,
-  `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `motion.duration`, `motion.easing`, `borderWidth`. A component reads meanings; it never adds a token field of its
+  `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `focus.pressAlpha`, `motion.duration`, `motion.easing`, `borderWidth`. A component reads meanings; it never adds a token field of its
   own. Optional tokens (`success`, `warning`, `info`, `overlay`, `caret`, `scrollBar`) need a fallback
   in the component (see `toneColors`; the focus tokens through `packages/core/src/focus-look.ts`).
 - A frame's border (a field, a menu, a popover, a dialog, a sheet, a tooltip's key chip, a color

@@ -13,6 +13,7 @@ import { listHooks } from "./list-hooks";
 import { animationFrames, prefersReducedMotion } from "./motion";
 import { reveal, restingOffset, settleFocus } from "./reveal";
 import { absOf, axisOf, contentOf, listView, orientationOf, restOf, scrolled, type ListNode } from "./view";
+import { pressHooks } from "./press-hooks";
 
 /** Wheel events this close together (in milliseconds) are one gesture. */
 const GESTURE = 150;
@@ -249,6 +250,8 @@ function listen(ignoreTarget?: TargetFilter): () => void {
     const taken = runWithOwner(null, () => bar.input.down(along(bar, x, y))) === true;
     if (!taken) return;
     press = bar;
+    // The bar's press presses nothing: no `$active` look on what lies under it.
+    pressHooks.cancel?.();
     e.preventDefault();
     e.stopImmediatePropagation();
   };

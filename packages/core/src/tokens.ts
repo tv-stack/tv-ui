@@ -93,6 +93,13 @@ export interface ThemeTokens {
     /** The gap between an outer ring and the control's edge, in pixels. Optional: default 3. */
     ringOffset?: number;
     /**
+     * How opaque a control is while the pointer presses it (a finger down, the mouse's main button
+     * held), as CSS's `:active`: the whole control, its ring and content included, at this alpha, so
+     * it reads darker on a dark page and lighter on a light one, whatever its fill or picture. Nothing
+     * scales or moves. Optional: default 0.72 (`PRESS_ALPHA`).
+     */
+    pressAlpha?: number;
+    /**
      * How button-like controls (buttons, tabs, keyboard keys, menu and nav items, chips, list rows)
      * show focus: `"fill"` (the default) turns their fill to `colors.focus` and their text to
      * `colors.focusForeground`; `"ring"` draws the focus ring as on every other control. Content

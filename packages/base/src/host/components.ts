@@ -1,5 +1,5 @@
 import { createComponent, merge, untrack, type Component, type Element } from "solid-js";
-import { hoverRing, type ThemeTokens } from "@tv-ui/core";
+import { hoverRing, pressAlpha, type ThemeTokens } from "@tv-ui/core";
 import { useProvidedTheme } from "../theme/Theme";
 import { useHost } from "./context";
 import { isEditingText } from "./dom";
@@ -41,9 +41,9 @@ export function Text(props: TextProps): Element {
 /** How far a component's own hover tint moves a fill toward the theme's `foreground` or `background` (`hoverTint`): a Menu's items, a Switch's track, a Checkbox's box. */
 export const HOVER_TINT = 0.12;
 
-// The theme's hover look, set by the first `usePointer`: an app without a pointer (a TV with its
-// remote alone) never shows a hover, so it carries none of this code.
-let hoverLook: ((style: BoxStyleSheet, theme: ThemeTokens) => BoxStyleSheet) | undefined;
+// The theme's pointer looks (hover and press), set by the first `usePointer`: an app without a
+// pointer (a TV with its remote alone) never shows them, so it carries none of this code.
+let pointerLook: ((style: BoxStyleSheet, theme: ThemeTokens, alpha: number | undefined) => BoxStyleSheet) | undefined;
 
 const themeHover = (style: BoxStyleSheet, theme: ThemeTokens): BoxStyleSheet => {
   const own = style.border;
@@ -54,6 +54,14 @@ const themeHover = (style: BoxStyleSheet, theme: ThemeTokens): BoxStyleSheet => 
   return { ...style, border: own ?? { ...ring, width: 0 }, $hover: { border: ring } };
 };
 
+const themeLook = (style: BoxStyleSheet, theme: ThemeTokens, alpha: number | undefined): BoxStyleSheet => {
+  const hovered = style.$hover ? style : themeHover(style, theme);
+  if (style.$active) return hovered;
+  // Pressed, the whole control fades a step (its ring and content too); its base value gives it back.
+  const base = style.alpha ?? alpha ?? 1;
+  return { ...hovered, alpha: base, $active: { alpha: base * pressAlpha(theme) } };
+};
+
 /**
  * A box that takes focus and is pressed with Enter or a pointer click. Under a theme, once
  * {@link usePointer} runs, a style sheet without a `$hover` look gets the theme's, which the pointer
@@ -62,6 +70,12 @@ const themeHover = (style: BoxStyleSheet, theme: ThemeTokens): BoxStyleSheet => 
  * nothing moves or resizes and hover never looks like focus. A control with its own border drawn inside
  * its edge (a Select's frame) turns that border `mutedForeground` at the same width instead, so no
  * border thickens or doubles. The focused control shows its focus look alone.
+ *
+ * A style sheet without an `$active` look gets the theme's press look too: while the pointer presses
+ * the control (a finger down, the mouse's main button held; the adapter's `$active` state), the whole
+ * control shows at `focus.pressAlpha` of its alpha (core's `pressAlpha`, 0.72 by default), over its
+ * hover and focus looks, so a focused control still shows the press. It goes when the press ends, is
+ * cancelled or turns into a drag or a swipe. Nothing scales or moves.
  */
 export function Focusable(props: FocusableProps): Element {
   const theme = useProvidedTheme();
@@ -72,7 +86,7 @@ export function Focusable(props: FocusableProps): Element {
     merge(props, {
       get style() {
         const style = props.style;
-        return style && !style.$hover && hoverLook ? hoverLook(style, theme) : style;
+        return style && pointerLook && !(style.$hover && style.$active) ? pointerLook(style, theme, props.alpha as number | undefined) : style;
       },
     }),
   );
@@ -107,12 +121,12 @@ export function useFocus(): (node: HostNode, options?: FocusOptions) => void {
  * Turns on mouse and pointer input (an LG Magic Remote, a desktop mouse, touch) for the app:
  * hovering a component gives it the `$hover` state and leaves the focus where it is, a click
  * focuses it and presses it like Enter, and the wheel moves lists like the arrow keys. Call it once, inside the app, under the adapter's focus manager.
- * It also turns on the theme's hover look on every {@link Focusable} rendered after it (a tint or
- * its frame's color), so call it before the screens render. Components keep working with the remote
+ * It also turns on the theme's hover and press looks on every {@link Focusable} rendered after it
+ * (the hover ring or its frame's color; the press's fade), so call it before the screens render. Components keep working with the remote
  * alone when it is never called, and carry none of the hover look's code.
  */
 export function usePointer(options: PointerOptions = {}): void {
-  hoverLook = themeHover;
+  pointerLook = themeLook;
   useHost().usePointer(options);
 }
 

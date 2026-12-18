@@ -59,11 +59,33 @@ test("under usePointer and a theme, a Focusable's style sheet gets the hover loo
   // The hover ring: outside the box at the focus ring's offset, half its width, the foreground at 40%;
   // its base value (width 0) takes it off again.
   const ring = { width: 2, color: "#ffffff66", offset: 3 };
-  expect(a!.props.style).toEqual({ color: "#000000ff", border: { ...ring, width: 0 }, $focus: { color: "#ffffffff" }, $hover: { border: ring } });
-  expect(b!.props.style).toEqual({ $hover: { alpha: 0.8 } });
+  // The press look too: the whole control at 0.72 of its alpha, its base value giving it back.
+  const press = { alpha: 1, $active: { alpha: 0.72 } };
+  expect(a!.props.style).toEqual({ color: "#000000ff", border: { ...ring, width: 0 }, $focus: { color: "#ffffffff" }, $hover: { border: ring }, ...press });
+  expect(b!.props.style).toEqual({ $hover: { alpha: 0.8 }, ...press });
   expect(c!.props.style).toBeUndefined();
   // A frame keeps its width and turns muted: nothing thicker, no ring beside it.
   expect(e!.props.style).toMatchObject({ $hover: { border: { width: 1, color: "#a3a3a3ff" } } });
   // An outer ring of its own (the focus ring's base) keeps its base and takes the hover ring.
   expect(f!.props.style).toMatchObject({ border: { width: 0, color: "#3b82f6ff", offset: 3 }, $hover: { border: ring } });
+});
+
+test("under usePointer and a theme, a Focusable's press look is the theme's pressAlpha of its own alpha, unless its sheet has its own `$active`", async () => {
+  const theme = { colors: { mutedForeground: "#a3a3a3ff", foreground: "#ffffffff", background: "#000000ff" }, focus: { ringWidth: 4, ringOffset: 3, scale: 1, pressAlpha: 0.5 } } as unknown as ThemeTokens;
+  const { root } = await mount(() => {
+    usePointer();
+    return (
+      <ThemeProvider theme={theme}>
+        <Box>
+          <Focusable label="A" style={{ alpha: 0.8, $focus: { color: "#ffffffff" } }} />
+          <Focusable label="B" alpha={0.6} style={{ color: "#000000ff" }} />
+          <Focusable label="C" style={{ $hover: {}, $active: { color: "#111111ff" } }} />
+        </Box>
+      </ThemeProvider>
+    );
+  });
+  const [a, b, c] = root.children;
+  expect(a!.props.style).toMatchObject({ alpha: 0.8, $active: { alpha: 0.4 } });
+  expect(b!.props.style).toMatchObject({ alpha: 0.6, $active: { alpha: 0.3 } });
+  expect(c!.props.style).toEqual({ $hover: {}, $active: { color: "#111111ff" } });
 });

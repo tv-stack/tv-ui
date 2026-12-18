@@ -375,6 +375,16 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   rows) give their own `$hover` fill (`hoverColor` in a Menu's or an edit menu's look, `HOVER_TINT` through
   `hoverTint`); pictures take `imageRing(theme, hoverColor(theme), hoverWidth(theme))` (`Card`, the hero's
   thumbnails). Give a style sheet its own `$hover` to change it.
+- The press look (CSS's `:active`): each adapter's pointer gives the enabled focusable a press is on the
+  `$active` state, at once as a finger goes down or while the mouse's main button is held, and takes it off
+  at the release, a cancel (`touchcancel`, `pointercancel`, the window's blur) or when the press turns into a
+  drag or a swipe (adapter-tvstack: `cancelClick`, which `dragScroll`, `touch` and a caught glide call;
+  adapter-solidtv: `pressHooks.cancel`, called by `dragScroll`, `touch` and a scroll bar's press). `$pressed`
+  stays a component's own on state (a Switch that is on). Under a theme, once `usePointer` runs, base
+  `Focusable` adds to a style sheet without its own `$active` a fade: `alpha` at `pressAlpha(theme)`
+  (`focus.pressAlpha`, else `PRESS_ALPHA` 0.72) of its own, with the base `alpha` it falls back to. It
+  shows over `$hover` and `$focus` (states order: hover, focus, pressed, active, disabled), never scales.
+  Specs `press:` in `test/features.tsx` (the probes' `active(node)` and `touchCancel`).
 - A layer with a scrim (Dialog, AlertDialog, Sheet, your own `Layer` with `scrim`) is modal: until
   its exit ends, nothing behind it takes a press, hover, cursor, right click, drag, wheel or touch. A
   press lands in the layer it went down on, so the click of a press on a scrim that closes its dialog

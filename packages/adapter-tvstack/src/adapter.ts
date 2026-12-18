@@ -110,8 +110,8 @@ export interface TvStackAdapter extends HostAdapter {
 
 const STYLE_KEYS = ["x", "y", "width", "height", "direction", "gap", "padding", "justify", "align", "grow", "color", "gradient", "colorEnd", "radius", "border", "alpha", "scale", "rotation", "clip", "hidden"] as const;
 type StyleKey = (typeof STYLE_KEYS)[number];
-// A later state wins: the focus look over the hover look, disabled over everything.
-const STATES: StateName[] = ["$hover", "$focus", "$pressed", "$disabled"];
+// A later state wins: the focus look over the hover look, the press's over both, disabled over everything.
+const STATES: StateName[] = ["$hover", "$focus", "$pressed", "$active", "$disabled"];
 const LAYOUT_KEYS = new Set<StyleKey>(["gap", "padding", "justify", "align"]);
 // What a key goes back to when no prop or state sets it, so leaving a state restores it.
 const DEFAULTS: Partial<Record<StyleKey, unknown>> = { color: 0, radius: 0, border: null, alpha: 1, scale: 1, clip: false, hidden: false, gap: 0, padding: 0, justify: "start", align: "start", grow: 0 };
@@ -581,6 +581,15 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     if (!hoverPoint) return;
     hoverNow();
   };
+  // The focusable a press is on (`$active`, as CSS's `:active`): from the press to its release, its
+  // cancel, or a drag or a swipe taking it (`cancelClick`).
+  let pressedNode: Node | null = null;
+  const setPressed = (node: Node | null) => {
+    if (node === pressedNode) return;
+    if (pressedNode) metas.get(pressedNode)?.setPressedOn?.(false);
+    pressedNode = node;
+    if (node) metas.get(node)?.setPressedOn?.(true);
+  };
   const leave = () => {
     clearTimeout(hoverTimer);
     hoverTimer = undefined;
@@ -594,6 +603,8 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     down(p) {
       if (p.type === "touch") lastTouch = Date.now();
       const node = pressableAt(p.x, p.y);
+      // The main button or a finger: what it is on shows pressed (the layers before took no press).
+      setPressed(p.button === 0 ? node : null);
       if (!node) return;
       const m = metas.get(node)!;
       const now = Date.now();
@@ -618,6 +629,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       if (!t) return;
       taken = null;
       clicking = false;
+      setPressed(null);
       call(() => metas.get(t.node)?.props.onPointerUp?.({ ...eventAt(t.node, p, t.clicks), ...(canceled ? { canceled: true } : {}) }));
       // A press whose moves went on: its release goes on too (a drag that scrolled the page ends there).
       return !t.handed;
@@ -634,6 +646,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       hoverTimer ??= setTimeout(hoverTick, throttle);
     },
     up(p, canceled) {
+      setPressed(null);
       if (!clicking) return;
       clicking = false;
       if (canceled) return;
@@ -791,6 +804,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
   function made(kind: Kind, props: Record<string, any>, node: Node = new Node()): Meta {
     const [focusedOn, setFocused] = createSignal(false, { ownedWrite: true });
     const [hoveredOn, setHovered] = createSignal(false, { ownedWrite: true });
+    const [pressedOn, setPressedOn] = kind === "focusable" ? createSignal(false, { ownedWrite: true }) : [];
     const m: Meta = {
       kind,
       props,
@@ -798,6 +812,8 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       setFocused,
       hovered: hoveredOn,
       setHovered,
+      pressedOn,
+      setPressedOn,
       selected: 0,
       offset: 0,
       vertical: false,
@@ -819,6 +835,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       microtask(() => {
         if (focused && contains(node, focused)) setFocus(null);
         if (hovered && contains(node, hovered)) hovered = null;
+        if (pressedNode && contains(node, pressedNode)) pressedNode = null;
       }),
     );
     return m;
@@ -837,6 +854,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
           // The focus look hides while the pointer is in use (the focus-visible extension).
           $focus: (m.focused() || !!forwarded?.focused()) && focusLook(),
           $pressed: !!props.states?.$pressed,
+          $active: !!m.pressedOn?.(),
           $disabled: m.kind === "focusable" && isDisabled(m),
         };
         const out: Record<string, unknown> = { ...style };
@@ -1155,6 +1173,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     active,
     cancelClick() {
       clicking = false;
+      setPressed(null);
     },
     focusNode,
     entry: (node) => entry(node),

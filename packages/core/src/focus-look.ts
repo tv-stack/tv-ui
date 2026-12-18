@@ -98,3 +98,9 @@ export const hoverRing = (theme: ThemeTokens, width: number = hoverWidth(theme))
   color: hoverColor(theme),
   offset: theme.focus.ringOffset ?? DEFAULT_RING_OFFSET,
 });
+
+/** How opaque a pressed control is when the theme sets no `focus.pressAlpha`. */
+export const PRESS_ALPHA = 0.72;
+
+/** How opaque a control is while the pointer presses it: `focus.pressAlpha`, else {@link PRESS_ALPHA}. */
+export const pressAlpha = (theme: ThemeTokens): number => theme.focus.pressAlpha ?? PRESS_ALPHA;

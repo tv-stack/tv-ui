@@ -163,6 +163,7 @@ runFeatures("tvstack", {
         const m = metaOf(node as Node);
         return !!m?.hovered() && !m.focused();
       },
+      active: (node) => !!metaOf(node as Node)?.pressedOn?.(),
       // The app's and the overlays' (a menu draws above the app).
       labels: () => [...labels(adapter.app), ...labels(k.overlayRoot)],
       async key(name) {
@@ -276,6 +277,10 @@ runFeatures("tvstack", {
       async touchEnd(x, y) {
         pointer("pointerup", x, y, 0, "touch");
         await wait(600);
+      },
+      async touchCancel(x, y) {
+        pointer("pointercancel", x, y, 0, "touch");
+        await wait(32);
       },
       cursor: () => canvas.style.cursor ?? "",
       touchAction: () => canvas.style.touchAction ?? "",
