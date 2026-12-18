@@ -137,6 +137,8 @@ Both adapters pass the same shared suites: the [conformance suite](/docs/adapter
 
 The blocks pass a few @solidtv/solid props to plain boxes: `src` and `onEvent` (`loaded`, `failed`) for a card's artwork, and `forwardStates` on a card, whose artwork draws the focus ring. The adapter honors these three, so the blocks draw as they do on `@tv-ui/adapter-solidtv`. As there, a box with a `src` is drawn by its image alone: its `color` is the image's tint, never a fill, so nothing is drawn until the image is in and the artwork's skeleton color shows while it loads, not a white box. The conformance spec "an image box paints nothing until its image is in" checks it on both adapters.
 
+A card also sets `textGroup` on its outer box, a prop of this adapter only (`@tv-ui/adapter-tvstack` types it on every box; `@tv-ui/adapter-solidtv` ignores it): the renderer's `textGroup`, read once. The renderer rasters a new text line within a time budget per frame, so a card's title could wait a frame or more while its subtitle, a year many cards share, was already on the atlas and showed alone. In a text group no text is drawn until every text of the box has its lines, and they appear in the same frame.
+
 ## Gaps
 
 What `@tv-stack/renderer` does not have, and what the adapter does about it:

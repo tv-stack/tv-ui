@@ -918,6 +918,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       untrack(() => {
         const node = new KitNode();
         const m = made(kind, props, node);
+        if (props.textGroup) node.textGroup = true;
         // Before its style: the first color it gets is already the image's tint.
         if ("src" in props) boxImage(node, m, props);
         styleBox(node, m, props);

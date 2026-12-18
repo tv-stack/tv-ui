@@ -137,6 +137,8 @@ Hai adapter vượt qua cùng các bộ kiểm thử dùng chung: [bộ kiểm t
 
 Các block truyền vài props của @solidtv/solid cho box thường: `src` và `onEvent` (`loaded`, `failed`) cho ảnh của card, và `forwardStates` trên card, để ảnh của nó vẽ vòng focus. Adapter hiểu ba props này, nên các block vẽ giống như trên `@tv-ui/adapter-solidtv`. Giống ở đó, một box có `src` chỉ được vẽ bằng ảnh của nó: `color` của box là màu phủ (tint) của ảnh, không bao giờ là màu nền, nên không có gì được vẽ cho tới khi ảnh tải xong và màu skeleton của artwork hiện trong lúc tải, không phải một box trắng. Bài kiểm thử conformance "an image box paints nothing until its image is in" kiểm tra điều này trên cả hai adapter.
 
+Card còn đặt `textGroup` trên box ngoài cùng, một prop chỉ của adapter này (`@tv-ui/adapter-tvstack` khai báo kiểu cho mọi box; `@tv-ui/adapter-solidtv` bỏ qua nó): đó là `textGroup` của renderer, đọc một lần. Renderer raster một dòng chữ mới trong giới hạn thời gian của mỗi frame, nên tiêu đề của card có thể chờ một frame hoặc hơn trong khi phụ đề, một năm mà nhiều card dùng chung, đã có trên atlas và hiện một mình. Trong một text group, không chữ nào được vẽ cho tới khi mọi chữ của box có đủ các dòng, và chúng hiện cùng một frame.
+
 ## Thiếu sót
 
 Những gì `@tv-stack/renderer` chưa có, và adapter xử lý thế nào:

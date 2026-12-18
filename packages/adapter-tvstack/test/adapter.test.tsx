@@ -281,6 +281,23 @@ describe("adapter-tvstack reactivity", () => {
     dispose();
   });
 
+  test("a card's title and subtitle are one text group: the subtitle never shows alone", async () => {
+    const { root, dispose } = await mount(() => (
+      <List>
+        <Card variant="landscape" item={{ id: 1, title: "Kamen Rider", subtitle: "1971" }} />
+      </List>
+    ));
+    const texts: Node[] = [];
+    const walk = (n: Node, group: boolean) => {
+      if (n._text) texts.push(n);
+      if (n._text) expect([n._text, group]).toEqual([n._text, true]);
+      for (const c of n.children) walk(c, group || n.textGroup);
+    };
+    walk(root, false);
+    expect(texts.map((n) => n._text)).toEqual(["Kamen Rider", "1971"]);
+    dispose();
+  });
+
   test("a card's artwork re-renders without untracked reads (focus moves, the image changes)", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const [image, setImage] = createSignal("a.png");
