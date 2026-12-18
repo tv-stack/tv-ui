@@ -43,6 +43,10 @@ files, not only the hunks.
 - [ ] Shared behavior is tested in `test/conformance.tsx` and, for an extension, in
       `test/features.tsx`, which both adapters run. An adapter skips only specs its renderer cannot
       draw yet (each a gap on its docs page); the PR adds no entry to a `skip` list and no new gap.
+- [ ] A style sheet that changes after mount (a style function of state, `tabStyle(s)`) is drawn on
+      every adapter: adapter-solidtv writes it with `restyle`, since @solidtv/solid takes a node's
+      `style` once. Adapter JSX spreads props made once (`const native = toNodeProps(rest)`), never
+      `{...toNodeProps(rest)}`, which runs again on every prop change and sets the style again.
 - [ ] A new adapter passes the whole shared suite with no skip, and its docs page's comparison
       table with `@tv-ui/adapter-solidtv` has no gap or empty cell, before it is published.
 

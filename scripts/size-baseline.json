@@ -1,50 +1,50 @@
 {
   "plain-base": {
-    "min": 37939,
-    "gzip": 14098
+    "min": 38275,
+    "gzip": 14250
   },
   "plain-button": {
-    "min": 19962,
-    "gzip": 7815
+    "min": 20296,
+    "gzip": 7961
   },
   "plain-component": {
-    "min": 44189,
-    "gzip": 16049
+    "min": 44526,
+    "gzip": 16213
   },
   "plain-tvstack": {
     "min": 49559,
     "gzip": 18877
   },
   "app-fps": {
-    "min": 29817,
-    "gzip": 11452
+    "min": 30151,
+    "gzip": 11602
   },
   "app-frame": {
-    "min": 27126,
-    "gzip": 10342
+    "min": 27460,
+    "gzip": 10485
   },
   "app-router": {
-    "min": 32077,
-    "gzip": 12305
+    "min": 32414,
+    "gzip": 12444
   },
   "app-setup": {
-    "min": 22024,
-    "gzip": 8573
+    "min": 22357,
+    "gzip": 8718
   },
   "app-solidtv": {
-    "min": 54113,
-    "gzip": 19635
+    "min": 54449,
+    "gzip": 19793
   },
   "app-tvstack": {
     "min": 75149,
     "gzip": 28081
   },
   "app-viewport": {
-    "min": 25875,
-    "gzip": 10127
+    "min": 26209,
+    "gzip": 10279
   },
   "block-search": {
-    "min": 37571,
-    "gzip": 13719
+    "min": 37920,
+    "gzip": 13869
   }
 }

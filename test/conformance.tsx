@@ -61,7 +61,7 @@ import {
   Tabs,
 } from "@tv-ui/base";
 import { tabsIndicator } from "@tv-ui/base/tabs/indicator";
-import { IMAGE_RING_OVERLAP, Switch, darkTheme, skeletonColor, Button as StyledButton, Tag as StyledTag } from "@tv-ui/component";
+import { IMAGE_RING_OVERLAP, Switch, darkTheme, focusFill, skeletonColor, Button as StyledButton, Tabs as StyledTabs, Tag as StyledTag } from "@tv-ui/component";
 import { Artwork, Card } from "@tv-ui/block/card";
 import { titleMarquee } from "@tv-ui/block/card/marquee";
 import { FPS_METER_WIDTH, FpsMeter, fpsMeterHeight } from "@tv-ui/app/fps";
@@ -373,6 +373,58 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       expect(a!.has("$focus")).toBe(true);
       expect(a!.style("color")).toBe("#3b82f6ff");
       expect(b!.style("color")).toBe("#262626ff");
+    });
+
+    spec("a style sheet that changes is drawn: its base look, and under a state, after the state leaves", async () => {
+      const [fill, setFill] = createSignal<`#${string}`>("#112233ff");
+      const [radius, setRadius] = createSignal(4);
+      const app = await mount(() => (
+        <Box direction="row" gap={10}>
+          <Focusable label="one" width={100} height={50} style={{ color: fill(), radius: radius(), $focus: { color: "#ffffffff" } }} />
+          <Focusable label="two" width={100} height={50} color="#00ff00ff" style={{ color: fill() }} />
+        </Box>
+      ));
+      const [one, two] = app.root.children();
+      expect(one!.fill()).toBe("#112233ff");
+      setFill("#445566ff");
+      setRadius(8);
+      await app.settle();
+      expect(one!.fill()).toBe("#445566ff");
+      expect(one!.style("radius")).toBe(8);
+      // A prop set on the box wins over its style sheet, as at first.
+      expect(two!.fill()).toBe("#00ff00ff");
+      await app.focus(one!);
+      expect(one!.fill()).toBe("#ffffffff");
+      // A new base look under the focus: the focus look stays, and the new base shows once it leaves.
+      setFill("#778899ff");
+      await app.settle();
+      expect(one!.fill()).toBe("#ffffffff");
+      await app.focus(two!);
+      expect(app.focused()).toBe("two");
+      expect(one!.fill()).toBe("#778899ff");
+    });
+
+    spec("the styled Tabs' fill follows the selected and the focused tab", async () => {
+      const items = [
+        { value: "a", label: "A" },
+        { value: "b", label: "B" },
+        { value: "c", label: "C" },
+      ];
+      const app = await mount(() => <StyledTabs items={items} variant="pill" defaultValue="a" autofocus />);
+      await app.settle();
+      const tabs = app.root.children();
+      const focus = focusFill(darkTheme).fill.toLowerCase();
+      const selected = darkTheme.colors.primary.toLowerCase();
+      const fills = () => tabs.map((t) => t.fill());
+      expect(fills()).toEqual([focus, "#00000000", "#00000000"]);
+      await app.key("right");
+      expect(fills()).toEqual([selected, focus, "#00000000"]);
+      await app.key("enter");
+      await app.key("right");
+      expect(fills()).toEqual(["#00000000", selected, focus]);
+      await app.key("left");
+      await app.key("left");
+      expect(fills()).toEqual([focus, selected, "#00000000"]);
     });
 
     spec("a horizontal List moves with Left/Right and skips disabled items", async () => {
