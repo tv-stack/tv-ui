@@ -138,7 +138,7 @@ const [value, setValue] = createSignal("movies");
 
 ### Sliding indicator
 
-By default the selected look switches from one tab to the next at once. To make it slide instead, pass `indicator={tabsIndicator()}` from `@tv-ui/component/tabs/indicator`: the selected tab's look (the `pill`'s fill, the `segmented` tab's raised fill, the `underline`'s line, the `outline`'s frame) is drawn once, behind the tabs, and moves with its width to the new tab over the theme's `motion` (200 ms, ease-out), so the eye follows the selection. It moves one box by its place and size; nothing around it is laid out again. The focus look stays the tab's own (its fill, or its ring outside it) and nothing scales. The first place shows at once, and under reduced motion every move does. It is opt-in: a bar without it ships none of its code.
+By default the selected look switches from one tab to the next at once. To make it slide instead, pass `indicator={tabsIndicator()}` from `@tv-ui/component/tabs/indicator`: the selected tab's look (the `pill`'s fill, the `segmented` tab's raised fill, the `underline`'s line, the `outline`'s frame) is drawn once, behind the tabs, and moves with its width to the new tab over the theme's `motion` (200 ms, ease-out), so the eye follows the selection. It moves one box by its place and size; nothing around it is laid out again. The focus look stays the tab's own (its fill, or its ring outside it) and nothing scales. The first place shows at once, and under reduced motion every move does. A label turns to the selected ink when the fill covers half of it, and the old one turns back when the fill leaves half of it, so no label shows its selected ink off the fill while it slides. In a bar that scrolls its tabs (give it a `width` and `clip`) the indicator scrolls with them, and a tab selected out of view is scrolled into view as the indicator slides there. It is opt-in: a bar without it ships none of its code.
 
 <tv-preview name="component/tabs/sliding"></tv-preview>
 
@@ -148,7 +148,19 @@ import { tabsIndicator } from "@tv-ui/component/tabs/indicator";
 <Tabs items={items} variant="pill" indicator={tabsIndicator()} />;
 ```
 
-`tabsIndicator({ color, radius, border, place, motion })` overrides the variant's look. It follows a bar whose tabs all show: in a bar that scrolls its tabs, keep the default.
+`tabsIndicator({ color, radius, border, place, motion })` overrides the variant's look. A bar that scrolls its tabs takes the indicator too:
+
+```tsx
+<Tabs
+  variant="pill"
+  width={900}
+  clip
+  items={categories}
+  indicator={tabsIndicator()}
+/>;
+```
+
+A tab selected out of view (a `value` the app sets, a phone's panel swiped) scrolls into view with the adapter's `scroll` extension, on in `@tv-ui/app`'s starts; the focus stays where it is. A `tab` render prop draws its label's selected ink from `state().covered`, which follows the indicator, not from `state().selected`.
 
 ## Props
 

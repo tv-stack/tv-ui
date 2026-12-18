@@ -1440,6 +1440,11 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       const lines = (card: ProbeNode) => title(card).children();
       const moved = (card: ProbeNode) => 0 - Number(lines(card)[0]!.style("x") ?? 0);
 
+      // A bar with a sliding indicator: the list, each tab in a box that fits it, the indicator in the first
+      // tab's box (in a box of no size before the tab), so it lies in the list's content.
+      const indicatorOf = (list: ProbeNode) => list.children()[0]!.children()[0]!.children()[0]!;
+      const tabsOf = (list: ProbeNode) => list.children().map((box) => box.children()[box.children().length - 1]!);
+
       spec("tabs indicator: it lies under the selected tab, then slides (place and width) to the tab OK selects", async () => {
         const items = [
           { value: "a", label: "A" },
@@ -1461,17 +1466,18 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
           />
         ));
         await app.settle();
-        // The frame draws the bar's fill; the indicator's box, then the list (clear), above it.
+        // The frame draws the bar's fill; the list (clear) above it holds the indicator under the tabs.
         expect(app.root.style("color")).toBe("#222222ff");
-        const [holder, list] = app.root.children();
-        const indicator = holder!.children()[0]!;
-        const tabs = list!.children();
+        const [list] = app.root.children();
+        const indicator = indicatorOf(list!);
+        const tabs = tabsOf(list!);
         expect(tabs).toHaveLength(3);
         expect(indicator.style("color")).toBe("#ffffffff");
         const { bounds } = app;
         if (bounds) {
           expect(bounds(indicator)).toEqual(bounds(tabs[0]!));
           expect(bounds(tabs[0]!)).toMatchObject({ width: 100, height: 50 });
+          expect(bounds(tabs[1]!).x - bounds(tabs[0]!).x).toBe(110);
         }
         await app.key("right");
         await app.key("right");
@@ -1487,6 +1493,86 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
         await app.settle();
         expect(tabs[1]!.has("$pressed")).toBe(true);
         if (count) expect(count()).toBeGreaterThan(0);
+      });
+
+      spec("tabs indicator: in a bar that scrolls its tabs, it scrolls with them and stays under the selected tab", async () => {
+        const items = ["One", "Two", "Three", "Four", "Five", "Six", "Seven"].map((label) => ({ value: label, label }));
+        const app = await mount(() => (
+          <Tabs
+            items={items}
+            width={500}
+            clip
+            gap={10}
+            autofocus
+            activation="automatic"
+            tabStyle={{ width: 150, height: 50 }}
+            indicator={tabsIndicator({ color: "#ffffffff", motion: { duration: 60 } })}
+          />
+        ));
+        await app.settle();
+        // The frame takes the bar's width and its clip: the list scrolls in it.
+        expect(app.root.style("clip")).toBe(true);
+        const [list] = app.root.children();
+        const indicator = indicatorOf(list!);
+        const tabs = tabsOf(list!);
+        for (let i = 0; i < 5; i++) await app.key("right");
+        await app.settle();
+        await app.wait(400);
+        expect(tabs[5]!.has("$pressed")).toBe(true);
+        expect(app.focused()).toContain("Six");
+        const { bounds } = app;
+        if (!bounds) return;
+        console.log("DBGS", bounds(list!), list!.children().map((w) => bounds(w)), tabs.map((t) => bounds(t)));
+        // The row scrolled: the selected tab shows inside the bar, and the indicator with it.
+        const tab = bounds(tabs[5]!);
+        expect(tab.x + tab.width).toBeLessThanOrEqual(500);
+        expect(tab.x).toBeGreaterThan(0);
+        expect(bounds(indicator)).toEqual(tab);
+        await app.key("left");
+        await app.key("left");
+        await app.key("left");
+        await app.key("left");
+        await app.settle();
+        await app.wait(400);
+        expect(bounds(indicator)).toEqual(bounds(tabs[1]!));
+      });
+
+      spec("tabs indicator: a label takes the selected ink as the indicator covers half of it, the old one as it leaves half of it", async () => {
+        const items = [
+          { value: "a", label: "A" },
+          { value: "b", label: "B" },
+          { value: "c", label: "C" },
+        ];
+        const [value, setValue] = createSignal("a");
+        const app = await mount(() => (
+          <Tabs
+            items={items}
+            value={value()}
+            autofocus
+            gap={100}
+            textColor="#888888ff"
+            selectedTextColor="#000000ff"
+            tabStyle={{ width: 100, height: 50 }}
+            indicator={tabsIndicator({ color: "#ffffffff", motion: { duration: 600, easing: "linear" } })}
+          />
+        ));
+        // Laid out (the motion is set a moment after the first place).
+        await app.settle();
+        await app.wait(30);
+        const [list] = app.root.children();
+        const tabs = tabsOf(list!);
+        const ink = () => tabs.map((tab) => tab.children()[0]!.style("color"));
+        expect(ink()).toEqual(["#000000ff", "#888888ff", "#888888ff"]);
+        // An adapter with no layout pass reports no places: the ink switches with the selection there.
+        if (!app.bounds) return;
+        // From [0, 100] to [400, 500], linearly over 600 ms: half of A is left at 75 ms, half of C covered at 525 ms.
+        setValue("c");
+        await app.settle();
+        expect(ink()).toEqual(["#000000ff", "#888888ff", "#888888ff"]);
+        await app.wait(300);
+        expect(ink()).toEqual(["#888888ff", "#888888ff", "#888888ff"]);
+        await app.wait(400);
+        expect(ink()).toEqual(["#888888ff", "#888888ff", "#000000ff"]);
       });
 
       spec("marquee: a title that fits never moves, focused or hovered", async () => {

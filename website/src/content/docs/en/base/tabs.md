@@ -181,7 +181,7 @@ With `activation="automatic"`, moving onto a tab selects it, as on a TV home scr
 
 ### Sliding indicator
 
-`indicator={tabsIndicator(options)}`, from `@tv-ui/base/tabs/indicator`, draws the selected tab's look once, behind the tabs, and slides it (its place and width) to the newly selected tab instead of switching it at once. Give the look in its options (`color`, `radius`, `border`; `place` maps a tab's box to the indicator's, for an underline under the label) and leave `$pressed` out of `tabStyle`. The bar's place and fill (`x`, `y`, `grow`, `color`, `radius`) move to a box around the list, so the indicator lies between the bar's fill and the tabs. It slides over `motion` (default 200 ms, ease-out); the first place shows at once, and so does every move under reduced motion. Each tab reports its place through `onLayout` only then: a bar without it ships none of this code. It follows a bar whose tabs all show; a bar that scrolls its tabs should keep each tab's own look. Above, the same bar with each tab's own selected fill, which jumps:
+`indicator={tabsIndicator(options)}`, from `@tv-ui/base/tabs/indicator`, draws the selected tab's look once, behind the tabs, and slides it (its place and width) to the newly selected tab instead of switching it at once. Give the look in its options (`color`, `radius`, `border`; `place` maps a tab's box to the indicator's, for an underline under the label) and leave `$pressed` out of `tabStyle`. The bar's place, size, fill and clip (`x`, `y`, `width`, `height`, `grow`, `color`, `radius`, `clip`) move to a box around the list, so the indicator lies between the bar's fill and the tabs. It slides over `motion` (default 200 ms, ease-out); the first place shows at once, and so does every move under reduced motion. A label takes the selected ink (`selectedTextColor`, or a `tab` that reads `covered`) when the indicator covers half of it, and the old label gives it back when the indicator leaves half of it, so a label never shows in the selected ink off the fill: the time is worked out once per move from the motion's curve, nothing runs per frame. The indicator lies in the list's content (each tab sits in a box that fits it, the first one's holding the indicator under every tab), so in a bar that scrolls its tabs (a `width` and `clip`, a phone's panel tabs) it scrolls with them; a tab the app selects out of view is scrolled into view as the indicator slides there, with the adapter's `scroll` extension (on in `@tv-ui/app`'s starts). Each tab reports its place through `onLayout` only then: a bar without it ships none of this code. Above, the same bar with each tab's own selected fill, which jumps:
 
 <tv-preview name="base/tabs/indicator"></tv-preview>
 
@@ -236,7 +236,7 @@ Every [List](/base/list) prop except `children`, `selected` and `onSelectedChang
 | `disabled` | `boolean` | Skipped by the arrows, ignores OK and the pointer. |
 | `badge` | `string \| number` | A count or a short note beside the label, announced after it. |
 
-`TabState` (for `tabStyle` and `tab`): `index`, `selected`, `focused`, `disabled`.
+`TabState` (for `tabStyle` and `tab`): `index`, `selected`, `covered`, `focused`, `disabled`. `covered` says the selected look lies under the tab's label: draw the label's selected ink from it, not from `selected`. Without an indicator it is `selected`; with one it turns as the indicator covers half the label.
 
 ### `createTabs(props)`
 

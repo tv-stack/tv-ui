@@ -138,7 +138,7 @@ const [value, setValue] = createSignal("movies");
 
 ### Chỉ báo trượt
 
-Mặc định giao diện của tab đang chọn chuyển sang tab mới ngay lập tức. Để nó trượt, truyền `indicator={tabsIndicator()}` từ `@tv-ui/component/tabs/indicator`: giao diện của tab đang chọn (nền của `pill`, nền nổi của tab `segmented`, vạch của `underline`, khung của `outline`) được vẽ một lần, phía sau các tab, và di chuyển cùng chiều rộng của nó sang tab mới trong `motion` của theme (200 ms, ease-out), để mắt theo được lựa chọn. Nó chỉ dời một box theo vị trí và kích thước; không có gì xung quanh phải layout lại. Giao diện focus vẫn là của tab (nền của nó, hoặc vòng bên ngoài nó) và không có gì phóng to. Vị trí đầu tiên hiện ngay, và khi giảm chuyển động (reduced motion) mọi lần dời cũng vậy. Đây là tuỳ chọn opt-in: thanh không dùng nó không mang theo chút code nào của nó.
+Mặc định giao diện của tab đang chọn chuyển sang tab mới ngay lập tức. Để nó trượt, truyền `indicator={tabsIndicator()}` từ `@tv-ui/component/tabs/indicator`: giao diện của tab đang chọn (nền của `pill`, nền nổi của tab `segmented`, vạch của `underline`, khung của `outline`) được vẽ một lần, phía sau các tab, và di chuyển cùng chiều rộng của nó sang tab mới trong `motion` của theme (200 ms, ease-out), để mắt theo được lựa chọn. Nó chỉ dời một box theo vị trí và kích thước; không có gì xung quanh phải layout lại. Giao diện focus vẫn là của tab (nền của nó, hoặc vòng bên ngoài nó) và không có gì phóng to. Vị trí đầu tiên hiện ngay, và khi giảm chuyển động (reduced motion) mọi lần dời cũng vậy. Một nhãn đổi sang màu chữ đang chọn khi nền phủ được một nửa nhãn, và nhãn cũ đổi lại khi nền rời khỏi một nửa nhãn, nên không nhãn nào hiện màu chữ đang chọn ở ngoài nền trong lúc trượt. Trong một thanh cuộn các tab của nó (đặt `width` và `clip`), chỉ báo cuộn cùng các tab, và một tab được chọn khi đang ở ngoài vùng nhìn thấy sẽ được cuộn vào trong lúc chỉ báo trượt tới. Đây là tuỳ chọn opt-in: thanh không dùng nó không mang theo chút code nào của nó.
 
 <tv-preview name="component/tabs/sliding"></tv-preview>
 
@@ -148,7 +148,19 @@ import { tabsIndicator } from "@tv-ui/component/tabs/indicator";
 <Tabs items={items} variant="pill" indicator={tabsIndicator()} />;
 ```
 
-`tabsIndicator({ color, radius, border, place, motion })` ghi đè giao diện của variant. Nó đi theo một thanh mà mọi tab đều hiện: với thanh cuộn các tab của nó, hãy giữ mặc định.
+`tabsIndicator({ color, radius, border, place, motion })` ghi đè giao diện của variant. Một thanh cuộn các tab của nó cũng dùng được chỉ báo:
+
+```tsx
+<Tabs
+  variant="pill"
+  width={900}
+  clip
+  items={categories}
+  indicator={tabsIndicator()}
+/>;
+```
+
+Một tab được chọn khi đang ở ngoài vùng nhìn thấy (một `value` do app đặt, một panel được vuốt trên điện thoại) sẽ cuộn vào vùng nhìn thấy với extension `scroll` của adapter, bật sẵn trong các hàm khởi động của `@tv-ui/app`; focus vẫn ở nguyên chỗ. Một render prop `tab` vẽ màu chữ đang chọn của nhãn theo `state().covered`, vốn đi theo chỉ báo, không theo `state().selected`.
 
 ## Props
 
