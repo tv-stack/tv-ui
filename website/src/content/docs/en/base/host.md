@@ -59,6 +59,7 @@ A rectangle: layout, fill, border, opacity, scale, state styles and transitions.
 | `align` | `"start" \| "center" \| "end"` | Placement of the children across the line. |
 | `grow` | `number` | Share of the parent line's free space; 0 keeps the box's own size. |
 | `color` | `Color` | Fill, an 8-digit `#rrggbbaa` string. |
+| `colorEnd`, `gradient` | `Color`, `"vertical" \| "horizontal"` | With `colorEnd`, the box is a gradient from `color` (top, or left when `gradient` is `"horizontal"`) to `colorEnd` (bottom or right), drawn by the renderer on the box's one quad: one node, no bands. A fade into a background starts from the background at alpha 0 (`withAlpha(background, 0)`), not `"#00000000"`. Props of the box, not of its style sheet; `gradient` is read once. |
 | `radius` | `number` | Corner radius in pixels. |
 | `border` | `{ width, color, offset? }` | Border inside the box. With `offset`, an outer ring: drawn outside the box, `offset` pixels from its edge, its corners following `radius`; it takes no space and moves nothing (a clipping parent still cuts it). The focus ring is one (`focusRing(theme)`). |
 | `alpha` | `number` | Opacity, 0 to 1. |

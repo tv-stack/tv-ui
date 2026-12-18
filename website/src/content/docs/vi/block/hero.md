@@ -144,8 +144,17 @@ Các icon là của chính kit, từ `@tv-ui/core/icons` (vẽ bằng ảnh củ
 | `width` | `number` | chiều rộng stage | `useViewport()`: 1920 trên TV, bằng cửa sổ với ứng dụng desktop có stage lớn hơn. |
 | `height` | `number` | `640` | |
 | `contentWidth` | `number` | `960`, hoặc chiều rộng banner trừ lề khi hẹp hơn | Chiều rộng cột chữ. Trên stage hẹp (của điện thoại), nó co lại cho vừa. |
+| `bottomFade` | `number` | `0.3` | Phần chiều cao của banner mà trên đó ảnh nền mờ dần vào `colors.background` ở đáy, để mép của nó không bao giờ lộ ra trên hàng bên dưới (xem [Mép dưới](#mép-dưới)). `0` thì tắt. |
 
 Không có `slides` thì `index`, `defaultIndex`, `onIndexChange`, `count`, `thumbnails` và `interval` không làm gì. Cột nội dung tựa vào lề dưới của banner: hãy cho banner chiều cao đủ cho các phần của nó (billboard có logo, chip và ảnh thu nhỏ cần khoảng 760 ở 1080p với mô tả hai dòng).
+
+## Mép dưới
+
+Ảnh nền mờ dần vào `colors.background` của theme ở đáy banner: từ màu nền với alpha 0, qua 30% dưới cùng của banner (`bottomFade`), tới chính màu nền ở mép dưới. Một rail bên dưới banner, trên màn hình cùng màu nền, không gặp mép nào. Lớp mờ này, và lớp phủ sau chữ, mỗi cái là một quad gradient do renderer vẽ (`colorEnd` của một box), trên cả hai adapter: không có chồng dải, nên không có vệt và không phải vẽ thêm gì trên TV cũ. Chúng lấy màu của theme, ở dark và light, và theo một theme được đổi khi app đang chạy.
+
+```tsx
+<HeroBanner title="Taller fade" image={still} bottomFade={0.4} />;
+```
 
 ## Dưới thanh menu
 
@@ -176,7 +185,7 @@ Một huy hiệu nhỏ màu `color` (mặc định `colors.ring`) và một dòn
 
 ### HeroChip và HeroChips
 
-Một khung mảnh bo góc nhỏ quanh chữ (`children`), một `icon` vector (với `iconColor` và `iconFill`), một ảnh riêng (`image`, `imageWidth`: dấu của một định dạng âm thanh hay hình ảnh), hoặc cả hai. `color` làm nổi chip: khung và chữ theo màu đó. `HeroChips` xếp chúng thành một hàng. Chip không nhận focus.
+Một viên thuốc mềm quanh chữ (`children`), một `icon` vector (với `iconColor` và `iconFill`), một ảnh riêng (`image`, `imageWidth`: dấu của một định dạng âm thanh hay hình ảnh), hoặc cả hai. Nó được tô `colors.secondary` ở 60%, hơi trong suốt trên ảnh nền, không có khung, và bo tròn hẳn (vuông khi `radius.full` của theme là 0). `color` làm nổi chip: một khung mảnh và chữ theo màu đó. Hãy cho ngôi sao của điểm đánh giá màu của theme, `iconColor={theme.colors.primary}`, thay vì một màu viết cứng, để nó theo theme. `HeroChips` xếp chúng thành một hàng. Chip không nhận focus.
 
 ### HeroButton
 
@@ -207,4 +216,4 @@ Mỗi nút đọc nhãn của chính nó; một `HeroButton` tròn không có ch
 
 ## Theme tokens
 
-`colors.background` (lớp phủ: mười hai dải 7% ở bên trái và 6.5% ở đáy, vì host component không có gradient), `surface` (nền chờ của ảnh nền), `foreground`, `mutedForeground`, `primary` và `primaryForeground` (một `HeroButton` primary), `secondary` (một nút secondary, ở 72%), `ring` (accent mặc định), `focus` và `focusForeground` (nút có focus, chữ của huy hiệu); `typography.lg` (tiêu đề, ×1.6), `md`, `sm`; `spacing.xl` (lề), `md`, `sm`, `xs`; `radius.md`, `sm`; `focus.ringWidth` (vòng focus và vòng accent của ảnh thu nhỏ); `borderWidth` (khung chip, một nửa; vòng hover của ảnh thu nhỏ).
+`colors.background` (lớp phủ sau chữ, ở 58% mờ dần sang phải; lớp mờ ở đáy, từ alpha 0 tới màu nền; lớp phủ của header, ở 55% mờ dần xuống dưới: mỗi cái là một quad gradient), `surface` (nền chờ của ảnh nền), `foreground`, `mutedForeground`, `primary` và `primaryForeground` (một `HeroButton` primary), `secondary` (một nút secondary, ở 72%; nền của chip, ở 60%), `ring` (accent mặc định), `focus` và `focusForeground` (nút có focus, chữ của huy hiệu); `typography.lg` (tiêu đề, ×1.6), `md`, `sm`; `spacing.xl` (lề), `md`, `sm`, `xs`; `radius.md`, `sm`, `full` (viên thuốc của chip); `focus.ringWidth` (vòng focus và vòng accent của ảnh thu nhỏ); `borderWidth` (khung của chip được làm nổi, một nửa; vòng hover của ảnh thu nhỏ).

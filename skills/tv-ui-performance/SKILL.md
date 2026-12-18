@@ -158,6 +158,9 @@ A reused row: about 59 ms to update, and 35 ms of frame.
   4.5 s). The renderer loads at most 6 pictures at once, the newest first, and never loads one that no node
   draws by its turn (stack PR #44): 26 of 40 keys became 40 of 40 in LinkFim's Genres grid on TV_KH.
 - **Parts that show on demand are made when asked for** (a dialog: the first time it opens).
+- **A fade or a scrim is one gradient quad** (a box's `colorEnd`), never a stack of see-through bands:
+  the hero's three scrims were 36 boxes, each a node and a blend an old TV draws every frame, and now are
+  four, with no banding.
 
 ## Measure
 

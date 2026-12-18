@@ -116,6 +116,16 @@ export interface BoxPropsExtra {}
 
 /** A rectangle: layout, fill, border, opacity, scale, state styles and transitions. */
 export interface BoxProps extends BoxStyle, BoxPropsExtra {
+  /**
+   * With `color`: the box is a gradient from `color` (at its top, or its left with `gradient:
+   * "horizontal"`) to this color (at its bottom or right), drawn by the renderer on the box's own
+   * quad: one node, no bands, nothing more per frame. A fade into a background starts from that
+   * background at alpha 0 (`withAlpha(background, 0)`), never `"#00000000"`, so the colors between
+   * stay the background's. A prop of the box, not of its style sheet; it follows its value.
+   */
+  colorEnd?: Color;
+  /** Which way `color` goes to `colorEnd`: `"vertical"` (top to bottom, the default) or `"horizontal"`. Read once. */
+  gradient?: "vertical" | "horizontal";
   /** Base look plus `$focus`, `$hover`, `$pressed` and `$disabled` overrides. Props set directly win over it. */
   style?: BoxStyleSheet;
   /** States set from outside; `$focus` is the focus engine's. */

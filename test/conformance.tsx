@@ -4,6 +4,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { createSignal, flush, untrack, type Element } from "solid-js";
 import type { Direction } from "@tv-ui/core";
+import { withAlpha } from "@tv-ui/core";
 import {
   Box,
   Button,
@@ -111,6 +112,15 @@ export interface ProbeNode {
    * once it is in, and nothing before it).
    */
   fill(): string;
+  /** The gradient the renderer paints the node's fill with (`colorEnd`): its two colors, lowercase `#rrggbbaa`, and its way; `null` for a plain fill. */
+  gradient(): ProbeGradient | null;
+}
+
+/** A box's gradient fill as the probe reads it. */
+export interface ProbeGradient {
+  from: string;
+  to: string;
+  direction: "vertical" | "horizontal";
 }
 
 export interface ProbeApp {
@@ -320,6 +330,32 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       expect(bounds(find("Menu")).y + 56).toBeLessThanOrEqual(88);
       const [withBar, without] = root.children();
       expect(bounds(find("Play")).y - bounds(withBar!).y).toBe(bounds(find("Plain")).y - bounds(without!).y);
+    });
+
+    spec("a hero's backdrop fades into the background at its bottom: one gradient quad, the background at alpha 0 to the background, over 30% of its height; its scrims are gradient quads too", async () => {
+      const { root, bounds } = await mount(() => (
+        <ThemeProvider theme={darkTheme}>
+          <Box width={1920} height={1400} direction="column">
+            <HeroBanner title="Fades" image="https://example.com/still.jpg" width={1920} height={800} />
+            <HeroBanner title="Lighter" image="https://example.com/still.jpg" width={1920} height={500} bottomFade={0.5} />
+          </Box>
+        </ThemeProvider>
+      ));
+      const background = darkTheme.colors.background.toLowerCase();
+      const clear = withAlpha(darkTheme.colors.background, 0).toLowerCase();
+      const [fades, lighter] = root.children();
+      const gradients = (banner: ProbeNode) => banner.children().filter((n) => n.gradient());
+      const bottom = (banner: ProbeNode) => gradients(banner).find((n) => n.gradient()!.to === background)!;
+      expect(bottom(fades!).gradient()).toEqual({ from: clear, to: background, direction: "vertical" });
+      expect([bottom(fades!).style("y"), bottom(fades!).style("height"), bottom(fades!).style("width")]).toEqual([560, 240, 1920]);
+      expect([bottom(lighter!).style("y"), bottom(lighter!).style("height")]).toEqual([250, 250]);
+      // Behind the text: a solid scrim, then one horizontal gradient fading it out; no stack of bands.
+      expect(gradients(fades!).map((n) => n.gradient()!.direction).sort()).toEqual(["horizontal", "vertical"]);
+      expect(fades!.children().length).toBeLessThanOrEqual(5);
+      if (!bounds) return;
+      // The fade ends on the banner's bottom edge.
+      const b = bounds(bottom(fades!));
+      expect(b.y + b.height).toBe(bounds(fades!).y + 800);
     });
 
     spec("an image box paints nothing until its image is in: a card's artwork shows the skeleton color while it loads, never white", async () => {

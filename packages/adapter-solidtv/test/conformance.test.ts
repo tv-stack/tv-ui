@@ -66,6 +66,16 @@ const probeNode = (el: ElementNode): ProbeNode & { el: ElementNode } => ({
   // The renderer draws a node with a texture only once it is uploaded, multiplied by its color (a
   // tint), and paints its \`placeholderColor\` until then when it has one; a plain node is its color.
   fill: () => (String(color((el.src ? el.placeholderColor : el.color) ?? 0)) as string).toLowerCase(),
+  // A gradient is the renderer's corner colors: the top and bottom ones, or the left and right ones.
+  gradient: () => {
+    const n = el as unknown as Record<string, unknown>;
+    const vertical = n.colorBottom !== undefined;
+    if (!vertical && n.colorRight === undefined) return null;
+    const lower = (v: unknown) => String(color(v ?? 0)).toLowerCase();
+    return vertical
+      ? { from: lower(n.colorTop), to: lower(n.colorBottom), direction: "vertical" }
+      : { from: lower(n.colorLeft), to: lower(n.colorRight), direction: "horizontal" };
+  },
 });
 
 // The renderer's texture events, as a node with `onEvent` hears them once its image settles.

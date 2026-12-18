@@ -102,6 +102,7 @@ Both adapters pass the same shared suites: the [conformance suite](/docs/adapter
 | `Box`, `Text`, `Focusable`, `List` | built in | built in |
 | `VirtualList` | built in: only the items near the selection are made | built in: only the items near the selection are made (the adapter keeps the window) |
 | State styles (`$focus`, `$hover`, `$pressed`, `$disabled`) | built in | built in |
+| A box's gradient (`colorEnd`, `gradient`) | the renderer's corner colors (`colorTop`/`colorBottom`, `colorLeft`/`colorRight`) on the node's one quad | the renderer's `colorEnd` and `gradient` on the node's one quad |
 | Transitions | `x`, `y`, `width`, `height`, `color`, `alpha`, `scale`, `rotation` | `x`, `y`, `width`, `height`, `color`, `alpha`, `scale`; `rotation` is ignored (see the gaps) |
 | `focus(node, { instant })` | built in | built in |
 | `parentNode`, `childNodes` | built in | built in |

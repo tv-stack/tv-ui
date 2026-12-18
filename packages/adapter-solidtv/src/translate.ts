@@ -187,8 +187,19 @@ function mapProps(props: BoxProps, drop: readonly string[], axis?: "row" | "colu
       });
     }
   }
-  return merge(omit(props, ...RENAMED, ...drop), mapped) as NodeProps;
+  // A gradient is the renderer's corner colors on the node's one quad: `color` at the start, `colorEnd`
+  // at the end (the end falls back to the start, a plain fill). Set at creation after `color`, and on
+  // their own after it, so a new color (a theme switched live) never flattens the gradient.
+  const ends = "colorEnd" in props ? (props.gradient === "horizontal" ? ["colorLeft", "colorRight"] : ["colorTop", "colorBottom"]) : null;
+  if (ends) {
+    define(ends[0]!, () => props.color);
+    define(ends[1]!, () => props.colorEnd ?? props.color);
+  }
+  return merge(omit(props, ...RENAMED, ...drop, ...(ends ? GRADIENT : [])), mapped) as NodeProps;
 }
+
+/** The kit props a gradient box hands the renderer as its corner colors instead. */
+const GRADIENT = ["color", "colorEnd", "gradient"] as const;
 
 /** `fit` as the renderer's texture options: `contain` and `cover` are resize modes, `fill` is none. */
 export function toTextureOptions(fit: ImageFit | undefined): NodeProps["textureOptions"] {

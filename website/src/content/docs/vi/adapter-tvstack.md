@@ -102,6 +102,7 @@ Hai adapter vượt qua cùng các bộ kiểm thử dùng chung: [bộ kiểm t
 | `Box`, `Text`, `Focusable`, `List` | có sẵn | có sẵn |
 | `VirtualList` | có sẵn: chỉ tạo các phần tử gần phần tử được chọn | có sẵn: chỉ tạo các phần tử gần phần tử được chọn (adapter tự giữ cửa sổ) |
 | Style theo trạng thái (`$focus`, `$hover`, `$pressed`, `$disabled`) | có sẵn | có sẵn |
+| Gradient của một box (`colorEnd`, `gradient`) | các màu góc của renderer (`colorTop`/`colorBottom`, `colorLeft`/`colorRight`) trên quad duy nhất của node | `colorEnd` và `gradient` của renderer trên quad duy nhất của node |
 | Transition | `x`, `y`, `width`, `height`, `color`, `alpha`, `scale`, `rotation` | `x`, `y`, `width`, `height`, `color`, `alpha`, `scale`; `rotation` bị bỏ qua (xem phần thiếu sót) |
 | `focus(node, { instant })` | có sẵn | có sẵn |
 | `parentNode`, `childNodes` | có sẵn | có sẵn |

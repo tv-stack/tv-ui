@@ -108,7 +108,7 @@ export interface TvStackAdapter extends HostAdapter {
   render(code: () => Element): () => void;
 }
 
-const STYLE_KEYS = ["x", "y", "width", "height", "direction", "gap", "padding", "justify", "align", "grow", "color", "radius", "border", "alpha", "scale", "rotation", "clip", "hidden"] as const;
+const STYLE_KEYS = ["x", "y", "width", "height", "direction", "gap", "padding", "justify", "align", "grow", "color", "gradient", "colorEnd", "radius", "border", "alpha", "scale", "rotation", "clip", "hidden"] as const;
 type StyleKey = (typeof STYLE_KEYS)[number];
 // A later state wins: the focus look over the hover look, disabled over everything.
 const STATES: StateName[] = ["$hover", "$focus", "$pressed", "$disabled"];
@@ -881,6 +881,19 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         // A box with an image is drawn by its image alone: nothing (no white) while it loads.
         if (m.picture) return;
         tween(node, "color", toRgba((value as string | undefined) ?? 0), motion?.duration ?? 0, easing);
+        return;
+      case "gradient":
+        // Before its end color, which keeps the way set here: the renderer draws the box's one quad as the gradient.
+        if (value !== undefined) node.gradient = value as "vertical" | "horizontal";
+        return;
+      case "colorEnd":
+        if (m.kind === "image" || m.picture) return;
+        if (value !== undefined) node.colorEnd = toRgba(value as string);
+        else if (node._gradient) {
+          // Back to a plain fill: the end color is set to the start's (which marks the node to draw again), then dropped.
+          node.colorEnd = node._color;
+          node._gradient = 0;
+        }
         return;
       case "border":
         (node as KitNode).setBorder((value as BoxStyle["border"]) ?? null);
