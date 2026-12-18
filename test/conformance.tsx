@@ -269,9 +269,9 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       expect([a.style("x"), a.style("y"), a.style("width"), a.style("height")]).toEqual([0, 0, 1920, 1920]);
     });
 
-    spec("a hero's header lies over the banner's top, its picture under it: Up from the actions goes to it, Down comes back", async () => {
+    spec("a hero's header lies over the banner's top, its picture under it: Up from the actions goes to it, Down comes back, and Up from below lands on the actions", async () => {
       const { root, focus, key, focused, bounds } = await mount(() => (
-        <Box width={1920} height={1720} direction="column">
+        <List orientation="vertical" gap={0} scroll="none" width={1920} height={1720}>
           <HeroBanner
             title="Under the bar"
             image="https://example.com/still.jpg"
@@ -285,11 +285,16 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
             actions={<Button label="Play" width={200} height={56} />}
           />
           <HeroBanner title="No bar" image="https://example.com/still.jpg" width={1920} height={860} actions={<Button label="Plain" width={200} height={56} />} />
-        </Box>
+        </List>
       ));
       const all = (n: ProbeNode): ProbeNode[] => [n, ...n.children().flatMap(all)];
       const find = (label: string) => all(root).find((n) => n.label() === label)!;
       await focus(find("Play"));
+      // From the row below (a rail under a billboard), Up comes back to the actions, never the bar.
+      await key("down");
+      expect(focused()).toBe("Plain");
+      await key("up");
+      expect(focused()).toBe("Play");
       await key("up");
       expect(focused()).toBe("Menu");
       await key("down");
