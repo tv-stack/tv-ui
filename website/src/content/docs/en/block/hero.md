@@ -224,7 +224,7 @@ The backdrop holds at most two pictures. The next slide's picture waits at alpha
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, hovering a button shows its hover look and a thumbnail a thin ring in `mutedForeground`, and a click focuses and presses it: on a thumbnail, it turns to that slide. Hover never moves the focus. With `slides`, a swipe sideways over the banner (a finger moving more than 64 pixels, mostly sideways) or a drag with the mouse turns the slide: to the left, the next; to the right, the one before. A move mostly up or down is left to the page, which scrolls; a tap on the backdrop turns nothing and leaves the focus where it was. The `header`'s controls lie above the swipe surface: a click or a tap on a menu item over the picture focuses and presses it, and its focus does not pause the slides.
+With [`usePointer`](/base/pointer) running, hovering a button shows its hover look and a thumbnail a thin ring in `mutedForeground`, and a click focuses and presses it: on a thumbnail, it turns to that slide. Hover never moves the focus. With `slides`, a swipe sideways over the banner (a finger moving more than 64 pixels, mostly sideways) or a drag with the mouse turns the slide: to the left, the next; to the right, the one before. A move mostly up or down is left to the page, which scrolls with the finger and glides on after it (with the adapter's `dragScroll`, on both adapters), as the wheel over the banner scrolls it; a tap on the backdrop turns nothing and leaves the focus where it was. The `header`'s controls lie above the swipe surface: a click or a tap on a menu item over the picture focuses and presses it, and its focus does not pause the slides.
 
 ## Accessibility
 

@@ -401,6 +401,14 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `lineHeight + 2 * spacing.sm` tall), `spacing.lg` above them (Panel's `footerGap`), focus shown with
   `focusStyle="ring"` (the ring, no fill change, no scale), no pill without `drag`. `@tv-ui/app`'s
   `ExitConfirm` is that dialog.
+- A press a Focusable takes (`onPointerDown` returns true) keeps only the moves its `onPointerMove`
+  returns true for; a move it does not keep goes on to the page, so `dragScroll` drags the list around it
+  from where the press began (a vertical drag over a hero's swipe surface or a carousel scrolls the page,
+  with its glide). adapter-solidtv: the press layer's unkept touch and mouse moves reach the drag's window
+  listeners; adapter-tvstack: the core's order-20 layer returns false for an unkept move and for the
+  release after one (`taken.handed`), and `dragScroll` records each press's start in an order-19 layer
+  (`begun`) and takes the press over at the first move that reaches it. Spec "hero slides: a finger's
+  vertical drag over the banner scrolls the page…" in `test/features.tsx`.
 - The key focus and the mouse stay apart. Hover only sets the `$hover` state on the focusable
   under the pointer (`packages/adapter-solidtv/src/pointer.ts`); it never moves, steals or clears
   the focus or a list's `selected`, and a real key clears it. A click or a tap focuses what it hits
@@ -1100,9 +1108,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   default `colors.ring`), the thumbnails (a `List` under the actions' row, in one vertical `List` with
   it: Down from the actions, Up back; OK or a click turns to a slide; one ring each: the focused one the picture's
   ring, the current one an `imageRing` in the accent while not focused, never both; `$hover` a thin ring in
-  `mutedForeground`), the backdrop's crossfade (at most two pictures, keyed by id: the next one waits at alpha 0
-  over the shown one until its `loaded`, then its clip box's `alpha` goes to 1 on a `transition` set when it was
-  made (`crossfade`, default `2 * motion.duration` on `motion.easing`), and a timer that long drops the one under;
+  `mutedForeground`), the backdrop's crossfade (at most two pictures, keyed by id: the next one loads under the shown
+  one, whole, since a renderer asks for no picture of a box at alpha 0 (@tv-stack/renderer leaves such a box
+  out of its draw order); at its `loaded` the shown one's clip box goes to `alpha` 0 on a `transition` set
+  when it was made (`crossfade`, default `2 * motion.duration` on `motion.easing`), and a timer that long drops it;
   a slide picked during a fade waits for it, one picked while the next loads replaces it; the first picture and
   reduced motion show at once; spec "hero slides crossfade their backdrop…" in `test/conformance.tsx`, unit test in
   `hero.test.tsx`), swipes (a Focusable around the content takes the press: a move past 12 px mostly

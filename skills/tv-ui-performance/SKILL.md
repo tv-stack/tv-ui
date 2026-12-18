@@ -161,9 +161,9 @@ A reused row: about 59 ms to update, and 35 ms of frame.
 - **A fade or a scrim is one gradient quad** (a box's `colorEnd`), never a stack of see-through bands:
   the hero's three scrims were 36 boxes, each a node and a blend an old TV draws every frame, and now are
   four, with no banding.
-- **A crossfade is two layers at most**: the hero's slides fade the next picture in over the one shown
-  (alpha on one box, a transition set when it is made) and then drop the one under; a third picture
-  waits. A picture drawn taller (`imageFit="width"`) is the same nodes, larger, never another layer.
+- **A crossfade is two layers at most**: the hero's slides load the next picture under the one shown
+  (never at alpha 0: a renderer asks for no picture of a box at alpha 0), then fade the shown one out
+  over it (alpha on one box, a transition set when it is made) and drop it; a third picture waits. A picture drawn taller (`imageFit="width"`) is the same nodes, larger, never another layer.
 
 ## Measure
 

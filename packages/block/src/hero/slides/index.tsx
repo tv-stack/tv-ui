@@ -134,10 +134,11 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
     </Show>
   );
 
-  // The backdrop: at most two pictures, the one shown and the next above it. The next one waits,
-  // drawn at alpha 0, until its picture is in, then fades in over the one shown (a crossfade: the one
-  // under stays whole, so no frame shows the fill between them), which then goes. A slide picked while
-  // a fade runs waits for it to end; one picked while the next is still loading takes its place.
+  // The backdrop: at most two pictures, the one shown and the next under it. The next one loads under
+  // the one shown, which hides it (a renderer asks for no picture of a box at alpha 0, so it is never
+  // hidden that way); once it is in, the one shown fades out over it (a crossfade with no frame of the
+  // fill between them) and then goes. A slide picked while a fade runs waits for it to end; one picked
+  // while the next is still loading takes its place.
   // Reduced motion as `useReducedMotion` reads it (the theme's or the platform's), without its module.
   const reduced = () => !!theme.motion.reduced || !!host.reducedMotion?.();
   const crossfade = untrack(() => options.crossfade);
@@ -145,25 +146,35 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
   interface Picture {
     id: number;
     src: string;
-    /** `"wait"` until its picture is in, `"fade"` while it fades in, `"in"` once it shows whole. */
-    state: "wait" | "fade" | "in";
-    /** Shown at once when it is in: the first picture, or no fade. Fixed when made. */
-    instant: boolean;
+    /** `"wait"` until its picture is in, `"in"` while it shows, `"out"` while it fades out over the next one. */
+    state: "wait" | "in" | "out";
   }
+  // In drawing order: the next one (waiting) first, under the one shown.
   const [pictures, setPictures] = createSignal<Picture[]>([], { ownedWrite: true });
   let made = 0;
   let failed: string | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(timer));
-  const next = (src: string, under: Picture | undefined): Picture => ({ id: ++made, src, state: "wait", instant: !under || fadeTime() <= 0 });
   const advance = () => {
     const src = untrack(() => props.image);
     const list = pictures();
     const top = list[list.length - 1];
-    if (!src || src === failed || src === top?.src || top?.state === "fade") return;
-    if (!top) setPictures([next(src, undefined)]);
-    else if (top.state === "wait") setPictures([...list.slice(0, -1), next(src, list[0] === top ? undefined : list[0])]);
-    else setPictures([top, next(src, top)]);
+    if (!src || src === failed || top?.state === "out") return;
+    if (!top) {
+      setPictures([{ id: ++made, src, state: "wait" }]);
+      return;
+    }
+    if (top.state === "wait") {
+      // The first picture, still loading: the new one takes its place.
+      if (top.src !== src) setPictures([{ id: ++made, src, state: "wait" }]);
+      return;
+    }
+    if (src === top.src) {
+      if (list.length > 1) setPictures([top]);
+      return;
+    }
+    if (list.length > 1 && list[0]!.src === src) return;
+    setPictures([{ id: ++made, src, state: "wait" }, top]);
   };
   createEffect(
     () => props.image,
@@ -171,22 +182,25 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
   );
   const shown = (picture: Picture, src: string | undefined) => {
     const list = pictures();
-    if (list[list.length - 1]?.id !== picture.id) return;
+    if (picture.state !== "wait" || !list.some((p) => p.id === picture.id)) return;
     if (!src) {
-      // It failed: the one under stays.
+      // It failed: the one shown stays.
       failed = picture.src;
-      setPictures(list.slice(0, -1));
+      setPictures(list.filter((p) => p.id !== picture.id));
       return;
     }
     failed = undefined;
-    if (picture.instant || list.length === 1) {
-      setPictures([{ ...picture, state: "in" }]);
-      return advance();
+    const top = list[list.length - 1]!;
+    const now = { ...picture, state: "in" as const };
+    if (top.id === picture.id || fadeTime() <= 0) {
+      setPictures([now]);
+      advance();
+      return;
     }
-    setPictures([list[0]!, { ...picture, state: "fade" }]);
+    setPictures([now, { ...top, state: "out" }]);
     clearTimeout(timer);
     timer = setTimeout(() => {
-      setPictures((now) => (now[now.length - 1]?.id === picture.id ? [{ ...picture, state: "in" }] : now));
+      setPictures((list) => (list[0]?.id === picture.id ? [list[0]!] : list));
       advance();
     }, fadeTime());
   };
@@ -199,12 +213,9 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
             width={c.width()}
             height={c.backdropHeight()}
             position={props.imagePosition}
-            alpha={picture().state === "wait" ? 0 : 1}
-            transition={picture().instant ? undefined : { duration: fadeTime(), easing: theme.motion.easing }}
-            onSize={(w, h) => {
-              const list = pictures();
-              if (list[list.length - 1]?.id === picture().id) c.onBackdropSize(w, h);
-            }}
+            alpha={picture().state === "out" ? 0 : 1}
+            transition={fadeTime() > 0 ? { duration: fadeTime(), easing: theme.motion.easing } : undefined}
+            onSize={(w, h) => picture().state !== "out" && c.onBackdropSize(w, h)}
             onShown={(src) => shown(picture(), src)}
           />
         )}

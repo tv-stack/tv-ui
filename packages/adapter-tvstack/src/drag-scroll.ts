@@ -103,6 +103,8 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
 
   // A press not yet a drag: where it began (page and stage pixels), and whether it caught a glide.
   let press: { cx: number; cy: number; x: number; y: number; touch: boolean; caught: boolean } | undefined;
+  // Where a press a focusable took began: a move the focusable does not keep comes here, and drags.
+  let begun: { cx: number; cy: number; x: number; y: number; touch: boolean } | undefined;
   let drag: { area: Area; start: ScrollMetrics; sent: number; samples: DragSample[]; tau: number } | undefined;
   let stopGlide: (() => void) | undefined;
   const glide = () => {
@@ -144,6 +146,16 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
   };
 
   k.addLayer({
+    // Before a focusable's own press (the core's, 20): only where each press begins.
+    order: 19,
+    down(p) {
+      begun = { cx: p.clientX, cy: p.clientY, x: p.x, y: p.y, touch: p.type !== "mouse" };
+    },
+    up() {
+      begun = undefined;
+    },
+  });
+  k.addLayer({
     // After the scroll bars and a field's own presses (`onPointerDown`), before the click.
     order: 30,
     down(p) {
@@ -157,6 +169,9 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
       if (press?.caught) k.cancelClick();
     },
     move(p) {
+      // A press a focusable took and let go of (its move not kept): it drags from where it began.
+      if (!press && begun && (p.buttons || p.type !== "mouse") && dragAreasAt(begun.x, begun.y).length > 0) press = { ...begun, caught: false };
+      begun = undefined;
       if (!press) return;
       const dx = p.x - press.x;
       const dy = p.y - press.y;

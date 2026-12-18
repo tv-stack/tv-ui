@@ -549,11 +549,13 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     return false;
   }
 
-  // The core's layers. A press a focusable takes (`onPointerDown`) is its, with its moves and release;
-  // any other press is a click, which focuses and presses what it lands on when it ends. The hover look
+  // The core's layers. A press a focusable takes (`onPointerDown`) is its, with the moves it keeps
+  // (`onPointerMove` returns true) and its release; a move it does not keep goes on to the layers after
+  // it (a vertical drag over a hero's swipe surface or a carousel scrolls the page through drag-scroll),
+  // and so does the release after one, as under adapter-solidtv. Any other press is a click, which focuses and presses what it lands on when it ends. The hover look
   // follows the mouse; the wheel steps the lists as the arrows do.
   let lastClick = { node: null as Node | null, time: 0, clicks: 0 };
-  let taken: { node: Node; clicks: number } | null = null;
+  let taken: { node: Node; clicks: number; handed?: boolean } | null = null;
   let clicking = false;
   let lastTouch = -Infinity;
   let hovered: Node | null = null;
@@ -607,8 +609,9 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     move(p) {
       if (!taken) return;
       const { node, clicks } = taken;
-      call(() => metas.get(node)?.props.onPointerMove?.(eventAt(node, p, clicks)));
-      return true;
+      if (call(() => metas.get(node)?.props.onPointerMove?.(eventAt(node, p, clicks))) === true) return true;
+      taken.handed = true;
+      return false;
     },
     up(p, canceled) {
       const t = taken;
@@ -616,7 +619,8 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
       taken = null;
       clicking = false;
       call(() => metas.get(t.node)?.props.onPointerUp?.({ ...eventAt(t.node, p, t.clicks), ...(canceled ? { canceled: true } : {}) }));
-      return true;
+      // A press whose moves went on: its release goes on too (a drag that scrolled the page ends there).
+      return !t.handed;
     },
   });
   addLayer({

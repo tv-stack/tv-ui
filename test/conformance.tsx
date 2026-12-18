@@ -406,7 +406,7 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       expect(onPress).toHaveBeenCalledOnce();
     });
 
-    spec("hero slides crossfade their backdrop: the next picture waits at alpha 0 over the shown one until it is in, fades in over the theme's motion, then the one under goes; never more than two", async () => {
+    spec("hero slides crossfade their backdrop: the next picture loads under the shown one, which fades out over it once it is in, on the theme's motion, then goes; never more than two", async () => {
       const [index, setIndex] = createSignal(0, { ownedWrite: true });
       const images = ["https://example.com/a.jpg", "https://example.com/b.jpg", "https://example.com/c.jpg"];
       const { root, loadImage, settle, wait } = await mount(() => (
@@ -416,32 +416,36 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
           </Box>
         </ThemeProvider>
       ));
-      // Each picture of the backdrop: its clipping box's alpha, and its image.
+      // Each picture of the backdrop, in drawing order: its clipping box's alpha and its image (the
+      // unit test in hero.test.tsx reads their sources).
       const pictures = () => root.children()[0]!.children()[0]!.children().map((clip) => ({ alpha: clip.style("alpha"), image: clip.children()[0]! }));
+      const seen = () => pictures().map((p) => p.alpha);
       // The first picture shows at once.
       expect(pictures().length).toBe(1);
       await loadImage(pictures()[0]!.image, 1280, 720);
       await settle();
-      expect(pictures().map((p) => p.alpha)).toEqual([1]);
+      expect(seen()).toEqual([1]);
+      // The next one loads under it, whole (a box at alpha 0 asks for no picture), hidden by the one shown.
       setIndex(1);
       await settle();
-      expect(pictures().map((p) => p.alpha)).toEqual([1, 0]);
+      expect(seen()).toEqual([1, 1]);
       // While it loads, the one shown stays whole: no empty frame, nothing fades yet.
       await wait(600);
-      expect(pictures().map((p) => p.alpha)).toEqual([1, 0]);
-      await loadImage(pictures()[1]!.image, 1280, 720);
+      expect(seen()).toEqual([1, 1]);
+      // The one under (the next) comes in: the one shown over it fades out.
+      await loadImage(pictures()[0]!.image, 1280, 720);
       await settle();
-      expect(pictures().map((p) => p.alpha)).toEqual([1, 1]);
-      // Twice the theme's motion (400 ms), then the one under goes.
+      expect(seen()).toEqual([1, 0]);
+      // Twice the theme's motion (400 ms), then the one that faded out goes.
       await wait(500);
       await settle();
-      expect(pictures().length).toBe(1);
+      expect(seen()).toEqual([1]);
       // A slide picked while the next one loads takes its place: still two pictures.
       setIndex(2);
       await settle();
       setIndex(0);
       await settle();
-      expect(pictures().map((p) => p.alpha)).toEqual([1, 0]);
+      expect(seen()).toEqual([1, 1]);
     });
 
     spec("an image box paints nothing until its image is in: a card's artwork shows the skeleton color while it loads, never white", async () => {

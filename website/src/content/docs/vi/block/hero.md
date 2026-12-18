@@ -224,7 +224,7 @@ Phần cuối của hàng nút: các phần tử con (control, như nút tắt t
 
 ## Chuột và con trỏ
 
-Khi [`usePointer`](/base/pointer) chạy, rê chuột lên một nút sẽ hiện kiểu hover của nó, lên một ảnh thu nhỏ sẽ hiện một vòng mảnh màu `mutedForeground`, và click sẽ focus rồi nhấn nó: trên ảnh thu nhỏ, nó chuyển tới slide đó. Hover không bao giờ di chuyển focus. Với `slides`, vuốt ngang trên banner (ngón tay di chuyển hơn 64 pixel, chủ yếu theo chiều ngang) hoặc kéo bằng chuột sẽ chuyển slide: sang trái là slide kế, sang phải là slide trước. Một chuyển động chủ yếu lên xuống được để lại cho trang cuộn; một cú chạm lên ảnh nền không chuyển gì và giữ focus nguyên chỗ. Các nút của `header` nằm trên bề mặt vuốt: click hay chạm vào một mục menu trên ảnh sẽ focus rồi nhấn nó, và focus ở đó không làm slide dừng.
+Khi [`usePointer`](/base/pointer) chạy, rê chuột lên một nút sẽ hiện kiểu hover của nó, lên một ảnh thu nhỏ sẽ hiện một vòng mảnh màu `mutedForeground`, và click sẽ focus rồi nhấn nó: trên ảnh thu nhỏ, nó chuyển tới slide đó. Hover không bao giờ di chuyển focus. Với `slides`, vuốt ngang trên banner (ngón tay di chuyển hơn 64 pixel, chủ yếu theo chiều ngang) hoặc kéo bằng chuột sẽ chuyển slide: sang trái là slide kế, sang phải là slide trước. Một chuyển động chủ yếu lên xuống được để lại cho trang, trang cuộn theo ngón tay và trôi tiếp sau đó (với `dragScroll` của adapter, trên cả hai adapter), cũng như con lăn chuột trên banner cuộn trang; một cú chạm lên ảnh nền không chuyển gì và giữ focus nguyên chỗ. Các nút của `header` nằm trên bề mặt vuốt: click hay chạm vào một mục menu trên ảnh sẽ focus rồi nhấn nó, và focus ở đó không làm slide dừng.
 
 ## Khả năng tiếp cận
 
