@@ -112,7 +112,8 @@ export function EditMenu(props: EditMenuProps): Element {
               align="center"
               padding={[0, itemPad()]}
               radius={Math.max(0, (look().radius ?? 12) - pad() / 2)}
-              color={shown() && focused() === i ? (look().focusColor ?? "#3b82f6ff") : "#00000000"}
+              // A style sheet, so the pointer's hover look (the theme's) reaches the item.
+              style={{ color: shown() && focused() === i ? (look().focusColor ?? "#3b82f6ff") : "#00000000" }}
               onFocusChange={(on) => setFocused((f) => (on ? i : f === i ? -1 : f))}
               onKeyDown={onKeyDown}
               onPress={item.onSelect}
