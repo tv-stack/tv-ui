@@ -481,13 +481,11 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
     for (let i = overlays.length - 1; i >= 0; i--) {
       const o = overlays[i]!;
       if (metas.get(o)?.props.inert) continue;
-      // What the press lands on, else a finger's nearest within reach (./touch): a layer's content may
-      // reach past its own box (a docked panel's). The first layer whose box holds the point ends it.
-      const node = hit(o, x, y) ?? internal.reach?.(o, x, y);
+      const node = hit(o, x, y);
       if (node) return { node, overlay: o };
       if (inside(o, x, y)) return { node: null, overlay: o };
     }
-    return { node: hit(app, x, y) ?? internal.reach?.(app, x, y) ?? null, overlay: null };
+    return { node: hit(app, x, y), overlay: null };
   };
   const pressableAt = (x: number, y: number) => target(x, y).node;
   const local = (node: Node, x: number, y: number) => {

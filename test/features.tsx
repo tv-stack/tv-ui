@@ -1690,6 +1690,37 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    spec("touch: a tap on a disabled button, or nearer one than an enabled neighbour, presses nothing", async () => {
+      const pressed: string[] = [];
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <Button label="Undo" x={100} y={100} width={40} height={40} onPress={() => pressed.push("Undo")} />
+          <Button label="Redo" disabled x={160} y={100} width={40} height={40} onPress={() => pressed.push("Redo")} />
+          <Button label="Add" x={220} y={100} width={40} height={40} onPress={() => pressed.push("Add")} />
+        </Box>
+      );
+      const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
+      await a.layout();
+      const tap = async (x: number, y: number) => {
+        await a.touchStart(x, y);
+        await a.touchEnd(x, y);
+      };
+      // On Redo, which is disabled: its neighbours are within reach of the point, and neither is pressed.
+      await tap(162, 120);
+      await tap(198, 120);
+      expect(pressed).toEqual([]);
+      // 15 right of Undo, 5 left of Redo: Redo is nearer, so nothing.
+      await tap(155, 120);
+      expect(pressed).toEqual([]);
+      // 6 right of Undo, 14 left of Redo: Undo.
+      await tap(146, 120);
+      expect(pressed).toEqual(["Undo"]);
+      // 14 right of Redo, 6 left of Add: Add.
+      await tap(214, 120);
+      expect(pressed).toEqual(["Undo", "Add"]);
+      cleanup();
+    });
+
     spec("touch: in an open dialog a tap beside its small button presses it, and one past reach presses nothing", async () => {
       const pressed: string[] = [];
       let small: HostNode | undefined;

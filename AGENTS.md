@@ -802,13 +802,19 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   presses nothing, whether or not a list scrolled under it (a list that fits presses nothing either:
   adapter-tvstack's `touch` cancels the click from a pointer layer at order 0, adapter-solidtv's keeps
   the browser's click with `preventDefault` on the `touchend`). A tap that lands on nothing pressable
-  presses the enabled focusable nearest it within `TOUCH_REACH` (12 CSS pixels,
+  presses the focusable nearest it within `TOUCH_REACH` (12 CSS pixels,
   `packages/core/src/touch-reach.ts`: `boxDistance`, `nearestWithin`), in the layer it lands in: the
   overlays topmost first, down to the first whose box holds the point (a modal's scrim, which holds
   no control, ends it there; a docked panel's controls may reach past its overlay's box), else the
-  app; each box cut by its clipping parents. The adapters ask it only on a miss (adapter-tvstack
-  `k.reach` from `target`, from the overlay's `layerAt` and from its click hook; adapter-solidtv
-  `pressHooks.reach` from `pressableAt` and `targetAt`), so a plain app carries two optional calls.
+  app; each box cut by its clipping parents. A disabled control counts as a place: a tap on one, or
+  nearer one than any enabled control, presses nothing. All of it is in the `touch` extension, so a
+  plain app carries none of it: adapter-tvstack finds the node as the finger goes down (before a press
+  outside closes a layer) and wraps `k.hooks.click` at the first press, once every extension has set
+  its own (a tap's click that presses nothing then presses that node, while it still takes presses);
+  the overlay's `layerAt` asks `k.reach`, so a tap beside a docked panel's control is no press
+  outside. adapter-solidtv, on a tap's `touchend` that lands on nothing pressable, asks the overlay's
+  `pressHooks.click` at the tap's point, prevents the browser's click and sends a click at the
+  control's middle. Spec "touch: a tap on a disabled button…".
   Specs `touch:` in `test/features.tsx`. `startSolidTV` adds it on anything with a touch screen
   (`hasTouch` in `packages/app/src/stage.ts`: `navigator.maxTouchPoints` or `any-pointer: coarse`,
   never the user agent or the window's size), so a phone, a tablet and a laptop with a mouse and a

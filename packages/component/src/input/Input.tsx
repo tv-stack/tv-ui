@@ -130,8 +130,10 @@ export function Input(props: InputProps) {
   const borderColor = () => (invalid() ? c.destructive : shown() && focusWithin() ? c.ring : hovered() ? c.mutedForeground : c.border);
   const frameWidth = () => (props.appearance === false ? 0 : shown() && focusWithin() ? fieldFocusWidth(theme) : borderWidth(theme));
 
-  const text = (content: () => string, color: () => Color, token = type) => (
-    <Text fontFamily={theme.typography.fontFamily} fontSize={token().fontSize} lineHeight={token().lineHeight} color={color()}>
+  // A text on one line; `cut` cuts it at the field's width (a label longer than the field is never
+  // drawn over what is beside it).
+  const text = (content: () => string, color: () => Color, token = type, cut?: () => number) => (
+    <Text fontFamily={theme.typography.fontFamily} fontSize={token().fontSize} lineHeight={token().lineHeight} color={color()} width={cut?.()} maxLines={1}>
       {content()}
     </Text>
   );
@@ -253,12 +255,14 @@ export function Input(props: InputProps) {
 
   return (
     <Box direction="column" gap={theme.spacing.xs} x={props.x} y={props.y} width={width()} alpha={props.disabled ? 0.4 : 1}>
-      {props.label ? (
-        // A label longer than the field is cut to its width, never drawn over what is beside it.
-        <Text fontFamily={theme.typography.fontFamily} fontSize={label().fontSize} lineHeight={label().lineHeight} color={c.foreground} width={width()} maxLines={1}>
-          {props.label}
-        </Text>
-      ) : null}
+      {props.label
+        ? text(
+            () => props.label!,
+            () => c.foreground,
+            label,
+            width,
+          )
+        : null}
       <List
         width={width()}
         // Set outright: a line of boxes keeps the height it first had while its content grows.

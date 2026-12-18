@@ -6,12 +6,12 @@
 // `createRendererWith([scroll, dragScroll, touch], options, target)`, from
 // `@tv-ui/adapter-solidtv/touch`. Nothing runs until a finger touches the screen.
 import { createEffect, getOwner, onCleanup, runWithOwner } from "solid-js";
-import { Config, ElementNode } from "@solidtv/solid";
+import { Config, ElementNode, rootNode } from "@solidtv/solid";
 import type { HostAdapterExtension, PointerOptions } from "@tv-ui/base";
 import { microtask, nearestWithin, TOUCH_REACH, type ReachBox } from "@tv-ui/core";
 import { isDrag, TOUCH_SLOP } from "@tv-ui/core/scroll-bar";
 import { isAbove, OVERLAY_Z, topLayerAt } from "./layer";
-import { pressTarget } from "./press";
+import { hitPath, pressTarget } from "./press";
 import { pressHooks } from "./press-hooks";
 
 /** A browser's mouse events after a touch come within this many ms of it. */
@@ -33,20 +33,25 @@ const lockAll = () => {
 
 const ratio = () => Config.rendererOptions?.deviceLogicalPixelRatio || 1;
 
+type Near = { node: ElementNode; box: ReachBox };
+
 /**
- * The node a tap at the stage point (x, y) that lands on nothing pressable goes to: the enabled
- * pressable node nearest it within reach, its box cut by its clipping parents. The overlay layers are
- * asked topmost first, down to the first whose box holds the point (a dialog's scrim, which holds
- * none, ends it there): a layer's content may reach past its own box (a docked panel's). With no layer
- * holding the point, the app is asked last. Undefined when none is in reach.
+ * The pressable node nearest the stage point (x, y) within reach, its box cut by its clipping
+ * parents: undefined when none is in reach, null when the nearest is a disabled control (a tap on
+ * one, or nearer one than any other, presses nothing). The overlay layers are asked topmost first,
+ * down to the first whose box holds the point (a dialog's scrim, which holds none, ends it there): a
+ * layer's content may reach past its own box (a docked panel's). With no layer holding the point, the
+ * app is asked last.
  */
-function nearest(root: ElementNode, x: number, y: number): ElementNode | undefined {
+function nearest(root: ElementNode, x: number, y: number): Near | null | undefined {
   const reach = TOUCH_REACH / ratio();
-  const within = (scope: ElementNode, app: boolean): ElementNode | undefined => {
-    const nodes: ElementNode[] = [];
-    const boxes: ReachBox[] = [];
+  const within = (scope: ElementNode, app: boolean): Near | null | undefined => {
+    const found: Near[] = [];
     const visit = (node: unknown, clip: ReachBox | null) => {
-      if (!(node instanceof ElementNode) || node.alpha === 0 || node.skipFocus) return;
+      if (!(node instanceof ElementNode) || node.alpha === 0) return;
+      const target = pressTarget(node);
+      // A disabled control (`skipFocus`) is a place a tap stops at; any other skipped node is passed over.
+      if (node.skipFocus && !target?.props.disabled) return;
       // In the app, the overlay layers are not the app's.
       if (app && node.parent === root && (node.zIndex ?? 0) >= OVERLAY_Z) return;
       let box: ReachBox = { x: (node.lng.absX as number) || 0, y: (node.lng.absY as number) || 0, width: node.width || 0, height: node.height || 0 };
@@ -56,29 +61,36 @@ function nearest(root: ElementNode, x: number, y: number): ElementNode | undefin
         box = { x: x0, y: y0, width: Math.min(box.x + box.width, clip.x + clip.width) - x0, height: Math.min(box.y + box.height, clip.y + clip.height) - y0 };
       }
       if (box.width < 0 || box.height < 0) return;
-      if (node.onEnter || node.onMouseClick || pressTarget(node)?.enabled()) {
-        nodes.push(node);
-        boxes.push(box);
-      }
-      for (const child of node.children) visit(child, node.clipping ? box : clip);
+      if (target || node.onEnter || node.onMouseClick) found.push({ node, box });
+      if (!node.skipFocus) for (const child of node.children) visit(child, node.clipping ? box : clip);
     };
     visit(scope, null);
-    const i = nearestWithin(boxes, x, y, reach);
-    return i < 0 ? undefined : nodes[i];
+    const i = nearestWithin(
+      found.map((f) => f.box),
+      x,
+      y,
+      reach,
+    );
+    return i < 0 ? undefined : pressTarget(found[i]!.node)?.props.disabled ? null : found[i];
   };
   const top = topLayerAt(root, x, y);
   const layers = (root.children as ElementNode[]).filter((n) => (n.zIndex ?? 0) >= OVERLAY_Z && !n.skipFocus && n.alpha !== 0);
   layers.sort((a, b) => (isAbove(a, b) ? -1 : 1));
   for (const layer of layers) {
     const near = within(layer, false);
-    if (near) return near;
+    if (near !== undefined) return near;
     if (layer === top) return undefined;
   }
   return top ? undefined : within(root, true);
 }
 
+/** Whether a press at the stage point (x, y) lands on a pressable node, as the pointer's click finds one. */
+function landsOn(root: ElementNode, x: number, y: number, respectClipping: boolean): boolean {
+  return hitPath(root, x, y, respectClipping).some((n) => n.onEnter || n.onMouseClick);
+}
+
 /** Window listeners for the finger; returns the cleanup. */
-function listen(): () => void {
+function listen(options: PointerOptions): () => void {
   if (typeof window === "undefined" || typeof window.addEventListener !== "function") return () => {};
   let lastTouch = -Infinity;
   // Where the finger down now touched, until it moves past the slop (a swipe) or lifts.
@@ -91,13 +103,35 @@ function listen(): () => void {
     else if (e.type === "touchmove") {
       if (finger && t && isDrag(t.clientX - finger.x, t.clientY - finger.y, TOUCH_SLOP)) finger.swiped = true;
     } else {
-      // A swipe is no tap, whether or not a list scrolled under it: no click after it.
-      if (finger?.swiped && e.cancelable) e.preventDefault();
+      const tap = finger;
       finger = undefined;
+      // A swipe is no tap, whether or not a list scrolled under it: no click after it.
+      if (!tap || tap.swiped) {
+        if (tap && e.cancelable) e.preventDefault();
+        return;
+      }
+      // A tap beside a control, within reach, presses it: the browser's click (which would land on
+      // nothing) is kept, and a click comes at the control's middle instead. One on a disabled control
+      // or on a pressable node keeps the browser's own click.
+      if (!t || e.type !== "touchend") return;
+      const r = ratio();
+      const x = t.clientX / r;
+      const y = t.clientY / r;
+      const node = (options.root as ElementNode | undefined) ?? rootNode;
+      if (landsOn(node, x, y, options.respectClipping ?? false)) return;
+      const near = nearest(node, x, y);
+      if (!near) return;
+      if (e.cancelable) e.preventDefault();
+      // The tap's click, at its own point, ends its press (the overlay extension: in the layer it went
+      // down on). One that would press nothing there presses nothing beside it either.
+      if (pressHooks.click?.(t.clientX, t.clientY) === false) return;
+      const clientX = (near.box.x + near.box.width / 2) * r;
+      const clientY = (near.box.y + near.box.height / 2) * r;
+      const init = { bubbles: true, cancelable: true, clientX, clientY };
+      const click = typeof MouseEvent === "function" ? new MouseEvent("click", init) : Object.assign(new Event("click", init), { clientX, clientY, button: 0 });
+      (e.target && typeof (e.target as EventTarget).dispatchEvent === "function" ? (e.target as EventTarget) : window).dispatchEvent(click);
     }
   };
-  // A tap's click (the mouse events a browser makes up within a moment of it) reaches past its edge.
-  pressHooks.reach = (root, x, y) => (Date.now() - lastTouch < AFTER ? nearest(root, x, y) : undefined);
   // The mouse a browser makes up after a tap is not a mouse: it neither hovers, nor marks a node, nor
   // shows a scroll bar. Its click still reaches the pointer, which presses what the tap landed on.
   const onCompat = (e: MouseEvent) => {
@@ -119,7 +153,6 @@ function listen(): () => void {
   ];
   for (const [type, fn, options] of listeners) window.addEventListener(type, fn, options);
   return () => {
-    pressHooks.reach = undefined;
     for (const [type, fn, options] of listeners) window.removeEventListener(type, fn, options);
   };
 }
@@ -140,10 +173,10 @@ export const touch: HostAdapterExtension = (adapter) => ({
   usePointer(options: PointerOptions) {
     const enabled = options.enabled ?? true;
     if (typeof enabled !== "function") {
-      if (enabled) onCleanup(listen());
+      if (enabled) onCleanup(listen(options));
     } else {
       const owner = getOwner();
-      createEffect(enabled, (on) => (on ? runWithOwner(owner, listen) : undefined));
+      createEffect(enabled, (on) => (on ? runWithOwner(owner, () => listen(options)) : undefined));
     }
     adapter.usePointer(options);
     // After the pointer's own canvas style (`manipulation`, which still lets the page pan and zoom).

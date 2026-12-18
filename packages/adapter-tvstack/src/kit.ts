@@ -265,8 +265,9 @@ export interface TvStackInternal {
   /** A press under way is no click (a drag took it): its release presses nothing. */
   cancelClick(): void;
   /**
-   * Set by touch: the focusable a finger's tap goes to when it lands on none under `scope` (an
-   * overlay or the app), the nearest within reach, or null (./touch).
+   * Set by touch: while a finger is down, the enabled focusable under `scope` (an overlay or the app)
+   * nearest the point within reach, else null (none, or a disabled one is nearest; ./touch). The
+   * overlay's `layerAt` asks it.
    */
   reach?(scope: Node, x: number, y: number): Node | null;
   /** Set by the extensions: forgets the focus last given, so a layout does not reveal it again (./reveal). */

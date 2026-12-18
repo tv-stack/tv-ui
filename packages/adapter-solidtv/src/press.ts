@@ -8,7 +8,6 @@ import { onCleanup, runWithOwner } from "solid-js";
 import { Config, ElementNode, isFocused } from "@solidtv/solid";
 import type { FocusableProps, HostPointerEvent, HostPointerType, HostPointerUpEvent, TargetFilter } from "@tv-ui/base";
 import { listHooks } from "./list-hooks";
-import { pressHooks } from "./press-hooks";
 
 /** What a kit Focusable hangs on its node for this layer. */
 export interface PressTarget {
@@ -112,8 +111,7 @@ function targetAt(root: ElementNode, x: number, y: number, respectClipping: bool
     if (target) return target.enabled() ? node : undefined;
     if (node.onEnter || node.onMouseClick) return undefined;
   }
-  const near = pressHooks.reach?.(root, x, y);
-  return near && targets.get(near)?.enabled() ? near : undefined;
+  return undefined;
 }
 
 const styled = new WeakSet<object>();

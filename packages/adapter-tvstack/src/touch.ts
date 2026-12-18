@@ -21,31 +21,19 @@ import { internalOf, isDisabled, metas, onPointer } from "./kit";
  */
 export const touch: HostAdapterExtension = (adapter) => {
   const k = internalOf(adapter);
-  // The finger down now: where it touched (page pixels) and the stage pixels per page pixel.
-  let finger: { cx: number; cy: number; scale: number } | undefined;
+  // The finger down now: where it touched (page pixels) and the stage pixels per page pixel. A swipe
+  // and the tap's own click forget it.
+  let finger: { cx: number; cy: number; scale: number; near: Node | null } | undefined;
+  let wrapped = false;
 
-  k.addLayer({
-    // First: it only watches, and the press goes on to the others.
-    order: 0,
-    down(p) {
-      const canvas = k.stage.canvas as { getBoundingClientRect?(): { width: number } } | undefined;
-      const width = canvas?.getBoundingClientRect?.().width;
-      finger = p.type === "touch" ? { cx: p.clientX, cy: p.clientY, scale: width ? k.stage.width / width : 1 } : undefined;
-    },
-    move(p) {
-      // The mouse beside the finger (a laptop's touch screen) hovers what is under it, never near it.
-      if (p.type === "mouse") finger = undefined;
-      // A swipe is no tap, whether or not a list scrolled under it.
-      else if (finger && isDrag(p.clientX - finger.cx, p.clientY - finger.cy, TOUCH_SLOP)) k.cancelClick();
-    },
-  });
-
-  k.reach = (scope, x, y) => {
-    if (!finger) return null;
+  /**
+   * The focusable nearest (x, y) within reach under `scope`, its box cut by its clipping parents:
+   * undefined when none is in reach, null when the nearest is disabled (a tap on a disabled control,
+   * or nearer one than any other, presses nothing).
+   */
+  const within = (scope: Node, x: number, y: number): Node | null | undefined => {
     const nodes: Node[] = [];
     const boxes: ReachBox[] = [];
-    const reach = TOUCH_REACH * finger.scale;
-    // Every enabled focusable drawn under `scope`, in drawing order, its box cut by its clipping parents.
     const visit = (node: Node, clip: ReachBox | null) => {
       if (node._hidden || node._alpha === 0) return;
       const r = k.rect(node);
@@ -56,17 +44,82 @@ export const touch: HostAdapterExtension = (adapter) => {
         box = { x: x0, y: y0, width: Math.min(box.x + box.width, clip.x + clip.width) - x0, height: Math.min(box.y + box.height, clip.y + clip.height) - y0 };
       }
       if (box.width < 0 || box.height < 0) return;
-      const m = metas.get(node);
-      if (m?.kind === "focusable" && !isDisabled(m)) {
+      if (metas.get(node)?.kind === "focusable") {
         nodes.push(node);
         boxes.push(box);
       }
       for (const child of node.children) visit(child, node._clip ? box : clip);
     };
     visit(scope, null);
-    const i = nearestWithin(boxes, x, y, reach);
-    return i < 0 ? null : nodes[i]!;
+    const i = nearestWithin(boxes, x, y, TOUCH_REACH * (finger?.scale ?? 1));
+    return i < 0 ? undefined : isDisabled(metas.get(nodes[i]!)!) ? null : nodes[i]!;
   };
+  // The overlay extension asks it for the layer a press lands in: a docked panel's controls may reach
+  // past its overlay's box.
+  k.reach = (scope, x, y) => (finger ? (within(scope, x, y) ?? null) : null);
+
+  /**
+   * Where a tap that pressed nothing goes: the overlays topmost first, down to the first whose box
+   * holds the point (a modal's scrim, which holds no control, ends it there), else the app.
+   */
+  const nearAt = (x: number, y: number): Node | null => {
+    const overlays = k.overlayRoot.children;
+    for (let i = overlays.length - 1; i >= 0; i--) {
+      const o = overlays[i]!;
+      if (metas.get(o)?.props.inert) continue;
+      const near = within(o, x, y);
+      if (near !== undefined) return near;
+      const r = k.rect(o);
+      if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return null;
+    }
+    return within(k.app, x, y) ?? null;
+  };
+
+  /** Whether `node` still takes presses: on the stage, enabled, in no layer that lets presses through. */
+  const live = (node: Node): boolean => {
+    const m = metas.get(node);
+    if (!m || isDisabled(m)) return false;
+    for (let n: Node | null = node; n; n = n.parent) {
+      if (n.parent === k.overlayRoot && metas.get(n)?.props.inert) return false;
+      if (n === k.stage.root) return true;
+    }
+    return false;
+  };
+
+  k.addLayer({
+    // First: it only watches, and the press goes on to the others.
+    order: 0,
+    down(p) {
+      // The click hook is wrapped at the first press, once every extension (the overlay's among them,
+      // in any order) has set its own.
+      if (!wrapped) {
+        wrapped = true;
+        const click = k.hooks.click;
+        // A tap that lands on nothing pressable presses the nearest control within reach.
+        k.hooks.click = (x, y) => {
+          const node = click ? click(x, y) : k.pressableAt(x, y);
+          const tap = finger;
+          finger = undefined;
+          return node ?? (tap?.near && live(tap.near) ? tap.near : null);
+        };
+      }
+      const canvas = k.stage.canvas as { getBoundingClientRect?(): { width: number } } | undefined;
+      const width = canvas?.getBoundingClientRect?.().width;
+      finger = p.type === "touch" ? { cx: p.clientX, cy: p.clientY, scale: width ? k.stage.width / width : 1, near: null } : undefined;
+      // Found as the finger goes down, before a press outside closes a layer: the tap's click presses
+      // it only while it still takes presses.
+      if (finger && !k.pressableAt(p.x, p.y)) finger.near = nearAt(p.x, p.y);
+    },
+    move(p) {
+      // The mouse beside the finger (a laptop's touch screen) hovers what is under it, never near it.
+      if (p.type === "mouse") finger = undefined;
+      // A swipe is no tap, whether or not a list scrolled under it.
+      else if (finger && isDrag(p.clientX - finger.cx, p.clientY - finger.cy, TOUCH_SLOP)) {
+        finger = undefined;
+        k.cancelClick();
+      }
+    },
+  });
 
   onPointer(k, () => {
     const style = (k.stage.canvas as { style?: { touchAction?: string } } | undefined)?.style;

@@ -74,8 +74,7 @@ export const overlay: HostAdapterExtension = (adapter) => {
       pressed = undefined;
       if (layer === undefined) return k.pressableAt(x, y);
       if (layer === null) return layerAt(x, y) ? null : k.pressableAt(x, y);
-      // In the layer the press went down in: what it lands on, or a finger's nearest within reach (./touch).
-      return layer.parent === k.overlayRoot ? (k.hitIn(layer, x, y) ?? k.reach?.(layer, x, y) ?? null) : null;
+      return layer.parent === k.overlayRoot ? k.hitIn(layer, x, y) : null;
     };
   }
   const bounds = (node: unknown): HostLayout => {
