@@ -33,6 +33,7 @@ import { focusMask } from "@tv-ui/component/list/focus-mask";
 import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Menu as StyledMenu, Popover as StyledPopover, Progress as StyledProgress, Select as StyledSelect, Sheet as StyledSheet, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
 import { ELLIPSIS, SCROLL_LAG, boundaries, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
+import { Select as SelectField } from "@tv-ui/component";
 
 /** The address the links specs lead to. */
 const LINK_URL = "https://example.test/title/1";
@@ -339,6 +340,70 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       return open;
     };
     const menuItems = (a: FeatureApp) => a.labels().filter((l) => /^(Open|Copy|Share)/.test(l));
+
+    // The styled Select at (100, 100): its label's line, then the field below it.
+    const selectPage = (onOpenChange: (open: boolean) => void) => () => (
+      <ThemeProvider theme={darkTheme}>
+        <Box width={1920} height={1080}>
+          <SelectField x={100} y={100} label="Language" items={["English", "Deutsch"]} defaultValue="English" onOpenChange={onOpenChange} />
+        </Box>
+      </ThemeProvider>
+    );
+    const SELECT_LABEL = { x: 110, y: 100 + darkTheme.typography.sm.lineHeight / 2 };
+    const SELECT_FIELD = { x: 300, y: 100 + darkTheme.typography.sm.lineHeight + darkTheme.spacing.xs + darkTheme.typography.md.lineHeight / 2 };
+    const selectOpen = (a: FeatureApp) => a.labels().some((l) => l.startsWith("Deutsch"));
+
+    for (const by of ["mouse", "touch"] as const) {
+      spec(`select: a ${by === "mouse" ? "click" : "tap"} on the field or its label opens the menu and closes it again, as a web page's select; focus goes back to the field`, async () => {
+        const onOpenChange = vi.fn();
+        const a = await mount(selectPage(onOpenChange), by === "mouse" ? ["overlay", "focusScope"] : ["overlay", "focusScope", "scroll", "dragScroll", "touch"]);
+        await a.layout();
+        const press = async (at: { x: number; y: number }) => {
+          if (by === "mouse") await a.click(at.x, at.y);
+          else {
+            await a.touchStart(at.x, at.y);
+            await a.touchEnd(at.x, at.y);
+          }
+          await a.wait(50);
+        };
+        for (const [first, second] of [
+          [SELECT_FIELD, SELECT_FIELD],
+          [SELECT_LABEL, SELECT_LABEL],
+          [SELECT_FIELD, SELECT_LABEL],
+          [SELECT_LABEL, SELECT_FIELD],
+        ]) {
+          await press(first!);
+          expect(selectOpen(a)).toBe(true);
+          expect(onOpenChange).toHaveBeenLastCalledWith(true);
+          await press(second!);
+          expect(selectOpen(a)).toBe(false);
+          expect(onOpenChange).toHaveBeenLastCalledWith(false);
+          expect(a.focused()).toBe("Language, pop-up button, English");
+        }
+        expect(onOpenChange).toHaveBeenCalledTimes(8);
+        // OK opens it and Back closes it, as before.
+        await a.key("Enter");
+        await a.wait(50);
+        expect(selectOpen(a)).toBe(true);
+        await a.key("Escape");
+        expect(selectOpen(a)).toBe(false);
+        expect(a.focused()).toBe("Language, pop-up button, English");
+        cleanup();
+      });
+    }
+
+    spec("select: the pointer's cursor is the hand over the field and over its label", async () => {
+      const a = await mount(selectPage(() => {}), ["overlay", "focusScope"]);
+      await a.layout();
+      await a.mouseMove(SELECT_LABEL.x, SELECT_LABEL.y);
+      expect(a.cursor()).toBe("pointer");
+      await a.mouseMove(SELECT_FIELD.x, SELECT_FIELD.y);
+      expect(a.cursor()).toBe("pointer");
+      // Past the label's text, on its line: the page's own.
+      await a.mouseMove(560, SELECT_LABEL.y);
+      expect(a.cursor()).toBe("");
+      cleanup();
+    });
 
     spec("links: a middle click opens the link in a new tab, Ctrl or Cmd+click a new tab, Shift+click a new window; none presses it", async () => {
       const onPress = vi.fn(() => true);

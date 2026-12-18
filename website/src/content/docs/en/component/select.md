@@ -290,7 +290,7 @@ Every [base Select](/base/select) prop except `style` is accepted (`items`, `val
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `label` | `string` | | Text above the field, also announced. |
+| `label` | `string` | | Text above the field, also announced. A click or a tap on it opens or closes the menu, as on the field; the remote never stops on it. |
 | `description` | `string` | | Help text below the field. |
 | `error` | `string \| boolean` | | Marks the value invalid: a red frame, and a string message below in place of `description`. |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Field height and type size, for the field and the menu. |
@@ -329,14 +329,15 @@ While the pointer is in use under an adapter that hides the focus look (`focusVi
 
 With [`usePointer`](/base/pointer) running:
 
-- **Click** on the field opens the menu; **click** on an option chooses it.
+- **Click** on the field or on its label opens the menu, and another click on either closes it again, as a web page's select does; focus goes back to the field. **Click** on an option chooses it.
+- The cursor is the hand over the field and over the label's text.
 - **Hover** over the field turns its border `colors.mutedForeground` at the same width (no ring); over an option it marks it, and a click chooses it.
 - **Wheel** moves through the options.
 - A **click** outside the menu closes it.
 
 ## Touch
 
-- **Tap** the field to open the menu, and an option to choose it.
+- **Tap** the field or its label to open the menu, and again to close it; tap an option to choose it.
 - A tap outside the menu closes it.
 
 ## Accessibility

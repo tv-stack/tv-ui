@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { mount, type TestHost, type TestNode } from "@tv-ui/adapter-test";
-import { Select, type SelectProps } from "./Select";
+import { Select, type SelectLabelPress, type SelectProps } from "./Select";
 import { selectSearch } from "./search";
 
 const countries = ["Canada", "Chile", "China", { value: "dk", label: "Denmark", disabled: true }, "Egypt"];
@@ -60,6 +60,61 @@ test("Back, Escape and a press outside close without choosing", async () => {
     expect(host.focused()).toBe(root);
   }
   expect(onValueChange).not.toHaveBeenCalled();
+});
+
+test("a click or a tap on the open field closes it, whichever comes first: the field's press or the press outside the menu", async () => {
+  const onOpenChange = vi.fn();
+  const { root, host } = await setup({ onOpenChange });
+  for (const type of ["mouse", "touch"] as const) {
+    // The press outside the menu first (as adapter-tvstack and the test adapter send it), then the field's.
+    root.click(0, 0, { pointerType: type });
+    await settle();
+    expect(host.overlays.length).toBe(1);
+    root.click(0, 0, { pointerType: type });
+    await settle();
+    expect(host.overlays.length).toBe(0);
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(host.focused()).toBe(root);
+    // The field's press first (as adapter-solidtv sends it), then the press outside the menu.
+    root.click(0, 0, { pointerType: type });
+    await settle();
+    root.props.onPointerDown({ x: 0, y: 0, clicks: 1, shift: false, pointerType: type });
+    host.pressOutside();
+    root.press();
+    await settle();
+    expect(host.overlays.length).toBe(0);
+    expect(host.focused()).toBe(root);
+  }
+  // A press outside the menu, then later one on the field: it opens.
+  root.click();
+  await settle();
+  host.pressOutside();
+  await settle();
+  root.click();
+  await settle();
+  expect(host.overlays.length).toBe(1);
+  // OK opens and closes as before, whatever a pointer press left.
+  host.keyDown("Back");
+  await settle();
+  root.pointerDown();
+  host.key("enter");
+  await settle();
+  expect(host.overlays.length).toBe(1);
+});
+
+test("labelPress makes another node press like the field", async () => {
+  let press: SelectLabelPress | undefined;
+  const { root, host } = await setup({ labelPress: (p) => (press = p) });
+  press!.onPointerDown();
+  press!.onPress();
+  await settle();
+  expect(host.overlays.length).toBe(1);
+  host.pressOutside();
+  press!.onPointerDown();
+  press!.onPress();
+  await settle();
+  expect(host.overlays.length).toBe(0);
+  expect(host.focused()).toBe(root);
 });
 
 test("a click chooses; letters jump on the field and in the menu", async () => {
