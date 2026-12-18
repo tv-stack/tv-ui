@@ -1964,6 +1964,11 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       // Away from the dialog: the page's own cursor.
       await a.mouseMove(10, 10);
       expect(a.cursor()).toBe("");
+      // A drag ends with no click, so the overlay still holds its press: a click away ends it (and
+      // closes the dialog), or the next spec's first click, on a page with no overlay, would end it.
+      await a.mouseDown(10, 10);
+      await a.mouseUp(10, 10);
+      await a.wait(600);
       cleanup();
     });
 
