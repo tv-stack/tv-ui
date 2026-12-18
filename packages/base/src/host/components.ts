@@ -1,5 +1,5 @@
 import { createComponent, merge, untrack, type Component, type Element } from "solid-js";
-import { hoverTint, type ThemeTokens } from "@tv-ui/core";
+import { hoverRing, type ThemeTokens } from "@tv-ui/core";
 import { useProvidedTheme } from "../theme/Theme";
 import { useHost } from "./context";
 import { isEditingText } from "./dom";
@@ -38,7 +38,7 @@ export function Text(props: TextProps): Element {
   return createComponent(useHost().Text, props);
 }
 
-/** How far the pointer's hover moves a control's fill toward the theme's `foreground` or `background` (`hoverTint`). */
+/** How far a component's own hover tint moves a fill toward the theme's `foreground` or `background` (`hoverTint`): a Menu's items, a Switch's track, a Checkbox's box. */
 export const HOVER_TINT = 0.12;
 
 // The theme's hover look, set by the first `usePointer`: an app without a pointer (a TV with its
@@ -47,18 +47,21 @@ let hoverLook: ((style: BoxStyleSheet, theme: ThemeTokens) => BoxStyleSheet) | u
 
 const themeHover = (style: BoxStyleSheet, theme: ThemeTokens): BoxStyleSheet => {
   const own = style.border;
+  // A frame drawn inside the edge (a Select's) takes the hover's color at its own width: one border, never two.
   if (own && own.width > 0 && own.offset === undefined) return { ...style, $hover: { border: { width: own.width, color: theme.colors.mutedForeground } } };
-  return style.color === undefined ? style : { ...style, $hover: { color: hoverTint(style.color, theme.colors.foreground, theme.colors.background, HOVER_TINT) } };
+  // Any other gets the hover ring outside it; its base value takes the ring off again when the pointer leaves.
+  const ring = hoverRing(theme);
+  return { ...style, border: own ?? { ...ring, width: 0 }, $hover: { border: ring } };
 };
 
 /**
  * A box that takes focus and is pressed with Enter or a pointer click. Under a theme, once
  * {@link usePointer} runs, a style sheet without a `$hover` look gets the theme's, which the pointer
- * shows on the focusable under it: a color change, never a ring (the ring is the focus's alone). A
- * control with its own border drawn inside its edge (a Select's frame) turns that border
- * `mutedForeground` at the same width, so no border thickens or doubles; any other with a fill
- * (`color`) tints it {@link HOVER_TINT} toward `foreground` or, for a fill already near it,
- * `background` (a transparent fill becomes a faint `foreground`). One with neither gets none.
+ * shows on the focusable under it while it does not hold the focus: the hover ring (core's
+ * `hoverRing`), drawn outside the control like the focus ring, thinner and fainter (`colors.hover`), so
+ * nothing moves or resizes and hover never looks like focus. A control with its own border drawn inside
+ * its edge (a Select's frame) turns that border `mutedForeground` at the same width instead, so no
+ * border thickens or doubles. The focused control shows its focus look alone.
  */
 export function Focusable(props: FocusableProps): Element {
   const theme = useProvidedTheme();

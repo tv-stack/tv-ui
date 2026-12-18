@@ -240,7 +240,7 @@ Khi con trỏ đang được dùng với một adapter ẩn dáng focus (`focusV
 
 ## Chuột và con trỏ
 
-Khi [`usePointer`](/base/pointer) đang chạy, rê chuột pha màu nền một nút, và trên ô thì đổi viền khung sang `colors.mutedForeground` cùng độ rộng (với tiện ích `hover` của adapter). Bấm một nút sẽ bước một lần, và giữ thì lặp lại (sau 400 ms, cứ 80 ms một lần). Bấm vào ô sẽ sửa nó và đặt caret.
+Khi [`usePointer`](/base/pointer) đang chạy, rê chuột vẽ vòng hover quanh một nút, và trên ô thì đổi viền khung sang `colors.mutedForeground` cùng độ rộng (với tiện ích `hover` của adapter). Bấm một nút sẽ bước một lần, và giữ thì lặp lại (sau 400 ms, cứ 80 ms một lần). Bấm vào ô sẽ sửa nó và đặt caret.
 
 ## Cảm ứng
 

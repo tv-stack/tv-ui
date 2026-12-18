@@ -229,7 +229,7 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
 - Opt-in `focusVisible` (`@tv-ui/adapter-solidtv/focus-visible`, runs with `usePointer`) hides the
   focus look while the pointer is in use (mouse move, button, wheel, touch) by taking `$focus` off
   the focused node, and gives it back at the next real key (not a lone modifier) before the key acts.
-  Focus and `selected` never change for it; hover shows on the focused node meanwhile. The adapter's
+  Focus and `selected` never change for it; the focused node takes no hover look meanwhile either. The adapter's
   `focusVisible()` turns `false` meanwhile; a component that draws a focus look from its own focus
   signal gates it with `useFocusVisible()` from base (always `true` without the extension), so every
   focus look hides alike. Test it through `node.states.has("$focus")`
@@ -362,12 +362,14 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   `packages/adapter-solidtv/test/spring-scroll.test.ts` for the frames under adapter-solidtv.
 - The hover look: under a theme and once `usePointer` runs (it sets the look, so an app without a
   pointer carries none of its code), base `Focusable` adds to a style sheet without its own `$hover`
-  a color change, never a ring (the ring is the focus's alone): a control with its own inner border
-  (a Select's frame) turns that border `colors.mutedForeground` at the same width; any other with a
-  fill tints it `HOVER_TINT` (12%) toward `colors.foreground`, or `colors.background` for a fill near
-  the foreground (`hoverTint`, `packages/core/src/color.ts`; a transparent fill becomes a faint foreground); one with neither gets none. The focused node shows
-  no hover look (its `$focus`, added later, wins). Give a style sheet its own `$hover` to change it
-  (`Card` keeps a ring on its artwork, the theme's `borderWidth` wide, where a tint would not show).
+  the hover ring, `hoverRing(theme)` from core: outside the control like the focus ring, half its width
+  (`hoverWidth`) in `hoverColor` (`colors.hover`, else the foreground at 40%), so it moves and resizes
+  nothing and never looks like focus; a control with its own inner border (a Select's frame) turns that
+  border `colors.mutedForeground` at the same width instead. The node that holds the focus never takes
+  `$hover`, its focus look shown or hidden by the pointer. Rows in a panel (menu items, tree and accordion
+  rows) give their own `$hover` fill (`hoverColor` in a Menu's or an edit menu's look, `HOVER_TINT` through
+  `hoverTint`); pictures take `imageRing(theme, hoverColor(theme), hoverWidth(theme))` (`Card`, the hero's
+  thumbnails). Give a style sheet its own `$hover` to change it.
 - A layer with a scrim (Dialog, AlertDialog, Sheet, your own `Layer` with `scrim`) is modal: until
   its exit ends, nothing behind it takes a press, hover, cursor, right click, drag, wheel or touch. A
   press lands in the layer it went down on, so the click of a press on a scrim that closes its dialog

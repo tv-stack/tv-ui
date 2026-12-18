@@ -1,4 +1,4 @@
-import { focusFill, borderWidth, withAlpha } from "@tv-ui/core";
+import { focusFill, borderWidth, hoverTint, withAlpha } from "@tv-ui/core";
 import { omit, type Element } from "solid-js";
 import { chevronRight } from "@tv-ui/core/icons";
 import { Icon } from "../icon";
@@ -43,6 +43,9 @@ export function menuLook(theme: ThemeTokens): MenuLook {
     textColor: c.surfaceForeground,
     mutedTextColor: c.mutedForeground,
     destructiveColor: c.destructive,
+    // A row in a panel shows hover with a faint fill, not the hover ring a control gets: a ring would
+    // cross the rows beside it and the panel's edge.
+    hoverColor: hoverTint("#00000000", c.foreground, c.background, HOVER_TINT),
     destructiveHoverColor: withAlpha(c.destructive, HOVER_TINT),
     color: c.surface,
     focusColor: focusFill(theme).fill,

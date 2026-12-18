@@ -33,7 +33,7 @@ import { createRouter } from "@solidjs/router";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
 import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Menu as StyledMenu, Popover as StyledPopover, Progress as StyledProgress, Select as StyledSelect, Sheet as StyledSheet, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
-import { ELLIPSIS, SCROLL_LAG, boundaries, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
+import { ELLIPSIS, SCROLL_LAG, boundaries, hoverRing, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 import { Select as SelectField } from "@tv-ui/component";
 
 /** The address the links specs lead to. */
@@ -539,6 +539,49 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.hovered(refs.rows[1]!)).toBe(false);
       expect(a.cursor()).toBe("");
       expect(a.focused()).toBe("Row 1");
+      cleanup();
+    });
+
+    spec("hover: the hover ring shows outside a control the focus is not on; the focused control shows its focus look alone, hovered or not", async () => {
+      const ring = hoverRing(darkTheme);
+      const sheet = { color: "#333333ff", border: { ...ring, width: 0 }, $focus: { color: "#ffffffff" }, $hover: { border: ring } } as const;
+      const refs: HostNode[] = [];
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List x={100} y={100} gap={40}>
+            <Focusable ref={(n) => (refs[0] = n)} label="A" width={200} height={80} radius={12} style={sheet} />
+            <Focusable ref={(n) => (refs[1] = n)} label="B" width={200} height={80} radius={12} style={sheet} />
+          </List>
+        </Box>
+      );
+      const a = await mount(ui, ["overlay"]);
+      await a.layout();
+      await a.focus(refs[0]!);
+      // Over B, which has no focus: the thin ring outside it, nothing inside it changes.
+      await a.mouseMove(440, 140);
+      expect(a.hovered(refs[1]!)).toBe(true);
+      const drawn = a.ring(refs[1]!)!;
+      expect(drawn.width).toBe(200 + 2 * (ring.offset! + ring.width));
+      // Over A, which holds the focus: no hover look, in or out.
+      await a.mouseMove(200, 140);
+      expect(a.hovered(refs[0]!)).toBe(false);
+      expect(a.hovered(refs[1]!)).toBe(false);
+      expect(a.ring(refs[0]!)).toBeNull();
+      await a.mouseMove(1500, 900);
+      expect(a.hovered(refs[0]!)).toBe(false);
+      expect(a.ring(refs[0]!)).toBeNull();
+      // A click on B gives it the focus: its hover look goes with it, under the mouse still.
+      await a.mouseMove(440, 140);
+      await a.mouseDown(440, 140);
+      await a.mouseUp(440, 140);
+      expect(a.focused()).toBe("B");
+      await a.mouseMove(442, 141);
+      expect(a.hovered(refs[1]!)).toBe(false);
+      expect(a.ring(refs[1]!)).toBeNull();
+      // A is not focused any more: the pointer over it shows its hover ring again.
+      await a.mouseMove(200, 140);
+      expect(a.hovered(refs[0]!)).toBe(true);
+      expect(a.ring(refs[0]!)).not.toBeNull();
       cleanup();
     });
 

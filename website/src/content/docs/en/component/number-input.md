@@ -240,7 +240,7 @@ While the pointer is in use under an adapter that hides the focus look (`focusVi
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, hover tints a button's fill, and over the field turns the frame's border `colors.mutedForeground` at the same width (with the adapter's `hover` extension). A press on a button steps once, and held it repeats (after 400 ms, every 80 ms). A press on the field edits it and places the caret.
+With [`usePointer`](/base/pointer) running, hover draws the hover ring around a button, and over the field turns the frame's border `colors.mutedForeground` at the same width (with the adapter's `hover` extension). A press on a button steps once, and held it repeats (after 400 ms, every 80 ms). A press on the field edits it and places the caret.
 
 ## Touch
 

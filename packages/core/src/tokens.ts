@@ -63,6 +63,11 @@ export interface ThemeTokens {
      */
     focus?: Color;
     focusForeground?: Color;
+    /**
+     * The ring the pointer's hover draws outside a control (`hoverRing`), and around a picture: subtler
+     * than the focus ring, so hover and focus never look alike. Optional: without it `foreground` at 40%.
+     */
+    hover?: Color;
   };
   /**
    * The width of a frame's border, in pixels: a field (Input, Select, Number Input, OTP Input), a
