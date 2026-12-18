@@ -139,7 +139,7 @@ Each default, what it does, and how to turn it off. The adapters columns say whe
 | Lean router | The router's server-functions client (about 13 KB) swapped for a no-op module: an app on a static host has no server. | `tvApp` | Alias `@solidjs/web/server-functions` yourself | yes | yes |
 | Base URL | `APP_BASE`, else `<BASE_PATH>/apps/<name>/preview/` in the docs site's build, else relative, so the build runs from any folder (a TV's local files). | `tvApp` | `base` in your Vite config wins | yes | yes |
 
-Under `@tv-ui/adapter-tvstack`, `startTvStack` takes the same extensions from the adapter's subpaths of the same names (`tvStackDefaults(off)`), with the same `off`, `extensions` and `add` options. The adapter's other extensions (`image`, `clipboard`, `motion`, `right-click`, `paste-files`, `live-texture`, `live-viewport`, `desktop`) are the app's to add: `startTvStack({ add: [image, motion] })`, as on `@tv-ui/adapter-solidtv`.
+Under `@tv-ui/adapter-tvstack`, `startTvStack` takes the same extensions from the adapter's subpaths of the same names (`tvStackDefaults(off)`), with the same `off`, `extensions` and `add` options. The adapter's other extensions (`image`, `clipboard`, `motion`, `right-click`, `paste-files`, `live-texture`, `live-viewport`, `desktop`, `pointer-target`) are the app's to add: `startTvStack({ add: [image, motion] })`, as on `@tv-ui/adapter-solidtv`.
 
 `off` leaves an extension out but keeps its code in the bundle. To keep the bytes out too, list the extensions yourself: `startSolidTV({ extensions: [focusScope, reveal] })` imports only those.
 

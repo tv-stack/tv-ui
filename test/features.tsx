@@ -61,6 +61,7 @@ export const FEATURES = [
   "springScroll",
   "liveViewport",
   "desktop",
+  "pointerTarget",
 ] as const;
 export type FeatureName = (typeof FEATURES)[number];
 
@@ -88,6 +89,7 @@ export const FEATURE_MODULES: Record<FeatureName, string> = {
   springScroll: "spring-scroll",
   liveViewport: "live-viewport",
   desktop: "desktop",
+  pointerTarget: "pointer-target",
 };
 
 /** A mounted app, driven as a browser drives it. Points are stage pixels. */
@@ -1969,6 +1971,92 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.mouseDown(10, 10);
       await a.mouseUp(10, 10);
       await a.wait(600);
+      cleanup();
+    });
+
+    spec("pointerTarget: the dialog's title region drags it like its pill (grab, grabbing), a tap there closes nothing, and the header's × keeps its own press and cursor", async () => {
+      const [open, setOpen] = createSignal(true);
+      let bodyNode: HostNode | undefined;
+      const ui = () => (
+        <ThemeProvider theme={desktopDarkTheme}>
+          <Box width={1920} height={1080}>
+            <StyledDialog open={open()} onOpenChange={setOpen} width={560} height={240} title="Unsaved code" closeButton drag={styledDragToClose({ touch: false, pointer: true })}>
+              <Button ref={(n) => (bodyNode = n)} label="Inside" width={120} height={32} />
+            </StyledDialog>
+          </Box>
+        </ThemeProvider>
+      );
+      const a = await mount(ui, ["overlay", "focusScope", "desktop", "pointerTarget"]);
+      await a.layout();
+      const host = a.host();
+      let surface = bodyNode!;
+      while (host.bounds!(surface).height !== 240) surface = host.parentNode!(surface)!;
+      // The panel's header: the first part of the panel in the box after the pill's strip.
+      const header = host.childNodes!(host.childNodes!(host.childNodes!(surface)[1]!)[0]!)[0]!;
+      const close = host.childNodes!(header).at(-1)!;
+      const h = host.bounds!(header);
+      const x = host.bounds!(close);
+      const [tx, ty] = [h.x + 40, h.y + h.height / 2];
+      const top = a.drawn(surface).y;
+      await a.mouseMove(tx, ty);
+      expect(a.cursor()).toBe("grab");
+      expect(a.hovered(close)).toBe(false);
+      await a.mouseMove(x.x + x.width / 2, x.y + x.height / 2);
+      expect(a.cursor()).toBe("pointer");
+      // A short drag on the title: the panel follows, grabbing, and springs back once let go.
+      await a.mouseMove(tx, ty);
+      await a.mouseDown(tx, ty);
+      await a.mouseDrag(tx, ty + 20);
+      await a.mouseDrag(tx, ty + 30);
+      expect(a.cursor()).toBe("grabbing");
+      expect(a.drawn(surface).y).toBeGreaterThan(top + 20);
+      await a.mouseUp(tx, ty + 30);
+      await a.wait(400);
+      expect(open()).toBe(true);
+      expect(a.drawn(surface).y).toBe(top);
+      await a.mouseMove(tx, ty + 1);
+      expect(a.cursor()).toBe("grab");
+      // A tap on the title closes nothing; a drag past the distance closes it.
+      await a.mouseDown(tx, ty);
+      await a.mouseUp(tx, ty);
+      await a.wait(400);
+      expect(open()).toBe(true);
+      await a.mouseDown(tx, ty);
+      for (let dy = 20; dy <= 200; dy += 20) await a.mouseDrag(tx, ty + dy);
+      await a.mouseUp(tx, ty + 200);
+      await a.wait(400);
+      expect(open()).toBe(false);
+      cleanup();
+    });
+
+    spec("pointerTarget: a press on the ×, in the dialog's title region, is the ×'s: it closes the dialog and drags nothing", async () => {
+      const [open, setOpen] = createSignal(true);
+      let bodyNode: HostNode | undefined;
+      const ui = () => (
+        <ThemeProvider theme={desktopDarkTheme}>
+          <Box width={1920} height={1080}>
+            <StyledDialog open={open()} onOpenChange={setOpen} width={560} height={240} title="Unsaved code" closeButton drag={styledDragToClose({ touch: false, pointer: true })}>
+              <Button ref={(n) => (bodyNode = n)} label="Inside" width={120} height={32} />
+            </StyledDialog>
+          </Box>
+        </ThemeProvider>
+      );
+      const a = await mount(ui, ["overlay", "focusScope", "desktop", "pointerTarget"]);
+      await a.layout();
+      const host = a.host();
+      let surface = bodyNode!;
+      while (host.bounds!(surface).height !== 240) surface = host.parentNode!(surface)!;
+      const header = host.childNodes!(host.childNodes!(host.childNodes!(surface)[1]!)[0]!)[0]!;
+      const x = host.bounds!(host.childNodes!(header).at(-1)!);
+      const top = a.drawn(surface).y;
+      const [cx, cy] = [x.x + x.width / 2, x.y + x.height / 2];
+      await a.mouseMove(cx, cy);
+      await a.mouseDown(cx, cy);
+      await a.mouseDrag(cx, cy + 4);
+      expect(a.drawn(surface).y).toBe(top);
+      await a.mouseUp(cx, cy + 4);
+      await a.wait(400);
+      expect(open()).toBe(false);
       cleanup();
     });
 

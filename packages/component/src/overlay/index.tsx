@@ -15,6 +15,7 @@ import {
   useFocus,
   useHasFocusable,
   useMeasureText,
+  overlayControl,
   useOverlay,
   type HostKeyEvent,
   type HostLayout,
@@ -129,6 +130,9 @@ export function Panel(props: PanelProps) {
   const theme = useTheme();
   const measure = useMeasureText();
   const sections = createSections(3);
+  // With drag to close, the header is the title region that drags the panel too.
+  const grip = overlayControl()?.grip?.();
+  const head = sections.part(0);
   props.autofocusRef?.(() => sections.focusFirst([1, 2, 0]));
   const type = theme.typography;
   // Resolve `icon` once so checking its presence never re-evaluates the JSX prop outside HostProvider.
@@ -154,7 +158,7 @@ export function Panel(props: PanelProps) {
   return (
     <FocusScope direction="column" gap={theme.spacing.md} width={props.width} onKeyDown={sections.onKeyDown}>
       {hasHeader() && (
-        <FocusScope direction="row" gap={theme.spacing.sm} align="start" width={props.width} {...sections.part(0)}>
+        <FocusScope direction="row" gap={theme.spacing.sm} align="start" width={props.width} {...head} ref={(n: HostNode) => (head.ref(n), grip?.(n))}>
           {icon() && <Box direction="row" onLayout={(l: HostLayout) => setIconWidth(l.width)}>{icon()}</Box>}
           {balanceClose() && <Box width={closeButtonSize} height={closeButtonSize} />}
           <Box direction="column" gap={theme.spacing.xs} width={textWidth()} align={centered() ? "center" : "start"}>

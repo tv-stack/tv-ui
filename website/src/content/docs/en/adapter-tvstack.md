@@ -132,6 +132,7 @@ Both adapters pass the same shared suites: the [conformance suite](/docs/adapter
 | `LiveTexture` (a live canvas, bitmap or video) | `@tv-ui/adapter-solidtv/live-texture` | `@tv-ui/adapter-tvstack/live-texture` |
 | `setViewport` (the stage resized with no reload), reactive `useViewport()` | `@tv-ui/adapter-solidtv/live-viewport`: the renderer's programs are built once more, for a stage whose size can change | `@tv-ui/adapter-tvstack/live-viewport`, over `@tv-stack/renderer/resize` |
 | `setCursor`, the input method beside the caret, `FocusScope`'s `global`, `ignoreWhileEditing` and `onHoverWithin` | `@tv-ui/adapter-solidtv/desktop` | `@tv-ui/adapter-tvstack/desktop` |
+| `pointerTarget` (a box that takes the pointer where no focusable is: a dialog's title region) | `@tv-ui/adapter-solidtv/pointer-target` | `@tv-ui/adapter-tvstack/pointer-target` |
 | `ref` | an `ElementNode` | a `Node` of @tv-stack/renderer |
 | Library props on kit boxes | @solidtv/solid's, by declaration merging | none, except the three the blocks use (below) |
 
