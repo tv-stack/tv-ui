@@ -112,6 +112,8 @@ Both themes share everything except colors.
 | `spacing` | `xs` 8, `sm` 16, `md` 24, `lg` 40, `xl` 64 |
 | `typography.fontFamily` | `"Roboto"` (load it in your app as your adapter requires; with adapter-solidtv, @solidtv/solid's `loadFonts`) |
 | `typography.sm` / `md` / `lg` | 24/32, 30/40, 40/52 (font size / line height) |
+| `typography.display` | not set: a hero's or a page's title is `lg` times 1.6. `narrowTheme` sets it on a phone held upright ([New app](/docs/new-app#phones-held-upright)). |
+| `spacing.narrow` | not set: a phone held upright keeps `spacing.md` at its sides. `narrowTheme` sets it to 16 CSS pixels in stage pixels ([New app](/docs/new-app#phones-held-upright)). |
 | `focus` | `ringWidth` 4, `ring` `"outer"`, `ringOffset` 3, `buttons` `"fill"`, `scale` 1 (no scale on focus) |
 | `motion` | `duration` 200 ms, `easing` `"ease-out"`; `reduced` not set. Set `reduced: true` for less motion in every loading indicator ([Progress](/components/progress), [Spinner](/components/spinner), [Skeleton](/components/skeleton), [Shimmer](/components/shimmer)). A [Dialog](/components/dialog#motion) grows from 96% and fades on `duration` and `easing`, both ways, and eases to a new height on them. |
 | `motion.sheet` | not set: a [Sheet](/components/sheet#motion) from a side comes in over 300 ms on `[0.05, 0.7, 0.1, 1]` (it slows into place) and leaves over 200 ms on `[0.3, 0, 0.8, 0.15]` (it speeds off its edge), its scrim fading 200 ms `"ease-in-out"` both ways. Set `{ enter, exit, scrim }` (each a `duration` and an `easing`; `scrim` optional, else with the panel) for other ones. The desktop themes set 250 ms `"ease-out"` both ways. |
