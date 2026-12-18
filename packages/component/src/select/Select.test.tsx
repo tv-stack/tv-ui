@@ -99,5 +99,5 @@ test("a label longer than the field is cut to the field's width on one line", as
   const label = root.children[0]!.children[1]!.children[0]!;
   expect(label.kind).toBe("text");
   expect(label.get("width")).toBe(120);
-  expect(label.get("maxLines")).toBe(1);
+  expect(label.props.maxLines).toBe(1);
 });
