@@ -86,15 +86,15 @@ export function CardArtwork(props: ArtworkProps & { frame: BoxStyleSheet }) {
   const round = radius > 0 ? { radius } : {};
   const state = useImageState(() => props.src);
   const color = () => props.color ?? skeletonColor(theme);
-  // Set once: a style sheet is not set again.
-  const frame = untrack(() => props.frame);
+  // A new sheet only when the theme changes (`liveTheme`): every adapter draws a sheet set again.
+  const frame = () => props.frame;
   return (
     <>
-      <Box width={props.width} height={props.height} {...round} color={state.covered() ? "#00000000" : color()} style={frame}>
+      <Box width={props.width} height={props.height} {...round} color={state.covered() ? "#00000000" : color()} style={frame()}>
         <Title {...props} />
         <Loading {...props} radius={radius} color={color()} when={state.loading()} />
       </Box>
-      <Image {...props} round={round} style={frame} onShown={state.onShown} />
+      <Image {...props} round={round} style={frame()} onShown={state.onShown} />
     </>
   );
 }
@@ -103,7 +103,7 @@ export function CardArtwork(props: ArtworkProps & { frame: BoxStyleSheet }) {
 function Title(props: ArtworkProps) {
   const theme = useTheme();
   const pad = theme.spacing.sm;
-  const text = textOf(theme, "sm", theme.colors.mutedForeground);
+  const text = textOf(theme, "sm", () => theme.colors.mutedForeground);
   // The renderer may draw text above images, so the title shows only where there is no image.
   return (
     <Show when={props.title && !props.src}>

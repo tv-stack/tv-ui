@@ -1,4 +1,4 @@
-import { Show, omit, untrack, type Component } from "solid-js";
+import { Show, createMemo, omit, untrack, type Component } from "solid-js";
 import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, type ThemeTokens, imageRing, noImageRing } from "@tv-ui/component";
 import { motionOf, textOf } from "../shared/style";
 import { CardArtwork, type ArtworkLoading } from "./Artwork";
@@ -104,11 +104,13 @@ export function Card(props: CardProps) {
     $hover: {},
     $disabled: { alpha: 0.4 },
   };
-  const frame = {
+  // Made again only when a theme that changes (`liveTheme`) switches: a static theme reads plain objects.
+  const ring = untrack(() => props.ring) !== false;
+  const frame = createMemo(() => ({
     border: noImageRing(theme),
-    $focus: { border: untrack(() => props.ring) === false ? noImageRing(theme) : imageRing(theme) },
+    $focus: { border: ring ? imageRing(theme) : noImageRing(theme) },
     $hover: { border: imageRing(theme, theme.colors.mutedForeground, theme.borderWidth ?? Math.max(2, Math.round(theme.focus.ringWidth / 2))) },
-  };
+  }));
   return (
     // Disabled, a list's arrows skip the whole card (@solidtv/solid reads the list's own child; other adapters look inside).
     // `textGroup`: the title and subtitle show together, never the subtitle alone while the title waits to be drawn (@tv-stack/renderer).
@@ -131,7 +133,7 @@ export function Card(props: CardProps) {
           radius={cardRadius(theme)}
           color={props.artworkColor}
           loading={props.artworkLoading}
-          frame={frame}
+          frame={frame()}
         />
         <Show when={progress() > 0}>
           <Box x={0} y={size().height - barHeight()} width={size().width} height={barHeight()} color={theme.colors.secondary}>

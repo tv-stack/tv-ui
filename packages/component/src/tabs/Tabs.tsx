@@ -167,13 +167,28 @@ export function Tabs(props: TabsProps) {
       : theme.spacing.xs + 2 * theme.spacing.xs + measure(String(item.badge), { fontFamily: theme.typography.fontFamily, fontSize: theme.typography.sm.fontSize });
   const rest = omit(props, "variant", "size", "maxTabWidth", "tab", "focusStyle", "indicator");
   const indicator = untrack(() => props.indicator);
-  const bar = () =>
-    variant() === "segmented"
-      ? { color: c.secondary, radius: theme.radius.lg, padding: theme.spacing.xs, gap: theme.spacing.xs }
-      : { gap: variant() === "underline" ? theme.spacing.xs : theme.spacing.sm };
+  // The bar's look through getters, in a merge made once: a theme that changes (`liveTheme`) restyles it in place.
+  const segmented = () => variant() === "segmented";
+  const merged = merge(
+    {
+      get color() {
+        return segmented() ? c.secondary : undefined;
+      },
+      get radius() {
+        return segmented() ? theme.radius.lg : undefined;
+      },
+      get padding() {
+        return segmented() ? theme.spacing.xs : undefined;
+      },
+      get gap() {
+        return segmented() || variant() === "underline" ? theme.spacing.xs : theme.spacing.sm;
+      },
+    },
+    rest,
+  );
   return (
     <BaseTabs
-      {...merge(bar(), rest)}
+      {...merged}
       tabStyle={tabStyle}
       tab={props.tab ?? label}
       tabTransition={{ scale: motion(), color: motion() }}

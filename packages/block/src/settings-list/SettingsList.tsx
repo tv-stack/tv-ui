@@ -79,12 +79,12 @@ export function SettingsList(props: SettingsListProps) {
     }
     return false;
   };
-  const muted = theme.colors.mutedForeground;
+  const muted = () => theme.colors.mutedForeground;
   const labelColumn = (item: SettingsItem, look: ReturnType<typeof useRowFocus>) => (
     <Box direction="column" grow={1}>
       <Text {...textOf(theme, "md", look.ink(theme.colors.foreground))}>{item.label}</Text>
       <Show when={item.description}>
-        <Text {...textOf(theme, "sm", look.ink(muted))} width={width() * 0.6} maxLines={1}>
+        <Text {...textOf(theme, "sm", look.ink(muted()))} width={width() * 0.6} maxLines={1}>
           {item.description}
         </Text>
       </Show>
@@ -138,7 +138,7 @@ export function SettingsList(props: SettingsListProps) {
                     }}
                   >
                     {labelColumn(choice(), look)}
-                    <Text {...textOf(theme, "md", look.ink(muted))}>{`< ${choice().value} >`}</Text>
+                    <Text {...textOf(theme, "md", look.ink(muted()))}>{`< ${choice().value} >`}</Text>
                   </Focusable>
                 );
               }}
@@ -157,7 +157,7 @@ export function SettingsList(props: SettingsListProps) {
                   onKeyDown={back}
                 >
                   {labelColumn(link(), look)}
-                  <Text {...textOf(theme, "md", look.ink(muted))}>{link().value ? `${link().value}  >` : ">"}</Text>
+                  <Text {...textOf(theme, "md", look.ink(muted()))}>{link().value ? `${link().value}  >` : ">"}</Text>
                 </Focusable>
                 );
               }}

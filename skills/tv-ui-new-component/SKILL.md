@@ -74,6 +74,10 @@ Rules (see `packages/component/src/tag/Tag.tsx`):
   from a token. Tones go through `toneColors(theme, tone)`. A round shape (a pill, a knob, a
   track, a dot) takes `roundRadius(theme, size / 2)` (base: `useRound()`), so a theme with square
   corners draws it square.
+- Read a color token where it is drawn (a prop, a style sheet, a getter), never into a `const` at
+  setup, and never in an expression that makes nodes (pass `() => c.foreground` to a helper that
+  makes a `Text`): under `liveTheme` (`@tv-ui/component/theme/live`) a theme switch then recolors the
+  component in place. Add it to the gallery in `packages/block/src/live-theme.test.tsx`.
 - One style sheet: base values (`border: noRing(theme)`), then `$focus: { scale: theme.focus.scale,
   border: focusRing(theme) }` (the focus ring is outer by default: outside the control, from
   `@tv-ui/core`), or for a button-like control (a button, a tab, a key, a chip, a nav or menu item,

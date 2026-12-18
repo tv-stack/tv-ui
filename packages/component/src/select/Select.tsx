@@ -56,8 +56,9 @@ export function Select<V = string>(props: SelectProps<V>): Element {
   const width = () => props.width ?? 480;
   const invalid = () => !!props.error;
   const message = () => (typeof props.error === "string" ? props.error : props.description);
-  const text = (content: string, color: Color) => (
-    <Text fontFamily={theme.typography.fontFamily} fontSize={small().fontSize} lineHeight={small().lineHeight} color={color}>
+  // The color is read where the Text draws it: a theme that changes recolors the text, never makes it again.
+  const text = (content: string, color: () => Color) => (
+    <Text fontFamily={theme.typography.fontFamily} fontSize={small().fontSize} lineHeight={small().lineHeight} color={color()}>
       {content}
     </Text>
   );
@@ -101,13 +102,13 @@ export function Select<V = string>(props: SelectProps<V>): Element {
             onPointerDown={() => pressLabel?.onPointerDown()}
             onPress={() => pressLabel?.onPress()}
           >
-            {text(props.label, c.foreground)}
+            {text(props.label, () => c.foreground)}
           </Focusable>
         </Box>
       ) : (
         field
       )}
-      {message() ? text(message()!, invalid() ? c.destructive : c.mutedForeground) : null}
+      {message() ? text(message()!, () => (invalid() ? c.destructive : c.mutedForeground)) : null}
     </Box>
   );
 }

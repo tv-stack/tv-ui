@@ -62,7 +62,21 @@ import {
   ThemeProvider,
 } from "@tv-ui/base";
 import { tabsIndicator } from "@tv-ui/base/tabs/indicator";
-import { IMAGE_RING_OVERLAP, Switch, darkTheme, focusFill, skeletonColor, ColorPicker as StyledColorPicker, Button as StyledButton, Tabs as StyledTabs, Tag as StyledTag } from "@tv-ui/component";
+import {
+  IMAGE_RING_OVERLAP,
+  Switch,
+  darkTheme,
+  lightTheme,
+  focusFill,
+  skeletonColor,
+  ColorPicker as StyledColorPicker,
+  Button as StyledButton,
+  Dialog as StyledDialog,
+  Image as StyledImage,
+  Tabs as StyledTabs,
+  Tag as StyledTag,
+} from "@tv-ui/component";
+import { liveTheme } from "@tv-ui/component/theme/live";
 import { Artwork, Card } from "@tv-ui/block/card";
 import { HeroBanner } from "@tv-ui/block/hero";
 import { titleMarquee } from "@tv-ui/block/card/marquee";
@@ -396,6 +410,63 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       await key("right");
       expect(landscape!.children()[0]!.children()[0]!.style("border")).toEqual(ring);
       expect((placeholder!.style("border") as { width?: number } | undefined)?.width ?? 0).toBe(0);
+    });
+
+    spec("a live theme switches in place: the page, a focused card's ring and an open dialog take the new colors, the focus stays", async () => {
+      const [light, setLight] = createSignal(false, { ownedWrite: true });
+      const statuses: string[] = [];
+      const app = await mount(() => (
+        <ThemeProvider theme={liveTheme(() => (light() ? lightTheme : darkTheme))}>
+          <Box width={1920} height={1080}>
+            <List width={800} height={400} gap={40}>
+              <Card item={{ id: 1, title: "Night Train", image: "https://example.com/c.png" }} />
+              <StyledButton variant="secondary">Details</StyledButton>
+            </List>
+            <StyledDialog open animated={false} title="Settings">
+              <StyledButton autofocus>Close</StyledButton>
+              <StyledImage src="https://example.com/logo.png" width={240} height={31} fit="contain" alt="Logo" onStatusChange={(s) => statuses.push(s)} />
+            </StyledDialog>
+          </Box>
+        </ThemeProvider>
+      ));
+      await app.settle();
+      const [cards] = app.root.children();
+      const [card, details] = cards!.children();
+      const placeholder = card!.children()[0]!.children()[0]!;
+      const close = () => {
+        let found: ProbeNode | undefined;
+        const walk = (n: ProbeNode) => (n.label() === "Close" ? (found = n) : n.children().forEach(walk));
+        app.overlays().forEach(walk);
+        return found!;
+      };
+      expect(app.focused()).toBe("Close");
+      const picture = () => {
+        let found: ProbeNode | undefined;
+        const walk = (n: ProbeNode) => (n.image()?.src === "https://example.com/logo.png" ? (found = n) : n.children().forEach(walk));
+        app.overlays().forEach(walk);
+        return found!;
+      };
+      await app.loadImage(picture(), 240, 31);
+      await app.settle();
+      expect(statuses.at(-1)).toBe("loaded");
+      const loads = statuses.length;
+      const overlays = app.overlays().length;
+      expect(details!.fill()).toBe(darkTheme.colors.secondary.toLowerCase());
+      expect(close().fill()).toBe(focusFill(darkTheme).fill.toLowerCase());
+      // The card, focused under the dialog: its ring in the theme's ring color.
+      await app.focus(card!);
+      expect((placeholder.style("border") as { color: string }).color.toLowerCase()).toBe(darkTheme.colors.ring.toLowerCase());
+      await app.focus(close());
+      setLight(true);
+      await app.settle();
+      expect(app.focused()).toBe("Close");
+      expect(details!.fill()).toBe(lightTheme.colors.secondary.toLowerCase());
+      expect(close().fill()).toBe(focusFill(lightTheme).fill.toLowerCase());
+      expect(app.overlays().length).toBe(overlays);
+      // A picture already in stays in: it is not made again, so nothing loads again.
+      expect(statuses.length).toBe(loads);
+      await app.focus(card!);
+      expect((card!.children()[0]!.children()[0]!.style("border") as { color: string }).color.toLowerCase()).toBe(lightTheme.colors.ring.toLowerCase());
     });
 
     spec("a border with an offset is an outer ring: drawn outside the box, it moves and resizes nothing", async () => {
