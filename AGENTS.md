@@ -560,7 +560,18 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `byPointer` in `k.hooks.focused` under adapter-viestack; the reveal, `fixedFocus` and `scrollMargin`
   each leave it alone, also when a list lays out after it). Only the keys and focus given without the
   pointer move a list; specs `reveal: a click on a chip …`, `reveal: a tap on a chip …` and "a click
-  focuses and presses what it lands on, and scrolls no list…" in `test/features.tsx`. Under
+  focuses and presses what it lands on, and scrolls no list…" in `test/features.tsx`. The one exception
+  is a list whose `selected` the app sets (a row of genres, filters or tabs, the Tabs, a top nav: the
+  press chooses): a click or a tap on an item it cuts brings that item into view, eased as a key's
+  scroll, in that list alone (`revealChosen` in adapter-solidtv's `src/reveal.ts`, the `byPointer` branch
+  of `k.hooks.focused` in adapter-viestack's; a list with `fixedFocus` excepted); spec `reveal: a click
+  or a tap on a chip the stage cuts, in a row whose selected the app sets…`. A list that has not been
+  drawn yet moves at once: adapter-viestack's reveal marks a list young at its first `laidOut` until the
+  next drawn frame (`stage.onFrame`) or a key, and its `k.hooks.scroll` places a young list's content
+  without an ease, so a row made with its chosen item focused (a page loaded or reloaded on it) shows it
+  in place on its first frame; under adapter-solidtv a new list has no transition until the remote
+  moves it, so it lands at once already; spec `reveal: a row whose selected the app sets, made with that
+  chip focused…`. Under
   adapter-solidtv a list moves its own box as it scrolls, so the pointer's hit test (`hitPath` in
   `src/press.ts`, `reaches`) also enters a list whose child holds the point when the list's box does
   not: a scrolled row's last cards take clicks. It is the opt-in

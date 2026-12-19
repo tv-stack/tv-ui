@@ -1612,6 +1612,82 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    /**
+     * The chip row of `chips`, as a page of genres or filters shows it: the app sets its `selected`
+     * (the chip shown), which a press on a chip changes. `made` false keeps it off the stage until it
+     * turns true (a page whose data comes after the app started).
+     */
+    const choices = (first = 0, made = true) => {
+      const refs = { list: undefined as HostNode | undefined, chips: [] as HostNode[] };
+      const [chosen, choose] = createSignal(first);
+      const [shown, show] = createSignal(made);
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <Show when={shown()}>
+            <List ref={(n) => (refs.list = n)} x={64} width={1856} height={80} gap={24} scroll="edge" selected={chosen()}>
+              {Array.from({ length: 12 }, (_, i) => (
+                <Button ref={(n) => (refs.chips[i] = n)} label={`Chip ${i}`} width={200} height={80} autofocus={i === first} onPress={() => choose(i)} />
+              ))}
+            </List>
+          </Show>
+        </Box>
+      );
+      return { refs, ui, chosen, show };
+    };
+
+    spec("reveal: a click or a tap on a chip the stage cuts, in a row whose selected the app sets (a genre, a filter), chooses it and brings it into view", async () => {
+      const { refs, ui, chosen } = choices();
+      const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
+      await a.layout();
+      await a.focus(refs.chips[0]!);
+      const m = metricsOf(a, refs.list!, "horizontal");
+      expect(m.get().offset).toBe(0);
+      // Chip 8 (1856 to 2056 on the stage) is cut at the right: a click chooses it and the row shows it whole.
+      await a.mouseMove(1880, 40);
+      await a.mouseDown(1880, 40);
+      await a.mouseUp(1880, 40);
+      expect(a.focused()).toBe("Chip 8");
+      expect(chosen()).toBe(8);
+      await a.wait(1000);
+      expect(m.get().offset).toBeGreaterThan(0);
+      expect(shownOf(a, refs.chips[8]!).start).toBeLessThanOrEqual(0.5);
+      expect(shownOf(a, refs.chips[8]!).end).toBeGreaterThanOrEqual(200 - 0.5);
+      // Chip 1, cut at the left, comes into view the same way for a tap.
+      a.host().scroll!.scrollTo(refs.list!, "horizontal", 300);
+      await a.wait(1500);
+      await a.layout();
+      expect(shownOf(a, refs.chips[1]!).start).toBeCloseTo(12, 0);
+      await a.touchStart(100, 40);
+      await a.touchEnd(100, 40);
+      expect(a.focused()).toBe("Chip 1");
+      expect(chosen()).toBe(1);
+      await a.wait(1000);
+      expect(shownOf(a, refs.chips[1]!).start).toBeLessThanOrEqual(0.5);
+      // The next key goes on from it.
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Chip 2");
+      m.stop();
+      cleanup();
+    });
+
+    spec("reveal: a row whose selected the app sets, made with that chip focused (a page loaded or reloaded on it), shows the chip on its first frame, with no scroll animation", async () => {
+      const { refs, ui, show } = choices(10, false);
+      const a = await mount(ui, ["overlay", "focusScope", "scroll", "dragScroll", "touch"]);
+      a.ease?.();
+      await a.wait(50);
+      // The page's data comes: the row is made, chip 10 (2304 to 2504 on the stage at rest) focused.
+      show(true);
+      await a.wait(16);
+      expect(a.focused()).toBe("Chip 10");
+      const first = a.drawn(refs.chips[10]!).x;
+      expect(first).toBeGreaterThanOrEqual(-0.5);
+      expect(first + 200).toBeLessThanOrEqual(1920 + 0.5);
+      // Nothing moves after it.
+      await a.wait(500);
+      expect(a.drawn(refs.chips[10]!).x).toBeCloseTo(first, 0);
+      cleanup();
+    });
+
     spec("scroll: the wheel, a drag, its glide and a swipe's glide stop with a row's last item as far from the stage's end as its first item is from its start, as the keys do", async () => {
       const { refs, ui: row } = chips();
       // The row with its bar under it, which takes the wheel.
@@ -6928,7 +7004,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           <ScrollBar target={() => list} x={1904} y={0} height={1080} show="always" />
         </Box>
       );
-      const a = await mount(ui, ["focusScope", "scroll", "dragScroll", "touch"]);
+      const a = await mount(ui, ["overlay", "focusScope", "scroll", "dragScroll", "touch"]);
       await a.layout();
       expect(a.focused()).toBe("Watch now");
       const m = metricsOf(a, list!);

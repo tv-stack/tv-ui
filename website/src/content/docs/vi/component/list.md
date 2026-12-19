@@ -124,7 +124,7 @@ Cùng các props như [List của base](/base/list) (`orientation`, `selected`, 
 Giống như [List của base](/base/list#chuột-và-con-trỏ), khi [`usePointer`](/base/pointer) đang chạy:
 
 - **Rê chuột** đánh dấu mục dưới con trỏ; focus và mục được chọn giữ nguyên. Click chuyển focus tới mục và chọn nó, và các phím mũi tên đi tiếp từ đó.
-- **Click** hay **chạm** bấm mục đó và focus nó ở chỗ đang hiện: không danh sách nào cuộn, kể cả với mục bị danh sách che ở mép. Với `fixedFocus` hàng đứng yên và mask đi tới mục đó; phím mũi tên kế tiếp đưa focus về lại chỗ cố định.
+- **Click** hay **chạm** bấm mục đó và focus nó ở chỗ đang hiện: không danh sách nào cuộn, kể cả với mục bị danh sách che ở mép, trừ danh sách mà app đặt `selected` (chip thể loại hay bộ lọc), nơi mục vừa được chọn được đưa vào tầm nhìn. Với `fixedFocus` hàng đứng yên và mask đi tới mục đó; phím mũi tên kế tiếp đưa focus về lại chỗ cố định.
 - **Nhấn và kéo** cuộn một danh sách có các mục dài quá chỗ nó hiện (một hàng chip hay tab, một rail), có hay không có [Scroll Bar](/components/scroll-bar); cú kéo không bấm gì. Xem [Kéo để cuộn](/components/scroll-bar#kéo-để-cuộn).
 - **Con lăn** di chuyển danh sách đang có focus từng bước như các phím mũi tên: lăn xuống và lăn lên là Down và Up; lăn ngang hoặc vuốt trên trackpad là Right và Left. Một danh sách có [Scroll Bar](/components/scroll-bar) thì cuộn theo từng điểm ảnh dưới con lăn.
 - Các mục **bị vô hiệu hóa** bỏ qua hover và click, và con lăn đi qua chúng.

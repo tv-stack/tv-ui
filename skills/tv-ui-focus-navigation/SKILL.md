@@ -90,7 +90,10 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   change). A click's or a tap's focus scrolls no list, not even one that cuts the item at an edge:
   the item stays where it shows (the reveal, `fixedFocus` and `scrollMargin` all leave the pointer's
   focus alone, `listHooks.pointerFocus` / `byPointer`), so the row a card was opened from is where it
-  was on Back. Never add a scroll for a click. It is the opt-in `reveal` extension
+  was on Back. Never add a scroll for a click, with one exception the reveal holds: a list whose
+  `selected` the app sets (genre or filter chips, Tabs, a top nav: the press chooses) brings an item a
+  click or a tap chose into view, eased, in that list alone. A list not drawn yet (its first layout,
+  before the next frame) moves at once, so a page loaded on a chosen chip shows it on its first frame. It is the opt-in `reveal` extension
   (`@tv-ui/adapter-solidtv/reveal`), which `scroll` applies too; the host's lists call it only
   through `listHooks` (`src/list-hooks.ts`), so a plain app ships none of it. Do not scroll a list by
   hand to show focus.
