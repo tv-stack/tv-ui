@@ -47,7 +47,8 @@ import { TitleDetail } from "@tv-ui/block/title-detail";
 | `poster` | `string` | | Poster URL (2:3), beside the text: 320 wide, or a quarter of the width on a narrower stage; on a narrow page 28% of its width, beside the title. Without it the text takes the full width. |
 | `meta` | `readonly (string \| Element)[]` | | Facts, joined by " · ". A fact may be an element (a rating with a star icon): the line is then a row, the facts apart by "·". |
 | `tags` | `readonly string[]` | | Genres or moods, joined by commas. |
-| `description` | `string` | | Up to four lines. |
+| `description` | `string` | | Up to four lines (eight on a narrow page), cut with an ellipsis. |
+| `descriptionLines` | `number` | `4`, `8` on a narrow page | The lines the description shows at most; `0` shows it whole. A change lays the header out again in place (a "More" button in `actions` that expands a long biography): the focus, the page's scroll and the sections stay. |
 | `credits` | `string` | | Up to two lines. |
 | `actions` | `Element` | | The main buttons, in a horizontal `List`. On a narrow page the row is as wide as the page: a button with `grow` fills it. |
 | `autofocus` | `boolean` | `true` | The actions take focus on mount. |
@@ -62,6 +63,7 @@ import { TitleDetail } from "@tv-ui/block/title-detail";
 - The page starts on the first action.
 - **Left / Right** move between the actions, or within a section.
 - **Down / Up** move from the actions to each section and back; the page scrolls with the focus.
+- A "More" button that expands the description is one of the actions: OK on it sets `descriptionLines` to `0`, and the focus stays on it.
 - **Back** is the app's: see [the OTT app](/blocks/ott-demo) for a screen stack.
 
 ## Mouse and pointer

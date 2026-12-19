@@ -23,6 +23,12 @@ export interface TitleDetailProps {
   /** Genres, moods or tags, in a second, quieter line. */
   tags?: readonly string[];
   description?: string;
+  /**
+   * The lines the description shows at most, cut with an ellipsis after the last: 4 by default, 8 on a
+   * narrow page. `0` shows it whole. Changing it (a "More" button in `actions` that expands a long
+   * biography) lays the header out again in place: the focus, the page's scroll and the sections stay.
+   */
+  descriptionLines?: number;
   /** Credits: "Starring …", "Created by …". */
   credits?: string;
   /**
@@ -123,9 +129,13 @@ export function TitleDetail(props: TitleDetailProps) {
     </Show>
   );
   const line = () => (narrow() ? full() : Math.min(textWidth(), DETAIL_LINE));
+  const descriptionLines = () => {
+    const lines = props.descriptionLines ?? (narrow() ? DETAIL_NARROW_LINES : 4);
+    return lines > 0 ? lines : undefined;
+  };
   const description = () => (
     <Show when={props.description}>
-      <Text {...textOf(theme, "md")} width={line()} maxLines={narrow() ? DETAIL_NARROW_LINES : 4}>
+      <Text {...textOf(theme, "md")} width={line()} maxLines={descriptionLines()}>
         {props.description}
       </Text>
     </Show>
