@@ -6,7 +6,7 @@
 // Opt-in: `render(app, renderer, { extensions: [scroll] })`, from `@tv-ui/adapter-tvstack/scroll`.
 // It applies `reveal` (./reveal) first.
 import { createSignal } from "solid-js";
-import type { Node } from "@tv-stack/renderer";
+import type { Node } from "@js-stack/renderer";
 import { smoothScrollAt, wheelAlong, wheelKind, wheelPixels } from "@tv-ui/core/scroll-bar";
 import type { HostAdapterExtension, HostScroll, HostScrollBarInput, HostScrollMetrics, HostWheelEvent } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";

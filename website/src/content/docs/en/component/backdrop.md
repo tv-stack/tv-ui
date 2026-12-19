@@ -59,6 +59,6 @@ The theme's optional `backdrop` token: `{ blur?, tint?, scrim? }`. `scrim` is ho
 
 ## Where it falls back
 
-The box draws `color` instead, for good, where the GPU cannot draw into a texture, where the first three blurs each take longer than 8 ms, or with `@tv-stack/renderer`'s `subpixel`. On a TV, pass `enabled={false}`: a TV's GPU presents a changing canvas slowly enough that the blur is not worth it there.
+The box draws `color` instead, for good, where the GPU cannot draw into a texture, where the first three blurs each take longer than 8 ms, or with `@js-stack/renderer`'s `subpixel`. On a TV, pass `enabled={false}`: a TV's GPU presents a changing canvas slowly enough that the blur is not worth it there.
 
 On `@tv-ui/adapter-tvstack` the quads behind the box are drawn again into a small texture before the frame; on `@tv-ui/adapter-solidtv` the canvas under the box is copied at the point where the box is drawn, then halved until it is small. Both give the same picture.

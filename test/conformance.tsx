@@ -81,6 +81,7 @@ import {
 import { liveTheme } from "@tv-ui/component/theme/live";
 import { Artwork, Card } from "@tv-ui/block/card";
 import { HeroBanner } from "@tv-ui/block/hero";
+import { heroPortrait } from "@tv-ui/block/hero/portrait";
 import { heroSlides } from "@tv-ui/block/hero/slides";
 import { titleMarquee } from "@tv-ui/block/card/marquee";
 import { ProfilePicker } from "@tv-ui/block/profile-picker";
@@ -407,6 +408,39 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       // A row drawn after the banner, over the picture, takes the press.
       await click(row!, 200, 100);
       expect(onPress).toHaveBeenCalledOnce();
+    });
+
+    spec("a narrow hero draws its portrait picture, else its image; a tall one keeps the picture's top clear and rests its text on a scrim rising from the bottom; a wide one is as it was", async () => {
+      const { root, loadImage, settle } = await mount(() => (
+        <ThemeProvider theme={darkTheme}>
+          <Box width={1920} height={3200} direction="column">
+            <HeroBanner title="Poster" image="https://example.com/still.jpg" portraitImage="https://example.com/poster.jpg" portrait={heroPortrait()} width={960} height={1400} actions={<Button label="Play" width={200} height={56} />} />
+            <HeroBanner title="No poster" image="https://example.com/still.jpg" portrait={heroPortrait()} width={960} height={1400} />
+            <HeroBanner title="Wide" image="https://example.com/still.jpg" portraitImage="https://example.com/poster.jpg" portrait={heroPortrait()} width={1920} height={400} />
+          </Box>
+        </ThemeProvider>
+      ));
+      const [poster, still, wide] = root.children();
+      const pictureOf = (banner: ProbeNode) => banner.children()[0]!.children()[0]!.children()[0]!;
+      // Which picture each draws (a renderer's image node; the headless adapter's box with a `src`, read in hero.test.tsx).
+      if (pictureOf(poster!).image()) {
+        expect(pictureOf(poster!).image()!.src).toBe("https://example.com/poster.jpg");
+        expect(pictureOf(still!).image()!.src).toBe("https://example.com/still.jpg");
+        expect(pictureOf(wide!).image()!.src).toBe("https://example.com/still.jpg");
+      }
+      // A 2:3 poster covers 960 x 1400 from its top, its middle kept across: 960 x 1440, 40 cut at the bottom.
+      const picture = pictureOf(poster!);
+      await loadImage(picture, 500, 750);
+      await settle();
+      expect([picture.style("x"), picture.style("y"), picture.style("width"), picture.style("height")]).toEqual([0, 0, 960, 1440]);
+      // The scrim: clear over the picture's top quarter, rising to the background at 90% by 60% of the height, then solid.
+      const background = darkTheme.colors.background;
+      const rising = poster!.children().find((n) => n.gradient()?.direction === "vertical" && n.gradient()!.to === withAlpha(background, 0.9).toLowerCase())!;
+      expect(rising.gradient()!.from).toBe(withAlpha(background, 0).toLowerCase());
+      expect([rising.style("y"), rising.style("height"), rising.style("width")]).toEqual([350, 490, 960]);
+      expect(poster!.children().some((n) => n.gradient()?.direction === "horizontal")).toBe(false);
+      // The wide banner keeps its scrim behind the text on the left, fading out to the right.
+      expect(wide!.children().some((n) => n.gradient()?.direction === "horizontal")).toBe(true);
     });
 
     spec("hero slides crossfade their backdrop: the next picture loads under the shown one, which fades out over it once it is in, on the theme's motion, then goes; never more than two", async () => {

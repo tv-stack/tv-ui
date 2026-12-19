@@ -1,4 +1,4 @@
-import { createRenderer } from "@tv-stack/renderer";
+import { createRenderer } from "@js-stack/renderer";
 import { runLive } from "../../../test/live";
 import { render } from "../src";
 import { liveTexture } from "../src/live-texture";

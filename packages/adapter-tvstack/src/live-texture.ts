@@ -1,8 +1,8 @@
 // The live texture extension: the kit's `LiveTexture` host component (live pixels: a canvas, a bitmap,
-// a video), drawn by @tv-stack/renderer/dynamic-texture. Opt-in:
+// a video), drawn by @js-stack/renderer/dynamic-texture. Opt-in:
 // `render(app, renderer, { extensions: [liveTexture] })`, from `@tv-ui/adapter-tvstack/live-texture`.
 import { createRenderEffect, untrack, type Element } from "solid-js";
-import { createDynamicTexture, type DynamicTexture } from "@tv-stack/renderer/dynamic-texture";
+import { createDynamicTexture, type DynamicTexture } from "@js-stack/renderer/dynamic-texture";
 import type { HostAdapterExtension, HostLiveTextureProps, LiveSource } from "@tv-ui/base";
 import { KitNode, internalOf } from "./kit";
 

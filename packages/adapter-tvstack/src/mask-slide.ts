@@ -4,8 +4,8 @@
 // ends where it was on the stage never moves there, and one that ends elsewhere moves by that difference
 // alone, in step with the page. The mask keeps its own motion while the page rests (Left and Right, the
 // page's end). Nothing here runs per frame: the renderer's animator runs the page and the mask alike.
-import type { Node } from "@tv-stack/renderer";
-import { createAnimator, type Animation, type Animator, type SpringOptions } from "@tv-stack/renderer/animation";
+import type { Node } from "@js-stack/renderer";
+import { createAnimator, type Animation, type Animator, type SpringOptions } from "@js-stack/renderer/animation";
 import type { HostAdapter, Motion } from "@tv-ui/base";
 import { easingToFunction } from "@tv-ui/core";
 import { contains, metas, type TvStackInternal } from "./kit";

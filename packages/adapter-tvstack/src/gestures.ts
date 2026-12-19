@@ -5,7 +5,7 @@
 // a key or a click. As under adapter-solidtv. Opt-in: `render(app, renderer, { extensions: [gestures] })`,
 // from `@tv-ui/adapter-tvstack/gestures`.
 import type { HostAdapterExtension, HostGesturePointer, HostGestureTarget, HostNode } from "@tv-ui/base";
-import type { Node } from "@tv-stack/renderer";
+import type { Node } from "@js-stack/renderer";
 import { call, internalOf, onPointer, type StagePoint } from "./kit";
 
 /** The mouse's pointer id when the event has none. */

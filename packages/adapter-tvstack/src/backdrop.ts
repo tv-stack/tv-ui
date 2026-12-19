@@ -1,8 +1,8 @@
 // The backdrop extension: the kit's `Backdrop` host component (a box drawn as a blur of what is drawn
-// behind it), drawn by @tv-stack/renderer/backdrop. Opt-in:
+// behind it), drawn by @js-stack/renderer/backdrop. Opt-in:
 // `render(app, renderer, { extensions: [backdrop] })`, from `@tv-ui/adapter-tvstack/backdrop`.
 import { createRenderEffect, onCleanup, untrack, type Element } from "solid-js";
-import { createBackdrop } from "@tv-stack/renderer/backdrop";
+import { createBackdrop } from "@js-stack/renderer/backdrop";
 import type { BackdropFallback, HostAdapterExtension, HostBackdropProps } from "@tv-ui/base";
 import { microtask } from "@tv-ui/core";
 import { KitNode, internalOf } from "./kit";

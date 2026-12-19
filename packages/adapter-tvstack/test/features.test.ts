@@ -3,7 +3,7 @@
 // listener), on a stage without WebGL whose frames step every 16 ms of the fake clock.
 import { vi } from "vitest";
 import { flush } from "solid-js";
-import { Node } from "@tv-stack/renderer";
+import { Node } from "@js-stack/renderer";
 import { useHost, type HostAdapter } from "@tv-ui/base";
 import { numberToColor } from "@tv-ui/core";
 import { runFeatures, type FeatureName } from "../../../test/features";

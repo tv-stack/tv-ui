@@ -31,7 +31,7 @@ test("the build is for that browser, whatever the preset asked for", () => {
 });
 
 test("a function made a string runs where the script's helpers are not, as a worker's code does", async () => {
-  // As @tv-stack/renderer starts its image worker: the functions' source joined into one script.
+  // As @js-stack/renderer starts its image worker: the functions' source joined into one script.
   const source = `(function () {
     function decode(bytes, k = 1) {
       const [w, h] = size(bytes);

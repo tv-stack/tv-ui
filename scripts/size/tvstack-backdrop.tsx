@@ -1,7 +1,7 @@
 // vs: plain-tvstack
 // Plain styled Input on @tv-ui/adapter-tvstack over a frosted Backdrop and its opt-in extension
-// (@tv-stack/renderer/backdrop itself is external here: about 4.8 KB gzip more).
-import { createRenderer } from "@tv-stack/renderer";
+// (@js-stack/renderer/backdrop itself is external here: about 4.8 KB gzip more).
+import { createRenderer } from "@js-stack/renderer";
 import { render } from "@tv-ui/adapter-tvstack";
 import { backdrop } from "@tv-ui/adapter-tvstack/backdrop";
 import { Backdrop, Box, Input } from "@tv-ui/component";

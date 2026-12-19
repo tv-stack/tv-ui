@@ -148,7 +148,7 @@ export function Card(props: CardProps) {
   const height = () => props.area?.height ?? cardHeight(theme, variant(), props.width, showText());
   return (
     // Disabled, a list's arrows skip the whole card (@solidtv/solid reads the list's own child; other adapters look inside).
-    // `textGroup`: the title and subtitle show together, never the subtitle alone while the title waits to be drawn (@tv-stack/renderer).
+    // `textGroup`: the title and subtitle show together, never the subtitle alone while the title waits to be drawn (@js-stack/renderer).
     <Box width={props.area?.width ?? size().width} height={height()} alpha={props.alpha} {...({ textGroup: true, get skipFocus() { return !!props.disabled; } } as object)}>
       {/* The focusable holds the title and the subtitle too, so a click or a tap on them opens the card,
           and the mouse over them hovers it; its ring and hover look stay on the artwork. */}

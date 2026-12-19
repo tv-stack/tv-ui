@@ -1,9 +1,9 @@
-// Test harness: the adapter on a stage without WebGL. Nodes are @tv-stack/renderer's own, laid out
+// Test harness: the adapter on a stage without WebGL. Nodes are @js-stack/renderer's own, laid out
 // by its `runLayout`; text is laid out by its `layoutText`, measured at half the font size per
 // character, as the kit's other adapters' fallback measure does; the frame clock moves only through
 // `advance`.
 import { flush, type Element } from "solid-js";
-import { Node, layoutText, type NodeOwner } from "@tv-stack/renderer";
+import { Node, layoutText, type NodeOwner } from "@js-stack/renderer";
 import type { HostAdapterExtension } from "@tv-ui/base";
 import { kitChildren, tvstack, type Stage, type TvStackAdapter, type TvStackOptions } from "../src";
 import { overlay } from "../src/overlay";

@@ -1,9 +1,10 @@
 import { expect, test, vi } from "vitest";
-import { mount } from "@tv-ui/adapter-test";
+import { mount, type TestNode } from "@tv-ui/adapter-test";
 import { createSignal } from "solid-js";
 import { Button, List, darkTheme } from "@tv-ui/component";
 import { heart, info, play, star, volumeX } from "@tv-ui/core/icons";
 import { HeroBanner, metaLine } from ".";
+import { HERO_PORTRAIT_SHARE, heroPortrait, heroPortraitHeight } from "./portrait";
 import { HeroButton } from "./button";
 import { HeroAside, HeroChip, HeroChips, HeroLogo, HeroRank } from "./parts";
 import { heroSlides } from "./slides";
@@ -192,4 +193,35 @@ test("slides: the backdrop crossfades over twice the theme's motion once the nex
   pictures()[0]!.image.load(1280, 720);
   expect(seen()).toEqual([["b2.jpg", 1]]);
   vi.useRealTimers();
+});
+
+test("a narrow banner draws its portrait picture (its slides' too, crossfaded), else its image; a wide one its image", async () => {
+  vi.useFakeTimers();
+  const [index, setIndex] = createSignal(0);
+  const sources = (root: TestNode) => [...root.walk()].map((n) => n.props.src).filter((src) => typeof src === "string" && src.endsWith(".jpg"));
+  const portrait = (i: number) => (i === 1 ? undefined : `p${i}.jpg`);
+  const { root } = await mount(() => (
+    <List orientation="vertical">
+      <HeroBanner title="Narrow" image={`b${index()}.jpg`} portraitImage={portrait(index())} portrait={heroPortrait()} slides={heroSlides()} count={3} index={index()} onIndexChange={setIndex} width={960} height={1400} />
+      <HeroBanner title="Wide" image="w.jpg" portraitImage="wp.jpg" portrait={heroPortrait()} width={1920} height={860} />
+      <HeroBanner title="Without the feature" image="n.jpg" portraitImage="np.jpg" width={960} height={1400} />
+    </List>
+  ));
+  await Promise.resolve();
+  expect(sources(root)).toEqual(["p0.jpg", "w.jpg", "n.jpg"]);
+  [...root.walk()].find((n) => n.props.src === "p0.jpg")!.load(500, 750);
+  // A slide with no portrait picture falls back to its image.
+  setIndex(1);
+  await Promise.resolve();
+  expect(sources(root)).toEqual(["b1.jpg", "p0.jpg", "w.jpg", "n.jpg"]);
+  vi.useRealTimers();
+});
+
+test("heroPortraitHeight: a poster's shape at the width, at most 82% of the stage's height", () => {
+  expect(HERO_PORTRAIT_SHARE).toBe(0.82);
+  // A phone 390 wide: a 960 stage, 1440 for 2:3, the stage 2000 tall (1640 at most).
+  expect(heroPortraitHeight(960, 2000)).toBe(1440);
+  // Its browser's bars showing: 1640 tall, 1345 at most.
+  expect(heroPortraitHeight(960, 1640)).toBe(1345);
+  expect(heroPortraitHeight(960, 1640, 0.5)).toBe(820);
 });

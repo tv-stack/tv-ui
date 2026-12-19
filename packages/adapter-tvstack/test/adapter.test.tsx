@@ -3,7 +3,7 @@ import { createSignal, flush } from "solid-js";
 import { hoverTint } from "@tv-ui/core";
 import { Box, HOVER_TINT, HostImage, Image, List, Text, Button, Icon, usePointer, type HostLayout } from "@tv-ui/base";
 import { Checkbox, Radio, RadioGroup, Switch, ThemeProvider, darkTheme } from "@tv-ui/component";
-import { toRgba, type Node } from "@tv-stack/renderer";
+import { toRgba, type Node } from "@js-stack/renderer";
 import { kitChildren, metaOf } from "../src";
 import { internalOf } from "../src/kit";
 import { Card } from "@tv-ui/block/card";

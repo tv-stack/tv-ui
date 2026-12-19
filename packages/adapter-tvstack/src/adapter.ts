@@ -1,9 +1,9 @@
-// tv-ui on @tv-stack/renderer. The renderer draws a retained tree of nodes and lays out rows and
+// tv-ui on @js-stack/renderer. The renderer draws a retained tree of nodes and lays out rows and
 // columns; it has no focus, keys or pointer of its own (its Solid binding's focus props are left
 // unused). So this adapter keeps the kit's own focus model over the nodes: a focused node, lists
 // that move it with the arrows, scopes and overlays that hear the keys left over, as the test
 // adapter does. Nodes are made here and filled with Solid's universal renderer of
-// @tv-stack/renderer/solid (`insert`), so the app shares that binding's tree.
+// @js-stack/renderer/solid (`insert`), so the app shares that binding's tree.
 //
 // This is the core, the same contract as @tv-ui/adapter-solidtv's `solidtv`: Box, Text, Focusable,
 // List, VirtualList, the pointer (hover, click, presses, the wheel as arrows), focus, text. The rest
@@ -11,9 +11,9 @@
 // overlay, focus-scope, image, clipboard, motion, hover, right-click, paste-files, scroll, reveal,
 // drag-scroll, touch, focus-entry, focus-visible. They reach the core through `internalOf` (./kit).
 import { createComponent, createRenderEffect, createSignal, flush, mapArray, merge, omit, onCleanup, untrack, useContext, type Element } from "solid-js";
-import { Node, runLayout, toRgba, type Renderer, type TextLayout } from "@tv-stack/renderer";
-import { createAnimator, type Animator } from "@tv-stack/renderer/animation";
-import { insert, liveRect, renderInto } from "@tv-stack/renderer/solid";
+import { Node, runLayout, toRgba, type Renderer, type TextLayout } from "@js-stack/renderer";
+import { createAnimator, type Animator } from "@js-stack/renderer/animation";
+import { insert, liveRect, renderInto } from "@js-stack/renderer/solid";
 import { easingToFunction, listStep, nextListIndex, type Direction, type Orientation, microtask } from "@tv-ui/core";
 import {
   HostProvider,
@@ -1084,7 +1084,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
    * A list that makes only the items near its selection: `displaySize` plus `bufferSize` on each side.
    * The items it has not made are space (padding) before and after the ones it has, as long as one item
    * and its gap, so the list scrolls and its bar measures as if every item were there. The arrows move
-   * the window before focus moves, so the next item always exists. Renderer gap: @tv-stack/renderer/virtual
+   * the window before focus moves, so the next item always exists. Renderer gap: @js-stack/renderer/virtual
    * places items by a fixed size the kit's items do not give; once its measured items land (stack PR
    * #13), the window can be the renderer's.
    */

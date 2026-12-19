@@ -10,7 +10,7 @@ tv-ui components never create a TV UI library's elements themselves. They are bu
 | Adapter | Draws with | Status |
 | --- | --- | --- |
 | `@tv-ui/adapter-solidtv` | @solidtv/solid and @solidtv/renderer (WebGL or Canvas) | Available |
-| [`@tv-ui/adapter-tvstack`](/docs/adapter-tvstack) | @tv-stack/renderer (WebGL1) | Available, with [gaps](/docs/adapter-tvstack#gaps) |
+| [`@tv-ui/adapter-tvstack`](/docs/adapter-tvstack) | @js-stack/renderer (WebGL1) | Available, with [gaps](/docs/adapter-tvstack#gaps) |
 
 ## Choose an adapter
 

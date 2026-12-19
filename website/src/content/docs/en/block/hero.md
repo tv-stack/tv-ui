@@ -21,6 +21,7 @@ import {
 } from "@tv-ui/block/hero/parts";
 import { HeroButton } from "@tv-ui/block/hero/button";
 import { heroSlides } from "@tv-ui/block/hero/slides";
+import { heroPortrait, heroPortraitHeight } from "@tv-ui/block/hero/portrait";
 ```
 
 ## Usage
@@ -120,7 +121,9 @@ The icons are the kit's own, from `@tv-ui/core/icons` (they draw with the adapte
 | --- | --- | --- | --- |
 | `title` | `string` | required | The big title (up to two lines), unless `logo` is set. |
 | `image` | `string` | | Backdrop URL. It covers the banner with its own shape kept, never stretched: scaled until it fills both ways, then cut where it overflows, at every stage size. |
-| `imagePosition` | `{ x: number; y: number }` | `{ x: 1, y: 0 }` | Which part of the backdrop stays in view when it is cut: `0` keeps the left (top) edge, `1` the right (bottom), `0.5` the middle. The default keeps the top right, where a billboard's picture puts its subject. |
+| `portraitImage` | `string` | | With `portrait`, the backdrop on a narrow banner (a phone held upright): a portrait picture, a poster, in place of `image`, which still shows where it is not set (see [On a phone held upright](#on-a-phone-held-upright)). |
+| `portrait` | `HeroPortraitFeature` | | `heroPortrait()`: on a phone held upright, `portraitImage` and a tall banner's text at its bottom. Read once. |
+| `imagePosition` | `{ x: number; y: number }` | `{ x: 1, y: 0 }`, `{ x: 0.5, y: 0 }` on a tall banner with `portrait` | Which part of the backdrop stays in view when it is cut: `0` keeps the left (top) edge, `1` the right (bottom), `0.5` the middle. The default keeps the top right, where a billboard's picture puts its subject. |
 | `imageFit` | `"cover" \| "width"` | `"cover"` | `"cover"` cuts the `image` at the banner's edges. `"width"` draws it whole, as wide as the banner and as tall as its own shape, reaching below the banner behind the next row (see [A taller backdrop](#a-taller-backdrop)). |
 | `backdrop` | `Element` | | Drawn in place of `image`, under the scrims: a muted trailer, a [LiveTexture](/components/live-texture) of a video. |
 | `header` | `Element` | | Drawn over the banner's top, above the picture and a scrim of its own: the screen's menu bar, so the backdrop runs up under it (see [Under the menu bar](#under-the-menu-bar)). **Up** from the banner's content goes to it, **Down** comes back. |
@@ -143,7 +146,7 @@ The icons are the kit's own, from `@tv-ui/core/icons` (they draw with the adapte
 | `interval` | `number` | off | Turns to the next slide every this many milliseconds while the focus is not in the banner. |
 | `autofocus` | `boolean` | `false` | The actions take focus when the banner mounts. |
 | `width` | `number` | the stage's width | `useViewport()`: 1920 on a TV, the window's on a desktop app that grows its stage. |
-| `height` | `number` | `640` | |
+| `height` | `number` | `640` | With `portrait`, a narrow banner at least as tall as it is wide rests its text on a scrim rising from the bottom (see [On a phone held upright](#on-a-phone-held-upright)). |
 | `contentWidth` | `number` | `960`, or the banner's width less its insets when narrower | Width of the text column. On a narrow stage (a phone's), it shrinks to fit. |
 | `bottomFade` | `number` | `0.3` | The share of the backdrop's height (the banner's, or the picture's with `imageFit="width"`) over which the backdrop fades into `colors.background` at its bottom, so its edge never shows above the row below (see [The bottom edge](#the-bottom-edge)). `0` turns it off. |
 
@@ -169,6 +172,29 @@ With `imageFit="width"` the `image` is drawn whole: as wide as the banner and as
   height={860}
 />;
 ```
+
+## On a phone held upright
+
+On a phone held upright (a narrow banner: `isNarrow` of its width, a stage under 1200 wide) a landscape still is a thin strip across the top of the screen. Turn on the opt-in `portrait={heroPortrait()}`, give each slide a portrait picture, `portraitImage`, and the banner a portrait height, `heroPortraitHeight(width, stageHeight)`: a poster's shape (2:3) at the banner's width, at most 82% of the stage's height (`HERO_PORTRAIT_SHARE`), so the next row's title still shows above the screen's bottom edge. Read the stage's height where the banner draws (`useViewport().height`): a phone's browser bars that come and go change the height in place, nothing is made again.
+
+```tsx
+import { HeroBanner } from "@tv-ui/block/hero";
+import { heroPortrait, heroPortraitHeight } from "@tv-ui/block/hero/portrait";
+import { isNarrow } from "@tv-ui/core";
+
+const stage = useViewport();
+const phone = () => isNarrow(theme, stage().width);
+
+<HeroBanner
+  title={movie.title}
+  image={movie.still}
+  portraitImage={movie.poster}
+  portrait={heroPortrait()}
+  height={phone() ? heroPortraitHeight(stage().width, stage().height) : 860}
+/>;
+```
+
+On a narrow banner the backdrop is `portraitImage`, else `image` (a slide without a poster shows its still, cut to cover the banner). A narrow banner at least as tall as it is wide keeps its picture's top quarter clear and rests its text, buttons, thumbnails and dots at its bottom, over a scrim that rises from the background at alpha 0 to the background at 90% by 60% of its height and stays there; the bottom fade then takes it into `colors.background`, in dark and light alike. The picture keeps its top middle in view there (`imagePosition` still wins). Two quads take the place of the wide banner's two: nothing more to draw. On a TV, a desktop or a tablet the banner draws `image` as before. With `slides` the poster crossfades between slides as the still does. A banner without `portrait` ships none of its code.
 
 ## Under the menu bar
 
