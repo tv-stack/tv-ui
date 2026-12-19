@@ -241,7 +241,10 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   `focusVisible()` turns `false` meanwhile; a component that draws a focus look from its own focus
   signal gates it with `useFocusVisible()` from base (always `true` without the extension), so every
   focus look hides alike. Test it through `node.states.has("$focus")`
-  (`packages/adapter-solidtv/test/focus-visible.test.tsx`).
+  (`packages/adapter-solidtv/test/focus-visible.test.tsx`). `createFocusVisible({ pointer: true })`
+  starts with the look hidden (no ring until the first key); `@tv-ui/app`'s starts pass it
+  `startsWithPointer()` (not a TV, with a mouse, a trackpad or a touch screen), so a page opened with a
+  mouse or a finger never flashes the ring, and a TV still shows it from the first frame.
 - Fixed focus (opt-in): `<List fixedFocus={1} onFocusPlace={setPlace}>` keeps the focus at the
   place of item 1 while the list scrolls under it (near the ends the focus moves along; entry and
   Back are brought to the place; a click's or a tap's item stays where it shows and the mask goes to
