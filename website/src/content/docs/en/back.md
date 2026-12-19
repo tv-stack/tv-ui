@@ -118,6 +118,12 @@ export function Title() {
 - **What it does.** `backOrHome(nav, home)`: back a screen while the app has added history entries, the card that opened the screen focused again; on the entry the app was opened at (a deep link, a reload), the first screen in its place (`home`, a path under the root, default the root), so it never leaves the app. `onPress` replaces it.
 - **Its look.** At least 44 CSS pixels (`ratio`, the stage's CSS pixels per stage pixel, defaults to the stage's), black at 45% with a white arrow, so it reads over any picture in a dark or a light theme. The mouse darkens its fill and shows the hand cursor, a press fades it (the kit's press look), and a focus given by a click shows the theme's focus fill while the focus look shows. A live theme recolors it in place, and `label` is read where it draws, so a language switch changes it in place too.
 
+- **Clear of the page's content.** Where a page's own content starts in its top left corner (a title's page on a desktop: the poster), give the page `backButtonRoom(theme, width)`: the side inset, the button and `spacing.md`, or `undefined` where the button does not show (a TV keeps its layout). `TitleDetail` and `TitleDetailSkeleton` take it as `top`; a narrow page's backdrop still runs across the top, under the button.
+
+```tsx
+<TitleDetail title={title()} top={backButtonRoom(theme, stage.width)} />;
+```
+
 It is opt-in: an app that does not import it carries none of it (the `app-back-button` size app measures it: about 360 B gzip over `app-router`).
 
 ## In a component

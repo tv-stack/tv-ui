@@ -5851,6 +5851,11 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           () => <TitleDetail width={1920} height={1080} poster="p.jpg" title="Title" meta={["2026"]} tags={["Action"]} description="One line" credits="Somebody" actions={button()} />,
           () => <TitleDetailSkeleton width={1920} height={1080} title="Title" meta={["2026"]} tags={["Action"]} description="One line" actions={[180]} />,
         ],
+        // Room for a Back button over the page's top left corner (`top`).
+        "title top": [
+          () => <TitleDetail width={1920} height={1080} top={180} poster="p.jpg" title="Title" meta={["2026"]} tags={["Action"]} description="One line" credits="Somebody" actions={button()} />,
+          () => <TitleDetailSkeleton width={1920} height={1080} top={180} title="Title" meta={["2026"]} tags={["Action"]} description="One line" actions={[180]} />,
+        ],
         // A phone's page: the backdrop across the top, the poster beside the title, the rest across the page.
         "title narrow": [
           () => <TitleDetail width={960} height={1080} backdrop="b.jpg" poster="p.jpg" title="Title" meta={["2026"]} tags={["Action"]} description="One line" credits="Somebody" actions={button()} />,

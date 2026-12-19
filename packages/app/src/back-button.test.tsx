@@ -4,7 +4,7 @@ import { mount, type TestNode } from "@tv-ui/adapter-test";
 import { Box, Focusable, List } from "@tv-ui/base";
 import { ThemeProvider, darkTheme, lightTheme } from "@tv-ui/component";
 import { liveTheme } from "@tv-ui/component/theme/live";
-import { BACK_BUTTON_FILL, BACK_BUTTON_HOVER, BACK_BUTTON_MIN, BackButton, backOrHome, type BackNavigation } from "./back-button";
+import { BACK_BUTTON_FILL, BACK_BUTTON_HOVER, BACK_BUTTON_MIN, BackButton, backButtonRoom, backButtonSide, backOrHome, type BackNavigation } from "./back-button";
 
 const settle = async () => {
   for (let i = 0; i < 4; i++) {
@@ -109,4 +109,15 @@ test("a live theme recolors it in place: the same node", async () => {
   expect(after.props.style.$focus.color).toBe(lightTheme.colors.focus ?? lightTheme.colors.ring);
   // Over a picture in either theme: the same dark fill.
   expect(after.props.style.color).toBe(BACK_BUTTON_FILL);
+});
+
+test("backButtonRoom: where a page's first row starts clear of the button, only where it shows", () => {
+  // A 1920 stage at 1 CSS pixel per stage pixel: the inset (64), the button, then spacing.md.
+  const side = backButtonSide(darkTheme, 1);
+  expect(side).toBeGreaterThanOrEqual(BACK_BUTTON_MIN);
+  expect(backButtonRoom(darkTheme, 1920, { ratio: 1, show: true })).toBe(64 + side + darkTheme.spacing.md);
+  // A phone's 0.4: 44 CSS pixels.
+  expect(backButtonSide(darkTheme, 0.4)).toBe(110);
+  // A TV: no button, the page keeps its default.
+  expect(backButtonRoom(darkTheme, 1920, { show: false })).toBeUndefined();
 });

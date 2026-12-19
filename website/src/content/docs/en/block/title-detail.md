@@ -55,6 +55,7 @@ import { TitleDetail } from "@tv-ui/block/title-detail";
 | `width` | `number` | the stage's width | `useViewport()`: 1920 on a TV, the window's on a desktop app that grows its stage. |
 | `height` | `number` | the stage's height | `useViewport()`: 1080 on a TV. |
 | `scrollMargin` | `number \| { start?: number; end?: number }` | | The room the page keeps above (`start`) and below (`end`) the focused section as the remote scrolls it. Needs the adapter's `scrollMargin` extension. See Scroll margins on the [List](/base/list) page. |
+| `top` | `number` | the side inset | Where the page's first row starts, from the screen's top, where no backdrop runs across the top (every page but a narrow one with a `backdrop`): room for a Back button over the page's top left corner (`backButtonRoom` of `@tv-ui/app/back-button`, see [Back](/docs/back#a-back-button-on-a-screen-with-no-menu-bar)). The page scrolls up past it. `TitleDetailSkeleton` takes the same `top`. |
 | `scrollBar` | `ScrollBarFeature` | the app's default bar | A scroll bar over the screen's right edge, for the pointer and the finger: `scrollBar()` from [`@tv-ui/component/scroll-bar`](/components/scroll-bar). Without it, the default bar of the nearest [`ScrollBarProvider`](/components/scroll-bar) (`bar`); without that, none. |
 
 ## Focus and remote keys

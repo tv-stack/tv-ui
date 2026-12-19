@@ -137,7 +137,8 @@ Rules the OTT app follows:
   `nav={nav}`. It shows only where the app starts with a pointer (`startsWithPointer()`; a TV draws
   nothing), sits in no list (the remote never stops on it), and goes `backOrHome`: `nav.back()` while
   `nav.depth() > 0`, else `nav.replace(root + home, 0)`, never out of the app. Screens with the menu
-  bar keep it as it is. Specs `back button:` in `test/features.tsx`; size app `app-back-button`.
+  bar keep it as it is. A page whose content starts in its top left corner gets
+  `top={backButtonRoom(theme, stage.width)}` (`TitleDetail`), so the button never covers it. Specs `back button:` in `test/features.tsx`; size app `app-back-button`.
 - **Start over** (`reset`, after picking a profile): `history.go(-depth)`, then replace the first
   entry with the target once `popstate` has come, so Back from Home does not walk into the old
   screens.

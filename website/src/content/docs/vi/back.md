@@ -118,6 +118,12 @@ export function Title() {
 - **Nó làm gì.** `backOrHome(nav, home)`: lùi một màn hình khi ứng dụng đã thêm mục vào lịch sử, thẻ đã mở màn hình được focus lại; ở mục ứng dụng được mở ra (deep link, tải lại trang), màn hình đầu thay vào chỗ đó (`home`, một đường dẫn dưới root, mặc định là root), nên nó không bao giờ rời khỏi ứng dụng. `onPress` thay thế hành vi này.
 - **Giao diện.** Ít nhất 44 pixel CSS (`ratio`, số pixel CSS trên mỗi pixel stage, mặc định là của stage), màu đen 45% với mũi tên trắng, nên đọc được trên mọi ảnh ở theme tối hay sáng. Chuột làm nền tối hơn và hiện con trỏ bàn tay, một lần nhấn làm nó mờ đi (hiệu ứng nhấn của bộ kit), và focus do một cú click cho hiện màu nền focus của theme khi hiệu ứng focus đang hiện. Theme đổi trực tiếp tô lại màu tại chỗ, và `label` được đọc tại nơi vẽ, nên đổi ngôn ngữ cũng đổi nó tại chỗ.
 
+- **Tránh nội dung của trang.** Khi nội dung của trang bắt đầu ngay ở góc trên bên trái (trang của một phim trên máy tính: poster), hãy truyền cho trang `backButtonRoom(theme, width)`: lề hai bên, nút và `spacing.md`, hoặc `undefined` khi nút không hiện (TV giữ nguyên bố cục). `TitleDetail` và `TitleDetailSkeleton` nhận nó qua `top`; ảnh nền của trang hẹp vẫn chạy ngang phía trên, nằm dưới nút.
+
+```tsx
+<TitleDetail title={title()} top={backButtonRoom(theme, stage.width)} />;
+```
+
 Đây là tính năng tùy chọn: ứng dụng không import nó không mang theo chút nào (ứng dụng đo kích thước `app-back-button` đo nó: khoảng 360 B gzip so với `app-router`).
 
 ## Trong một component

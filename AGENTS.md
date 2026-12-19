@@ -1383,7 +1383,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   deep link or a reload never leaves the app. Its look is fixed so it reads over any picture in either
   theme (`BACK_BUTTON_FILL`, black at 45%, `BACK_BUTTON_HOVER` under the mouse, a white arrow, the theme's
   focus fill when a click focused it and the focus look shows), at least `BACK_BUTTON_MIN` (44) CSS pixels
-  from the stage's `ratio`, round through `roundRadius`. Specs `back button:` in `test/features.tsx` (both
+  from the stage's `ratio`, round through `roundRadius`. A page whose content starts in its top left corner
+  takes `backButtonRoom(theme, width)` (the inset, the button, `spacing.md`; `undefined` where it does not
+  show) as its first row's start: `TitleDetail`'s and `TitleDetailSkeleton`'s `top` (default the side inset;
+  a narrow page's backdrop still runs across the top). Specs `back button:` in `test/features.tsx` (both
   adapters: a click and a tap go back, a deep link goes Home in place, hidden on a TV); unit tests
   `packages/app/src/back-button.test.tsx`; size app `app-back-button` (vs `app-router`), the only one that
   may hold it (`APP_BACK_BUTTON`).

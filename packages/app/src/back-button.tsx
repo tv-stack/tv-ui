@@ -4,7 +4,7 @@
 // the app's history, or to the app's first screen when the page was opened directly (a deep link, a
 // reload), never out of the app. Opt-in: an app that does not import it carries none of it.
 import { Show, createMemo, createSignal, untrack, type Element } from "solid-js";
-import { focusFill, roundRadius, sideInset, type Color } from "@tv-ui/core";
+import { focusFill, roundRadius, sideInset, type Color, type ThemeTokens } from "@tv-ui/core";
 import { arrowLeft } from "@tv-ui/core/icons";
 import { Focusable, Icon, useFocusVisible, useTheme, useViewport } from "@tv-ui/component";
 import { stage, startsWithPointer } from "./stage";
@@ -30,6 +30,21 @@ export type BackNavigation = Pick<Navigation, "root" | "depth" | "back" | "repla
 export function backOrHome(nav: BackNavigation, home = ""): void {
   if (nav.depth() > 0) nav.back();
   else nav.replace(nav.root + home.replace(/^\/+/, ""), 0);
+}
+
+/** The side of the button in stage pixels: {@link BACK_BUTTON_MIN} CSS pixels at `ratio`, or a line of `md` text with `spacing.xs` around it when that is more. */
+export const backButtonSide = (theme: ThemeTokens, ratio: number = stage.ratio): number =>
+  Math.max(Math.round(BACK_BUTTON_MIN / (ratio || 1)), theme.typography.md.lineHeight + 2 * theme.spacing.xs);
+
+/**
+ * Where a page's first row starts clear of the button: below it by `spacing.md`, from the stage's
+ * top, on a stage `width` wide. Give it to a page whose top left corner holds its content (a title's
+ * page on a TV-like layout: TitleDetail's `top`). `undefined` where the button does not show (`show`,
+ * default {@link startsWithPointer}), so the page keeps its own default.
+ */
+export function backButtonRoom(theme: ThemeTokens, width: number, options: { ratio?: number; show?: boolean } = {}): number | undefined {
+  if (!(options.show ?? startsWithPointer())) return undefined;
+  return sideInset(theme, width) + backButtonSide(theme, options.ratio) + theme.spacing.md;
 }
 
 export interface BackButtonProps {
@@ -63,10 +78,10 @@ export function BackButton(props: BackButtonProps): Element {
   const theme = useTheme();
   const viewport = useViewport();
   const visible = useFocusVisible();
-  const ratio = untrack(() => props.ratio ?? stage.ratio) || 1;
+  const ratio = untrack(() => props.ratio ?? stage.ratio);
   const shown = startsWithPointer();
   const [focused, setFocused] = createSignal(false, { ownedWrite: true });
-  const side = () => Math.max(Math.round(BACK_BUTTON_MIN / ratio), theme.typography.md.lineHeight + 2 * theme.spacing.xs);
+  const side = () => backButtonSide(theme, ratio);
   const inset = () => sideInset(theme, viewport().width);
   // One sheet per theme: a live theme recolors it in place.
   const sheet = createMemo(() => ({
