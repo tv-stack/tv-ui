@@ -3,7 +3,7 @@ import { sideInset, withAlpha, type ScrollMargin } from "@tv-ui/core";
 import { Box, List, Text, useScrollBar, useTheme, useViewport, type HostNode, type ScrollBarFeature } from "@tv-ui/component";
 import { Artwork } from "../card";
 import { textOf } from "../shared/style";
-import { DETAIL_LINE, DETAIL_NARROW_LINES, actionsHeight, detailHeroHeight, detailNarrow, detailNarrowGap, detailPosterWidth, detailTextWidth } from "../shared/layout";
+import { actionsHeight, detailDescriptionLines, detailDescriptionWidth, detailHeroHeight, detailNarrow, detailNarrowGap, detailPosterWidth, detailTextWidth } from "../shared/layout";
 
 export interface TitleDetailProps {
   title: string;
@@ -128,9 +128,9 @@ export function TitleDetail(props: TitleDetailProps) {
       </Text>
     </Show>
   );
-  const line = () => (narrow() ? full() : Math.min(textWidth(), DETAIL_LINE));
+  const line = () => detailDescriptionWidth(theme, width(), !!props.poster, inset());
   const descriptionLines = () => {
-    const lines = props.descriptionLines ?? (narrow() ? DETAIL_NARROW_LINES : 4);
+    const lines = props.descriptionLines ?? detailDescriptionLines(theme, width());
     return lines > 0 ? lines : undefined;
   };
   const description = () => (

@@ -58,6 +58,37 @@ import { TitleDetail } from "@tv-ui/block/title-detail";
 | `scrollMargin` | `number \| { start?: number; end?: number }` | | The room the page keeps above (`start`) and below (`end`) the focused section as the remote scrolls it. Needs the adapter's `scrollMargin` extension. See Scroll margins on the [List](/base/list) page. |
 | `scrollBar` | `ScrollBarFeature` | the app's default bar | A scroll bar over the screen's right edge, for the pointer and the finger: `scrollBar()` from [`@tv-ui/component/scroll-bar`](/components/scroll-bar). Without it, the default bar of the nearest [`ScrollBarProvider`](/components/scroll-bar) (`bar`); without that, none. |
 
+## A description that expands
+
+`detailDescriptionWidth(theme, width, poster)` and `detailDescriptionLines(theme, width)`, from the same subpath, give the width the description runs and the lines it shows by default on a page `width` wide. Measure the text against them (core's `wrapText` with the adapter's `measureText`) to offer a "More" action only when it is cut:
+
+```tsx
+const { measureText } = useHost();
+const font = {
+  fontFamily: theme.typography.fontFamily,
+  fontSize: theme.typography.md.fontSize,
+};
+const cut = () =>
+  wrapText(bio, detailDescriptionWidth(theme, width, true), (s) =>
+    measureText(s, font),
+  ).length > detailDescriptionLines(theme, width);
+const [open, setOpen] = createSignal(false);
+
+<TitleDetail
+  title={name}
+  poster={photo}
+  description={bio}
+  descriptionLines={open() ? 0 : undefined}
+  actions={
+    cut() ? (
+      <Button onPress={() => setOpen(!open())}>
+        {open() ? "Less" : "More"}
+      </Button>
+    ) : undefined
+  }
+/>;
+```
+
 ## Focus and remote keys
 
 - The page starts on the first action.

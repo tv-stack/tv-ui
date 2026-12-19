@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { createTestHost, mount } from "@tv-ui/adapter-test";
 import { Box, Button, darkTheme, type ScrollBarFeature, type ScrollBarSlot } from "@tv-ui/component";
 import { ScrollBarProvider } from "@tv-ui/component/scroll-bar";
-import { TitleDetail } from ".";
+import { TitleDetail, detailDescriptionLines, detailDescriptionWidth } from ".";
 import { EpisodeList } from "../episodes";
 
 const seasons = [
@@ -151,4 +151,16 @@ test("descriptionLines: 4 lines by default, 0 shows the description whole, chang
   narrow.viewport = () => ({ width: 960, height: 2000 });
   const phone = await mount(() => <TitleDetail title="A. Example" description="A long biography." />, narrow);
   expect([...phone.root.walk()].find((n) => n.kind === "text" && n.text === "A long biography.")!.props.maxLines).toBe(8);
+});
+
+test("detailDescriptionWidth and detailDescriptionLines give the description's width and default lines, wide and narrow", async () => {
+  for (const [width, height] of [[1920, 1080], [960, 2000]]) {
+    const host = createTestHost();
+    host.viewport = () => ({ width, height });
+    const { root } = await mount(() => <TitleDetail title="A. Example" poster="p.jpg" description="Bio." />, host);
+    const text = [...root.walk()].find((n) => n.kind === "text" && n.text === "Bio.")!;
+    expect(text.props.width).toBe(detailDescriptionWidth(darkTheme, width, true));
+    expect(text.props.maxLines).toBe(detailDescriptionLines(darkTheme, width));
+  }
+  expect(detailDescriptionWidth(darkTheme, 1920, true)).toBe(1100);
 });
