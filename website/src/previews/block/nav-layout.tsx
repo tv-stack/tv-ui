@@ -1,7 +1,8 @@
 // Live versions of the examples on docs/block/nav-layout.
 import { createSignal } from "solid-js";
-import { Backdrop, Button, Icon, Text, useTheme, useViewport, type Color, type IconData } from "@tv-ui/component";
-import { film, house, search, settings, tv } from "@tv-ui/component/icons";
+import { Backdrop, Button, Focusable, Icon, Text, ThemeProvider, focusFill, useFocusVisible, useTheme, useViewport, type Color, type HostNode, type IconData } from "@tv-ui/component";
+import { film, house, menu, search, settings, tv } from "@tv-ui/component/icons";
+import { navDrawer } from "@tv-ui/block/nav-layout/drawer";
 import { NavLayout, navPageWidth, type NavPosition } from "@tv-ui/block/nav-layout";
 import { NavRailButton, navRail } from "@tv-ui/block/nav-layout/rail";
 import { ContentRail } from "@tv-ui/block/rail";
@@ -89,5 +90,71 @@ export const railFrosted = () => {
       <ContentRail autofocus title="Popular" items={posters} x={theme.spacing.xl} width={width() - 2 * theme.spacing.xl} />
       <ContentRail title="New" items={posters} x={theme.spacing.xl} width={width() - 2 * theme.spacing.xl} />
     </NavLayout>
+  );
+};
+
+/** A square button with one icon: no fill at rest, the theme's focus fill when focused. */
+const IconButton = (props: { icon: IconData; label: string; onPress?: () => void; ref?: (n: HostNode) => void }) => {
+  const theme = useTheme();
+  const shown = useFocusVisible();
+  const [focused, setFocused] = createSignal(false);
+  const side = theme.typography.md.lineHeight + 2 * theme.spacing.xs;
+  return (
+    <Focusable
+      ref={(n: HostNode) => props.ref?.(n)}
+      label={props.label}
+      onPress={() => props.onPress?.()}
+      onFocusChange={setFocused}
+      style={{ width: side, height: side, direction: "row", justify: "center", align: "center", color: "#00000000", radius: theme.radius.md, $focus: { color: focusFill(theme).fill } }}
+    >
+      <Icon icon={props.icon} size="md" color={focused() && shown() ? focusFill(theme).ink : theme.colors.foreground} />
+    </Focusable>
+  );
+};
+
+const tabs = sections.filter((s) => s.id !== "search");
+
+export const fixedBar = () => {
+  const theme = useTheme();
+  const viewport = useViewport();
+  const [active, setActive] = createSignal("home");
+  const width = () => viewport().width - 2 * theme.spacing.xl;
+  return (
+    <NavLayout
+      items={tabs}
+      active={active()}
+      onActivate={setActive}
+      endAt="edge"
+      start={<Text fontSize={theme.typography.lg.fontSize} color={theme.colors.foreground}>OTT</Text>}
+      end={[<IconButton icon={search} label="Search" />, <IconButton icon={settings} label="Settings" />]}
+    >
+      <ContentRail autofocus title="Popular" items={posters} x={theme.spacing.xl} width={width()} />
+      <ContentRail title="New" items={posters} x={theme.spacing.xl} width={width()} />
+      <ContentRail title="Top rated" items={posters} x={theme.spacing.xl} width={width()} />
+    </NavLayout>
+  );
+};
+
+const drawer = navDrawer({ menuButton: (p) => <IconButton icon={menu} label={p.label} onPress={p.onPress} ref={p.ref} /> });
+
+export const drawerUsage = () => {
+  const theme = useTheme();
+  // The preview's stage is 1920 wide: a theme whose side inset is a phone's makes it narrow, as a phone held upright is.
+  const phone = { ...theme, spacing: { ...theme.spacing, lg: 80, narrow: theme.spacing.lg } };
+  const [active, setActive] = createSignal("home");
+  return (
+    <ThemeProvider theme={phone}>
+      <NavLayout
+        drawer={drawer}
+        items={railSections.filter((s) => s.id !== "search")}
+        active={active()}
+        onActivate={setActive}
+        start={<Text fontSize={theme.typography.lg.fontSize} color={theme.colors.foreground}>OTT</Text>}
+        end={[<IconButton icon={search} label="Search" />, <IconButton icon={settings} label="Settings" />]}
+      >
+        <ContentRail autofocus title="Popular" items={posters} x={theme.spacing.lg} />
+        <ContentRail title="New" items={posters} x={theme.spacing.lg} />
+      </NavLayout>
+    </ThemeProvider>
   );
 };

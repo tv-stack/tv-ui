@@ -552,3 +552,22 @@ Backspace and focuses the page's List, which lands where the focus was. The rail
 it (`onFocusWithin`); choosing another section closes it and leaves the focus for that section's screen. A click
 on the toggle that brings the focus into the rail opens it (the turn the focus arrived in), and the scrim's
 `onPointerDown` takes the press, so nothing behind is pressed. Specs: "nav rail: …" in `test/features.tsx`.
+
+## A menu bar fixed at the top, and a drawer on a phone
+
+`NavLayout` at the top keeps its bar fixed over the page by default (`fixed`; `fixed={false}` makes it the
+page's first row again). The same two-`FocusScope` pattern as the rail, along the other axis: the page's scope
+takes the Up its first row did not and focuses the bar's list (`navRef`), the bar's scope takes Down and
+focuses the page's List, which lands where the focus was. The page starts with a box as tall as the bar
+(`topNavHeight(theme)`), marked `skipFocus` (`{...({ skipFocus: true } as object)}`) so @solidtv/solid's arrows
+pass it, and the bar's height is added to the start of `scrollMargin`. The bar's fill (`colors.background`, or
+NavLayout's `backdrop`) shows once the page's `listState` offset is above 0, heard through `onScroll`.
+`endAt="edge"` puts `end` in a list of its own at the bar's right edge: one List of the bar's width holds the
+wordmark (`skipFocus`), the tabs' List, a `grow` box (`skipFocus`) and the end's List; a List's own `grow` and
+`justify` are not honored by every adapter, a Box's `grow` is. `drawer={navDrawer()}`
+(`@tv-ui/block/nav-layout/drawer`) swaps the bar on a narrow stage (`isNarrow`) for `start`, `end` and a menu
+button, and puts the items in the styled `Sheet` from the left: its rows and its empty space take their own
+presses (`onPointerDown` true), so a tap that does not move presses a row and a swipe of 64 px to the left
+closes it; the Sheet's Back and press outside close it too. A taken press makes the browser's click after it
+ignored for a moment under adapter-solidtv (`suppressClick`), so a spec taps again only after a key. Specs:
+"nav layout: …" and "nav drawer: …" in `test/features.tsx`.

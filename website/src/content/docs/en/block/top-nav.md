@@ -52,6 +52,7 @@ Put it in a vertical `List` with the screen's content so Down leaves the bar and
 | `activateOnFocus` | `boolean` | `false` | Switches section as soon as a tab takes focus. |
 | `start` | `Element` | | Drawn before the tabs, not focusable: a wordmark. |
 | `end` | `Element` | | Drawn after the tabs, in the same row: focusables here join the tabs. |
+| `endAt` | `"tabs" \| "edge"` | `"tabs"` | Where `end` sits: right after the tabs, or against the bar's right edge (less its side inset), in a list of its own that Right from the last tab reaches. |
 | `width` | `number` | the stage's width | `useViewport()`: 1920 on a TV, the window's on a desktop app that grows its stage. |
 
 ## Variants
@@ -71,6 +72,8 @@ Put it in a vertical `List` with the screen's content so Down leaves the bar and
 ## Focus and remote keys
 
 - **Left / Right** move between tabs (and into `end`); disabled tabs are skipped.
+
+`topNavHeight(theme)` is the bar's height: one `md` tab and `spacing.sm` above and below it.
 - **Enter** calls `onActivate`.
 - Entering the bar from below focuses the current tab.
 

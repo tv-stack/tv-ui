@@ -51,6 +51,21 @@ export function layout(node: ElementNode, absX: number, absY: number): void {
   let offset = vertical ? padTop : padLeft;
   const crossStart = vertical ? padLeft : padTop;
   const crossBox = (vertical ? node.width : node.height) - (vertical ? padLeft + padRight : padTop + padBottom);
+  // A child with `flexGrow` takes its share of the line's free space, as the renderer's flex does.
+  const main = vertical ? node.height : node.width;
+  const kids = node.children.filter((c): c is ElementNode => c instanceof ElementNode);
+  const growth = node.display === "flex" ? kids.reduce((sum, c) => sum + (Number(c.flexGrow) || 0), 0) : 0;
+  if (growth > 0 && main > 0) {
+    const used = kids.reduce((sum, c) => sum + (Number(c.flexGrow) ? 0 : ((vertical ? c.height : c.width) || 0)), 0) + (node.gap ?? 0) * Math.max(0, kids.length - 1);
+    const free = Math.max(0, main - (vertical ? padTop + padBottom : padLeft + padRight) - used);
+    for (const c of kids) {
+      const g = Number(c.flexGrow) || 0;
+      if (g > 0) {
+        if (vertical) c.height = (free * g) / growth;
+        else c.width = (free * g) / growth;
+      }
+    }
+  }
   for (const child of node.children) {
     if (!(child instanceof ElementNode)) continue;
     if (node.display === "flex") {

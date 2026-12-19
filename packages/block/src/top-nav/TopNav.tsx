@@ -1,6 +1,6 @@
 import { For, Show, omit, type Element } from "solid-js";
 import { isNarrow, sideInset } from "@tv-ui/core";
-import { Box, Focusable, List, Text, useTheme, useViewport, type ListProps, type OmitProps } from "@tv-ui/component";
+import { Box, Focusable, List, Text, useTheme, useViewport, type ListProps, type OmitProps, type ThemeTokens } from "@tv-ui/component";
 import { lineOf, rowStyle, textOf, useRowFocus } from "../shared/style";
 import { navIcon, type NavItem } from "../shared/nav";
 
@@ -18,9 +18,18 @@ export interface TopNavProps extends OmitProps<ListProps, "children" | "orientat
   start?: Element;
   /** Drawn at the end of the bar, after the tabs: put focusables here (a profile button) and they join the row. */
   end?: Element;
+  /**
+   * Where `end` sits: right after the tabs (`"tabs"`), or against the bar's right edge, less its side
+   * inset (`"edge"`: a search and a settings button apart from the menu). Either way Right from the last
+   * tab goes on to them. Default `"tabs"`.
+   */
+  endAt?: "tabs" | "edge";
   /** Default: The stage's width (`useViewport`): 1920 on a TV. */
   width?: number;
 }
+
+/** The height of a {@link TopNav}: an `md` tab and `spacing.sm` above and below it. */
+export const topNavHeight = (theme: ThemeTokens): number => lineOf(theme, "md") + 2 * theme.spacing.xs + 2 * theme.spacing.sm;
 
 /**
  * A horizontal menu bar for the top of a screen: tabs that take focus with the theme's focus fill (`focus.buttons`),
@@ -31,43 +40,74 @@ export interface TopNavProps extends OmitProps<ListProps, "children" | "orientat
 export function TopNav(props: TopNavProps) {
   const theme = useTheme();
   const viewport = useViewport();
-  const rest = omit(props, "items", "active", "onActivate", "activateOnFocus", "start", "end", "width");
+  const rest = omit(props, "items", "active", "onActivate", "activateOnFocus", "start", "end", "endAt", "width");
   const text = textOf(theme, "md");
   const tabHeight = lineOf(theme, "md") + 2 * theme.spacing.xs;
   const activeIndex = () => Math.max(0, props.items.findIndex((i) => i.id === props.active));
   // On a phone held upright the bar keeps its tabs closer, so a menu of four or five fits the width.
   const narrow = () => isNarrow(theme, viewport().width);
+  const gap = () => (narrow() ? theme.spacing.md : theme.spacing.lg);
+  const width = () => props.width ?? viewport().width;
+  const inset = () => sideInset(theme, viewport().width);
+  const tabs = (end?: Element) => (
+    <List gap={theme.spacing.xs} height={tabHeight} selected={activeIndex()} {...rest} orientation="horizontal">
+      <For each={props.items}>
+        {(item) => {
+          const active = () => item.id === props.active;
+          const look = useRowFocus(theme);
+          const ink = () => look.ink(active() ? theme.colors.foreground : theme.colors.mutedForeground);
+          const Glyph = navIcon(item);
+          return (
+            <Focusable
+              style={rowStyle(theme, { padding: [0, narrow() ? theme.spacing.sm : theme.spacing.md], height: tabHeight, direction: "row", align: "center", gap: theme.spacing.sm }, active() ? theme.colors.secondary : "#00000000")}
+              disabled={item.disabled}
+              label={active() ? `${item.label}, current` : item.label}
+              onPress={() => props.onActivate?.(item.id)}
+              onFocusChange={(focused) => {
+                look.focus(focused);
+                if (focused && props.activateOnFocus) props.onActivate?.(item.id);
+              }}
+            >
+              {Glyph && <Glyph color={ink()} size={text.fontSize!} />}
+              <Text {...text} color={ink()}>
+                {item.label}
+              </Text>
+            </Focusable>
+          );
+        }}
+      </For>
+      {end}
+    </List>
+  );
+  // Not a stop for the arrows (`skipFocus` under @solidtv/solid).
+  const skip = { skipFocus: true } as object;
   return (
-    <Box direction="row" align="center" gap={narrow() ? theme.spacing.md : theme.spacing.lg} width={props.width ?? viewport().width} height={tabHeight + 2 * theme.spacing.sm} padding={[0, sideInset(theme, viewport().width)]}>
-      <Show when={props.start}>{props.start}</Show>
-      <List gap={theme.spacing.xs} height={tabHeight} selected={activeIndex()} {...rest} orientation="horizontal">
-        <For each={props.items}>
-          {(item) => {
-            const active = () => item.id === props.active;
-            const look = useRowFocus(theme);
-            const ink = () => look.ink(active() ? theme.colors.foreground : theme.colors.mutedForeground);
-            const Glyph = navIcon(item);
-            return (
-              <Focusable
-                style={rowStyle(theme, { padding: [0, narrow() ? theme.spacing.sm : theme.spacing.md], height: tabHeight, direction: "row", align: "center", gap: theme.spacing.sm }, active() ? theme.colors.secondary : "#00000000")}
-                disabled={item.disabled}
-                label={active() ? `${item.label}, current` : item.label}
-                onPress={() => props.onActivate?.(item.id)}
-                onFocusChange={(focused) => {
-                  look.focus(focused);
-                  if (focused && props.activateOnFocus) props.onActivate?.(item.id);
-                }}
-              >
-                {Glyph && <Glyph color={ink()} size={text.fontSize!} />}
-                <Text {...text} color={ink()}>
-                  {item.label}
-                </Text>
-              </Focusable>
-            );
-          }}
-        </For>
-        {props.end}
-      </List>
-    </Box>
+    <Show
+      when={props.endAt === "edge"}
+      fallback={
+        <Box direction="row" align="center" gap={gap()} width={width()} height={topNavHeight(theme)} padding={[0, inset()]}>
+          <Show when={props.start}>{props.start}</Show>
+          {tabs(props.end)}
+        </Box>
+      }
+    >
+      {/* The end at the edge: one row of the bar's width, the wordmark, the tabs, a box that takes the room between, and the end's own list. Right from the last tab goes on to it. */}
+      <Box width={width()} height={topNavHeight(theme)} padding={[0, inset()]} direction="row" align="center">
+        <List orientation="horizontal" width={width() - 2 * inset()} height={tabHeight} align="center" gap={gap()} selected={props.start ? 1 : 0} scroll="none">
+          <Show when={props.start}>
+            <Box direction="row" align="center" height={tabHeight} {...skip}>
+              {props.start}
+            </Box>
+          </Show>
+          {tabs()}
+          <Box grow={1} height={tabHeight} {...skip} />
+          <Show when={props.end}>
+            <List orientation="horizontal" gap={theme.spacing.xs} height={tabHeight}>
+              {props.end}
+            </List>
+          </Show>
+        </List>
+      </Box>
+    </Show>
   );
 }

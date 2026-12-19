@@ -35,7 +35,7 @@ import { NavLayout, navPageWidth } from "@tv-ui/block/nav-layout";
 </NavLayout>;
 ```
 
-At the top, the bar is the page's first row and scrolls away with it. On the left, the menu stays and the page scrolls in its own column, `navPageWidth("left", stage.width)` wide (the stage's width less the collapsed menu, 112). Give the page's rows that width:
+At the top, the bar stays fixed over the page while it scrolls (`fixed`, the default; `fixed={false}` makes it the page's first row, which scrolls away with it). On the left, the menu stays and the page scrolls in its own column, `navPageWidth("left", stage.width)` wide (the stage's width less the collapsed menu, 112). Give the page's rows that width:
 
 ```tsx
 const width = navPageWidth(position(), stage.width);
@@ -57,6 +57,10 @@ const width = navPageWidth(position(), stage.width);
 | `scrollBar` | `ScrollBarFeature` | the app's default bar | The page's scroll bar, for the pointer. |
 | `scrollMargin` | `number \| { start?: number; end?: number }` | | The room the page keeps above (`start`) and below (`end`) the focused row as the remote scrolls it: a peek of the next row, room for a rail's title. Needs the adapter's `scrollMargin` extension. See [Scroll margins](/base/list#scroll-margins). |
 | `rail` | `NavRailFeature` | | On the left, a rail that opens over the page: `navRail()`. See [Rail over the page](#rail-over-the-page). |
+| `fixed` | `boolean` | `true` | At the top: the bar stays at the top of the screen while the page scrolls under it. `false`: it is the page's first row and scrolls away. See [Fixed bar](#fixed-bar). |
+| `backdrop` | `(props: NavBarBackdropProps) => Element` | | The fixed bar's fill once the page has left its top: `Backdrop` for a frosted bar. Default a `colors.background` fill. |
+| `endAt` | `"tabs" \| "edge"` | `"tabs"` | At the top, where `end` sits: right after the tabs, or against the bar's right edge. |
+| `drawer` | `NavDrawerFeature` | | At the top on a narrow stage (a phone held upright): `navDrawer()`, the items in a drawer from the left behind a menu button. See [Drawer on a phone](#drawer-on-a-phone). |
 | `children` | `Element` | | The page's rows. |
 | `first` | `(bar: Element \| undefined) => Element` | | The page's first row, handed the bar to draw over itself: a [HeroBanner](/blocks/hero)'s `header`, so its picture runs up under the menu. On the left the menu is not in the page, and it is handed `undefined`. |
 
@@ -114,16 +118,93 @@ const rail = navRail({
 | `collapseLabel` | `string` | `"Collapse menu"` | The toggle's label while open, and the scrim's. |
 | `backdrop` | `(props) => Element` | | `Backdrop`: a frosted rail (above). |
 
+## Fixed bar
+
+At the top the bar is fixed by default: it is drawn over the page, which starts with a box as tall as the bar (handed to `first` in the bar's place, so a [HeroBanner](/blocks/hero)'s picture still runs up under it), and the rows scroll under it.
+
+<tv-preview name="block/nav-layout/fixedBar"></tv-preview>
+
+```tsx
+<NavLayout
+  items={[
+    { id: "home", label: "Home" },
+    { id: "movies", label: "Movies" },
+  ]}
+  active="home"
+  onActivate={showSection}
+  start={<Wordmark />}
+  endAt="edge"
+  end={[
+    <IconButton icon={search} label="Search" onPress={openSearch} />,
+    <IconButton icon={settings} label="Settings" onPress={openSettings} />,
+  ]}
+>
+  <ContentRail autofocus title="Popular" items={popular} x={64} />
+</NavLayout>;
+```
+
+- Up from the page's first row goes to the bar, on the current tab; Down goes back where the focus was in the page. Needs the adapter's `focusScope` extension (`@tv-ui/app`'s starts turn it on): the page and the bar are each a `FocusScope`.
+- While the page is at its top the bar is clear. Once it has scrolled (the adapter's `onScroll` and `listState`, which the `reveal` extension adds) the bar takes a fill, `colors.background`, over the theme's `motion`, so the rows that pass under it do not show through its labels. Without those hooks the fill always shows.
+- `backdrop={Backdrop}` (from `@tv-ui/component/backdrop`, with the adapter's `backdrop` extension) makes that fill a blur of the page behind the bar with the theme's tint; where the GPU cannot blur it is `surface`. Leave it out on a TV.
+- The bar's height is added to the start of `scrollMargin` (with the adapter's `scrollMargin` extension), so the focused row rests clear of the bar.
+- `endAt="edge"` puts `end` against the bar's right edge (less the side inset) in a list of its own: icon buttons apart from the tabs. Right from the last tab goes on to them.
+- `fixed={false}` gives the bar of before: the page's first row, scrolled away with it.
+
+## Drawer on a phone
+
+`drawer={navDrawer()}` (from `@tv-ui/block/nav-layout/drawer`, opt-in: a layout without it carries none of its code) changes the bar on a narrow stage, a phone held upright (`isNarrow` from `@tv-ui/core`): the tabs go into a drawer, and the bar shows `start` on the left and, at its right edge, `end` then a menu button, the last one at the edge. On a wider stage and on a TV the bar keeps its tabs.
+
+<tv-preview name="block/nav-layout/drawerUsage"></tv-preview>
+
+```tsx
+import { navDrawer } from "@tv-ui/block/nav-layout/drawer";
+
+const drawer = navDrawer({
+  menuLabel: "Menu",
+  closeLabel: "Close menu",
+  menuButton: (p) => <IconButton icon={menu} {...p} />,
+});
+
+<NavLayout
+  drawer={drawer}
+  items={sections}
+  active={section()}
+  onActivate={showSection}
+  start={<Wordmark />}
+  end={[
+    <IconButton icon={search} label="Search" onPress={openSearch} />,
+    <IconButton icon={settings} label="Settings" onPress={openSettings} />,
+  ]}
+>
+  …
+</NavLayout>;
+```
+
+- The menu button opens the drawer: the styled [Sheet](/components/sheet) from the left (`side="left"`, the theme's `motion.sheet`, its scrim), with the items as rows (an item's `icon` before its label), the current one in `colors.secondary`, the focus on it, the focused one in the theme's focus fill (no ring, no scale).
+- A tap or OK on an item calls `onActivate` and closes the drawer. A tap on the scrim, a swipe to the left over the drawer, Back and Escape close it and give the focus back to the menu button; the tap on the scrim presses nothing behind it.
+- Up and Down move along the items; the arrows stay in the drawer while it is open.
+- `menuButton` draws the button the way the app draws its others (it is handed `label`, `onPress`, `ref`); without it the kit's `menu` icon in a square as tall as a tab.
+- `backdrop: Backdrop` draws the drawer as a blur of the page behind it; where the GPU cannot, it is `surface`.
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `menuLabel` | `string` | `"Menu"` | The menu button's label. A getter follows a language switch. |
+| `closeLabel` | `string` | `"Close menu"` | The label of the drawer's empty space. |
+| `width` | `number` | 80% of the stage, at most 640 | The drawer's width. |
+| `header` | `() => Element` | | Drawn above the items: a wordmark. |
+| `menuButton` | `(props: NavMenuButtonProps) => Element` | the `menu` icon | The menu button. |
+| `backdrop` | `(props) => Element` | | `Backdrop`: a frosted drawer. |
+
 ## Focus and remote keys
 
-- **Top**: Up from the first row goes to the bar, Down from the bar comes back; Left and Right move along the tabs and on to `end`.
+- **Top**: Up from the first row goes to the bar, Down from the bar comes back (to where the focus was, with the fixed bar); Left and Right move along the tabs and on to `end`. On a phone with `drawer`, Left and Right move along `end` and the menu button.
 - **Left**: Left from the content's first column opens the menu (it widens to show the labels and pushes the page aside), Right goes back to the content; Up and Down move along the items and on to `end`, which keeps the menu open.
 - **Left, with `rail`**: Left from the content's first column opens the rail over the page on the current item; Up and Down move along the items, on to `end` and to the toggle; Right, Back or the toggle close it and give the focus back to the page.
 - The page scrolls with the focus and ends with the screen's side inset (`sideInset` from `@tv-ui/core`: `spacing.xl` at 1920 wide, `lg` on a tablet, `spacing.narrow`, 16 CSS px, on a phone) below its last row. With `scrollMargin` the focused row stops that far from the screen's top and bottom: `scrollMargin={{ start: 96, end: 160 }}` keeps the row above's last line and a peek of the row below in view.
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, the menu's items and the page's rows take hover and clicks as they do alone; the wheel and the app's default scroll bar scroll the page. With `rail`, the toggle opens and closes the rail, the scrim over the page closes it (and presses nothing behind), and its rows show the hover ring, the press fade and the pointer cursor.
+With [`usePointer`](/base/pointer) running, the menu's items and the page's rows take hover and clicks as they do alone; the wheel and the app's default scroll bar scroll the page. Over the fixed bar a click or a tap presses the bar's control, never the row under it. With `drawer`, a tap on the menu button opens the drawer, a tap on an item chooses it, and a tap on the scrim or a swipe to the left closes it. With `rail`, the toggle opens and closes the rail, the scrim over the page closes it (and presses nothing behind), and its rows show the hover ring, the press fade and the pointer cursor.
 
 ## Accessibility
 
@@ -131,4 +212,4 @@ The menu's items announce their label, and the current one adds "current", in bo
 
 ## Theme tokens
 
-Those of [TopNav](/blocks/top-nav) and [SideNav](/blocks/side-nav), plus `spacing.md` and `spacing.xl`.
+Those of [TopNav](/blocks/top-nav) and [SideNav](/blocks/side-nav), plus `spacing.md` and `spacing.xl`; the fixed bar's fill is `colors.background`, the drawer's `colors.surface` and its scrim the [Sheet](/components/sheet)'s.
