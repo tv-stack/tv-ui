@@ -9,7 +9,7 @@
 //
 // A function whose source becomes a string (`"(" + main + ")()"` for a worker, `String(f)`, `f.toString()`,
 // a template) runs where nothing of the script is: Babel's helpers (`_slicedToArray`...) would be missing
-// there, and every image of @tv-stack/renderer is decoded in such a worker. Those functions keep their own
+// there, and every image of @js-stack/renderer is decoded in such a worker. Those functions keep their own
 // text, untouched: that browser runs it, only without the speed-up.
 //
 // It also gives the page what that browser misses, so an app's TV package is its build alone:

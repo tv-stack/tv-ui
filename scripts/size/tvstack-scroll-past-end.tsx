@@ -1,6 +1,6 @@
 // vs: tvstack-fixed-focus
 // The tvstack fixed-focus app with scrolling past the end (a list with `fixedFocus` and `scrollPastEnd` runs on until its last child sits at the fixed place): what the extension adds over fixed focus alone.
-import { createRenderer } from "@tv-stack/renderer";
+import { createRenderer } from "@js-stack/renderer";
 import { render } from "@tv-ui/adapter-tvstack";
 import { scrollPastEnd } from "@tv-ui/adapter-tvstack/scroll-past-end";
 import { Input } from "@tv-ui/component";

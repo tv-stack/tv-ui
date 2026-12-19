@@ -7,7 +7,7 @@
 // Event-driven: it runs once per focus change and per list move, never per frame on its own.
 // Opt-in: `render(app, renderer, { extensions: [fixedFocus] })`, from `@tv-ui/adapter-tvstack/fixed-focus`.
 // Without it, `fixedFocus` is ignored (the list scrolls as its `scroll` says) and no place is reported.
-import type { Node } from "@tv-stack/renderer";
+import type { Node } from "@js-stack/renderer";
 import type { FocusPlace, HostAdapter, HostAdapterExtension } from "@tv-ui/base";
 import { call as kitCall, contains, internalOf, metas, startOf, type Meta, type TvStackInternal } from "./kit";
 import { maskSlides } from "./mask-slide";

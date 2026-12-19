@@ -59,6 +59,6 @@ Token tùy chọn `backdrop` của theme: `{ blur?, tint?, scrim? }`. `scrim` l�
 
 ## Khi nào nó lùi về màu đặc
 
-Box vẽ `color` thay vào, vĩnh viễn, khi GPU không vẽ được vào texture, khi ba lần làm mờ đầu tiên đều mất hơn 8 ms, hoặc với `subpixel` của `@tv-stack/renderer`. Trên TV, truyền `enabled={false}`: GPU của TV trình chiếu canvas thay đổi đủ chậm để việc làm mờ không đáng ở đó.
+Box vẽ `color` thay vào, vĩnh viễn, khi GPU không vẽ được vào texture, khi ba lần làm mờ đầu tiên đều mất hơn 8 ms, hoặc với `subpixel` của `@js-stack/renderer`. Trên TV, truyền `enabled={false}`: GPU của TV trình chiếu canvas thay đổi đủ chậm để việc làm mờ không đáng ở đó.
 
 Trên `@tv-ui/adapter-tvstack` các quad phía sau box được vẽ lại vào một texture nhỏ trước khung hình; trên `@tv-ui/adapter-solidtv` phần canvas dưới box được sao chép ngay lúc box được vẽ, rồi giảm một nửa cho đến khi đủ nhỏ. Cả hai cho cùng một hình.

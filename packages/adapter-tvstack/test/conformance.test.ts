@@ -1,6 +1,6 @@
 import { vi } from "vitest";
 import { flush } from "solid-js";
-import type { Node } from "@tv-stack/renderer";
+import type { Node } from "@js-stack/renderer";
 import { numberToColor } from "@tv-ui/core";
 import type { HostKeyEvent } from "@tv-ui/base";
 import { runConformance, type ProbeNode, type ProbeStyleKey } from "../../../test/conformance";

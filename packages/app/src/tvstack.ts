@@ -1,9 +1,9 @@
-// The app's start on @tv-ui/adapter-tvstack: @tv-stack/renderer on the stage (./stage), the theme's
+// The app's start on @tv-ui/adapter-tvstack: @js-stack/renderer on the stage (./stage), the theme's
 // font, the pointer and the browser setup. One call:
 //
 //   const { render } = await startTvStack();
 //   render(() => <AppFrame><Home /></AppFrame>);
-import { createRenderer, type Renderer, type RendererOptions } from "@tv-stack/renderer";
+import { createRenderer, type Renderer, type RendererOptions } from "@js-stack/renderer";
 import { render as renderTvStack, type TvStackOptions } from "@tv-ui/adapter-tvstack";
 import { focusScope } from "@tv-ui/adapter-tvstack/focus-scope";
 import { hover } from "@tv-ui/adapter-tvstack/hover";
@@ -71,7 +71,7 @@ export interface TvStackStartOptions {
   /** The adapter's own options (announcer, animate, scrollDuration). */
   adapter?: Omit<TvStackOptions, "fontFamily">;
   /**
-   * @tv-stack/renderer's own options (budgets, workers). The stage's size, ratio and canvas are the start's.
+   * @js-stack/renderer's own options (budgets, workers). The stage's size, ratio and canvas are the start's.
    * On a phone or a tablet (`isTouch`) pictures go up {@link PHONE_UPLOAD_BYTES} a frame, a larger one in
    * bands (`uploadByteBudget`), and in WebKit text lines are drawn in memory (`textInMemory`), unless these
    * set them.
@@ -91,7 +91,7 @@ export interface TvStackStartOptions {
 }
 
 /**
- * Starts @tv-stack/renderer for the app's stage, its canvas covering the window, and loads the font.
+ * Starts @js-stack/renderer for the app's stage, its canvas covering the window, and loads the font.
  * Resolves to `render`, which mounts the app with the pointer and the browser setup, and the renderer.
  */
 export async function startTvStack(options: TvStackStartOptions = {}) {

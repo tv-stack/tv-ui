@@ -8,7 +8,7 @@ import { Button } from "@tv-ui/base";
 import { CardGrid } from "@tv-ui/block/grid";
 import { ContentRail } from "@tv-ui/block/rail";
 import { kitChildren, metaOf } from "../src";
-import type { Node } from "@tv-stack/renderer";
+import type { Node } from "@js-stack/renderer";
 import { mount, type Harness } from "./harness";
 
 const key = (k: string) => ({ key: k, shift: false, ctrl: false, alt: false, meta: false, repeat: false });

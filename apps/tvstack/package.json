@@ -1,7 +1,7 @@
 {
   "name": "tvstack-example",
   "private": true,
-  "description": "A small screen of @tv-ui/block and @tv-ui/component drawn by @tv-stack/renderer through @tv-ui/adapter-tvstack: to check the adapter by eye. Placeholder images only.",
+  "description": "A small screen of @tv-ui/block and @tv-ui/component drawn by @js-stack/renderer through @tv-ui/adapter-tvstack: to check the adapter by eye. Placeholder images only.",
   "type": "module",
   "scripts": {
     "dev": "vite --port 5175",
@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@solidjs/universal": "^2.0.5",
-    "@tv-stack/renderer": "workspace:*",
+    "@js-stack/renderer": "workspace:*",
     "@tv-ui/adapter-tvstack": "workspace:*",
     "@tv-ui/app": "workspace:*",
     "@tv-ui/block": "workspace:*",

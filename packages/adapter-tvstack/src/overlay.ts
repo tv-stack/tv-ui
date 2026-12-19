@@ -2,7 +2,7 @@
 // the stage. Opt-in, as under adapter-solidtv: `render(app, renderer, { extensions: [overlay] })`,
 // from `@tv-ui/adapter-tvstack/overlay`.
 import { onCleanup, untrack, type Element } from "solid-js";
-import { insert } from "@tv-stack/renderer/solid";
+import { insert } from "@js-stack/renderer/solid";
 import type { HostAdapterExtension, HostLayout, OverlayProps } from "@tv-ui/base";
 import { KitNode, call, internalOf, metas } from "./kit";
 import { microtask } from "@tv-ui/core";

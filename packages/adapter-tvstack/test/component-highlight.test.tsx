@@ -6,7 +6,7 @@ import { motion } from "../src/motion";
 import { mount } from "./harness";
 
 describe("adapter-tvstack Highlight", () => {
-  test("renders all 7 types on @tv-stack/renderer nodes", async () => {
+  test("renders all 7 types on @js-stack/renderer nodes", async () => {
     for (const type of HIGHLIGHT_TYPES) {
       const { root, dispose } = await mount(() => (
         <Highlight type={type} animated={false}>

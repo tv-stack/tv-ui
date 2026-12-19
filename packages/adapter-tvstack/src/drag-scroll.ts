@@ -7,7 +7,7 @@
 // without moves through the `scroll` extension's `scrollTo`, which the keys and the reveal go on from. Opt-in, on top of `scroll`:
 // `render(app, renderer, { extensions: [scroll, dragScroll] })`, from `@tv-ui/adapter-tvstack/drag-scroll`.
 // Nothing runs until a pointer presses: no key does more than stop a glide.
-import type { Node } from "@tv-stack/renderer";
+import type { Node } from "@js-stack/renderer";
 import {
   canScroll,
   dragAxis,
