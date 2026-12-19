@@ -102,8 +102,8 @@ export interface KeyboardLook {
   /** The text of a key that names an action (Space, Delete, ?123). Default `fontSize * 0.75`. */
   actionFontSize?: number;
   /**
-   * The text of a tone key (a `mark` key with `tone`: sắc, huyền, hỏi, ngã, nặng), whose label is a
-   * letter with its tone, taller than a plain letter. Default `actionFontSize * 0.75`.
+   * The text of a tone key (a `mark` key with `tone`: sắc, huyền, hỏi, ngã, nặng), whose label is its
+   * mark alone on a dotted circle, as large as a letter key's. Default `fontSize`.
    */
   toneFontSize?: number;
   /** Default `"#fafafaff"`. */
@@ -441,7 +441,7 @@ export function Keyboard(props: KeyboardProps): Element {
     const color = () => (active() ? (look().activeTextColor ?? "#171717ff") : (look().textColor ?? "#fafafaff"));
     const actionSize = () => look().actionFontSize ?? Math.round((look().fontSize ?? 28) * 0.75);
     const tone = a.type === "mark" && !!a.tone;
-    const fontSize = () => (character ? (look().fontSize ?? 28) : tone ? (look().toneFontSize ?? Math.round(actionSize() * 0.75)) : actionSize());
+    const fontSize = () => (character ? (look().fontSize ?? 28) : tone ? (look().toneFontSize ?? look().fontSize ?? 28) : actionSize());
     // Read once, as the key is made: the first key on mount, or the key nearest the one that had focus.
     const autofocus = untrack(() => {
       const at = pending ?? (props.autofocus && rects() === initial ? firstKey(geometry()) : null);
