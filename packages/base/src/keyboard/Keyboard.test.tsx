@@ -338,11 +338,11 @@ test("icons are opt-in: keyIcon, or a layout made with withKeyIcons, draws them;
   }
 });
 
-test("tone keys: their letter with its tone a step smaller than the action keys' text, or the look's toneFontSize", async () => {
+test("tone keys: their mark on a dotted circle, a step smaller than the action keys' text, or the look's toneFontSize", async () => {
   const texts = (root: Awaited<ReturnType<typeof mount>>["root"], label: string) => root.find((n) => n.kind === "focusable" && n.label === label)!.find((n) => n.kind === "text")!;
   const plain = await mount(() => <Keyboard look={{ fontSize: 40, actionFontSize: 32 }} layouts={[vietnameseLayout]} />);
   const tones = ["Sắc tone", "Huyền tone", "Hỏi tone", "Ngã tone", "Nặng tone"];
-  expect(tones.map((l) => texts(plain.root, l).props.children)).toEqual(["á", "à", "ả", "ã", "ạ"]);
+  expect(tones.map((l) => texts(plain.root, l).props.children)).toEqual(["\u25cc\u0301", "\u25cc\u0300", "\u25cc\u0309", "\u25cc\u0303", "\u25cc\u0323"]);
   for (const l of tones) expect(texts(plain.root, l).props.fontSize).toBe(24);
   expect(texts(plain.root, "Delete").props.fontSize).toBe(32);
   expect(texts(plain.root, "a").props.fontSize).toBe(40);

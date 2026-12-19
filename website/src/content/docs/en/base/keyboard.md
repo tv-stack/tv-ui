@@ -252,7 +252,7 @@ Every [Box](/base/host#box) prop except `children`, `width` and `height` (the ke
 | `gap` | `8` | Between keys and rows. |
 | `radius` | `8` | Key corners. |
 | `fontFamily`, `fontSize`, `actionFontSize` | the default font, `28`, `fontSize * 0.75` | Character keys, other keys. |
-| `toneFontSize` | `actionFontSize * 0.75` | A tone key's text (a `mark` key with `tone`: á à ả ã ạ), taller than a plain letter. |
+| `toneFontSize` | `actionFontSize * 0.75` | A tone key's text (a `mark` key with `tone`: its mark on a dotted circle, ◌́ ◌̀ ◌̉ ◌̃ ◌̣), taller than a plain letter. |
 | `textColor`, `keyColor`, `actionKeyColor` | `#fafafaff`, `#262626ff`, `#404040ff` | The labels, character keys, other keys. |
 | `activeKeyColor`, `activeTextColor` | `#fafafaff`, `#171717ff` | Done, and Shift or Caps lock while on. |
 | `focusTextColor` | unchanged | The text and icon of the focused key, for a `focus` that fills it. |
