@@ -16,13 +16,13 @@ import { reveal } from "@tv-ui/adapter-solidtv/reveal";
 import { scroll } from "@tv-ui/adapter-solidtv/scroll";
 import { dragScroll } from "@tv-ui/adapter-solidtv/drag-scroll";
 import { nearestVisible } from "@tv-ui/adapter-solidtv/focus-entry";
-import { focusVisible } from "@tv-ui/adapter-solidtv/focus-visible";
+import { createFocusVisible } from "@tv-ui/adapter-solidtv/focus-visible";
 import { touch } from "@tv-ui/adapter-solidtv/touch";
 import { truncate } from "@tv-ui/adapter-solidtv/truncate";
 import { overlay } from "@tv-ui/adapter-solidtv/overlay";
 import type { Element } from "solid-js";
 import { appRoot, setupBrowser, type BrowserOptions } from "./browser";
-import { hasTouch, stage as defaultStage, type Stage } from "./stage";
+import { hasTouch, startsWithPointer, stage as defaultStage, type Stage } from "./stage";
 import { globalScope } from "@tv-ui/core";
 
 /** The default extensions, by name: what each one is for is on the `@tv-ui/app` docs page. */
@@ -34,11 +34,12 @@ export type SolidTVDefault = "focusScope" | "reveal" | "hover" | "scroll" | "dra
  * away is scrolled into view; a long grid makes only the rows near the view), `hover`, `scroll` (the
  * scroll bars, the wheel), `dragScroll` (a press or a swipe drags a list), `nearestVisible` (a key into
  * a list the pointer scrolled lands on what shows), `focusVisible` (the focus ring hides while the
- * pointer is in use), `touch` on anything with a touch screen, and `truncate` (text cut by `maxLines`
+ * pointer is in use, and until the first key where `startsWithPointer()`), `touch` on anything with a touch screen, and `truncate` (text cut by `maxLines`
  * keeps every character that fits before the ellipsis), and `overlay` (dialogs, menus and popovers
  * above the app: the exit confirmation of `createNavigation`). A TV runs none of the pointer's.
+ * `pointer`: the focus look starts hidden, as with the pointer in use (default `startsWithPointer()`).
  */
-export function solidTVDefaults(off: readonly SolidTVDefault[] = []): HostAdapterExtension[] {
+export function solidTVDefaults(off: readonly SolidTVDefault[] = [], pointer: boolean = startsWithPointer()): HostAdapterExtension[] {
   const all: [SolidTVDefault, HostAdapterExtension][] = [
     ["focusScope", focusScope],
     ["reveal", reveal],
@@ -46,7 +47,7 @@ export function solidTVDefaults(off: readonly SolidTVDefault[] = []): HostAdapte
     ["scroll", scroll],
     ["dragScroll", dragScroll],
     ["nearestVisible", nearestVisible],
-    ["focusVisible", focusVisible],
+    ["focusVisible", createFocusVisible({ pointer })],
     ["touch", touch],
     ["truncate", truncate],
     ["overlay", overlay],
@@ -118,7 +119,7 @@ export async function startSolidTV(options: SolidTVStartOptions = {}) {
   const family = (options.theme ?? darkTheme).typography.fontFamily;
   Config.rendererOptions = solidTVRendererOptions(stage);
   Config.fontSettings.fontFamily = family;
-  const extensions = [...(options.extensions ?? solidTVDefaults(options.off)), ...(options.add ?? [])];
+  const extensions = [...(options.extensions ?? solidTVDefaults(options.off, options.pointer !== false && startsWithPointer())), ...(options.add ?? [])];
   const created = createRendererWith(extensions, undefined, options.target ?? "app");
   const { renderer } = created;
   registerDefaultShaders(renderer as Parameters<typeof registerDefaultShaders>[0]);

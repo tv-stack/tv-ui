@@ -479,7 +479,15 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   and every component that draws a focus look from its own focus state reads it through
   `useFocusVisible()` (`packages/base/src/host/components.ts`; always `true` without the extension):
   Tabs, Pagination, Sidebar, Rating, Stepper, Menu, Select, the edit menu, OTP Input, Slider, Keyboard,
-  and the styled Input, Number Input, Slider and Carousel. `startSolidTV` turns it on by default (`packages/app/src/solidtv.ts`). Never hide the
+  and the styled Input, Number Input, Slider and Carousel. `startSolidTV` and `startTvStack` turn it on by default (`packages/app/src/solidtv.ts`, `tvstack.ts`). It
+  starts hidden where the app starts with a pointer: `createFocusVisible({ pointer: true })` (the same
+  module; `focusVisible` is `createFocusVisible()`, shown from the start), which the starts pass
+  `startsWithPointer()` (`packages/app/src/stage.ts`: not a TV, and any fine pointer or a touch screen), so a
+  page opened or reloaded with a mouse or a finger never draws the ring of the focus it gives at start
+  (the owner's report: a white focus fill on the hero's first button for the first frames, gone at the first
+  mouse move); the first real key shows it, and a TV shows it from the first frame. `setupBrowser`'s
+  `data-input` starts from the same test. Spec "focus-visible started from the pointer…" in
+  `test/features.tsx` (the probes' `focusVisiblePointer`). Never hide the
   focus by moving it or by a style of your own.
 - The mouse cursor is built into the adapter's pointer (`packages/adapter-solidtv/src/cursor.ts`):
   `pointer` over what a click presses (the node hover marks) — or that Focusable's custom `cursor`

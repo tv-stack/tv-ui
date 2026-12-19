@@ -60,6 +60,7 @@ export const FEATURES = [
   "touch",
   "nearestVisible",
   "focusVisible",
+  "focusVisiblePointer",
   "fixedFocus",
   "scrollPastEnd",
   "scrollMargin",
@@ -89,6 +90,7 @@ export const FEATURE_MODULES: Record<FeatureName, string> = {
   touch: "touch",
   nearestVisible: "focus-entry",
   focusVisible: "focus-visible",
+  focusVisiblePointer: "focus-visible",
   fixedFocus: "fixed-focus",
   scrollPastEnd: "scroll-past-end",
   scrollMargin: "scroll-margin",
@@ -3003,6 +3005,38 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.key("ArrowDown");
       expect(a.focused()).toBe("Row 1");
       expect(a.focusLook(refs.rows[1]!)).toBe(true);
+      expect(a.host().focusVisible!()).toBe(true);
+      cleanup();
+    });
+
+    spec("focus-visible started from the pointer: the focus given at start shows no look until a key, which shows it and moves on", async () => {
+      const refs: HostNode[] = [];
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <List orientation="vertical" gap={0} width={1800} height={2000} scroll="edge">
+            {[0, 1, 2].map((i) => (
+              <Button ref={(n) => (refs[i] = n)} label={`Row ${i}`} y={i * 400} width={1800} height={400} autofocus={i === 0} />
+            ))}
+          </List>
+        </Box>
+      );
+      const a = await mount(ui, ["focusVisiblePointer"]);
+      // The first frame: the focus is given, its look is not.
+      expect(a.focused()).toBe("Row 0");
+      expect(a.focusLook(refs[0]!)).toBe(false);
+      expect(a.host().focusVisible!()).toBe(false);
+      await a.layout();
+      expect(a.focusLook(refs[0]!)).toBe(false);
+      // Focus given later without a key (a screen that opens, a language or theme switch) lands without it too.
+      await a.focus(refs[1]!);
+      expect(a.focusLook(refs[1]!)).toBe(false);
+      // A modifier alone keeps the pointer's mode; a real key shows the look and moves on.
+      await a.key("Shift");
+      expect(a.focusLook(refs[1]!)).toBe(false);
+      await a.key("ArrowDown");
+      const now = refs[Number(a.focused()!.slice(4))]!;
+      expect(now).not.toBe(refs[0]);
+      expect(a.focusLook(now)).toBe(true);
       expect(a.host().focusVisible!()).toBe(true);
       cleanup();
     });
