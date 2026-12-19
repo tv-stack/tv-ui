@@ -1231,7 +1231,11 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   becomes the shown one without being made again), the neighbours drawn just off the stage
   (`pictureSpacing`: inside @tv-stack/renderer's 540-pixel preload margin, so a turn never shows an empty box).
   A picture is a box in the skeleton color with a `HostImage`; zoomed past 1.05 the shown one loads its
-  `zoomSrc` once, over the smaller one.
+  `zoomSrc` once, over the smaller one. A zoom is the box's `scale` (about its middle; its radius divided by
+  it), never a new `width`/`height`: @tv-stack/renderer decodes a picture at its box's size, so a new size each
+  frame was a new picture each frame, drawn as the skeleton until it came (a phone's pinch went grey); scaled,
+  it keeps drawing the one it has and swaps in one at the drawn size only once the zoom rests and it is whole.
+  Spec "a zoom is a scale…" in `picture-viewer.test.tsx`. Never animate a picture's box size; scale it.
 - The fingers and the mouse come through the adapter's opt-in `gestures` extension
   (`HostAdapter.gestureTarget(node, target)`, `HostGestureTarget` and `HostGesturePointer` in
   `packages/base/src/host/types.ts`; each adapter's `src/gestures.ts`): every pointer that presses the box where
