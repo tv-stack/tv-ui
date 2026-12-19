@@ -107,7 +107,9 @@ Not every app wants these, so they are subpaths an app imports, never defaults:
 - **Back button** (`@tv-ui/app/back-button`): `<BackButton nav={nav} label={t("back")} />` after the
   page of a screen with no menu bar (a title's page), in a box that does not scroll. It shows only
   where the app starts with a pointer, never on a TV, and the remote never stops on it; a press goes
-  `backOrHome` (back a screen, or the first screen on a page opened directly). Docs `back.md`; size
+  `backOrHome` (back a screen, or the first screen on a page opened directly). It slides up out of
+  the stage while the page beside it scrolls down and comes back on a scroll up or at the top
+  (`hideOnScroll`, default on; 12 CSS pixels each way, 180 ms). Docs `back.md`; size
   app `app-back-button`, the only one allowed to hold it (`APP_BACK_BUTTON`).
 - **Live resize** (`@tv-ui/app/viewport`): `createViewport()`, called inside the app, makes the stage
   follow the window and its pixel ratio with no reload. The start gets `add: [liveViewport]` (from
