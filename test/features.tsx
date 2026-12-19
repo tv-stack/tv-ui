@@ -159,11 +159,11 @@ export interface FeatureApp {
   /** The mouse moves to (x, y) without a button held; the hover throttle runs out. */
   mouseMove(x: number, y: number): Promise<void>;
   /** The mouse button goes down at (x, y). */
-  mouseDown(x: number, y: number): Promise<void>;
+  mouseDown(x: number, y: number, time?: number): Promise<void>;
   /** The mouse moves to (x, y) with the button held; a frame passes. */
-  mouseDrag(x: number, y: number): Promise<void>;
+  mouseDrag(x: number, y: number, time?: number): Promise<void>;
   /** The mouse button goes up at (x, y), and the click that follows. */
-  mouseUp(x: number, y: number): Promise<void>;
+  mouseUp(x: number, y: number, time?: number): Promise<void>;
   /**
    * A whole click at (x, y) as a browser sends it: the button goes down and up, then `click` (the main
    * button, 0) or `auxclick` (the middle one, 1), with the keys held (`ctrl`, `meta` for Cmd, `shift`).
@@ -179,12 +179,14 @@ export interface FeatureApp {
   /** The wheel turns over (x, y), by pixels, with optional modifier keys. */
   wheel(x: number, y: number, deltaX: number, deltaY: number, options?: { ctrl?: boolean; alt?: boolean; meta?: boolean; shift?: boolean }): Promise<void>;
   /**
-   * A finger touches, moves (then `ms` pass: 32 by default, two frames) and lifts, as a phone's
-   * browser reports it (a tap's own mouse events too).
+   * A finger (`finger`, 1 by default) touches, moves (then `ms` pass: 32 by default, two frames) and lifts, as a phone's
+   * browser reports it (a tap's own mouse events too). `time` is when the browser made the event (its
+   * `timeStamp`, on the page's clock, `performance.now`): a touch handed over late is older than now.
+   * Default: now. The mouse's press, drag and release take one the same way.
    */
-  touchStart(x: number, y: number, finger?: number): Promise<void>;
-  touchMove(x: number, y: number, ms?: number, finger?: number): Promise<void>;
-  touchEnd(x: number, y: number, finger?: number): Promise<void>;
+  touchStart(x: number, y: number, finger?: number, time?: number): Promise<void>;
+  touchMove(x: number, y: number, ms?: number, finger?: number, time?: number): Promise<void>;
+  touchEnd(x: number, y: number, finger?: number, time?: number): Promise<void>;
   /** The browser cancels the finger's touch at (x, y) (`touchcancel`, `pointercancel`): a system gesture took it. */
   touchCancel(x: number, y: number): Promise<void>;
   /** The canvas's mouse cursor ("" for the page's own). */
@@ -1684,10 +1686,11 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
     });
 
     spec("drag-scroll: monotonic vertical and horizontal drags (including glide) never jump backwards", async () => {
-      // Deterministic timestamps for releaseVelocity (the test harnesses fake timers, not Date.now).
-      let clock = 10_000;
-      const now = vi.spyOn(Date, "now").mockImplementation(() => clock);
-      try {
+      // Each event's own time (`timeStamp`), 16 ms apart, for releaseVelocity: made a while before the
+      // page handles it (each drag step lets two frames pass), as a browser hands over queued events.
+      let clock = 0;
+      const made = () => (clock += 16);
+      {
         // Vertical page drag + glide.
         {
           const { refs, ui } = page(vi.fn(), true);
@@ -1695,13 +1698,12 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           await a.focus(refs.rows[0]!);
           const m = metricsOf(a, refs.list!, "vertical");
           m.history.length = 0;
-          await a.mouseDown(600, 800);
+          clock = performance.now();
+          await a.mouseDown(600, 800, clock);
           for (let i = 1; i <= 15; i++) {
-            clock += 16;
-            await a.mouseDrag(600, 800 - i * 20);
+            await a.mouseDrag(600, 800 - i * 20, made());
           }
-          clock += 16;
-          await a.mouseUp(600, 500);
+          await a.mouseUp(600, 500, made());
           await a.wait(400);
           expect(m.history.length).toBeGreaterThan(15);
           // Dragged 300 px and glided further without a single back-jump.
@@ -1716,13 +1718,12 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           await a.focus(refs.cards[0]![0]!);
           const m = metricsOf(a, refs.lists[0]!, "horizontal");
           m.history.length = 0;
-          await a.mouseDown(1200, 200);
+          clock = performance.now();
+          await a.mouseDown(1200, 200, clock);
           for (let i = 1; i <= 15; i++) {
-            clock += 16;
-            await a.mouseDrag(1200 - i * 30, 200);
+            await a.mouseDrag(1200 - i * 30, 200, made());
           }
-          clock += 16;
-          await a.mouseUp(750, 200);
+          await a.mouseUp(750, 200, made());
           await a.wait(400);
           expect(m.history.length).toBeGreaterThan(15);
           // Dragged 450 px and glided further without a single back-jump.
@@ -1730,16 +1731,15 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           for (let i = 1; i < m.history.length; i++) expect(m.history[i]).toBeGreaterThanOrEqual(m.history[i - 1]!);
           m.stop();
         }
-      } finally {
-        now.mockRestore();
       }
       cleanup();
     });
 
     spec("drag-scroll: a glide slows down smoothly, its step falling every frame, and rests on a whole pixel", async () => {
-      // Deterministic timestamps for releaseVelocity (the test harnesses fake timers, not Date.now).
-      let clock = 10_000;
-      const now = vi.spyOn(Date, "now").mockImplementation(() => clock);
+      // Each event's own time (`timeStamp`), 16 ms apart, for releaseVelocity: made a while before the
+      // page handles it (each drag step lets two frames pass), as a browser hands over queued events.
+      let clock = 0;
+      const made = () => (clock += 16);
       /** Each frame's offset the bar asks for (`onScroll`), with the frame it came in (`motion` gives the clock). */
       const follow = (a: FeatureApp) => {
         const offsets: number[] = [];
@@ -1780,7 +1780,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         const end = offsets[offsets.length - 1]!;
         expect(Math.abs(end - Math.round(end))).toBeLessThan(1e-3);
       };
-      try {
+      {
         // Vertical page drag + glide.
         {
           let f!: ReturnType<typeof follow>;
@@ -1788,16 +1788,15 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           const a = await mount(ui, ["scroll", "dragScroll", "motion"]);
           const m = metricsOf(a, refs.list!, "vertical");
           await a.focus(refs.rows[0]!);
-          await a.mouseDown(600, 800);
+          clock = performance.now();
+          await a.mouseDown(600, 800, clock);
           for (let i = 1; i <= 15; i++) {
-            clock += 16;
-            await a.mouseDrag(600, 800 - i * 20);
+            await a.mouseDrag(600, 800 - i * 20, made());
           }
-          clock += 16;
           // The drag's last offset, then every frame of the glide.
           f = follow(a);
           f.onScroll(m.get().offset);
-          await a.mouseUp(600, 500);
+          await a.mouseUp(600, 500, made());
           await a.wait(2500);
           f.stop();
           expect(f.offsets[f.offsets.length - 1]).toBeGreaterThan(500);
@@ -1813,15 +1812,14 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           const a = await mount(ui, ["scroll", "dragScroll", "motion"]);
           const m = metricsOf(a, refs.lists[0]!, "horizontal");
           await a.focus(refs.cards[0]![0]!);
-          await a.mouseDown(1200, 200);
+          clock = performance.now();
+          await a.mouseDown(1200, 200, clock);
           for (let i = 1; i <= 15; i++) {
-            clock += 16;
-            await a.mouseDrag(1200 - i * 30, 200);
+            await a.mouseDrag(1200 - i * 30, 200, made());
           }
-          clock += 16;
           f = follow(a);
           f.onScroll(m.get().offset);
-          await a.mouseUp(750, 200);
+          await a.mouseUp(750, 200, made());
           await a.wait(2500);
           f.stop();
           expect(f.offsets[f.offsets.length - 1]).toBeGreaterThan(700);
@@ -1829,8 +1827,6 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           expect(m.get().offset).toBeCloseTo(f.offsets[f.offsets.length - 1]!, 0);
           m.stop();
         }
-      } finally {
-        now.mockRestore();
       }
       cleanup();
     });
@@ -1878,6 +1874,43 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       } finally {
         spy.mockImplementation(probeNow);
       }
+      m.stop();
+      cleanup();
+    });
+
+    spec("drag-scroll: a finger's touches that reach the page late, together after a long frame, keep their own times: the list moves by an even step each frame", async () => {
+      const { refs, ui } = rails();
+      const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
+      await a.focus(refs.cards[0]![0]!);
+      const m = metricsOf(a, refs.lists[0]!, "horizontal");
+      // A finger at 1.2 px/ms whose touches are made every 16.7 ms (their `timeStamp`); every fourth
+      // frame's work runs long (a picture's upload on a phone), so the touches made meanwhile reach the
+      // page together after it, two in one frame, each with the time it was made.
+      const t0 = performance.now();
+      const made = (j: number) => t0 + 10 + j * 16.7;
+      await a.touchStart(1200, 200, 1, t0);
+      let j = 0;
+      const counts: number[] = [];
+      const offsets: number[] = [];
+      for (let f = 0; f < 24; f++) {
+        const now = performance.now();
+        let n = 0;
+        if (f % 4 !== 3) for (; made(j) <= now; j++, n++) await a.touchMove(1200 - 1.2 * (made(j) - t0), 200, 0, 1, made(j));
+        counts.push(n);
+        await a.wait(16);
+        offsets.push(m.get().offset);
+      }
+      // Frames that got none, and frames that got two at once.
+      expect(counts.slice(2)).toContain(0);
+      expect(counts.slice(2)).toContain(2);
+      // Once it has seen a long frame or two, it reads the finger far enough back: the list moves by
+      // about the finger's 19.2 px every frame, none still and none twice as far.
+      const steps = offsets.slice(14).map((o, i) => o - offsets[i + 13]!);
+      for (const step of steps) {
+        expect(step).toBeGreaterThan(19.2 * 0.7);
+        expect(step).toBeLessThan(19.2 * 1.3);
+      }
+      await a.touchEnd(1200 - 1.2 * (made(j - 1) - t0), 200, 1, made(j - 1));
       m.stop();
       cleanup();
     });

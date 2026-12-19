@@ -20,6 +20,9 @@ import { darkTheme } from "@tv-ui/component";
 import type { Element } from "solid-js";
 import { appRoot, setupBrowser, type BrowserOptions } from "./browser";
 import { hasTouch, stage as defaultStage, type Stage } from "./stage";
+import { touchRendererOptions } from "./touch-renderer";
+
+export { PHONE_UPLOAD_BYTES, touchRendererOptions } from "./touch-renderer";
 import { globalScope } from "@tv-ui/core";
 
 /** The default extensions, by name, as on @tv-ui/adapter-solidtv (`SolidTVDefault`). */
@@ -65,7 +68,12 @@ export interface TvStackStartOptions {
   add?: readonly HostAdapterExtension[];
   /** The adapter's own options (announcer, animate, scrollDuration). */
   adapter?: Omit<TvStackOptions, "fontFamily">;
-  /** @tv-stack/renderer's own options (budgets, workers). The stage's size, ratio and canvas are the start's. */
+  /**
+   * @tv-stack/renderer's own options (budgets, workers). The stage's size, ratio and canvas are the start's.
+   * On a phone or a tablet (`isTouch`) pictures go up {@link PHONE_UPLOAD_BYTES} a frame, a larger one in
+   * bands (`uploadByteBudget`), and in WebKit text lines are drawn in memory (`textInMemory`), unless these
+   * set them.
+   */
   renderer?: Omit<RendererOptions, "width" | "height" | "ratio">;
   /** The browser setup (`setupBrowser`); `false` leaves the browser alone. */
   browser?: BrowserOptions | false;
@@ -95,6 +103,7 @@ export async function startTvStack(options: TvStackStartOptions = {}) {
   const target = typeof options.target === "string" ? document.getElementById(options.target) : (options.target ?? document.getElementById("app"));
   const renderer: Renderer = createRenderer({
     clearColor: theme.colors.background,
+    ...touchRendererOptions(),
     ...options.renderer,
     target: target ?? document.body,
     width: stage.width,

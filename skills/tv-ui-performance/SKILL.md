@@ -157,6 +157,16 @@ A reused row: about 59 ms to update, and 35 ms of frame.
   step, and a worker's request and the `blob:` decode both cost the page's main thread there (1.85 s of
   4.5 s). The renderer loads at most 6 pictures at once, the newest first, and never loads one that no node
   draws by its turn (stack PR #44): 26 of 40 keys became 40 of 40 in LinkFim's Genres grid on TV_KH.
+- **On a phone, a new picture's upload and a new title's line were the cost of the first scroll** (a row
+  shook only the first time, while its pictures came in; back over them it did not). In WebKit (iPhone
+  emulation: 390x664, pixel ratio 3) a whole 1.7 MB card picture took 3 to 5 ms to upload and each text
+  line drawn on the GPU 4 ms, read back on the main thread. `startTvStack` sets `touchRendererOptions()` on
+  a touch screen: 512 KB of pictures a frame, a larger one cut in bands by the renderer's worker (cut on
+  the main thread they cost ten times more) one a frame, and text drawn in memory in WebKit only (Chrome
+  draws in memory more slowly). The renderer never decodes a picture larger than its file (a 780-pixel
+  file drawn at 878 went up at 878). First pass right, 6 new cards: frames over 20 ms 15 to 6 (as many as a
+  pass over loaded cards), frames with 4 ms of work or more 10 to 2, worst 7 to 4 ms, 10.4 to 8.2 MB.
+  Throttled Chrome does not show the readback: measure in WebKit with the phone's viewport.
 - **Parts that show on demand are made when asked for** (a dialog: the first time it opens).
 - **A fade or a scrim is one gradient quad** (a box's `colorEnd`), never a stack of see-through bands:
   the hero's three scrims were 36 boxes, each a node and a blend an old TV draws every frame, and now are

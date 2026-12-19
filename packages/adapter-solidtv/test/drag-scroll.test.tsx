@@ -87,7 +87,9 @@ test("a fling glides on, slows down and stops at the end without going past it",
     tick(5);
     pointer.mouseMove(600, y);
   }
-  pointer.window.dispatchEvent(Object.assign(new Event("mouseup"), { clientX: 600, clientY: 600, button: 0 }));
+  // Made now, on the page's clock (the fake one), as a browser stamps it.
+  const release = Object.assign(new Event("mouseup"), { clientX: 600, clientY: 600, button: 0 });
+  pointer.window.dispatchEvent(Object.defineProperty(release, "timeStamp", { value: performance.now() }));
   await pointer.wait(100);
   expect(-list().y!).toBeGreaterThan(300);
   // 4 px/ms would carry it 1300 further: the end (920) stops it there.

@@ -750,6 +750,7 @@ export function tvstack(stage: Stage, options: TvStackOptions = {}): TvStackAdap
         ctrl: !!e.ctrlKey,
         alt: !!e.altKey,
         meta: !!e.metaKey,
+        time: e.timeStamp,
       };
     };
     const onDown = (e: PointerEvent) => {
