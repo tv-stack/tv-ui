@@ -97,6 +97,7 @@ const POINTER_TARGET = /\/adapter-(solidtv|viestack)\/dist\/pointer-target\.js$/
 // gestures and viestack-gestures may hold it.
 const GESTURES = /\/adapter-(solidtv|viestack)\/dist\/gestures\.js$/;
 // The Picture Viewer block and its zoom and pan arithmetic in core: only block-picture-viewer may hold them.
+// It may also hold core's truncate.js: its hint wraps with `wrapText` on a narrow stage.
 const PICTURE_VIEWER = /\/block\/dist\/picture-viewer\/|\/core\/dist\/zoom-pan\.js$/;
 // Live resize (`live-viewport`): only live-viewport, viestack-live-viewport and app-viewport may hold it.
 const LIVE_VIEWPORT = /\/adapter-(solidtv|viestack)\/dist\/live-viewport\.js$/;
@@ -264,7 +265,7 @@ for (const file of apps) {
     const SHEET_CODE = /\/(core|base|component)\/dist\/(overlay\/|dialog\/|sheet\/|motion\/|truncate\.js$)/;
     // The pages' placeholders are a folder named as the base Skeleton's is.
     const places = name === "block-skeleton";
-    const leaked = paths.filter((m) => FEATURE.test(m) && !(places && m.includes("/block/dist/skeleton/")) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(tabs && TABS_CODE.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(heroIcons && ICON_CODE_ANY.test(m)) && !(viewer && (ICON_CODE_ANY.test(m) || /\/core\/dist\/(scroll-bar\/|zoom-pan\.js$)|\/base\/dist\/motion\//.test(m))) && !(rail && /\/base\/dist\/motion\//.test(m)) && !(navDrawer && SHEET_CODE.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
+    const leaked = paths.filter((m) => FEATURE.test(m) && !(places && m.includes("/block/dist/skeleton/")) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(tabs && TABS_CODE.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(heroIcons && ICON_CODE_ANY.test(m)) && !(viewer && (ICON_CODE_ANY.test(m) || /\/core\/dist\/(scroll-bar\/|zoom-pan\.js$|truncate\.js$)|\/base\/dist\/motion\//.test(m))) && !(rail && /\/base\/dist\/motion\//.test(m)) && !(navDrawer && SHEET_CODE.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
     if (leaked.length) errors.push(`${name} contains opt-in Input modules:\n    ${leaked.join("\n    ")}`);
   }
   if (!feature.startsWith("drag-scroll") && !DEFAULTS.test(name)) {

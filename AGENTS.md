@@ -1333,7 +1333,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   input last used (`defaultInput`, else `"keys"` while the focus look shows). A finger's or the mouse's hint, after the counter, is wrapped at the stage's width less its insets (core's `wrapText` with the adapter's `measureText`), each line a centred `Text`, and the pictures' room leaves out every line, a picture at rest following when the count changes (spec "a hint longer than the stage is wide…" in `picture-viewer.test.tsx`); the keys' hint, with its icons, is one row. The arithmetic is core's
   `zoom-pan.ts` (unit tests beside it); the block's tests drive a stand-in gesture target on the test adapter
   (`picture-viewer.test.tsx`); specs `gestures:` in `test/features.tsx` run it on both adapters. Size apps
-  `block-picture-viewer` (the only app that may hold the block and core's `zoom-pan.js`, `PICTURE_VIEWER`),
+  `block-picture-viewer` (the only app that may hold the block and core's `zoom-pan.js`, `PICTURE_VIEWER`; it may also hold core's `truncate.js`, its hint's `wrapText`),
   `gestures` and `viestack-gestures` (the only ones that may hold the extension, `GESTURES`). Docs:
   `block/picture-viewer.md`, en and vi, with its preview.
 
