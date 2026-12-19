@@ -401,17 +401,25 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   way (the ring on the avatar's box, the name in `linkHoverColor` under the mouse). Specs "card title: …"
   in `test/features.tsx` and "a card's title and subtitle lie in its focusable…" and "a profile's name
   lies in its focusable…" in `test/conformance.tsx`.
-- The press look (CSS's `:active`): each adapter's pointer gives the enabled focusable a press is on the
-  `$active` state, at once as a finger goes down or while the mouse's main button is held, and takes it off
-  at the release, a cancel (`touchcancel`, `pointercancel`, the window's blur) or when the press turns into a
-  drag or a swipe (adapter-viestack: `cancelClick`, which `dragScroll`, `touch` and a caught glide call;
-  adapter-solidtv: `pressHooks.cancel`, called by `dragScroll`, `touch` and a scroll bar's press). `$pressed`
-  stays a component's own on state (a Switch that is on). Under a theme, once `usePointer` runs, base
-  `Focusable` adds to a style sheet without its own `$active` a fade: `alpha` at `pressAlpha(theme)`
-  (`focus.pressAlpha`, else `PRESS_ALPHA` 0.72) of its own, with the base `alpha` it falls back to, and
-  to one with no solid fill of its own (`isSheer(color)`: clear or translucent) the fill `pressFill(theme)` (`colors.pressed`, else
-  `secondary`). States order on both adapters: hover, active, focus, pressed, disabled, so a focused
-  control keeps its focus fill and only fades. Never scales.
+- The press look (CSS's `:active`), a finger's or a pen's only: each adapter's pointer gives the enabled
+  focusable a touch press is on the `$active` state `PRESS_DELAY` (80 ms) after the finger comes down, through
+  core's `createPressTiming` (`packages/core/src/press-timing.ts`; `showsPress(pointerType)`), and takes it
+  off at the release (a tap shorter than the delay shows it for `PRESS_TAP`, 100 ms, first), a cancel
+  (`touchcancel`, `pointercancel`, the window's blur, a second finger) or when the press turns into a drag or a
+  swipe (adapter-viestack: `cancelClick`, which `dragScroll`, `touch` and a caught glide call;
+  adapter-solidtv: `pressHooks.cancel`, called by `dragScroll`, `touch` and a scroll bar's press). The mouse
+  and the remote never set it. As it goes, the keys its look set ease back over `PRESS_FADE` (150 ms,
+  ease-out): adapter-viestack in `styleBox` (`PRESS_EASE`), adapter-solidtv by `fadeOut` in `src/press.ts`
+  (the node's and its forwarded children's `transition` widened for `color` and `alpha` for that long, one
+  settings object so a write meanwhile retargets it). adapter-viestack forwards `$active` through
+  `Forward.active` as @solidtv/solid's `forwardStates` does. `$pressed` stays a component's own on state (a
+  Switch that is on). Under a theme, once `usePointer` runs, base `Focusable` adds to a style sheet without
+  its own `$active` the press fill: its `color` (clear when none) through `pressFill(color, theme)`, tinted
+  `pressTint(theme)` (`focus.pressTint`, else `PRESS_FILL_TINT` 0.24) toward `colors.pressed`, else as
+  `hoverTint`; `focus.pressAlpha` (default 1) fades it too; `pressTint` 0 turns it off. Pictures take
+  `$active: picturePress(theme)` (Card's artwork, ProfilePicker's avatar, the hero's thumbnails), their
+  focusable `$active: {}`. `$active: {}` opts a control out. States order on both adapters: hover, active,
+  focus, pressed, disabled, so a focused control keeps its focus fill. Never scales, no ring.
   Specs `press:` in `test/features.tsx` (the probes' `active(node)` and `touchCancel`).
 - A layer with a scrim (Dialog, AlertDialog, Sheet, your own `Layer` with `scrim`) is modal: until
   its exit ends, nothing behind it takes a press, hover, cursor, right click, drag, wheel or touch. A

@@ -1,5 +1,5 @@
 import { Show, createMemo, createSignal, omit, untrack, type Accessor, type Component, type Element } from "solid-js";
-import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, type ThemeTokens, imageRing, linkHoverColor, noImageRing, pictureHover, type HostPointerEvent } from "@tv-ui/component";
+import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, type ThemeTokens, imageRing, linkHoverColor, noImageRing, pictureHover, picturePress, type HostPointerEvent } from "@tv-ui/component";
 import { motionOf, textOf } from "../shared/style";
 import { CardArtwork, type ArtworkLoading } from "./Artwork";
 
@@ -132,6 +132,8 @@ export function Card(props: CardProps) {
     alpha: 1,
     $focus: { scale: theme.focus.scale },
     $hover: {},
+    // A finger's press dims the artwork (below), never tints the card's box.
+    $active: {},
     $disabled: { alpha: 0.4 },
   };
   // Made again only when a theme that changes (`liveTheme`) switches: a static theme reads plain objects.
@@ -143,6 +145,8 @@ export function Card(props: CardProps) {
     // The picture's hover look (`pictureHover`): it fades a step, or with an outline hover theme a thinner
     // ring in the hover color hugs it as the focus ring does. Base values above give it back.
     $hover: pictureHover(theme),
+    // A finger's press dims the picture a step further (`picturePress`), with no frame.
+    $active: picturePress(theme),
   }));
   const extra = untrack(() => props.children);
   const height = () => props.area?.height ?? cardHeight(theme, variant(), props.width, showText());

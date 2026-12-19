@@ -89,7 +89,7 @@ export const metaOf = (node: Node) => metas.get(node);
 export const kitChildren = (node: Node): Node[] => (metas.get(node)?.content ?? node).children;
 
 /** The states a focusable with `forwardStates` hands the boxes inside it. */
-export const Forward = createContext<{ focused: Accessor<boolean>; hovered: Accessor<boolean> } | null>(null);
+export const Forward = createContext<{ focused: Accessor<boolean>; hovered: Accessor<boolean>; active: Accessor<boolean> } | null>(null);
 
 export const isDisabled = (m: Meta) => !!m.props.disabled || !!m.props.states?.$disabled;
 // App callbacks run with no owner, as an ordinary event handler does: Solid 2 refuses signal writes under one.

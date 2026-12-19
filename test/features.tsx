@@ -38,7 +38,7 @@ import { createRouter } from "@solidjs/router";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
 import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Menu as StyledMenu, Popover as StyledPopover, Progress as StyledProgress, Select as StyledSelect, Sheet as StyledSheet, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
-import { ELLIPSIS, SCROLL_LAG, boundaries, hoverOutline, hoverRing, hoverTint, linkHoverColor, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
+import { ELLIPSIS, PRESS_DELAY, PRESS_FADE, PRESS_TAP, SCROLL_LAG, boundaries, hoverOutline, hoverRing, hoverTint, linkHoverColor, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 import { Select as SelectField } from "@tv-ui/component";
 
 /** The address the links specs lead to. */
@@ -2052,14 +2052,16 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       return { refs, ui };
     };
 
-    spec("press: a finger down shows the press look at once on what it touches, focused or not, and lifting or a cancel takes it off", async () => {
+    spec("press: a finger that rests shows the press look a moment after it comes down (PRESS_DELAY), focused or not, and lifting or a cancel takes it off", async () => {
       const onPress = vi.fn();
       const { refs, ui } = pressRows(onPress);
       const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
       await a.layout();
       await a.focus(refs.rows[0]!);
-      // Row 1, not focused: pressed as the finger goes down, no wait.
+      // Row 1, not focused: nothing yet as the finger goes down (a swipe may be starting), then pressed.
       await a.touchStart(600, 400);
+      expect(a.active(refs.rows[1]!)).toBe(false);
+      await a.wait(PRESS_DELAY + 16);
       expect(a.active(refs.rows[1]!)).toBe(true);
       expect(a.active(refs.rows[0]!)).toBe(false);
       await a.touchEnd(600, 400);
@@ -2067,18 +2069,24 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(onPress).toHaveBeenCalledTimes(1);
       expect(a.focused()).toBe("Row 1");
       await a.wait(1500);
-      // The focused row shows the press too, over its focus look.
+      // The focused row shows the press too.
       await a.touchStart(600, 400);
+      await a.wait(PRESS_DELAY + 16);
       expect(a.active(refs.rows[1]!)).toBe(true);
-      expect(a.focusLook(refs.rows[1]!) || a.focused() === "Row 1").toBe(true);
       // The browser cancels the touch: the look goes, and nothing is pressed.
       await a.touchCancel(600, 400);
       expect(a.active(refs.rows[1]!)).toBe(false);
       expect(onPress).toHaveBeenCalledTimes(1);
+      // A quick tap (lifted before PRESS_DELAY) presses, and leaves nothing pressed after it.
+      await a.touchStart(600, 600);
+      await a.touchEnd(600, 600);
+      await a.wait(PRESS_TAP + PRESS_FADE);
+      expect(onPress).toHaveBeenCalledTimes(2);
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
       cleanup();
     });
 
-    spec("press: a finger that moves past the slop is a swipe: the press look goes, it scrolls, presses nothing and leaves no row pressed", async () => {
+    spec("press: a finger that moves past the slop is a swipe: the press look goes (or never shows), it scrolls, presses nothing and leaves no row pressed", async () => {
       const onPress = vi.fn();
       const { refs, ui } = pressRows(onPress);
       const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
@@ -2086,6 +2094,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.focus(refs.rows[0]!);
       const m = metricsOf(a, refs.list!);
       await a.touchStart(600, 600);
+      await a.wait(PRESS_DELAY + 16);
       expect(a.active(refs.rows[2]!)).toBe(true);
       // A jitter within the slop keeps it.
       await a.touchMove(600, 597);
@@ -2099,6 +2108,14 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(m.get().offset).toBeGreaterThan(0);
       expect(onPress).not.toHaveBeenCalled();
       for (const row of refs.rows) expect(a.active(row)).toBe(false);
+      // A swipe that starts at once never flashes the look, during it or after it.
+      await a.touchStart(600, 600);
+      await a.touchMove(600, 560, 16);
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
+      await a.touchMove(600, 400);
+      await a.wait(PRESS_DELAY * 2);
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
+      await a.touchEnd(600, 400);
       // A finger that only stops the glide shows nothing pressed either, before or after.
       await a.touchStart(600, 600);
       await a.touchMove(600, 400);
@@ -2106,14 +2123,15 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.touchEnd(600, 200);
       await a.touchStart(600, 400);
       await a.touchEnd(600, 400);
+      await a.wait(PRESS_TAP + PRESS_FADE);
       for (const row of refs.rows) expect(a.active(row)).toBe(false);
       m.stop();
       cleanup();
     });
 
-    spec("press: a control with no fill of its own takes the press fill, and a focused one keeps its focus fill under the press", async () => {
+    spec("press: a finger's press shows the sheet's press fill, and a focused control keeps its focus fill under it", async () => {
       const refs: HostNode[] = [];
-      const sheet = { color: "#00000000", alpha: 1, $focus: { color: "#ffffffff" }, $active: { alpha: 0.5, color: "#444444ff" } } as const;
+      const sheet = { color: "#00000000", alpha: 1, $focus: { color: "#ffffffff" }, $active: { color: "#444444ff" } } as const;
       const ui = () => (
         <Box width={1920} height={1080}>
           <List x={100} y={100} gap={40}>
@@ -2127,23 +2145,26 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.focus(refs[0]!);
       // B, not focused: the press fill.
       await a.touchStart(440, 140);
+      await a.wait(PRESS_DELAY + 16);
       expect(a.active(refs[1]!)).toBe(true);
       expect(a.fill(refs[1]!)).toBe("#444444ff");
       await a.touchEnd(440, 140);
       await a.wait(1500);
       expect(a.focused()).toBe("B");
       expect(a.fill(refs[1]!)).toBe("#ffffffff");
-      // B, focused: the focus fill stays under the press (only the fade shows).
+      // B, focused: the focus fill stays under the press.
       await a.touchStart(440, 140);
+      await a.wait(PRESS_DELAY + 16);
       expect(a.active(refs[1]!)).toBe(true);
       expect(a.fill(refs[1]!)).toBe("#ffffffff");
       await a.touchEnd(440, 140);
+      await a.wait(PRESS_FADE + 50);
       expect(a.active(refs[1]!)).toBe(false);
       expect(a.fill(refs[1]!)).toBe("#ffffffff");
       cleanup();
     });
 
-    spec("press: the mouse's main button shows the press look while it is held, on the hovered control too; a drag takes it off", async () => {
+    spec("press: the mouse and the remote never show the press look: a held button, a click, a drag, OK", async () => {
       const onPress = vi.fn();
       const { refs, ui } = pressRows(onPress);
       const a = await mount(ui, ["scroll", "dragScroll"]);
@@ -2151,19 +2172,23 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.focus(refs.rows[0]!);
       await a.mouseMove(600, 400);
       await a.mouseDown(600, 400);
-      expect(a.active(refs.rows[1]!)).toBe(true);
+      await a.wait(PRESS_DELAY * 3);
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
       await a.mouseUp(600, 400);
-      expect(a.active(refs.rows[1]!)).toBe(false);
+      await a.wait(PRESS_TAP);
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
       expect(onPress).toHaveBeenCalledTimes(1);
-      // A press that turns into a drag of the list: the look goes as the drag starts, and no click.
+      // OK on the remote presses the focused row and shows no press look.
+      await a.key("Enter");
+      expect(onPress).toHaveBeenCalledTimes(2);
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
+      // A press that turns into a drag of the list: nothing either, and no click.
       await a.mouseMove(600, 600);
       await a.mouseDown(600, 600);
-      expect(a.active(refs.rows[2]!)).toBe(true);
       await a.mouseDrag(600, 580);
       await a.mouseDrag(600, 450);
-      expect(a.active(refs.rows[2]!)).toBe(false);
       await a.mouseUp(600, 450);
-      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(onPress).toHaveBeenCalledTimes(2);
       for (const row of refs.rows) expect(a.active(row)).toBe(false);
       cleanup();
     });

@@ -7,6 +7,7 @@
 import { onCleanup, runWithOwner } from "solid-js";
 import { Config, ElementNode, isFocused } from "@solidtv/solid";
 import type { FocusableProps, HostPointerEvent, HostPointerType, HostPointerUpEvent, TargetFilter } from "@tv-ui/base";
+import { createPressTiming, PRESS_FADE } from "@tv-ui/core";
 import { listHooks } from "./list-hooks";
 import { pressHooks } from "./press-hooks";
 
@@ -122,6 +123,32 @@ function targetAt(root: ElementNode, x: number, y: number, respectClipping: bool
 }
 
 const ACTIVE = "$active";
+// The keys a press look sets, eased back over PRESS_FADE as it goes. One settings object, so a write
+// during the fade (the focus look coming on) retargets the same animation instead of racing it.
+const FADE = { duration: PRESS_FADE, easing: "ease-out" };
+const FADING = { color: FADE, alpha: FADE };
+
+type Eased = ElementNode & { transition?: unknown };
+
+/** Takes `$active` off `node` with its look eased out: on it and on the boxes it forwards its states to. */
+function fadeOut(node: ElementNode): void {
+  const kept: [Eased, unknown, unknown][] = [];
+  const ease = (n: ElementNode) => {
+    const e = n as Eased;
+    const own = e.transition;
+    // `true` eases every key already.
+    const fading = own === true ? own : own ? { ...(own as object), ...FADING } : FADING;
+    kept.push([e, own, fading]);
+    e.transition = fading;
+    if (n.forwardStates) for (const child of n.children as ElementNode[]) ease(child);
+  };
+  ease(node);
+  node.states.remove(ACTIVE);
+  // The node's own transitions come back once the fade is done, unless the app set new ones meanwhile.
+  setTimeout(() => {
+    for (const [n, own, fading] of kept) if (n.transition === fading) n.transition = own as never;
+  }, PRESS_FADE);
+}
 
 /** The innermost node under a stage point that a click presses: a kit Focusable, or an app's node with `onEnter` or `onMouseClick`. */
 export function clickableAt(root: ElementNode, x: number, y: number, respectClipping: boolean): ElementNode | undefined {
@@ -213,19 +240,21 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
 
   const recentTouch = () => Date.now() - lastTouch < COMPAT_MOUSE;
 
-  // The node a press is on shows `$active` (as CSS's `:active`) from the press until it ends, is
-  // cancelled, or a drag, a swipe or a scroll bar takes it (`pressHooks.cancel`).
-  let pressed: ElementNode | undefined;
-  const activate = (node: ElementNode | undefined) => {
-    if (pressed === node) return;
-    if (pressed) pressed.states.remove(ACTIVE);
-    pressed = node;
-    if (node && !node.states.has(ACTIVE)) node.states.add(ACTIVE);
-  };
-  pressHooks.cancel = () => activate(undefined);
+  // A finger's press shows `$active` (as CSS's `:active`) on the node it is on, a moment after it
+  // comes down (core's `createPressTiming`), until it lifts, is cancelled, or a drag, a swipe or a
+  // scroll bar takes it (`pressHooks.cancel`); then it eases out. The mouse never shows it.
+  const look = createPressTiming<ElementNode>(
+    (node) => {
+      if (!node.states.has(ACTIVE)) node.states.add(ACTIVE);
+    },
+    (node) => {
+      if (node.states.has(ACTIVE)) fadeOut(node);
+    },
+  );
+  pressHooks.cancel = () => look.cancel();
   const activeOn = (clientX: number, clientY: number) => {
     const node = clickableAt(root, clientX / ratio(), clientY / ratio(), respectClipping);
-    activate(node?.states.has("$disabled") ? undefined : node);
+    look.down(node?.states.has("$disabled") ? undefined : node, true);
   };
 
   const onMouseDown = (e: MouseEvent) => {
@@ -234,7 +263,7 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
     if (recentTouch() || (e.button !== undefined && e.button !== 0)) return;
     // A new press: the click after it is its own, not the last press's.
     suppressClick = 0;
-    activeOn(e.clientX, e.clientY);
+    look.cancel();
     if (press) end(press.x, press.y, true);
     const clicks = Math.max(1, Math.min(3, e.detail || 1));
     // Kept from the page: no text selection, and the canvas does not take focus from a text input.
@@ -247,7 +276,6 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
     e.stopImmediatePropagation();
   };
   const onMouseUp = (e: MouseEvent) => {
-    if (!recentTouch()) activate(undefined);
     if (press?.type === "mouse") end(e.clientX, e.clientY, false, e);
   };
 
@@ -262,7 +290,7 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
     styleCanvas(e.target);
     if (e.touches.length > 1) {
       // A second finger: a pinch, the page's.
-      activate(undefined);
+      look.cancel();
       if (press) end(press.x, press.y, true);
       return;
     }
@@ -292,7 +320,10 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
   };
   const onTouchEnd = (e: TouchEvent) => {
     lastTouch = Date.now();
-    if (e.touches.length === 0) activate(undefined);
+    if (e.touches.length === 0) {
+      if (e.type === "touchcancel") look.cancel();
+      else look.up();
+    }
     if (press?.type !== "touch") return;
     const touch = find(e.changedTouches as ArrayLike<TouchLike>, press.touch);
     if (!touch) return;
@@ -314,7 +345,7 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
   // The window losing focus ends a press (an element's blur reaches this capture listener too: not those).
   const onBlur = (e: Event) => {
     if (e.target !== window) return;
-    activate(undefined);
+    look.cancel();
     if (press) end(press.x, press.y, true);
   };
 
@@ -335,7 +366,7 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
   for (const [type, fn, options] of listeners) window.addEventListener(type, fn, options);
   if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") document.querySelectorAll("canvas").forEach(styleCanvas);
   onCleanup(() => {
-    activate(undefined);
+    look.cancel();
     pressHooks.cancel = undefined;
     for (const [type, fn, options] of listeners) window.removeEventListener(type, fn, options);
   });

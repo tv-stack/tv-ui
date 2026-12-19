@@ -1,5 +1,5 @@
 import { createComponent, merge, untrack, type Component, type Element } from "solid-js";
-import { HOVER_FILL_TINT, hoverFill, isSheer, pressAlpha, pressFill, type ThemeTokens } from "@tv-ui/core";
+import { HOVER_FILL_TINT, hoverFill, pressAlpha, pressFill, pressTint, type ThemeTokens } from "@tv-ui/core";
 import { useProvidedTheme } from "../theme/Theme";
 import { useHost } from "./context";
 import { isEditingText } from "./dom";
@@ -54,12 +54,17 @@ const themeHover = (style: BoxStyleSheet, theme: ThemeTokens): BoxStyleSheet => 
 
 const themeLook = (style: BoxStyleSheet, theme: ThemeTokens, alpha: number | undefined): BoxStyleSheet => {
   const hovered = style.$hover ? style : themeHover(style, theme);
-  if (style.$active) return hovered;
-  // Pressed, the whole control fades a step (its ring and content too), and one with no solid fill of
-  // its own takes the press fill, which a focus fill wins over (states order); its base values give them back.
-  const base = style.alpha ?? alpha ?? 1;
-  const faded = base * pressAlpha(theme);
-  return { ...hovered, alpha: base, $active: isSheer(style.color) ? { alpha: faded, color: pressFill(theme) } : { alpha: faded } };
+  const tint = pressTint(theme);
+  const fade = pressAlpha(theme);
+  if (style.$active || (!tint && fade === 1)) return hovered;
+  // Pressed by a finger, the fill tints a step further than the hover's (core's `pressFill`); a
+  // theme's `pressAlpha` fades the whole control too. Its base values give them back.
+  const out: BoxStyleSheet = { ...hovered };
+  const active: BoxStyleSheet = {};
+  if (tint) active.color = pressFill((out.color = hovered.color ?? "#00000000"), theme);
+  if (fade !== 1) active.alpha = (out.alpha = style.alpha ?? alpha ?? 1) * fade;
+  out.$active = active;
+  return out;
 };
 
 /**
@@ -73,12 +78,13 @@ const themeLook = (style: BoxStyleSheet, theme: ThemeTokens, alpha: number | und
  * Select's frame) then turns that border `mutedForeground` at the same width, so no border thickens or
  * doubles. The focused control shows its focus look alone.
  *
- * A style sheet without an `$active` look gets the theme's press look too: while the pointer presses
- * the control (a finger down, the mouse's main button held; the adapter's `$active` state), the whole
- * control shows at `focus.pressAlpha` of its alpha (core's `pressAlpha`, 0.72 by default), and one with
- * no solid fill of its own (its `color` clear or translucent: a nav item, a glass button) takes `colors.pressed` (else
- * `secondary`) meanwhile. A focused control keeps its focus fill and still fades, so it shows the press. It goes when the press ends, is
- * cancelled or turns into a drag or a swipe. Nothing scales or moves.
+ * A style sheet without an `$active` look gets the theme's press look too: while a finger (or a pen)
+ * presses the control (the adapter's `$active` state, never for the mouse or the remote), its fill is
+ * tinted `focus.pressTint` (core's `pressFill`: 0.24 by default, twice the hover's) toward
+ * `colors.pressed`, else the foreground (the background for a light fill), a clear fill becoming a faint
+ * foreground. The adapter shows it a moment after the finger comes down and eases it out after it
+ * lifts. A focused control keeps its focus fill (focus wins over the press). Nothing scales or moves.
+ * Give a sheet `$active: {}` to show no press look; a theme's `pressTint: 0` turns it off everywhere.
  */
 export function Focusable(props: FocusableProps): Element {
   const theme = useProvidedTheme();

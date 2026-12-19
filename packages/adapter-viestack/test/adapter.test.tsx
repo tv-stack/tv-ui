@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 import { createSignal, flush } from "solid-js";
-import { hoverTint } from "@tv-ui/core";
-import { Box, HOVER_TINT, HostImage, Image, List, Text, Button, Icon, usePointer, type HostLayout } from "@tv-ui/base";
+import { hoverTint, PRESS_DELAY, PRESS_FADE } from "@tv-ui/core";
+import { Box, Focusable, HOVER_TINT, HostImage, Image, List, Text, Button, Icon, usePointer, type HostLayout } from "@tv-ui/base";
 import { Checkbox, Radio, RadioGroup, Switch, ThemeProvider, darkTheme } from "@tv-ui/component";
 import { toRgba, type Node } from "@js-stack/renderer";
 import { kitChildren, metaOf } from "../src";
@@ -482,4 +482,41 @@ test("hovering Switch, Checkbox and Radio keeps the outer row transparent and ti
   flush();
   expect(radioCircle._color).toBe(toRgba("#00000000"));
   dispose();
+});
+
+test("a finger's press look shows after PRESS_DELAY and eases out over PRESS_FADE; the mouse shows none", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const h = await mount(
+    () => (
+      <Box width={600} height={300}>
+        <Focusable label="A" width={200} height={100} style={{ color: "#000000ff", $active: { color: "#ffffffff" } }} onPress={() => {}} />
+      </Box>
+    ),
+    { animate: true },
+  );
+  // A drawing stage: the eases run (the headless one jumps to every value).
+  Object.assign(h.stage, { canvas: {} });
+  const a = kitChildren(h.root)[0]!;
+  h.adapter.pointer.down(100, 50, { pointerType: "mouse" });
+  vi.advanceTimersByTime(PRESS_DELAY * 2);
+  expect(a._color).toBe(0x000000ff);
+  h.adapter.pointer.up(100, 50);
+  vi.advanceTimersByTime(500);
+  h.adapter.pointer.down(100, 50, { pointerType: "touch" });
+  flush();
+  expect(a._color).toBe(0x000000ff);
+  vi.advanceTimersByTime(PRESS_DELAY);
+  flush();
+  expect(a._color).toBe(0xffffffff);
+  h.adapter.pointer.up(100, 50);
+  flush();
+  h.advance(PRESS_FADE / 2);
+  // Half way: between the two, not yet back.
+  const r = a._color >>> 24;
+  expect(r).toBeGreaterThan(0);
+  expect(r).toBeLessThan(255);
+  h.advance(PRESS_FADE);
+  expect(a._color).toBe(0x000000ff);
+  h.dispose();
+  vi.useRealTimers();
 });

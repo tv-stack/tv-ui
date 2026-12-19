@@ -89,7 +89,7 @@ interface RowProps {
 /**
  * A row of an open rail: the icon centered in the collapsed width, the label beside it while the rail is
  * open. Put one in NavLayout's `end` (a settings button) to look like the items: it reads the rail it
- * is in. Button-like: the theme's focus fill, the hover ring, the press fade, no scale.
+ * is in. Button-like: the theme's focus fill, the hover tint, a finger's press tint, no scale.
  */
 export function NavRailButton(props: RowProps) {
   const theme = useTheme();

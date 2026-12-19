@@ -1,5 +1,5 @@
 import type { Color, HoverLook, HoverStyle, ThemeTokens } from "./tokens";
-import { hoverTint, withAlpha } from "./color";
+import { hoverTint, mixColor, withAlpha } from "./color";
 
 /** The gap between an outer focus ring and the control's edge when the theme sets none. */
 export const DEFAULT_RING_OFFSET = 3;
@@ -105,15 +105,30 @@ export const hoverRing = (theme: ThemeTokens, width: number = hoverWidth(theme))
   offset: theme.focus.ringOffset ?? DEFAULT_RING_OFFSET,
 });
 
-/** How opaque a pressed control is when the theme sets no `focus.pressAlpha`. */
-export const PRESS_ALPHA = 0.72;
+/** How far a finger's press moves a control's fill when the theme sets no `focus.pressTint`: twice the hover's ({@link HOVER_FILL_TINT}), so a press reads stronger than hover. */
+export const PRESS_FILL_TINT = 0.24;
 
-/** How opaque a control is while the pointer presses it: `focus.pressAlpha`, else {@link PRESS_ALPHA}. */
-export const pressAlpha = (theme: ThemeTokens): number => theme.focus.pressAlpha ?? PRESS_ALPHA;
+/** How far a finger's press moves a control's fill (and dims a picture): `focus.pressTint`, else {@link PRESS_FILL_TINT}; 0 turns the press look off. */
+export const pressTint = (theme: ThemeTokens): number => theme.focus.pressTint ?? PRESS_FILL_TINT;
 
-/** The fill a control with no fill of its own takes while pressed: `colors.pressed`, else `colors.secondary`. */
-export const pressFill = (theme: ThemeTokens): Color => theme.colors.pressed ?? theme.colors.secondary;
+/** How opaque a control is while a finger presses it: `focus.pressAlpha`, else 1 (no fade: the fill alone changes). */
+export const pressAlpha = (theme: ThemeTokens): number => theme.focus.pressAlpha ?? 1;
 
+/**
+ * The fill a control shows while a finger presses it: `color` (clear when it has none) moved
+ * {@link pressTint} toward `colors.pressed` when the theme sets one, else toward `colors.foreground`
+ * (toward `colors.background` for a fill already near the foreground), as the hover's tint
+ * (`hoverTint`) but stronger.
+ */
+export const pressFill = (color: Color | undefined, theme: ThemeTokens): Color => {
+  const c = theme.colors;
+  const from = color ?? "#00000000";
+  const amount = pressTint(theme);
+  return c.pressed ? mixColor(from, c.pressed, amount) : hoverTint(from, c.foreground, c.background, amount);
+};
+
+/** A picture's press look (a card's artwork, a profile's avatar, a hero's thumbnail) as a style sheet's `$active`: it dims {@link pressTint} (`alpha`; give its sheet a base `alpha` of 1). No frame, no ring. */
+export const picturePress = (theme: ThemeTokens): { alpha: number } => ({ alpha: 1 - pressTint(theme) });
 
 /** How far the default hover ({@link hoverFill}) moves a fill toward the theme's `foreground` or `background`, and how far a hovered picture dims ({@link pictureHover}). */
 export const HOVER_FILL_TINT = 0.12;

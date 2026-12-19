@@ -14,7 +14,7 @@ import { createComponent, createRenderEffect, createSignal, flush, mapArray, mer
 import { Node, runLayout, toRgba, type Renderer, type TextLayout } from "@js-stack/renderer";
 import { createAnimator, type Animator } from "@js-stack/renderer/animation";
 import { insert, liveRect, renderInto } from "@js-stack/renderer/solid";
-import { easingToFunction, listStep, nextListIndex, type Direction, type Orientation, microtask } from "@tv-ui/core";
+import { createPressTiming, easingToFunction, listStep, nextListIndex, PRESS_FADE, showsPress, type Direction, type Orientation, microtask } from "@tv-ui/core";
 import {
   HostProvider,
   extendAdapter,
@@ -119,6 +119,8 @@ const LAYOUT_KEYS = new Set<StyleKey>(["gap", "padding", "justify", "align"]);
 // What a key goes back to when no prop or state sets it, so leaving a state restores it.
 const DEFAULTS: Partial<Record<StyleKey, unknown>> = { color: 0, radius: 0, border: null, alpha: 1, scale: 1, clip: false, hidden: false, gap: 0, padding: 0, justify: "start", align: "start", grow: 0 };
 const ANIMATED = new Set(["x", "y", "scale", "alpha"]);
+/** How a finger's press look eases out. */
+const PRESS_EASE = { duration: PRESS_FADE, easing: "ease-out" } as const;
 const DIRECTIONS: Record<string, Direction> = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
 /** The wheel's events within this many ms come to one arrow, as under adapter-solidtv. */
 const WHEEL_THROTTLE = 250;
@@ -584,15 +586,13 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
     if (!hoverPoint) return;
     hoverNow();
   };
-  // The focusable a press is on (`$active`, as CSS's `:active`): from the press to its release, its
-  // cancel, or a drag or a swipe taking it (`cancelClick`).
-  let pressedNode: Node | null = null;
-  const setPressed = (node: Node | null) => {
-    if (node === pressedNode) return;
-    if (pressedNode) metas.get(pressedNode)?.setPressedOn?.(false);
-    pressedNode = node;
-    if (node) metas.get(node)?.setPressedOn?.(true);
-  };
+  // The focusable a finger's press is on (`$active`, as CSS's `:active`): a moment after the finger
+  // comes down (core's `createPressTiming`) until it lifts, is cancelled, or a drag or a swipe takes
+  // it (`cancelClick`); then its look eases out (`styleBox`). The mouse never shows it.
+  const look = createPressTiming<Node>(
+    (node) => metas.get(node)?.setPressedOn?.(true),
+    (node) => metas.get(node)?.setPressedOn?.(false),
+  );
   const leave = () => {
     clearTimeout(hoverTimer);
     hoverTimer = undefined;
@@ -606,8 +606,8 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
     down(p) {
       if (p.type === "touch") lastTouch = Date.now();
       const node = pressableAt(p.x, p.y);
-      // The main button or a finger: what it is on shows pressed (the layers before took no press).
-      setPressed(p.button === 0 ? node : null);
+      // A finger or a pen: what it is on shows pressed (the layers before took no press).
+      look.down(node ?? undefined, p.button === 0 && showsPress(p.type));
       if (!node) return;
       const m = metas.get(node)!;
       const now = Date.now();
@@ -632,7 +632,8 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
       if (!t) return;
       taken = null;
       clicking = false;
-      setPressed(null);
+      if (canceled) look.cancel();
+      else look.up();
       call(() => metas.get(t.node)?.props.onPointerUp?.({ ...eventAt(t.node, p, t.clicks), ...(canceled ? { canceled: true } : {}) }));
       // A press whose moves went on: its release goes on too (a drag that scrolled the page ends there).
       return !t.handed;
@@ -649,7 +650,8 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
       hoverTimer ??= setTimeout(hoverTick, throttle);
     },
     up(p, canceled) {
-      setPressed(null);
+      if (canceled) look.cancel();
+      else look.up();
       if (!clicking) return;
       clicking = false;
       if (canceled) return;
@@ -840,7 +842,6 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
       microtask(() => {
         if (focused && contains(node, focused)) setFocus(null);
         if (hovered && contains(node, hovered)) hovered = null;
-        if (pressedNode && contains(node, pressedNode)) pressedNode = null;
       }),
     );
     return m;
@@ -850,6 +851,8 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
   function styleBox(node: Node, m: Meta, props: BoxProps & Record<string, any>): void {
     const shown: Partial<Record<StyleKey, unknown>> = {};
     const forwarded = m.kind === "focusable" ? null : useContext(Forward);
+    // Whether the press look showed at the last run: when it goes, its keys ease back (PRESS_FADE).
+    let wasActive = false;
     createRenderEffect(
       () => {
         const style = (props.style ?? {}) as Record<string, any>;
@@ -859,15 +862,17 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
           // The focus look hides while the pointer is in use (the focus-visible extension).
           $focus: (m.focused() || !!forwarded?.focused()) && focusLook(),
           $pressed: !!props.states?.$pressed,
-          $active: !!m.pressedOn?.(),
+          $active: !!m.pressedOn?.() || !!forwarded?.active(),
           $disabled: m.kind === "focusable" && isDisabled(m),
         };
         const out: Record<string, unknown> = { ...style };
         // The props over the style, then the looks of the states that are on (most often none).
         for (const from of [props, ...STATES.map((s) => on[s] && style[s])]) if (from) for (const key of STYLE_KEYS) if (from[key] !== undefined) out[key] = from[key];
-        return { out, transition: props.transition };
+        return { out, transition: props.transition, fading: !on.$active ? (style.$active as Record<string, unknown> | undefined) : undefined, active: on.$active };
       },
-      ({ out, transition }) => {
+      ({ out, transition, fading, active }) => {
+        const fade = wasActive && fading;
+        wasActive = active;
         m.userW = out.width !== undefined;
         m.userH = out.height !== undefined;
         for (const key of STYLE_KEYS) {
@@ -875,7 +880,9 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
           if (same(value, shown[key])) continue;
           const first = !(key in shown);
           shown[key] = value;
-          applyKey(node, m, key, value, first ? undefined : (transition as BoxProps["transition"]));
+          // A press look going eases out its own keys (its fill, its fade), as a phone's controls do.
+          const motion = fade && fade[key] !== undefined ? ({ ...transition, [key]: PRESS_EASE } as BoxProps["transition"]) : (transition as BoxProps["transition"]);
+          applyKey(node, m, key, value, first ? undefined : motion);
         }
       },
     );
@@ -956,7 +963,7 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
         if ("src" in props) boxImage(node, m, props);
         styleBox(node, m, props);
         // A focusable's states reach the boxes inside it only with @solidtv/solid's `forwardStates`.
-        const forward = kind === "focusable" ? (props.forwardStates ? { focused: () => m.focused() && focusLook(), hovered: () => m.hovered() && !m.focused() } : null) : useContext(Forward);
+        const forward = kind === "focusable" ? (props.forwardStates ? { focused: () => m.focused() && focusLook(), hovered: () => m.hovered() && !m.focused(), active: () => !!m.pressedOn?.() } : null) : useContext(Forward);
         insert(node, () =>
           createComponent(Forward, {
             value: forward,
@@ -1178,7 +1185,7 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
     active,
     cancelClick() {
       clicking = false;
-      setPressed(null);
+      look.cancel();
     },
     focusNode,
     entry: (node) => entry(node),

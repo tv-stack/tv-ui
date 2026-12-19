@@ -27,9 +27,9 @@ export type OmitProps<T, K extends PropertyKey> = { [P in keyof T as Exclude<P, 
 /**
  * The states a component's style can react to. `$focus` is set by the adapter's focus engine;
  * `$hover` by its pointer, on the focusable under the mouse while it does not hold the focus;
- * `$active` by its pointer, on the enabled focusable a press is on (a finger down, the mouse's main
- * button held), as CSS's `:active`, until the press ends, is cancelled or turns into a drag or a
- * swipe. `$pressed` is a component's own on state (a Switch that is on), set through `states`.
+ * `$active` by its pointer, on the enabled focusable a finger's (or a pen's) press is on, never the
+ * mouse's, as CSS's `:active`: a moment after the finger comes down (core's `PRESS_DELAY`) until the
+ * press ends, is cancelled or turns into a drag or a swipe, its look then easing out (`PRESS_FADE`). `$pressed` is a component's own on state (a Switch that is on), set through `states`.
  */
 export type StateName = "$focus" | "$hover" | "$active" | "$pressed" | "$disabled";
 

@@ -58,11 +58,10 @@ test("under usePointer and a theme, a Focusable's style sheet gets the hover loo
     );
   });
   const [a, b, c, d, e, f] = root.children;
-  // The press look too: the whole control at 0.72 of its alpha, its base value giving it back.
-  const press = { alpha: 1, $active: { alpha: 0.72 } };
-  // A fill moves 12% toward the foreground; no border is added, so no ring can show.
-  expect(a!.props.style).toEqual({ color: "#000000ff", $focus: { color: "#ffffffff" }, $hover: { color: "#1f1f1fff" }, ...press });
-  expect(b!.props.style).toEqual({ $hover: { alpha: 0.8 }, ...press });
+  // A fill moves 12% toward the foreground; no border is added, so no ring can show. A finger's press
+  // moves it 24%, its base value giving it back.
+  expect(a!.props.style).toEqual({ color: "#000000ff", $focus: { color: "#ffffffff" }, $hover: { color: "#1f1f1fff" }, $active: { color: "#3d3d3dff" } });
+  expect(b!.props.style).toEqual({ color: "#00000000", $hover: { alpha: 0.8 }, $active: { color: "#ffffff3d" } });
   expect(c!.props.style).toBeUndefined();
   // A clear fill becomes a faint foreground.
   expect(d!.props.style).toMatchObject({ $hover: { color: "#ffffff1f" } });
@@ -91,32 +90,54 @@ test("under a theme with focus.hover hoverOutline, the hover look is the hover r
   // The hover ring: outside the box at the focus ring's offset, half its width, the foreground at 40%;
   // its base value (width 0) takes it off again. The fill does not change.
   const ring = { width: 2, color: "#ffffff66", offset: 3 };
-  expect(a!.props.style).toEqual({ color: "#000000ff", border: { ...ring, width: 0 }, $focus: { color: "#ffffffff" }, $hover: { border: ring }, alpha: 1, $active: { alpha: 0.72 } });
+  expect(a!.props.style).toEqual({ color: "#000000ff", border: { ...ring, width: 0 }, $focus: { color: "#ffffffff" }, $hover: { border: ring }, $active: { color: "#3d3d3dff" } });
   // A frame keeps its width and turns muted: nothing thicker, no ring beside it.
   expect(e!.props.style).toMatchObject({ $hover: { border: { width: 1, color: "#a3a3a3ff" } } });
   // An outer ring of its own (the focus ring's base) keeps its base and takes the hover ring.
   expect(f!.props.style).toMatchObject({ border: { width: 0, color: "#3b82f6ff", offset: 3 }, $hover: { border: ring } });
 });
 
-test("under usePointer and a theme, a Focusable's press look is the theme's pressAlpha of its own alpha, unless its sheet has its own `$active`", async () => {
-  const theme = { colors: { mutedForeground: "#a3a3a3ff", foreground: "#ffffffff", background: "#000000ff", secondary: "#262626ff" }, focus: { ringWidth: 4, ringOffset: 3, scale: 1, pressAlpha: 0.5 } } as unknown as ThemeTokens;
+test("under usePointer and a theme, a Focusable's press look tints its fill a step past the hover (or toward colors.pressed), fades by pressAlpha when set, and stays off with its own `$active` or pressTint 0", async () => {
+  const theme = { colors: { mutedForeground: "#a3a3a3ff", foreground: "#ffffffff", background: "#000000ff", secondary: "#262626ff" }, focus: { ringWidth: 4, ringOffset: 3, scale: 1 } } as unknown as ThemeTokens;
+  const faded = { ...theme, focus: { ...theme.focus, pressAlpha: 0.5 } } as ThemeTokens;
+  const own = { ...theme, colors: { ...theme.colors, pressed: "#000000ff" } } as ThemeTokens;
+  const off = { ...theme, focus: { ...theme.focus, pressTint: 0 } } as ThemeTokens;
   const { root } = await mount(() => {
     usePointer();
     return (
-      <ThemeProvider theme={theme}>
-        <Box>
-          <Focusable label="A" style={{ alpha: 0.8, $focus: { color: "#ffffffff" } }} />
-          <Focusable label="B" alpha={0.6} style={{ color: "#000000ff" }} />
-          <Focusable label="C" style={{ $hover: {}, $active: { color: "#111111ff" } }} />
-          <Focusable label="D" style={{ color: "#00000000", $focus: { color: "#ffffffff" } }} />
-        </Box>
-      </ThemeProvider>
+      <Box>
+        <ThemeProvider theme={theme}>
+          <Box>
+            <Focusable label="A" style={{ alpha: 0.8, $focus: { color: "#ffffffff" } }} />
+            <Focusable label="B" style={{ color: "#000000ff" }} />
+            <Focusable label="C" style={{ $hover: {}, $active: { color: "#111111ff" } }} />
+            <Focusable label="D" style={{ color: "#ffffffff" }} />
+            <Focusable label="E" style={{ color: "#000000ff", $active: {} }} />
+          </Box>
+        </ThemeProvider>
+        <ThemeProvider theme={faded}>
+          <Focusable label="F" alpha={0.6} style={{ color: "#000000ff" }} />
+        </ThemeProvider>
+        <ThemeProvider theme={own}>
+          <Focusable label="G" style={{ color: "#ffffffff" }} />
+        </ThemeProvider>
+        <ThemeProvider theme={off}>
+          <Focusable label="H" style={{ color: "#000000ff" }} />
+        </ThemeProvider>
+      </Box>
     );
   });
-  const [a, b, c, d] = root.children;
-  expect(a!.props.style).toMatchObject({ alpha: 0.8, $active: { alpha: 0.4 } });
-  // No fill of its own (a nav item, a ghost button): the press fill too, `colors.pressed` else `secondary`.
-  expect(d!.props.style).toMatchObject({ alpha: 1, $active: { alpha: 0.5, color: "#262626ff" } });
-  expect(b!.props.style).toMatchObject({ alpha: 0.6, $active: { alpha: 0.3 } });
+  const [a, b, c, d, e] = root.children[0]!.children;
+  // No fill of its own (a nav item, a ghost button): a clear base, a faint foreground pressed.
+  expect(a!.props.style).toMatchObject({ alpha: 0.8, color: "#00000000", $active: { color: "#ffffff3d" } });
+  expect(a!.props.style.$active.alpha).toBeUndefined();
+  // A dark fill lightens 24% toward the foreground, a light one darkens toward the background.
+  expect(b!.props.style).toMatchObject({ color: "#000000ff", $active: { color: "#3d3d3dff" } });
+  expect(d!.props.style).toMatchObject({ color: "#ffffffff", $active: { color: "#c2c2c2ff" } });
   expect(c!.props.style).toEqual({ $hover: {}, $active: { color: "#111111ff" } });
+  expect(e!.props.style.$active).toEqual({});
+  const [f, g, h] = [root.children[1]!, root.children[2]!, root.children[3]!];
+  expect(f!.props.style).toMatchObject({ alpha: 0.6, $active: { alpha: 0.3, color: "#3d3d3dff" } });
+  expect(g!.props.style).toMatchObject({ $active: { color: "#c2c2c2ff" } });
+  expect(h!.props.style.$active).toBeUndefined();
 });

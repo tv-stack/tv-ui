@@ -76,9 +76,9 @@ export interface ThemeTokens {
      */
     linkHover?: Color;
     /**
-     * The fill a control with no solid fill of its own (a nav item, a ghost or glass button, a tab, a
-     * menu row: its `color` clear or translucent) takes while the pointer presses it, under its press fade (`focus.pressAlpha`).
-     * A focused control keeps its focus fill and only fades. Optional: without it `secondary`.
+     * The color a finger's press tints a control's fill toward (`pressFill`, by `focus.pressTint`), in
+     * place of the default: `foreground`, or `background` for a fill already near the foreground.
+     * Optional: set it for a press color of the app's own, such as a dark overlay in a light theme.
      */
     pressed?: Color;
   };
@@ -126,11 +126,16 @@ export interface ThemeTokens {
     /** The gap between an outer ring and the control's edge, in pixels. Optional: default 3. */
     ringOffset?: number;
     /**
-     * How opaque a control is while the pointer presses it (a finger down, the mouse's main button
-     * held), as CSS's `:active`: the whole control, its ring and content included, at this alpha, so
-     * it reads darker on a dark page and lighter on a light one, whatever its fill or picture; a
-     * control with no solid fill of its own also takes `colors.pressed` meanwhile. Nothing scales or moves.
-     * Optional: default 0.72 (`PRESS_ALPHA`).
+     * How far a finger's press (a touch or a pen, never the mouse or the remote) tints a control's fill
+     * while it is down, as a phone's own controls do (`pressFill`): toward `colors.pressed`, else the
+     * foreground (the background for a light fill), a clear fill becoming the foreground at this alpha;
+     * a picture (a card's artwork) dims by as much (`picturePress`). Nothing scales or moves, no ring.
+     * Optional: default 0.24 (`PRESS_FILL_TINT`, twice the hover's); 0 turns the press look off.
+     */
+    pressTint?: number;
+    /**
+     * How opaque a control is while a finger presses it, on top of the press tint: the whole control,
+     * its ring and content included. Optional: default 1 (no fade).
      */
     pressAlpha?: number;
     /**
