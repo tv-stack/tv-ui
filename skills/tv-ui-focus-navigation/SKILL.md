@@ -241,7 +241,10 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   `focusVisible()` turns `false` meanwhile; a component that draws a focus look from its own focus
   signal gates it with `useFocusVisible()` from base (always `true` without the extension), so every
   focus look hides alike. Test it through `node.states.has("$focus")`
-  (`packages/adapter-solidtv/test/focus-visible.test.tsx`).
+  (`packages/adapter-solidtv/test/focus-visible.test.tsx`). `createFocusVisible({ pointer: true })`
+  starts with the look hidden (no ring until the first key); `@tv-ui/app`'s starts pass it
+  `startsWithPointer()` (not a TV, with a mouse, a trackpad or a touch screen), so a page opened with a
+  mouse or a finger never flashes the ring, and a TV still shows it from the first frame.
 - Fixed focus (opt-in): `<List fixedFocus={1} onFocusPlace={setPlace}>` keeps the focus at the
   place of item 1 while the list scrolls under it (near the ends the focus moves along; entry and
   Back are brought to the place; a click's or a tap's item stays where it shows and the mask goes to
@@ -372,15 +375,19 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   by `trailAtMost` before its catch-up). Specs `springScroll:` in `test/features.tsx`, and
   `packages/adapter-solidtv/test/spring-scroll.test.ts` for the frames under adapter-solidtv.
 - The hover look: under a theme and once `usePointer` runs (it sets the look, so an app without a
-  pointer carries none of its code), base `Focusable` adds to a style sheet without its own `$hover`
-  the hover ring, `hoverRing(theme)` from core: outside the control like the focus ring, half its width
-  (`hoverWidth`) in `hoverColor` (`colors.hover`, else the foreground at 40%), so it moves and resizes
-  nothing and never looks like focus; a control with its own inner border (a Select's frame) turns that
-  border `colors.mutedForeground` at the same width instead. The node that holds the focus never takes
-  `$hover`, its focus look shown or hidden by the pointer. Rows in a panel (menu items, tree and accordion
-  rows) give their own `$hover` fill (`hoverColor` in a Menu's or an edit menu's look, `HOVER_TINT` through
-  `hoverTint`); pictures take `imageRing(theme, hoverColor(theme), hoverWidth(theme))` (`Card`, the hero's
-  thumbnails). Give a style sheet its own `$hover` to change it.
+  pointer carries none of its code), base `Focusable` adds to a style sheet without its own `$hover` the
+  theme's `focus.hover`, else core's `hoverFill`: the background changes alone, the fill (`color`) tinted
+  `HOVER_FILL_TINT` (0.12) through `hoverTint` (a clear one, or none, a faint foreground), no ring or
+  border, a field's frame unchanged. The node that holds the focus never takes `$hover`, its focus look
+  shown or hidden by the pointer. Rows in a panel (menu items, tree and accordion rows) give their own
+  `$hover` fill (`hoverColor` in a Menu's or an edit menu's look, `HOVER_TINT` through `hoverTint`);
+  pictures dim a step through `pictureHover(theme)` (a `Card`'s image tint, the hero's thumbnails at
+  `alpha` 0.88). The outline is opt-in: `focus.hover: hoverOutline` (core, an opt-in import) draws the hover
+  ring, `hoverRing(theme)`: outside the control like the focus ring, half its width (`hoverWidth`) in
+  `hoverColor` (`colors.hover`, else the foreground at 40%); a control with its own inner border (a
+  Select's frame) then turns that border `colors.mutedForeground` at the same width, and pictures take
+  `imageRing` in that color and width. Specs "hover: by default the hover tints…" and "hover: under a
+  theme with focus.hover hoverOutline…". Give a style sheet its own `$hover` to change it.
 - The press look (CSS's `:active`): each adapter's pointer gives the enabled focusable a press is on the
   `$active` state, at once as a finger goes down or while the mouse's main button is held, and takes it off
   at the release, a cancel (`touchcancel`, `pointercancel`, the window's blur) or when the press turns into a

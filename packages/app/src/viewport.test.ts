@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { createComponent, flush } from "solid-js";
 import { mount } from "@tv-ui/adapter-test";
 import { Box, externalTarget } from "@tv-ui/base";
-import { createStage, shownHeight } from "./stage";
+import { createStage, shownHeight, startsWithPointer } from "./stage";
 import { setupBrowser } from "./browser";
 import { createViewport, type ViewportOptions } from "./viewport";
 
@@ -366,4 +366,33 @@ test("setupBrowser starts the app again when the screen's pixel ratio changes wi
   expect(screen.size).toBe(0);
   vi.unstubAllGlobals();
   vi.useRealTimers();
+});
+
+test("setupBrowser starts in pointer mode where a mouse or a finger is there, and in key mode on a TV", () => {
+  const device = (userAgent: string, maxTouchPoints: number, queries: readonly string[]) => {
+    vi.stubGlobal("navigator", { userAgent, maxTouchPoints });
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: queries.includes(query), addListener() {}, removeListener() {} }));
+  };
+  const modeOn = () => {
+    const win = fakeWindow();
+    const stop = setupBrowser({ reloadOnResize: false });
+    const mode = win.dataset.input;
+    stop();
+    return mode;
+  };
+  device("Mozilla/5.0 (Macintosh)", 0, ["(any-pointer: fine)", "(pointer: fine)", "(hover: hover)"]);
+  expect(startsWithPointer()).toBe(true);
+  expect(modeOn()).toBe("pointer");
+  device("Mozilla/5.0 (iPhone)", 5, ["(pointer: coarse)", "(any-pointer: coarse)"]);
+  expect(startsWithPointer()).toBe(true);
+  expect(modeOn()).toBe("pointer");
+  // A pointer remote reports a fine pointer: a TV still starts with its keys.
+  device("Mozilla/5.0 (Web0S; Linux/SmartTV)", 0, ["(any-pointer: fine)", "(pointer: fine)"]);
+  expect(startsWithPointer()).toBe(false);
+  expect(modeOn()).toBe("key");
+  // No pointer at all: keys.
+  device("Mozilla/5.0", 0, []);
+  expect(startsWithPointer()).toBe(false);
+  expect(modeOn()).toBe("key");
+  vi.unstubAllGlobals();
 });

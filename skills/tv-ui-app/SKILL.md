@@ -267,7 +267,8 @@ by default (owner rule 2):
   the focused card out of lands on the card that shows in full nearest it, and with `fixedFocus` on
   the one at the focus's place, so the mask slides there instead of the rail jumping back. It also adds `focusVisible`
   (`@tv-ui/adapter-solidtv/focus-visible`): the focus ring hides while the mouse or a finger is in
-  use and comes back at the next key; on a TV, with no pointer, it never runs. Leave
+  use and comes back at the next key, and on a desktop, a phone or a tablet it is hidden from the first
+  frame (`startsWithPointer()`), so no ring flashes at start or on reload; on a TV, with no pointer, it never runs. Leave
   it out to keep the default (the remembered card, scrolled into place).
 - **Touch** comes from the adapter's `touch` extension, after `scroll` and `dragScroll`
   (`startSolidTV`), and bars with `drag` and `show: "scroll"` (`defaultScrollBar`):
