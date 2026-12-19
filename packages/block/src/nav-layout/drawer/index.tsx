@@ -2,9 +2,10 @@
 // Opt-in: a layout without `drawer={navDrawer()}` carries none of it.
 import { For, Show, createMemo, createSignal, onCleanup, untrack, type Accessor, type Element } from "solid-js";
 import { sideInset } from "@tv-ui/core";
-import { Box, Focusable, Icon, List, Sheet, Text, useHost, useTheme, useViewport, type HostNode, type HostPointerEvent, type HostPointerUpEvent, type SheetPull } from "@tv-ui/component";
+import { Box, Focusable, List, Sheet, Text, useHost, useTheme, useViewport, type HostNode, type HostPointerEvent, type HostPointerUpEvent, type SheetPull } from "@tv-ui/component";
 import { menu } from "@tv-ui/core/icons";
-import { navIcon, type NavItem } from "../../shared/nav";
+import { navButtonGap, navButtonSide, navIcon, navIconSize, navIconStroke, type NavItem } from "../../shared/nav";
+import { NavIconButton } from "../../top-nav/NavIconButton";
 import { CLEAR_PRESS, lineOf, rowStyle, textOf, useRowFocus } from "../../shared/style";
 import type { NavDrawerFeature, NavDrawerSlot } from "../NavLayout";
 
@@ -35,7 +36,7 @@ export interface NavDrawerOptions {
   header?: () => Element;
   /**
    * The menu button, for a button that looks like the app's others. Default: the kit's `menu` icon in
-   * a square as tall as a tab, with the theme's focus fill.
+   * a `NavIconButton` (`@tv-ui/block/top-nav`) as tall as a tab, its icon sized from the bar's font, with the theme's focus fill.
    */
   menuButton?: (props: NavMenuButtonProps) => Element;
   /**
@@ -198,8 +199,8 @@ function NavDrawer(props: { slot: NavDrawerSlot; options: NavDrawerOptions }) {
             start()
           )}
         </Show>
-        <Box grow={1} height={tab} />
-        <List ref={(n: HostNode) => slot.navRef(n)} orientation="horizontal" gap={theme.spacing.xs} height={tab}>
+        <Box grow={1} height={navButtonSide(theme, slot.width)} />
+        <List ref={(n: HostNode) => slot.navRef(n)} orientation="horizontal" gap={navButtonGap(theme, slot.width)} height={navButtonSide(theme, slot.width)}>
           {slot.end}
           {button({
             // Read where it draws: a language switch changes it in place.
@@ -280,7 +281,7 @@ function DrawerRow(props: { item: NavItem; current: boolean; width: number; ref:
       onPress={() => props.onPress()}
       onFocusChange={look.focus}
     >
-      {Glyph && <Glyph color={look.ink(idle())} size={text.fontSize!} />}
+      {Glyph && <Glyph color={look.ink(idle())} size={navIconSize(theme)} strokeWidth={navIconStroke()} />}
       <Text {...text} color={look.ink(idle())}>
         {props.item.label}
       </Text>
@@ -288,14 +289,7 @@ function DrawerRow(props: { item: NavItem; current: boolean; width: number; ref:
   );
 }
 
-/** The default menu button: the `menu` icon in a square as tall as a tab, the theme's focus fill. */
+/** The default menu button: the `menu` icon in a {@link NavIconButton}, as tall as a tab, the theme's focus fill. */
 function MenuButton(props: NavMenuButtonProps) {
-  const theme = useTheme();
-  const look = useRowFocus(theme);
-  const side = lineOf(theme, "md") + 2 * theme.spacing.xs;
-  return (
-    <Focusable ref={(n: HostNode) => props.ref(n)} label={props.label} onPress={props.onPress} onFocusChange={look.focus} style={rowStyle(theme, { width: side, height: side, direction: "row", justify: "center", align: "center" })}>
-      <Icon icon={menu} size="md" color={look.ink(theme.colors.foreground)} />
-    </Focusable>
-  );
+  return <NavIconButton ref={(n: HostNode) => props.ref(n)} icon={menu} label={props.label} onPress={props.onPress} />;
 }
