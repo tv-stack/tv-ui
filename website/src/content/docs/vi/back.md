@@ -95,10 +95,35 @@ export const nav = createNavigation({
 
 `exitApp`, `canExit`, `sendBack` (gửi Back xuống đường focus dưới dạng phím Escape, trả về có gì nhận nó không) và `listenBackButtons` được export từ `@tv-ui/app/back` cho ứng dụng không dùng router: `onBack` của `AppFrame` trả về `false` ở màn hình đầu, và ứng dụng gọi `exitApp()` ở đó.
 
+## Nút Back trên màn hình không có thanh menu
+
+Một màn hình mở ra trên một ảnh tràn viền và không có thanh menu (trang của một phim) không có cách nào lùi lại trên điện thoại ngoài nút Back của trình duyệt. `BackButton` từ `@tv-ui/app/back-button` là cách đó: một nút tròn có biểu tượng mũi tên ở góc trên bên trái của stage, cách mép bằng lề hai bên của màn hình (16 pixel CSS trên điện thoại cầm dọc), nằm trên trang. Render nó sau trang, trong một box không cuộn: nó đứng yên trong khi trang cuộn bên dưới.
+
+```tsx
+import { BackButton } from "@tv-ui/app/back-button";
+import { nav } from "./router";
+
+export function Title() {
+  return (
+    <Box width={stage.width} height={stage.height}>
+      <TitleDetail title={title()} />
+      <BackButton nav={nav} label={t("back")} />
+    </Box>
+  );
+}
+```
+
+- **Nơi nó hiện.** Chỉ khi ứng dụng khởi động với chuột, trackpad hoặc màn hình cảm ứng (`startsWithPointer()`): máy tính, máy tính bảng và điện thoại. TV không vẽ gì, kể cả với con trỏ của remote, vì nút Back của remote đã lùi lại được. `show` để bạn tự quyết.
+- **Remote không bao giờ dừng ở nó.** Nó không nằm trong list nào (và có `skipFocus` dưới `@tv-ui/adapter-solidtv`), nên các phím mũi tên đi như trước trên mọi thiết bị.
+- **Nó làm gì.** `backOrHome(nav, home)`: lùi một màn hình khi ứng dụng đã thêm mục vào lịch sử, thẻ đã mở màn hình được focus lại; ở mục ứng dụng được mở ra (deep link, tải lại trang), màn hình đầu thay vào chỗ đó (`home`, một đường dẫn dưới root, mặc định là root), nên nó không bao giờ rời khỏi ứng dụng. `onPress` thay thế hành vi này.
+- **Giao diện.** Ít nhất 44 pixel CSS (`ratio`, số pixel CSS trên mỗi pixel stage, mặc định là của stage), màu đen 45% với mũi tên trắng, nên đọc được trên mọi ảnh ở theme tối hay sáng. Chuột làm nền tối hơn và hiện con trỏ bàn tay, một lần nhấn làm nó mờ đi (hiệu ứng nhấn của bộ kit), và focus do một cú click cho hiện màu nền focus của theme khi hiệu ứng focus đang hiện. Theme đổi trực tiếp tô lại màu tại chỗ, và `label` được đọc tại nơi vẽ, nên đổi ngôn ngữ cũng đổi nó tại chỗ.
+
+Đây là tính năng tùy chọn: ứng dụng không import nó không mang theo chút nào (ứng dụng đo kích thước `app-back-button` đo nó: khoảng 360 B gzip so với `app-router`).
+
 ## Trong một component
 
 Một lớp tự đóng khi Back (`onBack` của `Layer`, mà Dialog, Sheet, Menu, Popover và Select dùng): Back, Escape và Backspace không kèm phím bổ trợ, còn lại bên trong nó, sẽ đóng nó. Một màn hình có bước riêng trước khi rời (ô tìm kiếm xóa chữ, trình phát ẩn thanh điều khiển trước) nhận phím trong `onKeyDown` và trả về `true`; phần còn lại đi tiếp tới frame. Đừng bao giờ gọi `history.back()` từ một màn hình: `nav.back()` giữ số mục mà ứng dụng đã thêm.
 
 ## Kiểm tra
 
-Trên mọi nền tảng: mở một thẻ, mở một dialog trên màn hình đó, bấm Back một lần (dialog đóng, màn hình giữ nguyên), bấm lần nữa (màn hình lùi lại và thẻ đã mở nó có focus), rồi bấm ở màn hình đầu (ứng dụng TV hỏi: Back lần nữa giữ nó mở, Exit thì rời). Trong trình duyệt làm lại với nút Back của nó và với nút lùi của chuột. Bộ kiểm thử tính năng dùng chung chạy các spec này trên cả hai adapter (`back:` trong `test/features.tsx`).
+Trên mọi nền tảng: mở một thẻ, mở một dialog trên màn hình đó, bấm Back một lần (dialog đóng, màn hình giữ nguyên), bấm lần nữa (màn hình lùi lại và thẻ đã mở nó có focus), rồi bấm ở màn hình đầu (ứng dụng TV hỏi: Back lần nữa giữ nó mở, Exit thì rời). Trong trình duyệt làm lại với nút Back của nó và với nút lùi của chuột. Trên điện thoại và máy tính, mở trang của một phim và bấm nút Back của nó; rồi mở thẳng URL của trang và bấm lần nữa (màn hình đầu hiện ra). Bộ kiểm thử tính năng dùng chung chạy các spec này trên cả hai adapter (`back:` và `back button:` trong `test/features.tsx`).

@@ -15,6 +15,10 @@
     "min": 50370,
     "gzip": 19207
   },
+  "app-back-button": {
+    "min": 56935,
+    "gzip": 20376
+  },
   "app-fps": {
     "min": 31759,
     "gzip": 12116

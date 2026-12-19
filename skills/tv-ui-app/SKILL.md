@@ -132,6 +132,12 @@ Rules the OTT app follows:
   steps `nav.back()` and `reset` asked of the history, so they are not sent again. A screen never
   calls `history.back()` itself. Specs `back:` in `test/features.tsx`, on both adapters. A webOS
   package sets `disableBackHistoryAPI: true`.
+- **A Back button where there is no menu bar** (a title's page on its full-bleed picture): render
+  `BackButton` from `@tv-ui/app/back-button` after the page, in a box that does not scroll, with
+  `nav={nav}`. It shows only where the app starts with a pointer (`startsWithPointer()`; a TV draws
+  nothing), sits in no list (the remote never stops on it), and goes `backOrHome`: `nav.back()` while
+  `nav.depth() > 0`, else `nav.replace(root + home, 0)`, never out of the app. Screens with the menu
+  bar keep it as it is. Specs `back button:` in `test/features.tsx`; size app `app-back-button`.
 - **Start over** (`reset`, after picking a profile): `history.go(-depth)`, then replace the first
   entry with the target once `popstate` has come, so Back from Home does not walk into the old
   screens.

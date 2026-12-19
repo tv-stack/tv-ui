@@ -95,10 +95,35 @@ export const nav = createNavigation({
 
 `exitApp`, `canExit`, `sendBack` (Back down the focus path as an Escape key, returning whether something took it) and `listenBackButtons` are exported from `@tv-ui/app/back` for an app without the router: `AppFrame`'s `onBack` returns `false` on its first screen, and the app calls `exitApp()` there.
 
+## A Back button on a screen with no menu bar
+
+A screen that opens on a full-bleed picture with no menu bar (a title's page) has no way back on a phone but the browser's own. `BackButton` from `@tv-ui/app/back-button` is one: a round button with the arrow icon in the stage's top left corner, at the screen's side inset (16 CSS pixels on a phone held upright), over the page. Render it after the page, in a box that does not scroll: it stays where it is while the page scrolls under it.
+
+```tsx
+import { BackButton } from "@tv-ui/app/back-button";
+import { nav } from "./router";
+
+export function Title() {
+  return (
+    <Box width={stage.width} height={stage.height}>
+      <TitleDetail title={title()} />
+      <BackButton nav={nav} label={t("back")} />
+    </Box>
+  );
+}
+```
+
+- **Where it shows.** Only where the app starts with a mouse, a trackpad or a touch screen (`startsWithPointer()`): a desktop, a tablet and a phone. A TV draws nothing, its remote's pointer included, since the remote's Back already goes back. `show` decides it yourself.
+- **The remote never stops on it.** It is in no list (and `skipFocus` under `@tv-ui/adapter-solidtv`), so the arrows go on as before on every device.
+- **What it does.** `backOrHome(nav, home)`: back a screen while the app has added history entries, the card that opened the screen focused again; on the entry the app was opened at (a deep link, a reload), the first screen in its place (`home`, a path under the root, default the root), so it never leaves the app. `onPress` replaces it.
+- **Its look.** At least 44 CSS pixels (`ratio`, the stage's CSS pixels per stage pixel, defaults to the stage's), black at 45% with a white arrow, so it reads over any picture in a dark or a light theme. The mouse darkens its fill and shows the hand cursor, a press fades it (the kit's press look), and a focus given by a click shows the theme's focus fill while the focus look shows. A live theme recolors it in place, and `label` is read where it draws, so a language switch changes it in place too.
+
+It is opt-in: an app that does not import it carries none of it (the `app-back-button` size app measures it: about 360 B gzip over `app-router`).
+
 ## In a component
 
 A layer closes on Back by itself (`Layer`'s `onBack`, which a Dialog, a Sheet, a Menu, a Popover and a Select use): Back, Escape and Backspace with no modifier, left over inside it, close it. A screen that has a step of its own before it leaves (a search box that clears, a player whose controls hide first) takes the key in its `onKeyDown` and returns `true`; whatever it leaves goes on to the frame. Never call `history.back()` from a screen: `nav.back()` keeps the count of the entries the app added.
 
 ## Check it
 
-On every platform: open a card, open a dialog on its screen, press Back once (the dialog closes, the screen stays), press it again (the screen goes back and the card that opened it is focused), and press it on the first screen (a TV's app asks: Back again keeps it open, Exit leaves). In a browser do the same with its Back button and with the mouse's back button. The shared feature suite runs these specs on both adapters (`back:` in `test/features.tsx`).
+On every platform: open a card, open a dialog on its screen, press Back once (the dialog closes, the screen stays), press it again (the screen goes back and the card that opened it is focused), and press it on the first screen (a TV's app asks: Back again keeps it open, Exit leaves). In a browser do the same with its Back button and with the mouse's back button. On a phone and a desktop, open a title's page and press its Back button; then open the page's URL directly and press it again (the first screen shows). The shared feature suite runs these specs on both adapters (`back:` and `back button:` in `test/features.tsx`).
