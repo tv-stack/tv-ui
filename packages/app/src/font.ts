@@ -1,5 +1,5 @@
-// The kit's app font, Geist 400, as the starts load it: one web font (`.woff`, every character the
-// kit draws, the Vietnamese letters included) for Canvas2D text, and an MSDF atlas for
+// The kit's app font, Geist 400, as the starts load it: one web font (`.woff`, every Latin letter the
+// font has, the Vietnamese letters included) for Canvas2D text, and an MSDF atlas for
 // @solidtv/renderer's WebGL text in one of three sizes, so an app downloads only the characters its
 // languages draw. Built by scripts/fonts/build-font.py; the files are in ../fonts.
 

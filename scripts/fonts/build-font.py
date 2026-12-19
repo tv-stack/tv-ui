@@ -5,7 +5,8 @@ static `Geist-Regular.ttf` (from the release's `Geist/ttf/`, SIL Open Font Licen
 it) and writes into each folder given:
 
 - `Geist-Regular.woff`: every character below, the Vietnamese letters included (they add about 2 KB),
-  for Canvas2D text (@tv-stack/renderer, @solidtv/renderer's fallback);
+  and every other Latin letter the font has, its punctuation and currency signs (`WOFF_EXTRA`), for
+  Canvas2D text (@js-stack/renderer, @solidtv/renderer's fallback): about 20 KB;
 - `Geist-Regular.json` / `.png`: the MSDF atlas @solidtv/renderer's WebGL text draws with by
   default: printable ASCII, the punctuation the kit draws (`– — ‘ ’ “ ” • … € ™ → × · © ® °`), and the
   dotted circle (U+25CC) with the five tone marks (U+0301, U+0300, U+0309, U+0303, U+0323) the
@@ -63,6 +64,10 @@ BASIC = list(range(0x20, 0x7F)) + [ord(c) for c in "–—‘’“”•…€�
 # Latin-1's letters and symbols, but the soft hyphen, which draws nothing.
 LATIN = BASIC + [c for c in range(0xA1, 0x100) if c != 0xAD and c not in BASIC]
 VIETNAMESE = [0x102, 0x103, 0x110, 0x111, 0x128, 0x129, 0x168, 0x169, 0x1A0, 0x1A1, 0x1AF, 0x1B0] + list(range(0x1EA0, 0x1EFA))
+# The woff holds every Latin letter the font has (Latin Extended A, B and Additional, a title in
+# Polish or Turkish), the general punctuation, the currency signs and the combining marks: about
+# 4 KB more than the Vietnamese atlas's characters, and still smaller than the kit's earlier font.
+WOFF_EXTRA = list(range(0x100, 0x250)) + list(range(0x1E00, 0x1F00)) + list(range(0x2000, 0x2070)) + list(range(0x20A0, 0x20C1)) + list(range(0x300, 0x370))
 ATLASES = {"Geist-Regular": BASIC, "Geist-Regular-latin": LATIN, "Geist-Regular-vi": LATIN + VIETNAMESE}
 WOFF = "Geist-Regular"
 
@@ -88,10 +93,11 @@ def mark_shift(font, mark, base, advance):
     sys.exit(f"no anchor for {mark} on {base}")
 
 
-def cut(source, codes):
-    """The font cut to `codes`, its layout tables kept (kerning, marks on their bases)."""
+def cut(source, codes, extra=()):
+    """The font cut to `codes` and those of `extra` it has, its layout tables kept (kerning, marks on their bases)."""
     font = TTFont(source)
-    missing = [f"U+{c:04X}" for c in codes if c not in font.getBestCmap()]
+    cmap = font.getBestCmap()
+    missing = [f"U+{c:04X}" for c in codes if c not in cmap]
     if missing:
         sys.exit(f"{source} has no {', '.join(missing)}")
     options = subset.Options()
@@ -101,7 +107,7 @@ def cut(source, codes):
     options.hinting = False
     options.desubroutinize = True
     cutter = subset.Subsetter(options)
-    cutter.populate(unicodes=codes)
+    cutter.populate(unicodes=list(codes) + [c for c in extra if c in cmap])
     cutter.subset(font)
     return font
 
@@ -159,7 +165,7 @@ def main(source, targets):
         folder, _, only = target.partition("=")
         folders[folder] = [f"{WOFF}-{a}" if a != "basic" else WOFF for a in only.split(",")] if only else list(ATLASES)
     with tempfile.TemporaryDirectory() as tmp:
-        font = cut(source, ATLASES["Geist-Regular-vi"])
+        font = cut(source, ATLASES["Geist-Regular-vi"], WOFF_EXTRA)
         font.flavor = "woff"
         woff = os.path.join(tmp, f"{WOFF}.woff")
         font.save(woff)
