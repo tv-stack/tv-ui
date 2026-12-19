@@ -75,7 +75,7 @@ export function Artwork(props: ArtworkProps) {
 
 /**
  * A card's artwork: the placeholder and the image side by side in the card, which forwards them its
- * states, so each draws the card's ring and hover border from `frame`. The placeholder shows while the
+ * states, so each draws the card's ring and hover look from `frame`. The placeholder shows while the
  * image loads (or when there is none, or it failed) and turns transparent once it shows; it stays
  * made, so a card a rail reuses for another item makes and drops no box as its image comes. Internal
  * to the blocks.

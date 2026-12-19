@@ -148,6 +148,7 @@ const BLOCK_DEPS = {
   "side-nav": ["side-nav"],
   "nav-layout": ["nav-layout", "top-nav", "side-nav"],
   "nav-layout-rail": ["nav-layout", "top-nav", "side-nav"],
+  "nav-layout-drawer": ["nav-layout", "top-nav", "side-nav"],
   "title-detail": ["title-detail", "card"],
   episodes: ["episodes", "card"],
   "player-controls": ["player-controls"],
@@ -175,7 +176,7 @@ const BLOCK_DEPS = {
 // What the opt-in search filters bring: the Tabs (base, styled, core), allowed only in block-search-filters.
 const TABS_CODE = /\/dist\/(tabs|navigation)\/|\/core\/dist\/(tabs|focus-group)\.js$/;
 // Opt-in modules inside a block: absent from every block app but the one named after it.
-const BLOCK_OPT_IN = /\/block\/dist\/(?:player-controls\/(pointer-seek)|search\/(keyboard|filters)|card\/(shimmer|marquee)|hero\/(button|parts|portrait|slides)|nav-layout\/(rail))\//;
+const BLOCK_OPT_IN = /\/block\/dist\/(?:player-controls\/(pointer-seek)|search\/(keyboard|filters)|card\/(shimmer|marquee)|hero\/(button|parts|portrait|slides)|nav-layout\/(rail|drawer))\//;
 // What a block's scroll bar brings (the bar, the adapter's scroll module, the reduced-motion check):
 // allowed only in a block app named <block>-scroll-bar.
 const SCROLL_BAR_CODE = /\/scroll-bar\/|\/adapter-solidtv\/dist\/(scroll|motion|reveal|view)\.js$|\/base\/dist\/motion\//;
@@ -250,15 +251,18 @@ for (const file of apps) {
     const shimmer = name === "block-card-shimmer";
     const marquee = name === "block-card-marquee";
     // The hero's button and chips (in its parts) draw the kit's icons, and so does the nav rail's toggle.
-    const heroIcons = name === "block-hero-button" || name === "block-hero-parts" || name === "block-nav-layout-rail";
+    const heroIcons = name === "block-hero-button" || name === "block-hero-parts" || name === "block-nav-layout-rail" || name === "block-nav-layout-drawer";
     // The Picture Viewer draws the kit's icons (the arrows, its close button), reads a finger's touches
     // with the drag's arithmetic (core's scroll-bar) and follows reduced motion.
     const viewer = name === "block-picture-viewer";
     // The nav rail follows reduced motion (base's motion module).
     const rail = name === "block-nav-layout-rail";
+    // The nav drawer is the styled Sheet (its overlay, dialog and motion, the panel's text cut).
+    const navDrawer = name === "block-nav-layout-drawer";
+    const SHEET_CODE = /\/(core|base|component)\/dist\/(overlay\/|dialog\/|sheet\/|motion\/|truncate\.js$)/;
     // The pages' placeholders are a folder named as the base Skeleton's is.
     const places = name === "block-skeleton";
-    const leaked = paths.filter((m) => FEATURE.test(m) && !(places && m.includes("/block/dist/skeleton/")) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(tabs && TABS_CODE.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(heroIcons && ICON_CODE_ANY.test(m)) && !(viewer && (ICON_CODE_ANY.test(m) || /\/core\/dist\/(scroll-bar\/|zoom-pan\.js$)|\/base\/dist\/motion\//.test(m))) && !(rail && /\/base\/dist\/motion\//.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
+    const leaked = paths.filter((m) => FEATURE.test(m) && !(places && m.includes("/block/dist/skeleton/")) && !(bar && SCROLL_BAR_CODE.test(m)) && !(layouts && KEYBOARD_LAYOUTS.test(m)) && !(tabs && TABS_CODE.test(m)) && !(shimmer && SHIMMER_CODE.test(m)) && !(marquee && MARQUEE_CODE.test(m)) && !(heroIcons && ICON_CODE_ANY.test(m)) && !(viewer && (ICON_CODE_ANY.test(m) || /\/core\/dist\/(scroll-bar\/|zoom-pan\.js$)|\/base\/dist\/motion\//.test(m))) && !(rail && /\/base\/dist\/motion\//.test(m)) && !(navDrawer && SHEET_CODE.test(m)) && !(mask && (FIXED_FOCUS.test(m) || /\/adapter-solidtv\/dist\/(reveal|view)\.js$|\/base\/dist\/motion\//.test(m))));
     if (leaked.length) errors.push(`${name} contains opt-in Input modules:\n    ${leaked.join("\n    ")}`);
   }
   if (!feature.startsWith("drag-scroll") && !DEFAULTS.test(name)) {

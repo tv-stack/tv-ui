@@ -62,7 +62,7 @@ interface CardItem {
 
 `Artwork` props: `src`, `width`, `height` (required), `radius` (default `radius.md`; read once, and `0` draws square corners with no rounding shader, the cheapest a full-screen backdrop can be), `title` (shown on the placeholder when there is no `src`), `color` (placeholder fill, default the skeleton color) and `loading` (as `artworkLoading` on `Card`). Once its image shows, `Artwork` turns its fill transparent, so the renderer draws the image alone.
 
-A card draws its ring and its hover border on the artwork itself, the placeholder while the image loads and then the image, and lets the placeholder go once the image shows: a card with its image is one picture for the renderer to draw, which keeps a grid's scroll smooth on a TV.
+A card draws its ring and its hover look on the artwork itself, the placeholder while the image loads and then the image, and lets the placeholder go once the image shows: a card with its image is one picture for the renderer to draw, which keeps a grid's scroll smooth on a TV.
 
 ## Loading
 
@@ -135,7 +135,7 @@ Helpers: `cardSize(variant, width)` returns the artwork size, `cardHeight(theme,
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, hovering a card shows the theme's hover look (a thin border, unlike the focus ring) and leaves the focus where it is; a click focuses and presses it, as with every Focusable.
+With [`usePointer`](/base/pointer) running, hovering a card shows the theme's hover look (its picture dims a step, with no ring, unlike the focus ring) and leaves the focus where it is; a click focuses and presses it, as with every Focusable.
 
 ## Accessibility
 

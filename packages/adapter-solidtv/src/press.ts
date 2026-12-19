@@ -232,6 +232,8 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
     if (ignoreTarget?.(e.target)) return;
     styleCanvas(e.target);
     if (recentTouch() || (e.button !== undefined && e.button !== 0)) return;
+    // A new press: the click after it is its own, not the last press's.
+    suppressClick = 0;
     activeOn(e.clientX, e.clientY);
     if (press) end(press.x, press.y, true);
     const clicks = Math.max(1, Math.min(3, e.detail || 1));
@@ -266,6 +268,8 @@ export function usePresses(root: ElementNode, respectClipping: boolean, ignoreTa
     }
     const touch = e.changedTouches[0] as TouchLike | undefined;
     if (!touch) return;
+    // A new tap: the click after it is its own, not the last press's.
+    suppressClick = 0;
     activeOn(touch.clientX, touch.clientY);
     const now = Date.now();
     const near = Math.hypot(touch.clientX - lastTap.x, touch.clientY - lastTap.y) <= MULTI_TAP_DISTANCE;

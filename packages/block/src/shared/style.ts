@@ -109,3 +109,6 @@ export function imageProps(src: () => string | undefined, onLoaded?: (src: strin
 
 /** True for a remote's Back key or a keyboard's Escape. */
 export const isBack = (key: string): boolean => key === "Back" || key === "Escape";
+
+/** No look of its own under the pointer: a wordmark that presses (a nav bar's `onStartPress`) stays as it is. */
+export const CLEAR_PRESS = { color: "#00000000", $hover: { color: "#00000000" }, $active: { color: "#00000000" } } as const;

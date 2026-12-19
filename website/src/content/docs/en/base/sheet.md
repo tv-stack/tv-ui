@@ -73,6 +73,7 @@ Every [Dialog](/base/dialog#props) prop except `x`, `y`, `width`, `height`, `top
 | `size` | `number` | `640` across, `400` down | Its width (left, right) or height (top, bottom). |
 | `exitMotion` | `Motion` | `motion` | Its exit, when it leaves on another curve or time than it came (speeding off its edge after it slowed into place). Set on the panel once it is in, so every adapter eases the exit with it. |
 | `scrimMotion` | `Motion` | the panel's | The scrim's fade, both ways. |
+| `pull` | `SheetPull` | | A drag pulling the open panel back toward its edge: `{ by, held?, back?, across? }`. While `held` the panel follows at once and the scrim fades with it (gone at `across`, default the panel's size); let go with `back` it eases back on its enter motion. Set `held: false` a frame before closing it, so it leaves from where it was on its exit. The nav drawer's drag uses it. |
 | `drag` | `DialogDrag` | | Drag to close on a touch screen or with a mouse: `dragToClose()` from `@tv-ui/base/dialog/drag`. With its pill, it is a bottom sheet whatever its `side` (its `size` kept 48 below the stage's top), with a pill to drag down. See [Dialog](/base/dialog#drag-to-close). Read once. |
 
 ## States

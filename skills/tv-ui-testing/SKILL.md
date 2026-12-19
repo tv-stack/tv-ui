@@ -162,7 +162,9 @@ window first (the scroll extension listens there) and on the document only if it
 `focus-visible.test.tsx` checks the opt-in `focusVisible`: a mouse move, the wheel or a click takes
 `$focus` off the focused node (focus stays, hover shows on it), a key gives it back and moves on, a
 lone Shift does not, and without the extension nothing hides. Its keys go to the window too, where
-the extension listens.
+the extension listens. The shared spec "focus-visible started from the pointer…" in `test/features.tsx` mounts
+`createFocusVisible({ pointer: true })` (the probes' `focusVisiblePointer`) and checks that the focus an app
+gives at mount shows no look in the first frame, nor after a focus given without a key, until a real key.
 `grid-window.test.tsx` mounts a flat `CardGrid` in a page list, writes each row box's `y` (the
 harness does not), calls `scrolled()` from `src/view.ts` and waits out the 350 ms settle: only the
 rows near the view are made, every row box keeps its height (the page's content is the whole grid's,

@@ -82,14 +82,14 @@ A finger's touches are read once a frame, a sample behind (core's `resample`, as
 
 ## Loading
 
-The pictures before and after the shown one are drawn just past the stage's edges (`pictureSpacing`), so the renderer has them when a swipe or a key brings them in: a turn never shows an empty box. A picture shows the skeleton color until it is in. A picture zoomed in loads its `zoomSrc` once, over the smaller one, which shows until it is in; leave `zoomSrc` out on a TV to keep its memory free.
+The pictures before and after the shown one are drawn just past the stage's edges (`pictureSpacing`), so the renderer has them when a swipe or a key brings them in: a turn never shows an empty box. A picture shows the skeleton color until it is in, and never again after: a zoom (a pinch, a double tap, Ctrl and the wheel) draws the picture already in larger, as a scale of its box, never at a new size, so the renderer never asks for it again in each frame of the zoom. Once the zoom rests, the renderer may draw it sharper at the size it shows, and swaps that in only once it is whole. A picture zoomed in loads its `zoomSrc` once, over the smaller one, which shows until it is in; leave `zoomSrc` out on a TV to keep its memory free.
 
 ## States
 
 | State | Look |
 | --- | --- |
 | Close button `$focus` | The theme's focus fill (a button-like control: no ring, no scale). |
-| Close button hovered, pressed | The hover ring; the press fades it. |
+| Close button hovered, pressed | Its fill tinted; the press fades it. |
 | Zoomed | The cursor turns `grab` over the picture. |
 
 ## Focus and remote keys

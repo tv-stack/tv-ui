@@ -24,12 +24,19 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-/** The drawn box of the picture with `src`: its place and size. */
+/** The drawn box of the picture with `src`: its place and size, its `scale` (about its middle) applied. */
 const box = (root: TestNode, src: string) => {
   const image = root.find((n) => n.props.src === src);
   const b = image?.parent;
   if (!b) return undefined;
-  return { x: b.props.x as number, y: b.props.y as number, width: b.props.width as number, height: b.props.height as number };
+  const [x, y, w, h] = [b.props.x, b.props.y, b.props.width, b.props.height] as number[];
+  const k = (b.props.scale as number | undefined) ?? 1;
+  return { x: x! + (w! * (1 - k)) / 2, y: y! + (h! * (1 - k)) / 2, width: w! * k, height: h! * k };
+};
+/** The laid-out size of the picture with `src` and of its image: what a renderer decodes it at. */
+const laidOut = (root: TestNode, src: string) => {
+  const image = root.find((n) => n.props.src === src)!;
+  return { image, sizes: [image.parent!.props.width, image.parent!.props.height, image.props.width, image.props.height] };
 };
 const texts = (root: TestNode) => [...root.walk()].filter((n) => n.kind === "text").map((n) => n.text);
 
@@ -178,4 +185,45 @@ test("Ctrl and the wheel zoom about the pointer; a turn resets the zoom", async 
   expect(box(root, "b.jpg")!.width).toBeCloseTo(start.width, 0);
   // At rest the plain wheel is not the viewer's.
   expect(wheel(40, false)).toBe(false);
+});
+
+test("a zoom is a scale: the picture keeps its node and its laid-out size in every frame, so the renderer keeps drawing it", async () => {
+  const { root } = await mount(() => <PictureViewer pictures={pictures} width={1920} height={1080} />, host);
+  const first = laidOut(root, "a.jpg");
+  const same = () => {
+    const now = laidOut(root, "a.jpg");
+    expect(now.image).toBe(first.image);
+    expect(now.sizes).toEqual(first.sizes);
+  };
+  // A pinch, frame by frame.
+  down(1, 860, 500);
+  down(2, 1060, 500);
+  for (let d = 1; d <= 10; d++) {
+    move(1, 860 - 20 * d, 500);
+    move(2, 1060 + 20 * d, 500);
+    host.advance(16);
+    same();
+  }
+  up(2, 1260, 500);
+  up(1, 660, 500);
+  expect(box(root, "a.jpg")!.width / (first.sizes[0] as number)).toBeGreaterThan(2.9);
+  // The larger file comes over the shown one, at the same laid-out size, which stays under it.
+  const big = laidOut(root, "a-big.jpg");
+  expect(big.sizes).toEqual(first.sizes);
+  same();
+  // A double tap back, and in again, frame by frame.
+  const tap = (x: number, y: number) => {
+    down(1, x, y);
+    target!.onUp!({ id: 1, x, y, pointerType: "touch" }, false);
+    host.advance(100);
+  };
+  for (const _ of [0, 1]) {
+    tap(960, 540);
+    tap(960, 540);
+    for (let t = 0; t < 400; t += 16) {
+      host.advance(16);
+      same();
+      expect(laidOut(root, "a-big.jpg").image).toBe(big.image);
+    }
+  }
 });

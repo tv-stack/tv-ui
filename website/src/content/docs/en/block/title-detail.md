@@ -5,7 +5,7 @@ group: Block
 order: 47
 ---
 
-`TitleDetail` is the page a viewer reaches from a card: a dimmed backdrop, a poster, the title, facts, tags, synopsis and credits, the main actions, and further sections below them such as an [EpisodeList](/blocks/episodes) or a rail of related titles. The header and each section are rows of a vertical `List`, so Up and Down move between them and the page scrolls to keep the focused row in view.
+`TitleDetail` is the page a viewer reaches from a card: a dimmed backdrop, a poster, the title, facts, tags, synopsis and credits, the main actions, and further sections below them such as an [EpisodeList](/blocks/episodes) or a rail of related titles. The header and each section are rows of a vertical `List`, so Up and Down move between them and the page scrolls to keep the focused row in view. On a phone held upright (a narrow stage, `isNarrow`) the header is laid out for the phone: the backdrop across the top of the page, fading into the background, the poster small beside the title, the facts and the tags, then the synopsis, the credits and the actions across the page.
 
 ## Import
 
@@ -43,13 +43,13 @@ import { TitleDetail } from "@tv-ui/block/title-detail";
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `title` | `string` | required | Up to two lines. |
-| `backdrop` | `string` | | Backdrop URL, drawn dimmed behind the page. |
-| `poster` | `string` | | Poster URL (2:3), beside the text: 320 wide, or a quarter of the width on a narrower stage (a phone's). Without it the text takes the full width. |
-| `meta` | `readonly string[]` | | Facts, joined by " · ". |
+| `backdrop` | `string` | | Backdrop URL, drawn dimmed behind the page. On a narrow page: a 16:9 picture across the page's top, its lower 60% fading into `colors.background`, scrolling with the page. |
+| `poster` | `string` | | Poster URL (2:3), beside the text: 320 wide, or a quarter of the width on a narrower stage; on a narrow page 28% of its width, beside the title. Without it the text takes the full width. |
+| `meta` | `readonly (string \| Element)[]` | | Facts, joined by " · ". A fact may be an element (a rating with a star icon): the line is then a row, the facts apart by "·". |
 | `tags` | `readonly string[]` | | Genres or moods, joined by commas. |
 | `description` | `string` | | Up to four lines. |
 | `credits` | `string` | | Up to two lines. |
-| `actions` | `Element` | | The main buttons, in a horizontal `List`. |
+| `actions` | `Element` | | The main buttons, in a horizontal `List`. On a narrow page the row is as wide as the page: a button with `grow` fills it. |
 | `autofocus` | `boolean` | `true` | The actions take focus on mount. |
 | `children` | `Element` | | Sections below the header; each is one stop for Up and Down. |
 | `width` | `number` | the stage's width | `useViewport()`: 1920 on a TV, the window's on a desktop app that grows its stage. |

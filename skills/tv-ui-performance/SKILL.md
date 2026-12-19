@@ -167,6 +167,11 @@ A reused row: about 59 ms to update, and 35 ms of frame.
   file drawn at 878 went up at 878). First pass right, 6 new cards: frames over 20 ms 15 to 6 (as many as a
   pass over loaded cards), frames with 4 ms of work or more 10 to 2, worst 7 to 4 ms, 10.4 to 8.2 MB.
   Throttled Chrome does not show the readback: measure in WebKit with the phone's viewport.
+- **A picture that grows on screen is scaled, never resized.** @tv-stack/renderer decodes a picture at its
+  box's size (times the ratio), so a box whose `width` or `height` changes in each frame (a zoom, a growing
+  card) asks for a new picture each frame and draws nothing, the skeleton under it, until one is in: the
+  Picture Viewer's pinch went grey on a phone. Lay it out once and change its `scale`: the renderer draws the
+  picture it has, scaled, and swaps in one at the drawn size once the scale rests and that one is whole.
 - **Parts that show on demand are made when asked for** (a dialog: the first time it opens).
 - **A fade or a scrim is one gradient quad** (a box's `colorEnd`), never a stack of see-through bands:
   the hero's three scrims were 36 boxes, each a node and a blend an old TV draws every frame, and now are
