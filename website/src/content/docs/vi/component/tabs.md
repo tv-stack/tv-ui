@@ -5,7 +5,7 @@ group: Component
 order: 50
 ---
 
-`Tabs` là thanh tab có style cho thanh điều hướng trên cùng của một trang hoặc các phần của một màn hình: `underline` (một đường dưới tab đang chọn), `pill`, `segmented` (một rãnh mà tab đang chọn nổi lên trong đó), `outline` hoặc `chip` (mỗi tab là một chip có nền, cho một hàng bộ lọc phía trên danh sách kết quả). Tab đang focus có màu nền focus của theme (hoặc vòng viền bên ngoài, với `focusStyle="ring"`; không phóng to), badge được vẽ thành viên thuốc nhỏ sau nhãn, và nhãn dài bị cắt bằng dấu ba chấm. Đây là [Tabs của base](/base/tabs) với giao diện của theme, nên phím, con trỏ và câu đọc lên đều giống nhau.
+`Tabs` là thanh tab có style cho thanh điều hướng trên cùng của một trang hoặc các phần của một màn hình: `underline` (một đường dưới tab đang chọn), `pill`, `segmented` (một rãnh mà tab đang chọn nổi lên trong đó), `outline`, `chip` (mỗi tab là một chip có nền, cho một hàng bộ lọc phía trên danh sách kết quả) hoặc `nav` (giao diện của các mục trên thanh menu, để các phần của một trang giống menu của app). Tab đang focus có màu nền focus của theme (hoặc vòng viền bên ngoài, với `focusStyle="ring"`; không phóng to), badge được vẽ thành viên thuốc nhỏ sau nhãn, và nhãn dài bị cắt bằng dấu ba chấm. Đây là [Tabs của base](/base/tabs) với giao diện của theme, nên phím, con trỏ và câu đọc lên đều giống nhau.
 
 ## Import
 
@@ -40,6 +40,7 @@ const items: TabItem[] = [
   <Tabs items={items} variant="segmented" />
   <Tabs items={items} variant="outline" />
   <Tabs items={items} variant="chip" />
+  <Tabs items={items} variant="nav" />
 </List>;
 ```
 
@@ -169,7 +170,7 @@ Nhận mọi prop của [Tabs của base](/base/tabs#props) trừ `tabStyle`, `f
 
 | Prop | Kiểu | Mặc định | Mô tả |
 | --- | --- | --- | --- |
-| `variant` | `"underline" \| "pill" \| "segmented" \| "outline" \| "chip"` | `"underline"` | Giao diện của thanh và tab đang chọn. |
+| `variant` | `"underline" \| "pill" \| "segmented" \| "outline" \| "chip" \| "nav"` | `"underline"` | Giao diện của thanh và tab đang chọn. |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | Cỡ chữ và padding. |
 | `focusStyle` | `"fill" \| "ring"` | `focus.buttons` của theme (`"fill"`) | Cách báo focus: `"fill"` đổi nền tab thành `colors.focus` với chữ màu `colors.focusForeground`; `"ring"` vẽ vòng `focus.ringWidth` màu `colors.ring` bên ngoài nó, cách mép `focus.ringOffset`. |
 | `maxTabWidth` | `number` | | Chiều rộng tối đa của một tab; nhãn dài hơn bị cắt bằng dấu ba chấm. |
@@ -180,13 +181,13 @@ Nhận mọi prop của [Tabs của base](/base/tabs#props) trừ `tabStyle`, `f
 | Trạng thái | Giao diện |
 | --- | --- |
 | bình thường | Chữ màu `colors.mutedForeground`. |
-| đang chọn | `underline`: chữ `colors.foreground` và đường `colors.primary` dày 4 px bên dưới. `pill`: nền `colors.primary` với chữ `primaryForeground`. `segmented`: nổi trên `colors.background` trong rãnh `colors.secondary`. `outline`: khung `colors.border` 2 px. `chip`: nền `colors.primary` với chữ `primaryForeground`, còn chip chưa chọn có nền `colors.secondary` với chữ `secondaryForeground`; cả hai bo góc `radius.full`. |
+| đang chọn | `underline`: chữ `colors.foreground` và đường `colors.primary` dày 4 px bên dưới. `pill`: nền `colors.primary` với chữ `primaryForeground`. `segmented`: nổi trên `colors.background` trong rãnh `colors.secondary`. `outline`: khung `colors.border` 2 px. `chip`: nền `colors.primary` với chữ `primaryForeground`, còn chip chưa chọn có nền `colors.secondary` với chữ `secondaryForeground`; cả hai bo góc `radius.full`. `nav`: như một mục của thanh menu ([TopNav](/blocks/top-nav)): nền `colors.secondary` với chữ `colors.foreground`, còn tab chưa chọn trong suốt với chữ `mutedForeground`; bo góc `radius.md` và cách nhau `spacing.xs`. |
 | `$focus` | Nền `colors.focus`, chữ `colors.focusForeground`; với `focusStyle="ring"`, nền `colors.surface` và vòng `focus.ringWidth` màu `colors.ring` bên ngoài tab. Không phóng to: kích thước giữ nguyên nên không có gì xung quanh dịch chuyển. Theme có `focus.scale` lớn hơn 1 sẽ làm nó to lên ([Theme](/components/theme)). |
 | `$disabled` | Độ mờ 40%. |
 
 Màu nền chuyển dần trong `motion.duration`. Với `indicator`, giao diện đang chọn thay vào đó trượt sang tab mới trong `motion.duration`.
 
-Badge là một viên nhỏ sau nhãn: nền `colors.secondary` với chữ `secondaryForeground`, nền `primaryForeground` với chữ `primary` trên tab `pill` hoặc `chip` đang chọn, nền `colors.background` với chữ `foreground` trên `chip` chưa chọn, và nền `colors.background` với chữ `foreground` trên tab bình thường của rãnh `segmented`, nên nó không bao giờ trùng màu với nền bên dưới.
+Badge là một viên nhỏ sau nhãn: nền `colors.secondary` với chữ `secondaryForeground`, nền `primaryForeground` với chữ `primary` trên tab `pill` hoặc `chip` đang chọn, nền `colors.background` với chữ `foreground` trên `chip` chưa chọn, nền `colors.background` với chữ `foreground` trên tab bình thường của rãnh `segmented` và trên tab `nav` đang chọn, nên nó không bao giờ trùng màu với nền bên dưới.
 
 ## Focus và phím remote
 

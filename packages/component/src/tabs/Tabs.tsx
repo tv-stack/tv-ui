@@ -17,7 +17,7 @@ import { useTheme } from "../theme";
 
 export type { TabItem, TabState, TabsActivation, TabWords } from "@tv-ui/base";
 
-export type TabsVariant = "underline" | "pill" | "segmented" | "outline" | "chip";
+export type TabsVariant = "underline" | "pill" | "segmented" | "outline" | "chip" | "nav";
 export type TabsSize = "sm" | "md" | "lg";
 
 /**
@@ -39,7 +39,10 @@ export interface TabsProps
   extends OmitProps<BaseTabsProps, "tabStyle" | "fontFamily" | "fontSize" | "textColor" | "selectedTextColor" | "indicator"> {
   /**
    * Default `"underline"`. `"chip"`: each tab a rounded chip filled with `colors.secondary`, the
-   * selected one with `colors.primary` (a row of filters over a list of results).
+   * selected one with `colors.primary` (a row of filters over a list of results). `"nav"`: the look
+   * of a menu bar's items (`TopNav`'s), so a page's sections match the app's menu: every tab clear with
+   * `colors.mutedForeground` text, the selected one filled with `colors.secondary` and its text in
+   * `colors.foreground`, `radius.md` corners.
    */
   variant?: TabsVariant;
   /** Default `"md"`. */
@@ -64,8 +67,9 @@ const CLEAR: Color = "#00000000";
 
 /**
  * A styled tab bar: `underline` (a line under the selected tab, for a page's top navigation),
- * `pill`, `segmented` (a track the selected tab sits raised in), `outline` or `chip` (filled chips, the
- * selected one in the primary color). The focused tab takes
+ * `pill`, `segmented` (a track the selected tab sits raised in), `outline`, `chip` (filled chips, the
+ * selected one in the primary color) or `nav` (a menu bar's items: the selected one in the secondary
+ * fill, the others clear). The focused tab takes
  * the theme's focus fill (or its focus ring, with `focusStyle="ring"`); a badge is drawn as a small pill after the label.
  */
 export function Tabs(props: TabsProps) {
@@ -86,6 +90,7 @@ export function Tabs(props: TabsProps) {
     // A chip's own fill hides a sliding indicator: the selected chip goes clear as the indicator covers it.
     if (variant() === "chip") return slides && s.covered ? CLEAR : c.secondary;
     if (!slides && variant() === "segmented" && s.selected) return c.background;
+    if (!slides && variant() === "nav" && s.selected) return c.secondary;
     return s.focused ? c.surface : CLEAR;
   };
   const ink = (s: TabState): Color => {
@@ -99,7 +104,7 @@ export function Tabs(props: TabsProps) {
   const badge = (s: TabState): { fill: Color; ink: Color } => {
     if ((variant() === "pill" || variant() === "chip") && s.covered) return { fill: c.primaryForeground, ink: c.primary };
     if (variant() === "chip" && !s.focused) return { fill: c.background, ink: c.foreground };
-    if (variant() === "segmented" && !s.covered && !s.focused) return { fill: c.background, ink: c.foreground };
+    if ((variant() === "segmented" && !s.covered && !s.focused) || (variant() === "nav" && s.covered && !s.focused)) return { fill: c.background, ink: c.foreground };
     return { fill: c.secondary, ink: c.secondaryForeground };
   };
   // A row without a width fits what it holds (the padding centers it): the label's column below has
@@ -181,7 +186,7 @@ export function Tabs(props: TabsProps) {
         return segmented() ? theme.spacing.xs : undefined;
       },
       get gap() {
-        return segmented() || variant() === "underline" ? theme.spacing.xs : theme.spacing.sm;
+        return segmented() || variant() === "underline" || variant() === "nav" ? theme.spacing.xs : theme.spacing.sm;
       },
     },
     rest,

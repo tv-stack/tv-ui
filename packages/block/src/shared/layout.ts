@@ -1,7 +1,7 @@
 // Where the rails, the grids, the hero, a title's page and the search screen put their parts. The
 // blocks and their skeletons (`@tv-ui/block/skeleton`) both read it from here, so a placeholder sits
 // exactly where the content comes. Internal: not a subpath of the package.
-import { sideInset } from "@tv-ui/core";
+import { isNarrow, sideInset } from "@tv-ui/core";
 import type { TextProps, ThemeTokens } from "@tv-ui/component";
 import { cardHeight, cardSize, type CardVariant } from "../card";
 import { lineOf } from "./style";
@@ -76,10 +76,26 @@ export const heroChipPadding = (theme: ThemeTokens): number => Math.round(theme.
 /** The height of a hero's or a title page's row of buttons. */
 export const actionsHeight = (theme: ThemeTokens): number => lineOf(theme, "md") + 2 * theme.spacing.xs;
 
-/** A title page's poster: 320, or a quarter of the width on a narrow stage (a phone's), so the text column keeps room for the actions. */
-export const detailPosterWidth = (width: number): number => Math.min(320, Math.round(width / 4));
+/**
+ * Whether a title page `width` wide is laid out for a phone held upright ({@link isNarrow}): its backdrop
+ * a picture across the top that fades into the page, the poster small beside the title, and the rest
+ * under them across the page.
+ */
+export const detailNarrow = (theme: ThemeTokens, width: number): boolean => isNarrow(theme, width);
+/** The height of a narrow title page's backdrop across its top: the still's 16:9 at the page's width. */
+export const detailHeroHeight = (width: number): number => Math.round((width * 9) / 16);
+/** The space between a narrow title page's rows and beside its poster. */
+export const detailNarrowGap = (theme: ThemeTokens): number => theme.spacing.md;
+/**
+ * A title page's poster: 320, or a quarter of the width on a narrow stage. On a narrow page (`narrow`)
+ * 28% of the width, small beside the title (about 110 CSS pixels on a phone).
+ */
+export const detailPosterWidth = (width: number, narrow = false): number => (narrow ? Math.round(width * 0.28) : Math.min(320, Math.round(width / 4)));
 /** The width of a title page's text column, beside the poster when it has one, inside the page's side insets (`inset` each). */
-export const detailTextWidth = (theme: ThemeTokens, width: number, poster: boolean, inset = sideInset(theme, width)): number => width - 2 * inset - (poster ? detailPosterWidth(width) + theme.spacing.xl : 0);
+export const detailTextWidth = (theme: ThemeTokens, width: number, poster: boolean, inset = sideInset(theme, width), narrow = false): number =>
+  width - 2 * inset - (poster ? detailPosterWidth(width, narrow) + (narrow ? detailNarrowGap(theme) : theme.spacing.xl) : 0);
+/** The lines a narrow title page's description shows at most, across the page. */
+export const DETAIL_NARROW_LINES = 8;
 /** The widest a title page's description and credits run. */
 export const DETAIL_LINE = 1100;
 

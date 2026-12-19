@@ -5721,6 +5721,11 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           () => <TitleDetail width={1920} height={1080} poster="p.jpg" title="Title" meta={["2026"]} tags={["Action"]} description="One line" credits="Somebody" actions={button()} />,
           () => <TitleDetailSkeleton width={1920} height={1080} title="Title" meta={["2026"]} tags={["Action"]} description="One line" actions={[180]} />,
         ],
+        // A phone's page: the backdrop across the top, the poster beside the title, the rest across the page.
+        "title narrow": [
+          () => <TitleDetail width={960} height={1080} backdrop="b.jpg" poster="p.jpg" title="Title" meta={["2026"]} tags={["Action"]} description="One line" credits="Somebody" actions={button()} />,
+          () => <TitleDetailSkeleton width={960} height={1080} title="Title" meta={["2026"]} tags={["Action"]} description="One line" actions={[180]} />,
+        ],
         search: [() => <SearchPanel width={1792} height={900} query="" onQueryChange={() => {}} results={items} />, () => <SearchSkeleton width={1792} height={900} placeholder="Search titles" resultsTitle="Popular" />],
         "search with filters": [
           () => (
@@ -5755,7 +5760,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         };
         const rects = all(block!).map((n) => a.host().bounds!(n));
         // A column of text has no places where the test's renderer gives a wrapped text no height.
-        if ((name === "hero" || name === "slides" || name === "title") && rects.some((r) => r.width > 0 && r.height === 0)) continue;
+        if ((name === "hero" || name === "slides" || name.startsWith("title")) && rects.some((r) => r.width > 0 && r.height === 0)) continue;
         // Its solid places: a card's picture, a key, a button. The bars stand for lines of text.
         const solid = all(places!)
           .filter((n) => !a.host().childNodes!(n)?.length)

@@ -1,6 +1,6 @@
 // The sliding indicator of the styled Tabs: import { tabsIndicator } from "@tv-ui/component/tabs/indicator"
 // and pass `indicator={tabsIndicator()}`. It draws the variant's selected look (the pill's fill, the
-// segmented tab's raised fill, the underline, the outline, the selected chip's fill) over the theme's motion. Opt-in: a bar
+// segmented tab's raised fill, the underline, the outline, the selected chip's fill, the selected nav tab's fill) over the theme's motion. Opt-in: a bar
 // without it ships none of its code.
 import { roundRadius, borderWidth } from "@tv-ui/core";
 import { tabsIndicator as baseIndicator, type TabsIndicatorLook, type TabsIndicatorOptions } from "@tv-ui/base/tabs/indicator";
@@ -37,7 +37,7 @@ export function tabsIndicator(options: TabsIndicatorOptions = {}): StyledTabsInd
         };
       }
       if (v === "outline") return { radius, border: { width: borderWidth(theme), color: c.border }, motion };
-      return { color: v === "pill" || v === "chip" ? c.primary : c.background, radius, motion };
+      return { color: v === "pill" || v === "chip" ? c.primary : v === "nav" ? c.secondary : c.background, radius, motion };
     };
     return draw({ ...slot, look });
   };
