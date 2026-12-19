@@ -1,7 +1,7 @@
 // The app in a browser: it fills the window like a native app, and the browser's own handling of the
 // remote's keys, the wheel and a resize gives way to the app's.
 import type { TargetFilter } from "@tv-ui/base";
-import { isTouch } from "./stage";
+import { isTouch, startsWithPointer } from "./stage";
 import { globalScope } from "@tv-ui/core";
 
 /** How the user drives the app now: the remote's keys, or a mouse, a trackpad or a finger. */
@@ -20,7 +20,8 @@ export interface BrowserOptions {
   /**
    * Marks the input mode on `<html data-input="key|pointer">`: moving the mouse or turning the wheel
    * is pointer mode, a real arrow, OK or Back key is key mode. The Vite preset's CSS hides the cursor
-   * in key mode. Default `true`.
+   * in key mode. It starts in pointer mode where `startsWithPointer()` (not a TV, with a mouse, a
+   * trackpad or a touch screen), else in key mode. Default `true`.
    */
   inputMode?: boolean;
   /**
@@ -69,7 +70,7 @@ export function setupBrowser(options: BrowserOptions = {}): () => void {
     cleanups.push(() => removeEventListener(type, fn as EventListener, opts));
   };
   const ignored = (target: EventTarget | null) => options.ignoreTarget?.(target);
-  let mode: InputMode = "key";
+  let mode: InputMode = startsWithPointer() ? "pointer" : "key";
   const setMode = (next: InputMode) => {
     if (mode === next || options.inputMode === false) return;
     mode = next;
