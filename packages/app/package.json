@@ -55,6 +55,10 @@
       "types": "./dist/back.d.ts",
       "import": "./dist/back.js"
     },
+    "./back-button": {
+      "types": "./dist/back-button.d.ts",
+      "import": "./dist/back-button.js"
+    },
     "./no-server-functions": {
       "types": "./dist/no-server-functions.d.ts",
       "import": "./dist/no-server-functions.js"

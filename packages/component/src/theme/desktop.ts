@@ -16,7 +16,7 @@ const compact: Omit<ThemeTokens, "colors"> = {
   radius: { sm: 4, md: 6, lg: 10, full: 999 },
   spacing: { xs: 4, sm: 8, md: 12, lg: 20, xl: 32 },
   typography: {
-    fontFamily: "Roboto",
+    fontFamily: "Geist",
     sm: { fontSize: 12, lineHeight: 16 },
     md: { fontSize: 14, lineHeight: 20 },
     lg: { fontSize: 18, lineHeight: 24 },

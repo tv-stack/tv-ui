@@ -35,7 +35,7 @@ import { Button, darkTheme, usePointer } from "@tv-ui/component";
 // Canvas2D vẽ chữ: nạp font của theme dưới dạng web font trước.
 const font = new FontFace(
   darkTheme.typography.fontFamily,
-  "url(/fonts/Roboto-Regular.woff)",
+  "url(/fonts/Geist-Regular.woff)",
 );
 document.fonts.add(await font.load());
 

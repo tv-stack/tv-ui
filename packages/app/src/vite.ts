@@ -11,8 +11,9 @@
 // - the page of a canvas app: no page zoom or scroll, the canvas taking every gesture, the cursor
 //   hidden in key mode, the build's base for `appRoot()`, and (adapter "solidtv") WebGL or the
 //   Canvas2D fallback;
-// - the default font (Roboto), served in dev and copied into the build, unless the app's public folder
-//   has its own;
+// - the default font (Geist 400: its web font, and for adapter "solidtv" its three MSDF atlases, of
+//   which the start loads one), served in dev and copied into the build, unless the app's public
+//   folder has its own;
 // - `build.target` es2022.
 //
 // In this repository, `workspace` runs the @tv-ui packages from their sources.
@@ -40,7 +41,7 @@ export interface TvAppOptions {
 }
 
 const KIT_JSX = "@tv-ui/base/jsx-runtime";
-const FONT_FILES = ["Roboto-Regular.json", "Roboto-Regular.png", "Roboto-Regular.woff", "Roboto-LICENSE.txt"];
+const FONT_FILES = ["Geist-Regular.woff", "Geist-LICENSE.txt", ...["", "-latin", "-vi"].flatMap((pack) => [`Geist-Regular${pack}.json`, `Geist-Regular${pack}.png`])];
 const PACKAGES = ["core", "base", "component", "block", "app", "adapter-solidtv", "adapter-viestack"];
 
 /** The module a file's JSX compiles against: its `@jsxImportSource`, @solidtv/solid for that adapter's and @solidtv/solid's own files, else the kit's. */

@@ -110,7 +110,7 @@ Both themes share everything except colors.
 | --- | --- |
 | `radius` | `sm` 8, `md` 12, `lg` 20, `full` 999. `full` is also the most any round shape the kit draws may take (a drag pill, a slider's track and thumb, a switch, a scroll bar, a toast's bar, a dot, a badge): an app whose theme sets every radius to 0 gets square corners everywhere, with no round default left over (core's `roundRadius`, base's `useRound`). |
 | `spacing` | `xs` 8, `sm` 16, `md` 24, `lg` 40, `xl` 64 |
-| `typography.fontFamily` | `"Roboto"` (load it in your app as your adapter requires; with adapter-solidtv, @solidtv/solid's `loadFonts`) |
+| `typography.fontFamily` | `"Geist"` (Geist 400, the docs site's font; `startSolidTV` and `startVieStack` load it, see [New app](/docs/new-app#fonts); started another way, load it as your adapter requires: with adapter-solidtv, @solidtv/solid's `loadFonts`) |
 | `typography.sm` / `md` / `lg` | 24/32, 30/40, 40/52 (font size / line height) |
 | `typography.display` | not set: a hero's or a page's title is `lg` times 1.6. `narrowTheme` sets it on a phone held upright ([New app](/docs/new-app#phones-held-upright)). |
 | `spacing.narrow` | not set: a phone held upright keeps `spacing.md` at its sides. `narrowTheme` sets it to 16 CSS pixels in stage pixels ([New app](/docs/new-app#phones-held-upright)). |

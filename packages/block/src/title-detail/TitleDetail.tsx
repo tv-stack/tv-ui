@@ -57,6 +57,13 @@ export interface TitleDetailProps {
    * none.
    */
   scrollMargin?: number | ScrollMargin;
+  /**
+   * Where the page's first row starts, from the screen's top, where no backdrop runs across the top
+   * (every page but a narrow one with a `backdrop`): room for a button over the page's top left corner
+   * (`backButtonRoom` of `@tv-ui/app/back-button`). The page scrolls up past it into the whole screen.
+   * Default: the screen's side inset.
+   */
+  top?: number;
 }
 
 /**
@@ -160,7 +167,7 @@ export function TitleDetail(props: TitleDetailProps) {
         ref={setPage}
         orientation="vertical"
         x={inset()}
-        y={hero() ? 0 : inset()}
+        y={hero() ? 0 : (props.top ?? inset())}
         width={full()}
         gap={narrow() ? theme.spacing.lg : theme.spacing.xl}
         padding={[0, 0, inset(), 0]}

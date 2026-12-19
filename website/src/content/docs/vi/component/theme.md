@@ -110,7 +110,7 @@ Hai theme dùng chung mọi thứ trừ màu sắc.
 | --- | --- |
 | `radius` | `sm` 8, `md` 12, `lg` 20, `full` 999. `full` cũng là mức bo góc lớn nhất mà mọi hình tròn do kit vẽ được phép có (pill kéo, rãnh và nút của slider, switch, thanh cuộn, thanh của toast, chấm, badge): ứng dụng có theme đặt mọi bán kính bằng 0 sẽ có góc vuông ở mọi nơi, không còn sót mặc định bo tròn nào (`roundRadius` của core, `useRound` của base). |
 | `spacing` | `xs` 8, `sm` 16, `md` 24, `lg` 40, `xl` 64 |
-| `typography.fontFamily` | `"Roboto"` (tải font trong ứng dụng theo cách adapter của bạn yêu cầu; với adapter-solidtv là `loadFonts` của @solidtv/solid) |
+| `typography.fontFamily` | `"Geist"` (Geist 400, phông của trang tài liệu; `startSolidTV` và `startVieStack` tải nó, xem [Ứng dụng mới](/docs/new-app#phông-chữ); khởi động cách khác thì tải font theo cách adapter của bạn yêu cầu: với adapter-solidtv là `loadFonts` của @solidtv/solid) |
 | `typography.sm` / `md` / `lg` | 24/32, 30/40, 40/52 (cỡ chữ / chiều cao dòng) |
 | `typography.display` | không đặt: tên ở hero hay trang là `lg` nhân 1.6. `narrowTheme` đặt nó trên điện thoại cầm dọc ([Ứng dụng mới](/docs/new-app#điện-thoại-cầm-dọc)). |
 | `spacing.narrow` | không đặt: điện thoại cầm dọc chừa `spacing.md` ở hai bên. `narrowTheme` đặt nó bằng 16 pixel CSS, tính ra pixel stage ([Ứng dụng mới](/docs/new-app#điện-thoại-cầm-dọc)). |

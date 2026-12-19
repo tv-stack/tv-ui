@@ -35,11 +35,12 @@ import { LinkStatus } from "@tv-ui/base/link/status";
 import { dragToClose } from "@tv-ui/base/dialog/drag";
 import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 import { createNavigation, type NavigationOptions } from "@tv-ui/app/router";
+import { BackButton } from "@tv-ui/app/back-button";
 import { createRouter } from "@solidjs/router";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
 import { IMAGE_RING_OVERLAP, darkTheme, lightTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Menu as StyledMenu, Popover as StyledPopover, Progress as StyledProgress, Select as StyledSelect, Sheet as StyledSheet, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
-import { ELLIPSIS, PRESS_DELAY, PRESS_FADE, PRESS_TAP, SCROLL_LAG, boundaries, hoverOutline, hoverRing, hoverTint, linkHoverColor, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
+import { ELLIPSIS, PRESS_DELAY, PRESS_FADE, PRESS_TAP, SCROLL_LAG, boundaries, sideInset, hoverOutline, hoverRing, hoverTint, linkHoverColor, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 import { Select as SelectField } from "@tv-ui/component";
 
 /** The address the links specs lead to. */
@@ -2366,8 +2367,8 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
      * a browser does, after the step): Home with three cards, each opening /title/<n>, whose "More"
      * opens a Dialog. `exit` and `confirmExit` are the navigation's.
      */
-    const backApp = async (options: Pick<NavigationOptions, "exit" | "confirmExit"> = {}) => {
-      const url = new URL("http://tv.test/");
+    const backApp = async (options: Pick<NavigationOptions, "exit" | "confirmExit"> = {}, page: { backButton?: boolean; start?: string; extensions?: readonly FeatureName[] } = {}) => {
+      const url = new URL(page.start ?? "/", "http://tv.test/");
       const stack: { state: unknown; href: string }[] = [{ state: null, href: url.href }];
       let at = 0;
       const browser = {
@@ -2413,9 +2414,10 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       );
       const Title = () => (
         <Box width={1920} height={1080}>
-          <Dialog width={800} height={400} trigger={(d) => <Button label="More" width={200} height={100} autofocus onPress={d.open} />}>
+          <Dialog width={800} height={400} trigger={(d) => <Button label="More" y={300} width={200} height={100} autofocus onPress={d.open} />}>
             <Button label="Close" width={200} height={100} />
           </Dialog>
+          {page.backButton !== undefined && <BackButton nav={nav} show={page.backButton} ratio={1} />}
         </Box>
       );
       // The extensions of an app's start that Back needs: layers, and lists that select the focus given back.
@@ -2435,7 +2437,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           ],
         });
         return <Router>{(p) => <nav.Frame scrollBar={null}>{p.children}</nav.Frame>}</Router>;
-      }, ["overlay", "focusScope", "reveal"]);
+      }, page.extensions ?? ["overlay", "focusScope", "reveal"]);
       /** Opens Card 2's title and its dialog. */
       const open = async () => {
         await a.wait(50);
@@ -2495,6 +2497,76 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         taken = [];
         cleanup();
       });
+
+    for (const by of ["mouse", "touch"] as const)
+      spec(`back button: a ${by === "mouse" ? "click" : "tap"} on the Back button of a page with no menu bar goes back a screen, the focus on the card that was opened; the remote never stops on it`, async () => {
+        const b = await backApp({}, { backButton: true, extensions: by === "mouse" ? ["overlay", "focusScope", "reveal"] : ["overlay", "focusScope", "reveal", "scroll", "dragScroll", "touch"] });
+        await b.a.wait(50);
+        await b.a.key("ArrowRight");
+        await b.a.key("Enter");
+        await b.a.wait(50);
+        expect(b.url.pathname).toBe("/title/2");
+        expect(b.a.labels()).toContain("Back");
+        expect(b.a.focused()).toBe("More");
+        for (const key of ["ArrowLeft", "ArrowUp", "ArrowLeft"]) await b.a.key(key);
+        expect(b.a.focused()).toBe("More");
+        await b.a.layout();
+        const r = b.a.host().bounds!(b.a.host().activeNode!()!);
+        expect(r.y).toBe(300);
+        // At the side inset (64 on a 1920 stage), at least 44 CSS pixels.
+        const x = 64 + 22;
+        const y = 64 + 22;
+        if (by === "mouse") {
+          // The mouse over it: the hand cursor.
+          await b.a.mouseMove(x, y);
+          await b.a.wait(150);
+          expect(b.a.cursor()).toBe("pointer");
+          await b.a.click(x, y);
+        } else {
+          await b.a.touchStart(x, y);
+          await b.a.touchEnd(x, y);
+        }
+        await b.a.wait(50);
+        expect(b.url.pathname).toBe("/");
+        expect(b.at()).toBe(0);
+        expect(b.a.focused()).toBe("Card 2");
+        cleanup();
+      });
+
+    spec("back button: on a page opened directly (a deep link, a reload) a click goes to the first screen in place, never out of the app", async () => {
+      const b = await backApp({}, { backButton: true, start: "/title/2" });
+      await b.a.wait(50);
+      expect(b.url.pathname).toBe("/title/2");
+      expect(b.a.focused()).toBe("More");
+      await b.a.layout();
+      await b.a.click(64 + 22, 64 + 22);
+      await b.a.wait(50);
+      expect(b.url.pathname).toBe("/");
+      // The entry was replaced: nothing before it, nothing after.
+      expect(b.at()).toBe(0);
+      expect(b.browser.length).toBe(1);
+      expect(b.a.labels()).toContain("Card 1");
+      cleanup();
+    });
+
+    spec("back button: on a TV (show false) it draws nothing, takes no focus and no press; Back still goes back", async () => {
+      const b = await backApp({}, { backButton: false });
+      await b.a.wait(50);
+      await b.a.key("ArrowRight");
+      await b.a.key("Enter");
+      await b.a.wait(50);
+      expect(b.url.pathname).toBe("/title/2");
+      expect(b.a.labels()).not.toContain("Back");
+      await b.a.layout();
+      await b.a.click(64 + 22, 64 + 22);
+      await b.a.wait(50);
+      expect(b.url.pathname).toBe("/title/2");
+      expect(b.keyDown("Escape", 27)).toBe(true);
+      await b.a.wait(50);
+      expect(b.url.pathname).toBe("/");
+      expect(b.a.focused()).toBe("Card 2");
+      cleanup();
+    });
 
     spec("back: the browser's Back (its button, a phone's Back gesture: popstate) closes an open dialog first and keeps the entry, then goes back a screen", async () => {
       const b = await backApp();
@@ -5835,6 +5907,11 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           () => <TitleDetail width={1920} height={1080} poster="p.jpg" title="Title" meta={["2026"]} tags={["Action"]} description="One line" credits="Somebody" actions={button()} />,
           () => <TitleDetailSkeleton width={1920} height={1080} title="Title" meta={["2026"]} tags={["Action"]} description="One line" actions={[180]} />,
         ],
+        // Room for a Back button over the page's top left corner (`top`).
+        "title top": [
+          () => <TitleDetail width={1920} height={1080} top={180} poster="p.jpg" title="Title" meta={["2026"]} tags={["Action"]} description="One line" credits="Somebody" actions={button()} />,
+          () => <TitleDetailSkeleton width={1920} height={1080} top={180} title="Title" meta={["2026"]} tags={["Action"]} description="One line" actions={[180]} />,
+        ],
         // A phone's page: the backdrop across the top, the poster beside the title, the rest across the page.
         "title narrow": [
           () => <TitleDetail width={960} height={1080} backdrop="b.jpg" poster="p.jpg" title="Title" meta={["2026"]} tags={["Action"]} description="One line" credits="Somebody" actions={button()} />,
@@ -7066,6 +7143,45 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       // Left from the end lands on the tab beside it, the last.
       await b.key("ArrowLeft");
       expect(b.focused()).toBe("Films");
+      cleanup();
+    });
+    spec("nav layout: endAt edge keeps the end inside the bar's right edge at every stage width, after a resize wide then narrow and after longer tab labels", async () => {
+      let gear: HostNode | undefined;
+      const [labels, setLabels] = createSignal(["Home", "Explore", "Genres"]);
+      const ui = () => (
+        <NavLayout
+          endAt="edge"
+          items={labels().map((label, i) => ({ id: String(i), label }))}
+          active="0"
+          start={<Box width={180} height={50} color="#ff0000ff" />}
+          end={[<Button label="Search" width={56} height={56} />, <Button ref={(n) => (gear = n)} label="Settings" width={56} height={56} />]}
+        >
+          <Button autofocus label="Play" width={400} height={400} />
+        </NavLayout>
+      );
+      const a = await mount(ui, ["focusScope", "overlay", "liveViewport"]);
+      const host = a.host();
+      // The gear's right edge: the stage's width less the bar's side inset, whatever happened before.
+      const edge = async (width: number, height: number) => {
+        host.setViewport!(width, height);
+        // The bar's list takes its width from the wordmark's measured width (its onLayout): lay out once more, as the next frame does.
+        await a.layout();
+        await a.layout();
+        const box = host.bounds!(gear!);
+        expect(box.x + box.width).toBe(width - sideInset(darkTheme, width));
+      };
+      await edge(1920, 1080);
+      await edge(3000, 1080);
+      await edge(2560, 1080);
+      // Narrower than before: the room between the tabs and the end shrinks again.
+      await edge(1440, 1080);
+      await edge(1920, 1080);
+      // Longer labels (another language) after the bar was laid out: the end stays at the edge.
+      setLabels(["Trang chủ dài hơn nhiều", "Khám phá thêm nữa", "Thể loại phim hay"]);
+      await edge(1920, 1080);
+      setLabels(["Home", "Explore", "Genres"]);
+      await edge(2560, 1080);
+      await edge(1920, 1080);
       cleanup();
     });
     spec("nav layout: a click or a tap on the bar's wordmark (onStartPress) presses it, the mouse shows the hand over it, and the remote never stops on it", async () => {
