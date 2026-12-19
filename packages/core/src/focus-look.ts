@@ -1,4 +1,4 @@
-import type { Color, ThemeTokens } from "./tokens";
+import type { Color, HoverLook, HoverStyle, ThemeTokens } from "./tokens";
 import { hoverTint, withAlpha } from "./color";
 
 /** The gap between an outer focus ring and the control's edge when the theme sets none. */
@@ -115,14 +115,42 @@ export const pressFill = (theme: ThemeTokens): Color => theme.colors.pressed ?? 
 export const isSheer = (color: Color | number | undefined): boolean =>
   color !== undefined && (typeof color === "number" ? color & 255 : parseInt(color.slice(-2), 16)) < 255;
 
-/** How far {@link hoverFill} moves a fill toward the theme's `foreground` or `background`. */
+/** How far the default hover ({@link hoverFill}) moves a fill toward the theme's `foreground` or `background`, and how far a hovered picture dims ({@link pictureHover}). */
 export const HOVER_FILL_TINT = 0.12;
 
 /**
- * A hover look that changes the background alone, for the theme's `focus.hover`: a hovered control's
- * fill tinted {@link HOVER_FILL_TINT} toward `colors.foreground`, or toward `colors.background` for a
- * fill already near the foreground (`hoverTint`); a clear fill becomes a faint foreground, and a control
- * with no fill gets no hover look. No ring is drawn.
+ * The default hover look (when the theme sets no `focus.hover`): the background changes alone. A
+ * hovered control's fill is tinted {@link HOVER_FILL_TINT} toward `colors.foreground`, or toward
+ * `colors.background` for a fill already near the foreground (`hoverTint`); a clear fill, or none (which
+ * gets a clear base to come back to), becomes a faint foreground. No ring is drawn, and the control's own
+ * border stays as it is.
  */
-export const hoverFill = (fill: Color | undefined, theme: ThemeTokens): Color | undefined =>
-  fill === undefined ? undefined : hoverTint(fill, theme.colors.foreground, theme.colors.background, HOVER_FILL_TINT);
+export const hoverFill = (style: HoverLook, theme: ThemeTokens): HoverStyle => {
+  const color = style.color ?? "#00000000";
+  return { color, $hover: { color: hoverTint(color, theme.colors.foreground, theme.colors.background, HOVER_FILL_TINT) } };
+};
+
+/**
+ * The outline hover, opt-in as the theme's `focus.hover`: the hover ring ({@link hoverRing}) outside a
+ * control, its fill unchanged, with a base of no width to come back to (an outer ring of the control's own,
+ * its focus ring's base, is kept). A control with its own border drawn inside its edge (a Select's frame)
+ * turns that border `colors.mutedForeground` at its own width instead: one border, never two. Pictures take
+ * the ring tight to the image ({@link pictureHover}).
+ */
+export const hoverOutline = (style: HoverLook, theme: ThemeTokens): HoverStyle => {
+  const own = style.border;
+  if (own && own.width > 0 && own.offset === undefined) return { $hover: { border: { width: own.width, color: theme.colors.mutedForeground } } };
+  const ring = hoverRing(theme);
+  return { border: own ?? { ...ring, width: 0 }, $hover: { border: ring } };
+};
+
+/**
+ * A picture's hover look (a card's artwork, a hero's thumbnail) as a style sheet's `$hover`: with the
+ * default hover, the picture fades a step (`alpha` 1 less {@link HOVER_FILL_TINT}; give its sheet a base
+ * `alpha` of 1); with a theme hover that draws a ring (`hoverOutline`), that ring tight to the picture
+ * ({@link imageRing}) and no fade.
+ */
+export const pictureHover = (theme: ThemeTokens): { border?: RingBorder; alpha?: number } => {
+  const ring = theme.focus.hover?.({}, theme)?.$hover.border;
+  return ring ? { border: imageRing(theme, ring.color, ring.width) } : { alpha: 1 - HOVER_FILL_TINT };
+};

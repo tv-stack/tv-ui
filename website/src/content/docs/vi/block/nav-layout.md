@@ -97,7 +97,7 @@ const rail = navRail({
 - **Thu gọn** (mặc định): một cột rộng `SIDE_NAV_WIDTH` (112) màu `colors.surface` với icon của các mục (hãy cho mỗi mục một `icon`; không có thì hiện chữ cái đầu của nhãn), `start` (logo dạng icon) căn giữa phía trên, cả khối căn giữa theo chiều dọc, và một nút thu/mở (mũi tên) ở dưới cùng. Trang nằm bên cạnh, rộng `navPageWidth("left", width)`, như khi không có rail.
 - **Mở**: rail rộng ra `openWidth` (360) phủ lên trang, trang không dịch chuyển, và hiện nhãn cạnh icon của mỗi mục; một lớp phủ (`colors.overlay`) làm tối trang. Chiều rộng, nhãn và lớp phủ chạy theo `motion` (tức thì khi giảm chuyển động).
 - Rail mở khi focus ở trong nó. Left từ cột đầu của trang, hoặc một cú click hay chạm vào nút thu/mở, mở nó trên mục của mục hiện tại. Right, Back (Escape), OK trên nút thu/mở, hoặc click hay chạm vào lớp phủ trả focus về trang đúng chỗ cũ và đóng rail; cú bấm lên lớp phủ không bấm gì phía sau. Chọn một mục cũng đóng rail: mục hiện tại trả focus về trang, mục khác để focus cho màn hình của mục đó (`autofocus` của nó).
-- Các mục là hàng kiểu nút: mục hiện tại màu `colors.secondary`, mục có focus màu focus của theme (không viền, không phóng to), viền hover và hiệu ứng bấm khi dùng con trỏ. `NavRailButton` vẽ một hàng cùng kiểu cho `end` (nút cài đặt); nó theo rail chứa nó.
+- Các mục là hàng kiểu nút: mục hiện tại màu `colors.secondary`, mục có focus màu focus của theme (không viền, không phóng to), nền đổi màu khi hover và hiệu ứng bấm khi dùng con trỏ. `NavRailButton` vẽ một hàng cùng kiểu cho `end` (nút cài đặt); nó theo rail chứa nó.
 - Cần extension `focusScope` của adapter (các hàm khởi động của `@tv-ui/app` bật sẵn): trang và rail mỗi bên là một `FocusScope`, nghe các phím mà nội dung của nó không dùng.
 - **Kính mờ**: `navRail({ backdrop: Backdrop })`, với [Backdrop](/components/backdrop) từ `@tv-ui/component/backdrop` và extension `backdrop` của adapter, vẽ rail thành bản làm mờ của trang phía sau với màu phủ của theme (`backdrop.tint`, nếu không có thì `surface` ở 65%) thay cho `surface` đặc; khi phần làm mờ được vẽ, lớp phủ chỉ giữ `backdrop.scrim` (một nửa) độ đậm. Khi GPU không làm mờ được, hoặc quá chậm, rail là màu đặc và lớp phủ đậm như khi không dùng nó. Đừng dùng trên TV. Rail không dùng nó thì không mang chút code nào của Backdrop.
 
@@ -119,7 +119,7 @@ const rail = navRail({
 
 ## Chuột và con trỏ
 
-Khi [`usePointer`](/base/pointer) chạy, các mục của menu và các hàng của trang nhận hover và click như khi đứng riêng; con lăn và thanh cuộn mặc định của app cuộn trang. Với `rail`, nút thu/mở mở và đóng rail, lớp phủ trên trang đóng rail (và không bấm gì phía sau), và các hàng của rail có viền hover, hiệu ứng bấm và con trỏ dạng tay.
+Khi [`usePointer`](/base/pointer) chạy, các mục của menu và các hàng của trang nhận hover và click như khi đứng riêng; con lăn và thanh cuộn mặc định của app cuộn trang. Với `rail`, nút thu/mở mở và đóng rail, lớp phủ trên trang đóng rail (và không bấm gì phía sau), và các hàng của rail đổi màu nền khi hover, có hiệu ứng bấm và con trỏ dạng tay.
 
 ## Trợ năng
 

@@ -69,5 +69,5 @@ export function hoverTint<C extends Color | number>(color: C, light: Color | num
   const from = c & 255 ? c : to - (to & 255);
   let out = 0;
   for (let s = 24; s >= 0; s -= 8) out = out * 256 + Math.round(((from >>> s) & 255) * (1 - amount) + ((to >>> s) & 255) * amount);
-  return (typeof color === "number" ? out : numberToColor(out)) as C;
+  return (typeof color === "number" ? out : `#${(out + 4294967296).toString(16).slice(1)}`) as C;
 }

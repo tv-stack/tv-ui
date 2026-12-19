@@ -1,5 +1,5 @@
 import { createComponent, merge, untrack, type Component, type Element } from "solid-js";
-import { HOVER_FILL_TINT, hoverRing, isSheer, pressAlpha, pressFill, type ThemeTokens } from "@tv-ui/core";
+import { HOVER_FILL_TINT, hoverFill, isSheer, pressAlpha, pressFill, type ThemeTokens } from "@tv-ui/core";
 import { useProvidedTheme } from "../theme/Theme";
 import { useHost } from "./context";
 import { isEditingText } from "./dom";
@@ -47,18 +47,9 @@ export const HOVER_TINT = HOVER_FILL_TINT;
 let pointerLook: ((style: BoxStyleSheet, theme: ThemeTokens, alpha: number | undefined) => BoxStyleSheet) | undefined;
 
 const themeHover = (style: BoxStyleSheet, theme: ThemeTokens): BoxStyleSheet => {
-  const own = style.border;
-  // A frame drawn inside the edge (a Select's) takes the hover's color at its own width: one border, never two.
-  if (own && own.width > 0 && own.offset === undefined) return { ...style, $hover: { border: { width: own.width, color: theme.colors.mutedForeground } } };
-  // A theme's own hover look (`focus.hover`, such as core's `hoverFill`) gives a fill and draws no ring.
-  const look = theme.focus.hover;
-  if (look) {
-    const color = look(style.color, theme);
-    return color === undefined ? style : { ...style, $hover: { color } };
-  }
-  // Any other gets the hover ring outside it; its base value takes the ring off again when the pointer leaves.
-  const ring = hoverRing(theme);
-  return { ...style, border: own ?? { ...ring, width: 0 }, $hover: { border: ring } };
+  // The theme's hover look, else the default: the fill alone changes (core's `hoverFill`), no ring.
+  const look = (theme.focus.hover ?? hoverFill)(style, theme);
+  return look ? { ...style, ...look } : style;
 };
 
 const themeLook = (style: BoxStyleSheet, theme: ThemeTokens, alpha: number | undefined): BoxStyleSheet => {
@@ -74,13 +65,13 @@ const themeLook = (style: BoxStyleSheet, theme: ThemeTokens, alpha: number | und
 /**
  * A box that takes focus and is pressed with Enter or a pointer click. Under a theme, once
  * {@link usePointer} runs, a style sheet without a `$hover` look gets the theme's, which the pointer
- * shows on the focusable under it while it does not hold the focus: the hover ring (core's
- * `hoverRing`), drawn outside the control like the focus ring, thinner and fainter (`colors.hover`), so
- * nothing moves or resizes and hover never looks like focus. A control with its own border drawn inside
- * its edge (a Select's frame) turns that border `mutedForeground` at the same width instead, so no
- * border thickens or doubles. A theme with its own `focus.hover` (core's `hoverFill`: the fill tinted
- * {@link HOVER_TINT} toward `foreground`, a clear one a faint `foreground`) draws no ring: the control
- * takes the fill it gives, or no hover look. The focused control shows its focus look alone.
+ * shows on the focusable under it while it does not hold the focus: by default the background changes
+ * alone (core's `hoverFill`: the fill tinted {@link HOVER_TINT} toward `foreground`, a clear one or none
+ * a faint `foreground`), with no ring or border, so nothing moves or resizes and hover never looks like
+ * focus. A theme's own `focus.hover` gives another look: core's `hoverOutline` draws the hover ring
+ * outside the control instead (`hoverRing`), and a control with its own border drawn inside its edge (a
+ * Select's frame) then turns that border `mutedForeground` at the same width, so no border thickens or
+ * doubles. The focused control shows its focus look alone.
  *
  * A style sheet without an `$active` look gets the theme's press look too: while the pointer presses
  * the control (a finger down, the mouse's main button held; the adapter's `$active` state), the whole

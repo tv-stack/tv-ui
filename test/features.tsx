@@ -37,7 +37,7 @@ import { createRouter } from "@solidjs/router";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
 import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Menu as StyledMenu, Popover as StyledPopover, Progress as StyledProgress, Select as StyledSelect, Sheet as StyledSheet, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
-import { ELLIPSIS, SCROLL_LAG, boundaries, hoverFill, hoverRing, hoverTint, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
+import { ELLIPSIS, SCROLL_LAG, boundaries, hoverOutline, hoverRing, hoverTint, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 import { Select as SelectField } from "@tv-ui/component";
 
 /** The address the links specs lead to. */
@@ -562,16 +562,25 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
-    spec("hover: the hover ring shows outside a control the focus is not on; the focused control shows its focus look alone, hovered or not", async () => {
-      const ring = hoverRing(darkTheme);
-      const sheet = { color: "#333333ff", border: { ...ring, width: 0 }, $focus: { color: "#ffffffff" }, $hover: { border: ring } } as const;
+    spec("hover: under a theme with focus.hover hoverOutline the hover ring shows outside a control the focus is not on, its fill unchanged; the focused control shows its focus look alone, hovered or not", async () => {
+      const theme = { ...darkTheme, focus: { ...darkTheme.focus, hover: hoverOutline } };
+      const ring = hoverRing(theme);
+      const sheet = { color: "#333333ff", $focus: { color: "#ffffffff" } } as const;
       const refs: HostNode[] = [];
+      const Pointer = () => {
+        // The theme's pointer look comes with the kit's usePointer, as in an app.
+        usePointer();
+        return null;
+      };
       const ui = () => (
         <Box width={1920} height={1080}>
-          <List x={100} y={100} gap={40}>
-            <Focusable ref={(n) => (refs[0] = n)} label="A" width={200} height={80} radius={12} style={sheet} />
-            <Focusable ref={(n) => (refs[1] = n)} label="B" width={200} height={80} radius={12} style={sheet} />
-          </List>
+          <ThemeProvider theme={theme}>
+            <Pointer />
+            <List x={100} y={100} gap={40}>
+              <Focusable ref={(n) => (refs[0] = n)} label="A" width={200} height={80} radius={12} style={sheet} />
+              <Focusable ref={(n) => (refs[1] = n)} label="B" width={200} height={80} radius={12} style={sheet} />
+            </List>
+          </ThemeProvider>
         </Box>
       );
       const a = await mount(ui, ["overlay"]);
@@ -582,6 +591,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.hovered(refs[1]!)).toBe(true);
       const drawn = a.ring(refs[1]!)!;
       expect(drawn.width).toBe(200 + 2 * (ring.offset! + ring.width));
+      expect(a.fill(refs[1]!)).toBe("#333333ff");
       // Over A, which holds the focus: no hover look, in or out.
       await a.mouseMove(200, 140);
       expect(a.hovered(refs[0]!)).toBe(false);
@@ -605,8 +615,8 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
-    spec("hover: under a theme with focus.hover hoverFill the hover tints a control's fill and draws no ring; a clear fill turns a faint foreground; the focused control keeps its focus look", async () => {
-      const theme = { ...desktopDarkTheme, focus: { ...desktopDarkTheme.focus, hover: hoverFill } };
+    spec("hover: by default the hover tints a control's fill and draws no ring; a clear fill, or none, turns a faint foreground; the focused control keeps its focus look", async () => {
+      const theme = desktopDarkTheme;
       const c = theme.colors;
       const refs: HostNode[] = [];
       const Pointer = () => {
@@ -622,6 +632,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
               <Focusable ref={(n) => (refs[0] = n)} label="A" width={200} height={80} style={{ color: c.secondary, $focus: { color: "#ffffffff" } }} />
               <Focusable ref={(n) => (refs[1] = n)} label="B" width={200} height={80} style={{ color: c.secondary, $focus: { color: "#ffffffff" } }} />
               <Focusable ref={(n) => (refs[2] = n)} label="C" width={200} height={80} style={{ color: "#00000000", $focus: { color: "#ffffffff" } }} />
+              <Focusable ref={(n) => (refs[3] = n)} label="D" width={200} height={80} style={{ $focus: { color: "#ffffffff" } }} />
             </List>
           </ThemeProvider>
         </Box>
@@ -641,6 +652,10 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.fill(refs[2]!)).toBe(hoverTint("#00000000", c.foreground, c.background, HOVER_TINT).toLowerCase());
       expect(a.ring(refs[2]!)).toBeNull();
       expect(a.fill(refs[1]!)).toBe(rest);
+      // Over D, with no fill of its own: the same faint foreground, no ring.
+      await a.mouseMove(920, 140);
+      expect(a.fill(refs[3]!)).toBe(hoverTint("#00000000", c.foreground, c.background, HOVER_TINT).toLowerCase());
+      expect(a.ring(refs[3]!)).toBeNull();
       // Over A, which holds the focus: its focus fill alone, no tint and no ring.
       await a.mouseMove(200, 140);
       expect(a.hovered(refs[0]!)).toBe(false);
