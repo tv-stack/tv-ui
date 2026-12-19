@@ -584,15 +584,6 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
     if (!hoverPoint) return;
     hoverNow();
   };
-  // The focusable a press is on (`$active`, as CSS's `:active`): from the press to its release, its
-  // cancel, or a drag or a swipe taking it (`cancelClick`).
-  let pressedNode: Node | null = null;
-  const setPressed = (node: Node | null) => {
-    if (node === pressedNode) return;
-    if (pressedNode) metas.get(pressedNode)?.setPressedOn?.(false);
-    pressedNode = node;
-    if (node) metas.get(node)?.setPressedOn?.(true);
-  };
   const leave = () => {
     clearTimeout(hoverTimer);
     hoverTimer = undefined;
@@ -606,8 +597,6 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
     down(p) {
       if (p.type === "touch") lastTouch = Date.now();
       const node = pressableAt(p.x, p.y);
-      // The main button or a finger: what it is on shows pressed (the layers before took no press).
-      setPressed(p.button === 0 ? node : null);
       if (!node) return;
       const m = metas.get(node)!;
       const now = Date.now();
@@ -632,7 +621,6 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
       if (!t) return;
       taken = null;
       clicking = false;
-      setPressed(null);
       call(() => metas.get(t.node)?.props.onPointerUp?.({ ...eventAt(t.node, p, t.clicks), ...(canceled ? { canceled: true } : {}) }));
       // A press whose moves went on: its release goes on too (a drag that scrolled the page ends there).
       return !t.handed;
@@ -649,7 +637,6 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
       hoverTimer ??= setTimeout(hoverTick, throttle);
     },
     up(p, canceled) {
-      setPressed(null);
       if (!clicking) return;
       clicking = false;
       if (canceled) return;
@@ -840,7 +827,6 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
       microtask(() => {
         if (focused && contains(node, focused)) setFocus(null);
         if (hovered && contains(node, hovered)) hovered = null;
-        if (pressedNode && contains(node, pressedNode)) pressedNode = null;
       }),
     );
     return m;
@@ -859,13 +845,14 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
           // The focus look hides while the pointer is in use (the focus-visible extension).
           $focus: (m.focused() || !!forwarded?.focused()) && focusLook(),
           $pressed: !!props.states?.$pressed,
-          $active: !!m.pressedOn?.(),
+          $active: !!m.pressedOn?.() || !!forwarded?.active(),
           $disabled: m.kind === "focusable" && isDisabled(m),
         };
         const out: Record<string, unknown> = { ...style };
         // The props over the style, then the looks of the states that are on (most often none).
         for (const from of [props, ...STATES.map((s) => on[s] && style[s])]) if (from) for (const key of STYLE_KEYS) if (from[key] !== undefined) out[key] = from[key];
-        return { out, transition: props.transition };
+        // A press look going eases out its own keys (the touch extension's `pressMotion`).
+        return { out, transition: internal.pressMotion ? internal.pressMotion(node, on.$active, style.$active, props.transition) : props.transition };
       },
       ({ out, transition }) => {
         m.userW = out.width !== undefined;
@@ -956,7 +943,7 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
         if ("src" in props) boxImage(node, m, props);
         styleBox(node, m, props);
         // A focusable's states reach the boxes inside it only with @solidtv/solid's `forwardStates`.
-        const forward = kind === "focusable" ? (props.forwardStates ? { focused: () => m.focused() && focusLook(), hovered: () => m.hovered() && !m.focused() } : null) : useContext(Forward);
+        const forward = kind === "focusable" ? (props.forwardStates ? { focused: () => m.focused() && focusLook(), hovered: () => m.hovered() && !m.focused(), active: () => !!m.pressedOn?.() } : null) : useContext(Forward);
         insert(node, () =>
           createComponent(Forward, {
             value: forward,
@@ -1178,7 +1165,6 @@ export function viestack(stage: Stage, options: VieStackOptions = {}): VieStackA
     active,
     cancelClick() {
       clicking = false;
-      setPressed(null);
     },
     focusNode,
     entry: (node) => entry(node),

@@ -1,5 +1,6 @@
 import { sideInset } from "@tv-ui/core";
 import { For, Show, createMemo, createSignal } from "solid-js";
+import { PressShade } from "../shared/press-shade";
 import { Box, Focusable, List, Text, linkHoverColor, pictureHover, useTheme, useViewport, type Color } from "@tv-ui/component";
 import { imageProps, motionOf, textOf, tileStyle } from "../shared/style";
 
@@ -59,12 +60,12 @@ export function ProfilePicker(props: ProfilePickerProps) {
   // The focusable is the whole tile, so a click or a tap on the name picks the profile too, and the
   // mouse over the name hovers it; the ring and the hover look stay on the avatar.
   const tileHeight = (note?: string) => size() + theme.spacing.sm + textOf(theme, "md").lineHeight! + (note ? theme.spacing.sm + textOf(theme, "sm").lineHeight! : 0);
-  const ring = createMemo(() => tileStyle(theme, { radius: theme.radius.full, $hover: pictureHover(theme) }));
+  const ring = createMemo(() => tileStyle(theme, { radius: theme.radius.full, $hover: pictureHover(theme), $active: {} }));
   const tile = (name: string, onPress: () => void, avatar: () => { color: Color; text: string; image?: string }, note?: string) => {
     const [hovered, setHovered] = createSignal(false, { ownedWrite: true });
     return (
       <Focusable
-        style={{ scale: 1, alpha: 1, $focus: { scale: theme.focus.scale }, $hover: {}, $disabled: { alpha: 0.4 } }}
+        style={{ scale: 1, alpha: 1, $focus: { scale: theme.focus.scale }, $hover: {}, $active: {}, $disabled: { alpha: 0.4 } }}
         {...({ forwardStates: true } as object)}
         transition={{ scale: motionOf(theme) }}
         direction="column"
@@ -76,13 +77,15 @@ export function ProfilePicker(props: ProfilePickerProps) {
         onPress={onPress}
         onHover={(event) => setHovered(!!event)}
       >
-        <Box width={size()} height={size()} style={ring()}>
+        {/* `forwardStates`: the press shade inside it darkens the avatar (@solidtv/solid forwards one level a box). */}
+        <Box width={size()} height={size()} style={ring()} {...({ forwardStates: true } as object)}>
           <Box width={size()} height={size()} radius={theme.radius.full} color={avatar().color} direction="row" justify="center" align="center">
             <Text {...textOf(theme, "display")}>{avatar().text}</Text>
           </Box>
           <Show when={avatar().image}>
             <Box width={size()} height={size()} radius={theme.radius.full} color="#ffffffff" {...imageProps(() => avatar().image)} />
           </Show>
+          <PressShade width={size()} height={size()} radius={theme.radius.full} />
         </Box>
         <Text {...textOf(theme, "md", () => (hovered() ? linkHoverColor(theme) : theme.colors.foreground))}>{name}</Text>
         <Show when={note}>

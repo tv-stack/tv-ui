@@ -1,6 +1,7 @@
 import { Show, createMemo, createSignal, omit, untrack, type Accessor, type Component, type Element } from "solid-js";
 import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, type ThemeTokens, imageRing, linkHoverColor, noImageRing, pictureHover, type HostPointerEvent } from "@tv-ui/component";
 import { motionOf, textOf } from "../shared/style";
+import { PressShade } from "../shared/press-shade";
 import { CardArtwork, type ArtworkLoading } from "./Artwork";
 
 /** What a card shows. Blocks that list cards take items of this shape (or a type extending it). */
@@ -132,6 +133,8 @@ export function Card(props: CardProps) {
     alpha: 1,
     $focus: { scale: theme.focus.scale },
     $hover: {},
+    // A finger's press darkens the artwork under its shade (`PressShade`), never tints the card's box.
+    $active: {},
     $disabled: { alpha: 0.4 },
   };
   // Made again only when a theme that changes (`liveTheme`) switches: a static theme reads plain objects.
@@ -173,6 +176,7 @@ export function Card(props: CardProps) {
           loading={props.artworkLoading}
           frame={frame()}
         />
+        <PressShade width={size().width} height={size().height} radius={cardRadius(theme)} />
         <Show when={progress() > 0}>
           <Box x={0} y={size().height - barHeight()} width={size().width} height={barHeight()} color={theme.colors.secondary}>
             <Box width={Math.round(size().width * progress())} height={barHeight()} color={theme.colors.ring} />

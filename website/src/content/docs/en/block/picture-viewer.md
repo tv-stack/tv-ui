@@ -89,7 +89,7 @@ The pictures before and after the shown one are drawn just past the stage's edge
 | State | Look |
 | --- | --- |
 | Close button `$focus` | The theme's focus fill (a button-like control: no ring, no scale). |
-| Close button hovered, pressed | Its fill tinted; the press fades it. |
+| Close button hovered, pressed | Its fill tinted; a finger's press tints it a step further. |
 | Zoomed | The cursor turns `grab` over the picture. |
 
 ## Focus and remote keys

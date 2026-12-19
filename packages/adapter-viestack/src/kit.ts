@@ -89,7 +89,7 @@ export const metaOf = (node: Node) => metas.get(node);
 export const kitChildren = (node: Node): Node[] => (metas.get(node)?.content ?? node).children;
 
 /** The states a focusable with `forwardStates` hands the boxes inside it. */
-export const Forward = createContext<{ focused: Accessor<boolean>; hovered: Accessor<boolean> } | null>(null);
+export const Forward = createContext<{ focused: Accessor<boolean>; hovered: Accessor<boolean>; active: Accessor<boolean> } | null>(null);
 
 export const isDisabled = (m: Meta) => !!m.props.disabled || !!m.props.states?.$disabled;
 // App callbacks run with no owner, as an ordinary event handler does: Solid 2 refuses signal writes under one.
@@ -275,6 +275,11 @@ export interface VieStackInternal {
   active: Accessor<Node | null>;
   /** A press under way is no click (a drag or a swipe took it): its release presses nothing, and its `$active` look goes. */
   cancelClick(): void;
+  /**
+   * Set by the touch extension, which shows the press look: the transition a box's style takes this
+   * run, given whether `$active` is on and its `$active` look (the keys that look set ease out as it goes).
+   */
+  pressMotion?(node: Node, active: boolean, look: unknown, transition: unknown): unknown;
   /**
    * Set by touch: while a finger is down, the enabled focusable under `scope` (an overlay or the app)
    * nearest the point within reach, else null (none, or a disabled one is nearest; ./touch). The

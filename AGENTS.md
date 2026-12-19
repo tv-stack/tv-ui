@@ -463,25 +463,44 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   way (the ring on the avatar's box, the name in `linkHoverColor` under the mouse). Specs "card title: …"
   in `test/features.tsx` and "a card's title and subtitle lie in its focusable…" and "a profile's name
   lies in its focusable…" in `test/conformance.tsx`.
-- A press shows like CSS's `:active`: each adapter's pointer gives the enabled focusable a press is on
-  the `$active` state at once as a finger goes down or while the mouse's main button is held (focused or
-  not), and takes it off at the release, a cancel (`touchcancel`, `pointercancel`, the window's blur), or
-  when the press turns into a drag or a swipe and so presses nothing (past `TOUCH_SLOP` for a finger, a
-  list's drag for the mouse; a press that catches a glide or lands on a scroll bar shows nothing).
-  adapter-viestack sets it in the core's pointer layers and drops it in `cancelClick` (called by
-  `dragScroll`, `touch`, `scroll`'s bar); adapter-solidtv in `usePresses` (`src/press.ts`) and drops it
-  through `pressHooks.cancel` (called by `dragScroll`, `touch` and a bar's press). `$pressed` stays a
-  component's own on state (a Switch that is on). The look: under a theme and once `usePointer` runs,
-  base `Focusable` gives a style sheet without its own `$active` a fade of the whole control, `alpha` at
-  `pressAlpha(theme)` (the optional `focus.pressAlpha`, else `PRESS_ALPHA`, 0.72, core's
-  `focus-look.ts`) of its own alpha, with that base `alpha` to fall back to, and a control with no solid
-  fill of its own (`isSheer(color)`: clear or translucent, a nav item, a glass button, a menu row) also the fill `pressFill(theme)`
-  (the optional `colors.pressed`, else `secondary`). States order on both adapters: hover, active, focus,
-  pressed, disabled (adapter-viestack's `STATES`, adapter-solidtv's `STATE_ORDER` as the Focusable's
-  `stateOrder`): the press fill wins over a hover tint, a focused control keeps its focus fill and still
-  fades, never scales, and `$disabled` wins over it.
-  Specs `press:` in `test/features.tsx` (the probes' `active(node)` and `touchCancel`). The press code
-  is in the core pointer of each adapter (about 100 B gzip in a plain app with a pointer).
+- A finger's press shows like a phone's own controls (CSS's `:active`), never the mouse's or the remote's.
+  It is part of each adapter's opt-in `touch` extension, so an app without it (a TV, a plain app) carries
+  none of it: the extension gives the enabled focusable a touch or pen press is on (`showsPress(pointerType)`,
+  judged per press, so a laptop with a touch screen shows it for a finger and not for a click) the `$active`
+  state through core's `createPressTiming` (`packages/core/src/press-timing.ts`): `PRESS_DELAY` (80 ms) after
+  the finger comes down, so a scroll that starts at once never flashes it; held while the finger stays; off
+  at the release (a tap shorter than the delay shows it for `PRESS_TAP`, 100 ms, first), a cancel
+  (`touchcancel`, `pointercancel`, the window's blur, a second finger), or when the press turns into a drag
+  or a swipe (past `TOUCH_SLOP`; a press that catches a glide or lands on a scroll bar shows nothing).
+  adapter-viestack's `touch` sets it from a pointer layer at order 19.5 and drops it in `cancelClick`
+  (wrapped; called by `dragScroll`, `touch`, `scroll`'s bar); adapter-solidtv's `touch` sets it on
+  `touchstart` (`clickableAt`) and drops it through `pressHooks.cancel` (called by `dragScroll` and a bar's
+  press). As it goes, the keys its look set ease back over `PRESS_FADE` (150 ms, ease-out): adapter-viestack
+  through `k.pressMotion`, which the core's `styleBox` asks for a box's transition, adapter-solidtv by
+  `fadeOut` in `src/touch.ts` (the node's and its forwarded children's `transition` widened for `color` and
+  `alpha` that long, one settings object so a write meanwhile retargets the same animation).
+  adapter-viestack forwards `$active` through `Forward.active`, as `forwardStates` does under @solidtv/solid.
+  `$pressed` stays a component's own on state (a Switch that is on). The look comes through the optional
+  `HostAdapter.pressLook(style, theme, alpha)`, which only the `touch` extensions set (to core's
+  `pressStyle`): under a theme, base `Focusable` hands it a style sheet without its own `$active`, and it
+  adds the press fill, `pressFill(color, theme)` (core's `focus-look.ts`): its `color` (clear when none,
+  with that clear base to come back to) tinted `pressTint(theme)` (the optional `focus.pressTint`, else
+  `PRESS_FILL_TINT`, 0.24, twice the hover's) toward the optional `colors.pressed`, else as `hoverTint` (the
+  foreground, the background for a light fill); the optional `focus.pressAlpha` (default 1) also fades the
+  whole control, and `pressTint` 0 turns the look off. Pictures darken in every theme: `PressShade`
+  (`packages/block/src/shared/press-shade.tsx`) lays a box over a `Card`'s artwork, a `ProfilePicker`
+  avatar and the hero's thumbnails whose sheet is core's `pressShade(theme)`, clear at rest and black at
+  `pressTint` while pressed (a box over the picture, since adapter-viestack draws a picture box's `color` as
+  no tint of a raster picture); it is made only where `useHost().pressLook` is set, so a TV and a desktop
+  make no node for it. Their focusables take `$active: {}` (no fill on the card's box) and forward their
+  states to it. A control opts out with `$active: {}` in its sheet (`CLEAR_PRESS` for a wordmark or a drag
+  surface). States order on both adapters: hover, active, focus, pressed, disabled (adapter-viestack's
+  `STATES`, adapter-solidtv's `STATE_ORDER` as the Focusable's `stateOrder`): a focused control keeps its
+  focus fill, never scales, and `$disabled` wins over it. Specs `press:` in `test/features.tsx` (the probes'
+  `active(node)`, `touchCancel` and `wait`; a card's shade in a dark and a light theme), the fade in
+  `packages/adapter-solidtv/test/touch.test.tsx` and `packages/adapter-viestack/test/adapter.test.tsx`, the
+  timing in `packages/core/src/press-timing.test.ts`, the shade in `packages/block/src/card/card.test.tsx`.
+  Its cost is in the touch size apps (`touch`, `viestack-touch`) and the app-* starts, which turn `touch` on.
 - The focus look under the pointer is opt-in: the adapter's `focusVisible`
   (`@tv-ui/adapter-solidtv/focus-visible`, a pointer extension, so it runs only with `usePointer`)
   takes the `$focus` state off the focused node while the mouse moves, a button goes down, the wheel
@@ -934,8 +953,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 
 - `ThemeTokens` (`packages/core/src/tokens.ts`) are semantic: `colors.primary`, `colors.surface`,
   `colors.ring`, `colors.focus`, `radius.sm`, `spacing.md`, `typography.md`, `focus.scale`,
-  `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `focus.hover`, `focus.pressAlpha`, `motion.duration`, `motion.easing`, `borderWidth`. A component reads meanings; it never adds a token field of its
-  own. Optional tokens (`success`, `warning`, `info`, `overlay`, `caret`, `scrollBar`, `colors.pressed`, `colors.linkHover`, `focus.pressAlpha`) need a fallback
+  `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `focus.hover`, `focus.pressTint`, `focus.pressAlpha`, `motion.duration`, `motion.easing`, `borderWidth`. A component reads meanings; it never adds a token field of its
+  own. Optional tokens (`success`, `warning`, `info`, `overlay`, `caret`, `scrollBar`, `colors.pressed`, `colors.linkHover`, `focus.pressTint`, `focus.pressAlpha`) need a fallback
   in the component (see `toneColors`; the focus tokens through `packages/core/src/focus-look.ts`).
 - A frame's border (a field, a menu, a popover, a dialog, a sheet, a tooltip's key chip, a color
   picker's panel, hex input, preview and swatches, so a swatch the panel's color still shows, every

@@ -1,5 +1,5 @@
 import type { Accessor, Component, Element } from "solid-js";
-import type { Color, Easing, Orientation, ScrollMargin, SpringScrollSettle, TextTruncate } from "@tv-ui/core";
+import type { Color, Easing, Orientation, ScrollMargin, SpringScrollSettle, TextTruncate, ThemeTokens } from "@tv-ui/core";
 
 /**
  * Where an adapter names its node type, through declaration merging:
@@ -27,9 +27,9 @@ export type OmitProps<T, K extends PropertyKey> = { [P in keyof T as Exclude<P, 
 /**
  * The states a component's style can react to. `$focus` is set by the adapter's focus engine;
  * `$hover` by its pointer, on the focusable under the mouse while it does not hold the focus;
- * `$active` by its pointer, on the enabled focusable a press is on (a finger down, the mouse's main
- * button held), as CSS's `:active`, until the press ends, is cancelled or turns into a drag or a
- * swipe. `$pressed` is a component's own on state (a Switch that is on), set through `states`.
+ * `$active` by its pointer, on the enabled focusable a finger's (or a pen's) press is on, never the
+ * mouse's, as CSS's `:active`: a moment after the finger comes down (core's `PRESS_DELAY`) until the
+ * press ends, is cancelled or turns into a drag or a swipe, its look then easing out (`PRESS_FADE`). `$pressed` is a component's own on state (a Switch that is on), set through `states`.
  */
 export type StateName = "$focus" | "$hover" | "$active" | "$pressed" | "$disabled";
 
@@ -928,6 +928,13 @@ export interface HostAdapter {
    * `useFocusVisible`. Optional: without it, the focus look always shows (a TV).
    */
   focusVisible?(): boolean;
+  /**
+   * The finger's press look, added by the adapter's `touch` extension (core's `pressStyle`): under a
+   * theme, a {@link Focusable}'s style sheet without an `$active` of its own goes through it, and a
+   * picture draws its press shade only when it is there. Without it (a TV, a desktop with no touch
+   * screen) nothing shows a press and the app carries none of its code.
+   */
+  pressLook?(style: BoxStyleSheet, theme: ThemeTokens, alpha?: number): BoxStyleSheet;
   /**
    * Draws an image in a box. Optional: the components that show images (Image, Avatar, Icon) draw
    * their fallback without it.
