@@ -177,7 +177,7 @@ import { withKeyIcons } from "@tv-ui/component/keyboard/icons";
 
 ### Tiếng Việt
 
-`vietnameseLayout` thêm các chữ ă â đ ê ô ơ ư và năm phím dấu thanh (sắc, huyền, hỏi, ngã, nặng). Gõ một từ, rồi chọn dấu: dấu được đặt lên nguyên âm theo quy tắc chính tả (`hoa` + sắc thành `hóa`, `muôn` + sắc thành `muốn`, `qua` + sắc thành `quá`), thay dấu cũ của từ, và bỏ đi khi nhấn lại, như Telex:
+`vietnameseLayout` thêm các chữ ă â đ ê ô ơ ư và năm phím dấu thanh (sắc, huyền, hỏi, ngã, nặng). Gõ một từ, rồi chọn dấu: dấu được đặt lên nguyên âm theo quy tắc chính tả (`hoa` + sắc thành `hóa`, `muôn` + sắc thành `muốn`, `qua` + sắc thành `quá`), thay dấu cũ của từ, và bỏ đi khi nhấn lại, như Telex. Mỗi phím dấu hiện chữ `a` mang dấu đó (á à ả ã ạ), nhỏ hơn chữ của các phím hành động khác một bậc trên thang chữ (`toneFontSize` trong look), và đọc tên dấu ("Sắc tone"):
 
 <tv-preview name="component/keyboard/vietnamese"></tv-preview>
 
@@ -389,4 +389,4 @@ Chỉ cần `Focusable` với `autofocus`, `onKeyDown` và `useFocus`, mà adapt
 
 ## Theme token
 
-`colors.surface` (tấm nền), `muted`, `secondary`, `primary`, `primaryForeground`, `foreground`, `ring`, và với `variant="outline"` thêm `border` và `background`; `typography.fontFamily`, `sm`/`md`/`lg` (cỡ phím và chữ; phím hành động nhỏ hơn một bậc, hoặc bằng nhau với `variant="outline"`); `spacing.sm` (đệm phím, đệm tấm nền), `xs` (khoảng cách); `radius.sm` (phím; `md` với `variant="outline"`), `md` (tấm nền); `focus.scale`, `focus.ringWidth`; `motion.duration`, `motion.easing`.
+`colors.surface` (tấm nền), `muted`, `secondary`, `primary`, `primaryForeground`, `foreground`, `ring`, và với `variant="outline"` thêm `border` và `background`; `typography.fontFamily`, `sm`/`md`/`lg` (cỡ phím và chữ; phím hành động nhỏ hơn một bậc, hoặc bằng nhau với `variant="outline"`; phím dấu thanh nhỏ hơn thêm một bậc, dưới `sm` thì bớt đi `md` trừ `sm`); `spacing.sm` (đệm phím, đệm tấm nền), `xs` (khoảng cách); `radius.sm` (phím; `md` với `variant="outline"`), `md` (tấm nền); `focus.scale`, `focus.ringWidth`; `motion.duration`, `motion.easing`.

@@ -177,7 +177,7 @@ import { withKeyIcons } from "@tv-ui/component/keyboard/icons";
 
 ### Vietnamese
 
-`vietnameseLayout` adds the letters ă â đ ê ô ơ ư and the five tone keys (sắc, huyền, hỏi, ngã, nặng). Type a word, then a tone: it goes on the vowel the spelling rules pick (`hoa` + sắc gives `hóa`, `muôn` + sắc gives `muốn`, `qua` + sắc gives `quá`), replaces the word's other tone, and comes off when pressed again, as Telex does:
+`vietnameseLayout` adds the letters ă â đ ê ô ơ ư and the five tone keys (sắc, huyền, hỏi, ngã, nặng). Type a word, then a tone: it goes on the vowel the spelling rules pick (`hoa` + sắc gives `hóa`, `muôn` + sắc gives `muốn`, `qua` + sắc gives `quá`), replaces the word's other tone, and comes off when pressed again, as Telex does. Each tone key shows `a` with its tone (á à ả ã ạ), one step of the type scale smaller than the other action keys' text (`toneFontSize` in the look), and says the tone's name ("Sắc tone"):
 
 <tv-preview name="component/keyboard/vietnamese"></tv-preview>
 
@@ -389,4 +389,4 @@ Needs only `Focusable` with `autofocus`, `onKeyDown` and `useFocus`, which every
 
 ## Theme tokens
 
-`colors.surface` (panel), `muted`, `secondary`, `primary`, `primaryForeground`, `foreground`, `ring`, and with `variant="outline"` `border` and `background`; `typography.fontFamily`, `sm`/`md`/`lg` (key size and text; action keys one step smaller, or the same with `variant="outline"`); `spacing.sm` (key padding, panel padding), `xs` (gap); `radius.sm` (keys; `md` with `variant="outline"`), `md` (panel); `focus.scale`, `focus.ringWidth`; `motion.duration`, `motion.easing`.
+`colors.surface` (panel), `muted`, `secondary`, `primary`, `primaryForeground`, `foreground`, `ring`, and with `variant="outline"` `border` and `background`; `typography.fontFamily`, `sm`/`md`/`lg` (key size and text; action keys one step smaller, or the same with `variant="outline"`; tone keys one step smaller again, below `sm` by `md` less `sm`); `spacing.sm` (key padding, panel padding), `xs` (gap); `radius.sm` (keys; `md` with `variant="outline"`), `md` (panel); `focus.scale`, `focus.ringWidth`; `motion.duration`, `motion.easing`.

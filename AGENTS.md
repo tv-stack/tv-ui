@@ -670,7 +670,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   title…" in `test/features.tsx`). The compact TV keyboard
   (`compactLayouts`, `compactVietnameseLayouts` in `packages/core/src/keyboard-layouts/compact.ts`: six
   square keys a row, Space, Delete, Clear and the page keys on top, a to z, the digits; in Vietnamese an
-  `ăá` page of ă â đ ê ô ơ ư and the tones) is as narrow as the panel's default keyboard. With
+  `ăá` page of ă â đ ê ô ơ ư and the tones) is as narrow as the panel's default keyboard. A tone key (both Vietnamese layouts) shows `a` with its tone (á à ả ã ạ), never a dotted circle U+25CC with the mark alone: the kit's Roboto and its MSDF atlas have no U+25CC and the atlas no combining marks, so under @solidtv/renderer the key draws nothing, and @tv-stack/renderer's Canvas2D shows a fallback circle with the mark off it or a box. Its text is the look's `toneFontSize`, which the styled `keyboardLook` sets one step of the type scale below the action keys' (below `sm`: `sm` less `md - sm`). With
   `searchKeyboard`, Left from the results' first column (or first chip) reaches the panel's results
   `FocusScope` and lands on the key at the same height (the Keyboard's `control`, `focusRow(y, side)`,
   read through the adapter's `bounds`); spec "focus scope: Left from the search results' first column…"

@@ -417,6 +417,15 @@ describe("every layout", () => {
     for (const ch of "ăâđêôơư") expect(typed).toContain(ch);
     expect(vietnameseLayout.rows.flat().filter((k) => k.action.type === "mark" && k.action.tone)).toHaveLength(5);
   });
+
+  test("the tone keys of both Vietnamese layouts show a with its tone and say the tone's name", () => {
+    for (const layout of [vietnameseLayout, compactAccentsLayout]) {
+      const tones = layout.rows.flat().filter((k) => k.action.type === "mark" && k.action.tone);
+      expect(tones.map((k) => (k.action.type === "mark" ? k.action.mark : ""))).toEqual(["\u0301", "\u0300", "\u0309", "\u0303", "\u0323"]);
+      expect(tones.map((k) => keyLabel(k))).toEqual(["á", "à", "ả", "ã", "ạ"]);
+      expect(tones.map((k) => keySpokenLabel(k, undefined, layout.locale))).toEqual(["Sắc tone", "Huyền tone", "Hỏi tone", "Ngã tone", "Nặng tone"]);
+    }
+  });
 });
 
 describe("the alphanumeric grid", () => {
