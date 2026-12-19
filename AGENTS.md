@@ -40,6 +40,7 @@ Other folders:
 - `scripts/ring-check.mjs` (`pnpm rings`) and `scripts/ring/`: the pixel check of a picture's focus ring, on both renderers in headless Chrome, with no browser driver (the page posts its result). CI runs it after the build.
 - `scripts/old-tv-check.mjs` (`pnpm old-tv`) and `scripts/old-tv/`: a page bundled, minified and lowered by `oldTv()` draws a picture through @tv-stack/renderer's image worker in headless Chrome. CI runs it after the build.
 - `scripts/legacy-check.mjs` (`pnpm legacy`): the built packages' code a browser gets calls no built-in newer than Chromium 53 (`oldTv()`'s target: LG webOS 4.5; Samsung Tizen 5.5 has 69), comments left out, and their CSS text has no `inset` and no `dvh`/`svh`/`lvh` without a `vh` before it (the Vite preset's page CSS). A text scan with an `ALLOWED` list (file and API, each with its reason). It also runs `oldTv()`'s `OLD_TV_POLYFILLS` where none of `OLD_TV_BUILT_INS` exists and fails on one it does not define, or on one of its `POLYFILLED` list (what apps' own checks count on, `AbortController` among them) the list no longer names. CI runs it after the build.
+- `scripts/fonts/add-tone-marks.py`: adds the dotted circle (U+25CC) and the five tone marks the Vietnamese keyboard's tone keys show to a Roboto woff and its MSDF atlas (`packages/app/fonts`, `website/public/fonts`); run after an atlas is rebuilt (`website/src/previews/FONTS.md`). Python with fontTools, Pillow and zopfli, and npx.
 - `scripts/size-check.mjs`, `scripts/size/*.tsx` and `scripts/size-baseline.json`: the bundle-size check. `plain-tvstack` is the plain Input on `@tv-ui/adapter-tvstack`, budgeted like the other plain apps and holding none of its extensions; each `tvstack-<extension>` app measures one extension against it. The `app-*` apps measure `@tv-ui/app` (its start, frame, router, and every default on each adapter: `app-solidtv`, `app-tvstack`; `app-fps` the opt-in FPS counter, which no other app may hold, `FPS`; `app-viewport` the opt-in live resize, `APP_VIEWPORT`; `app-i18n` the opt-in languages, `APP_I18N`; `app-pixel-ratio` the opt-in pixel ratio tracking, which only it and `app-viewport` may hold, `PIXEL_RATIO`) and are held to the baseline; no other app may hold its code.
 - `test/features.tsx`: the shared feature suite, `runFeatures(name, probe, { skip })`: every opt-in extension (overlay, focus scope, image, clipboard, paste files, motion, hover, right click, links (a middle click, Ctrl/Cmd+click and Shift+click open a new tab or window, OK held and a finger held open a link's own menu, the link chip), reveal with `view`/`onScroll` and CardGrid windowing, scroll with the wheel and a bar's thumb, drag scrolling, touch, `nearestVisible`, `focusVisible`, `fixedFocus` with a focus mask, `scrollPastEnd`, `scrollMargin` (room kept around the focused row), `truncate` (text cut after every character that fits), `springScroll` (the remote's scrolls on a spring), `liveViewport` (`setViewport`, reactive `useViewport()`), `desktop` (a held cursor, global scopes, a Tooltip on hover), `pointerTarget` (a dialog's title region drags it, its × keeps its press), `gestures` (a Picture Viewer's swipe, pinch, double tap, drag, double click and Ctrl+wheel; the probes' `touchStart`/`touchMove`/`touchEnd` take a `finger`, and `doubleClick`), instant focus, `activeNode` after unmount) driven by pointer, wheel and key events as a browser sends them. Both browser adapters run it (`packages/adapter-solidtv/test/features.test.ts`, `packages/adapter-tvstack/test/features.test.ts`, whose canvas and wheel events carry their fields as prototype getters, as a browser's do).
 - `test/live.tsx`: the shared suite of `liveTexture`, `liveViewport` and `backdrop`, and of what only a real renderer's eases show (a focus mask held still in a gliding page), `runLive(name, probe)`, on each adapter's real renderer over a stand-in WebGL context that counts textures, uploads and frees (`test/fake-gl.ts`); run by `packages/adapter-solidtv/test/live.test.ts` and `packages/adapter-tvstack/test/live.test.ts`.
@@ -423,21 +424,32 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   the pointer hides it (`focusVisible`): a focused control looks the same hovered or not (solidtv:
   `holds` and an effect on `activeElement` in `src/pointer.ts`, which also takes the look off a hovered
   node the focus comes to; tvstack: `$hover` and a forwarded hover are off while `m.focused()`). The
-  hover look is shared and is the hover ring: under a theme and once `usePointer` runs (it sets the
-  look, so an app without a pointer carries none of its code), base `Focusable`
-  (`packages/base/src/host/components.ts`) gives a style sheet without its own `$hover` core's
-  `hoverRing(theme)`: an outer ring like the focus ring (outside the box `focus.ringOffset` away,
-  corners following its radius, no room taken, nothing moved or resized), `hoverWidth` (half the focus
-  ring's, at least 1) in `hoverColor` (the optional `colors.hover` token, else `colors.foreground` at
-  `HOVER_ALPHA`, 40%), so hover and focus never look alike; its base value (width 0) takes it off
-  again. A control with its own inner border (a Select) turns that border `colors.mutedForeground` at
-  the same width instead, nothing thicker, no second border. Rows in a panel keep a faint fill (a
-  ring would cross the rows beside them): a Menu's and an Input edit menu's items (`hoverColor`,
-  `destructiveHoverColor`, `HOVER_TINT` 12% through `hoverTint`), Tree View and Accordion rows. Pictures
-  (`Card`'s artwork, the hero's thumbnails) take an `imageRing` in `hoverColor` at `hoverWidth`, tight to
-  the picture as the focus ring is. A drag handle shows `grab` over it and holds `grabbing`
-  (`host.setCursor`) while it drags (the dialog's pill strip). Spec "hover: the hover ring shows
-  outside a control the focus is not on…" in `test/features.tsx`. Never make hover move focus.
+  hover look is shared and changes the background alone: under a theme and once `usePointer` runs (it
+  sets the look, so an app without a pointer carries none of its code), base `Focusable`
+  (`packages/base/src/host/components.ts`) gives a style sheet without its own `$hover` the theme's
+  `focus.hover`, else core's `hoverFill`: the fill (`color`) tinted `HOVER_FILL_TINT` (0.12) through
+  `hoverTint` toward the foreground (toward the background for a fill near the foreground), a clear fill
+  or none a faint foreground (a control with no `color` gets a clear base to come back to). No ring or
+  border: nothing moves or resizes, a control's own border (a field's frame) stays as it is, and the tint
+  is lighter than the focus fill, so hover and focus never look alike. Buttons, chips, tabs, nav items,
+  list rows, icon buttons and fields all take it. Rows in a panel give their own faint fill the same way:
+  a Menu's and an Input edit menu's items (`hoverColor`, `destructiveHoverColor`, `HOVER_TINT` 12% through
+  `hoverTint`), Tree View and Accordion rows. Pictures dim a step (`pictureHover(theme)` in core): a
+  `Card`'s image takes the tint white moved `HOVER_FILL_TINT` toward the dark (only the image's sheet, white
+  at rest; the placeholder under it takes none), the hero's thumbnails `alpha` 0.88. The outline is opt-in:
+  `focus.hover: hoverOutline` (core, re-exported by `@tv-ui/component`; an opt-in import, so a pointer app
+  without it carries none of its code) gives `hoverRing(theme)` outside every control instead (outside the
+  box `focus.ringOffset` away, corners following its radius, `hoverWidth`, half the focus ring's, at least
+  1, in `hoverColor`: the optional `colors.hover`, else `colors.foreground` at `HOVER_ALPHA`, 40%; its base
+  value, width 0, takes it off again), a control with its own inner border (a Select) turning that border
+  `colors.mutedForeground` at the same width instead, and pictures an `imageRing` in that color and width,
+  tight to the picture (`pictureHover` reads the ring from `focus.hover`). `focus.hover` is a function
+  from a control's base look (`HoverLook`: `color`, `border`) to a `HoverStyle` (its `$hover` and the base
+  values it goes back to), merged into its sheet; `hoverOutline` holds the inner-border case, so base holds none. The focus look (tight outer ring, or the
+  focus fill, no scale) is the same either way. A drag handle shows `grab` over it and holds `grabbing`
+  (`host.setCursor`) while it drags (the dialog's pill strip). Specs "hover: by default the hover tints a
+  control's fill and draws no ring…" and "hover: under a theme with focus.hover hoverOutline…" in
+  `test/features.tsx`. Never make hover move focus.
 - A press shows like CSS's `:active`: each adapter's pointer gives the enabled focusable a press is on
   the `$active` state at once as a finger goes down or while the mouse's main button is held (focused or
   not), and takes it off at the release, a cancel (`touchcancel`, `pointercancel`, the window's blur), or
@@ -670,7 +682,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   title…" in `test/features.tsx`). The compact TV keyboard
   (`compactLayouts`, `compactVietnameseLayouts` in `packages/core/src/keyboard-layouts/compact.ts`: six
   square keys a row, Space, Delete, Clear and the page keys on top, a to z, the digits; in Vietnamese an
-  `ăá` page of ă â đ ê ô ơ ư and the tones) is as narrow as the panel's default keyboard. With
+  `ăá` page of ă â đ ê ô ơ ư and the tones) is as narrow as the panel's default keyboard. A tone key (both Vietnamese layouts) shows its mark alone on a dotted circle (U+25CC and U+0301, U+0300, U+0309, U+0303 or U+0323). Roboto has no U+25CC, so `scripts/fonts/add-tone-marks.py` adds it to the kit's fonts (`packages/app/fonts`, `website/public/fonts`; see `website/src/previews/FONTS.md`): a dotted circle as wide as `o`, drawn for the kit, with `o`'s anchors in Roboto's mark-to-base lookups, so a browser's shaping (@tv-stack/renderer's Canvas2D text, @solidtv/renderer's Canvas2D fallback) puts each mark on it; and the circle and the marks in each MSDF atlas, each mark's `xoffset`/`yoffset` where those anchors put it after the circle, since an MSDF layout places no mark by anchors. A font of an app's own needs U+25CC for these keys. `packages/app/src/fonts.test.ts` checks both atlases. Its text is the look's `toneFontSize`, which the styled `keyboardLook` sets one step of the type scale below the action keys' (below `sm`: `sm` less `md - sm`). With
   `searchKeyboard`, Left from the results' first column (or first chip) reaches the panel's results
   `FocusScope` and lands on the key at the same height (the Keyboard's `control`, `focusRow(y, side)`,
   read through the adapter's `bounds`); spec "focus scope: Left from the search results' first column…"
@@ -901,7 +913,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 
 - `ThemeTokens` (`packages/core/src/tokens.ts`) are semantic: `colors.primary`, `colors.surface`,
   `colors.ring`, `colors.focus`, `radius.sm`, `spacing.md`, `typography.md`, `focus.scale`,
-  `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `focus.pressAlpha`, `motion.duration`, `motion.easing`, `borderWidth`. A component reads meanings; it never adds a token field of its
+  `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `focus.hover`, `focus.pressAlpha`, `motion.duration`, `motion.easing`, `borderWidth`. A component reads meanings; it never adds a token field of its
   own. Optional tokens (`success`, `warning`, `info`, `overlay`, `caret`, `scrollBar`, `colors.pressed`, `focus.pressAlpha`) need a fallback
   in the component (see `toneColors`; the focus tokens through `packages/core/src/focus-look.ts`).
 - A frame's border (a field, a menu, a popover, a dialog, a sheet, a tooltip's key chip, a color
@@ -1202,8 +1214,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   default `colors.ring`; `heroDotSize`, `spacing.xs` tall, on a line of their own under the actions and the
   thumbnails, at the banner's left inset, which the skeleton's bottom reads too), the thumbnails (a `List` under the actions' row, in one vertical `List` with
   it: Down from the actions, Up back; OK or a click turns to a slide; one ring each: the focused one the picture's
-  ring, the current one an `imageRing` in the accent while not focused, never both; `$hover` a thin ring in
-  `mutedForeground`), the backdrop's crossfade (at most two pictures, keyed by id: the next one loads under the shown
+  ring, the current one an `imageRing` in the accent while not focused, never both; `$hover` dims it to
+  `alpha` 0.88, or a thin ring under `focus.hover: hoverOutline`), the backdrop's crossfade (at most two pictures, keyed by id: the next one loads under the shown
   one, whole, since a renderer asks for no picture of a box at alpha 0 (@tv-stack/renderer leaves such a box
   out of its draw order); at its `loaded` the shown one's clip box goes to `alpha` 0 on a `transition` set
   when it was made (`crossfade`, default `2 * motion.duration` on `motion.easing`), and a timer that long drops it;

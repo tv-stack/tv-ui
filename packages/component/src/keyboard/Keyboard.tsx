@@ -52,8 +52,18 @@ export interface KeyboardProps extends BaseKeyboardProps {
 }
 
 /**
+ * The type scale's next size below `fontSize`: `lg`, `md` or `sm`, and below `sm` one more step of
+ * the scale's own (`sm` less the step from `sm` to `md`).
+ */
+function sizeBelow(theme: ThemeTokens, fontSize: number): number {
+  const t = theme.typography;
+  return [t.lg.fontSize, t.md.fontSize, t.sm.fontSize].find((s) => s < fontSize) ?? 2 * t.sm.fontSize - t.md.fontSize;
+}
+
+/**
  * The keys' look in `theme` at `size`: square keys as tall as a line of `typography[size]` plus
- * `spacing.sm` above and below, `muted` character keys, `secondary` action keys, `primary` for Done
+ * `spacing.sm` above and below, `muted` character keys, `secondary` action keys whose text is a step smaller on the type
+ * scale, the tone keys' text a step smaller again, `primary` for Done
  * and Shift or Caps lock while on, and the focused key in the focus fill or ringed (`focusStyle`,
  * default the theme's `focus.buttons`). With `variant` `"outline"`, see `KeyboardVariant`.
  */
@@ -61,6 +71,7 @@ export function keyboardLook(theme: ThemeTokens, size: KeyboardSize = "md", vari
   const c = theme.colors;
   const type = theme.typography[size];
   const height = type.lineHeight + 2 * theme.spacing.sm;
+  const action = theme.typography[size === "lg" ? "md" : "sm"].fontSize;
   const filled: KeyboardLook = {
     keyWidth: height,
     keyHeight: height,
@@ -68,7 +79,8 @@ export function keyboardLook(theme: ThemeTokens, size: KeyboardSize = "md", vari
     radius: theme.radius.sm,
     fontFamily: theme.typography.fontFamily,
     fontSize: type.fontSize,
-    actionFontSize: theme.typography[size === "lg" ? "md" : "sm"].fontSize,
+    actionFontSize: action,
+    toneFontSize: sizeBelow(theme, action),
     textColor: c.foreground,
     keyColor: c.muted,
     actionKeyColor: c.secondary,
@@ -87,6 +99,7 @@ export function keyboardLook(theme: ThemeTokens, size: KeyboardSize = "md", vari
   return {
     ...filled,
     actionFontSize: type.fontSize,
+    toneFontSize: sizeBelow(theme, type.fontSize),
     iconSize: type.fontSize,
     radius: theme.radius.md,
     keyColor: "#00000000",

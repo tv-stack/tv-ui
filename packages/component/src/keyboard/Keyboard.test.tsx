@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import { mount } from "@tv-ui/adapter-test";
 import { ThemeProvider, darkTheme, lightTheme } from "../theme";
 import { Keyboard } from "./Keyboard";
-import { alphanumericGridLayout } from "./layouts";
+import { alphanumericGridLayout, compactAccentsLayout, vietnameseLayout } from "./layouts";
 
 const tick = () => Promise.resolve().then(() => Promise.resolve());
 
@@ -69,4 +69,27 @@ test("outline: keys with no fill and a border, the focused one filled in foregro
     expect(key(label).find((n) => n.kind === "text")).toBeUndefined();
   }
   expect(key("Symbols").find((n) => n.kind === "text")!.text).toBe("#$%");
+});
+
+test("tone keys: the marks on a dotted circle one step of the type scale below the action keys' text, at every size and variant", async () => {
+  const t = darkTheme.typography;
+  const tones = ["Sắc tone", "Huyền tone", "Hỏi tone", "Ngã tone", "Nặng tone"];
+  // Below sm, the scale's own step: sm less the step from sm to md.
+  const belowSm = t.sm.fontSize - (t.md.fontSize - t.sm.fontSize);
+  const cases = [
+    { size: "sm", variant: "filled", action: t.sm.fontSize, tone: belowSm },
+    { size: "md", variant: "filled", action: t.sm.fontSize, tone: belowSm },
+    { size: "lg", variant: "filled", action: t.md.fontSize, tone: t.sm.fontSize },
+    { size: "md", variant: "outline", action: t.md.fontSize, tone: t.sm.fontSize },
+  ] as const;
+  for (const c of cases) {
+    for (const layout of [vietnameseLayout, compactAccentsLayout]) {
+      const { root } = await mount(() => <Keyboard size={c.size} variant={c.variant} layouts={[layout]} />);
+      const text = (label: string) => root.find((n) => n.kind === "focusable" && n.label === label)!.find((n) => n.kind === "text")!;
+      expect(tones.map((l) => text(l).props.children)).toEqual(["\u25cc\u0301", "\u25cc\u0300", "\u25cc\u0309", "\u25cc\u0303", "\u25cc\u0323"]);
+      for (const l of tones) expect(text(l).props.fontSize).toBe(c.tone);
+      expect(c.tone).toBeLessThan(c.action);
+      if (layout === vietnameseLayout) expect(text("Delete").props.fontSize).toBe(c.action);
+    }
+  }
 });

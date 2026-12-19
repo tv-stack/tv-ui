@@ -113,7 +113,7 @@ Các kiểu token, hàm trợ giúp cho `Color` (`isColor`, `colorToNumber`, `nu
 
 ## Focus và phím remote
 
-Theme không nhận focus và không xử lý phím nào. Vòng focus mặc định ở bên ngoài: một base component nhận `focusRing(theme)` từ `@tv-ui/core` làm `border` của `$focus` sẽ có `{ width, color, offset }`, và mọi adapter vẽ một border có `offset` bên ngoài box, không làm dịch chuyển gì (xem [Host components](/base/host)). Dưới một theme, viền hover mặc định của `Focusable` nằm cùng chỗ với vòng focus.
+Theme không nhận focus và không xử lý phím nào. Vòng focus mặc định ở bên ngoài: một base component nhận `focusRing(theme)` từ `@tv-ui/core` làm `border` của `$focus` sẽ có `{ width, color, offset }`, và mọi adapter vẽ một border có `offset` bên ngoài box, không làm dịch chuyển gì (xem [Host components](/base/host)). Dưới một theme, hover mặc định của `Focusable` chỉ đổi màu nền; viền hover tùy chọn (`focus.hover: hoverOutline`) nằm cùng chỗ với vòng focus.
 
 ## Adapter
 

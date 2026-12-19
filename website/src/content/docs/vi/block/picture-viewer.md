@@ -89,7 +89,7 @@ Các lần chạm của ngón tay được đọc mỗi khung hình một lần,
 | Trạng thái | Hiển thị |
 | --- | --- |
 | Nút đóng `$focus` | Màu nền focus của theme (một control dạng nút: không viền, không phóng to). |
-| Nút đóng khi hover, khi nhấn | Viền hover; khi nhấn thì mờ đi. |
+| Nút đóng khi hover, khi nhấn | Nền được pha màu; khi nhấn thì mờ đi. |
 | Đang phóng | Con trỏ thành `grab` trên ảnh. |
 
 ## Focus và phím remote
