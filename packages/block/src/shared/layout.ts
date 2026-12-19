@@ -64,6 +64,9 @@ export const heroThumbSize = (theme: ThemeTokens): { width: number; height: numb
   return { width, height: Math.round((width * 9) / 16) };
 };
 
+/** How wide a hero's row of `count` thumbnails is, `spacing.sm` apart. */
+export const heroThumbsWidth = (theme: ThemeTokens, count: number): number => (count > 0 ? count * heroThumbSize(theme).width + (count - 1) * theme.spacing.sm : 0);
+
 /** A hero's slide dot: the theme's `spacing.xs` across (the current one a pill three times as wide). */
 export const heroDotSize = (theme: ThemeTokens): number => theme.spacing.xs;
 

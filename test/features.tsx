@@ -5903,6 +5903,11 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           ),
           () => <HeroSkeleton width={1920} height={1080} lines={1} actions={[180]} rank logo chips thumbnails={3} />,
         ],
+        // A phone held upright: the thumbnails under the buttons from the left, the dots under them.
+        "slides narrow": [
+          () => <HeroBanner width={960} height={1080} title="Title" meta={["2026"]} description="One line" actions={button()} slides={heroSlides()} thumbnails={["a.jpg", "b.jpg", "c.jpg"]} />,
+          () => <HeroSkeleton width={960} height={1080} lines={1} actions={[180]} thumbnails={3} />,
+        ],
         title: [
           () => <TitleDetail width={1920} height={1080} poster="p.jpg" title="Title" meta={["2026"]} tags={["Action"]} description="One line" credits="Somebody" actions={button()} />,
           () => <TitleDetailSkeleton width={1920} height={1080} title="Title" meta={["2026"]} tags={["Action"]} description="One line" actions={[180]} />,
@@ -5941,7 +5946,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
               <Box ref={(n: HostNode) => (places = n)}>{skeleton()}</Box>
             </Box>
           ),
-          ["focusScope", "reveal", "overlay", ...(name === "slides" ? (["image"] as const) : [])],
+          ["focusScope", "reveal", "overlay", ...(name.startsWith("slides") ? (["image"] as const) : [])],
         );
         await settle(a);
         // A string in a text is a child too, with no children and no place of its own.
@@ -5951,7 +5956,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         };
         const rects = all(block!).map((n) => a.host().bounds!(n));
         // A column of text has no places where the test's renderer gives a wrapped text no height.
-        if ((name === "hero" || name === "slides" || name.startsWith("title")) && rects.some((r) => r.width > 0 && r.height === 0)) continue;
+        if ((name === "hero" || name.startsWith("slides") || name.startsWith("title")) && rects.some((r) => r.width > 0 && r.height === 0)) continue;
         // Its solid places: a card's picture, a key, a button. The bars stand for lines of text.
         const solid = all(places!)
           .filter((n) => !a.host().childNodes!(n)?.length)
@@ -6922,6 +6927,80 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.click(at.x, at.y);
       expect(index()).toBe(1);
       cleanup();
+    });
+
+    spec("hero slides: on a TV, a desktop or a tablet the thumbnails rest at the right end of the actions' row on the banner's bottom inset, the dots at its left on their line; on a phone held upright both go under the buttons from the left", async () => {
+      const accent = "#ff0000ff";
+      const inset = darkTheme.spacing.xl;
+      const dot = darkTheme.spacing.xs;
+      let outer: HostNode | undefined;
+      const banner = (width: number) => (
+        <Box ref={(n: HostNode) => (outer = n)} width={1920} height={1080}>
+          <HeroBanner
+            width={width}
+            height={1080}
+            title="Title"
+            description="One line"
+            slides={heroSlides()}
+            thumbnails={["t0.jpg", "t1.jpg", "t2.jpg"]}
+            accent={accent}
+            autofocus
+            actions={
+              <>
+                <HeroButton label="Watch now">Watch now</HeroButton>
+                <HeroButton label="Details" variant="secondary">
+                  Details
+                </HeroButton>
+              </>
+            }
+          />
+        </Box>
+      );
+      for (const width of [1920, 960]) {
+        const a = await mount(() => banner(width), ["focusScope", "overlay", "image"]);
+        await a.layout();
+        const host = a.host();
+        const first = host.bounds!(host.activeNode!()!);
+        expect(a.focused()).toBe("Watch now");
+        // Down from the buttons goes to the current slide's thumbnail, Right along them, Up back.
+        await a.key("ArrowDown");
+        expect(a.focused()).toBe("Slide 1 of 3, selected");
+        const t0 = host.bounds!(host.activeNode!()!);
+        await a.key("ArrowRight");
+        await a.key("ArrowRight");
+        expect(a.focused()).toBe("Slide 3 of 3, not selected");
+        const t2 = host.bounds!(host.activeNode!()!);
+        await a.key("ArrowUp");
+        expect(a.focused()).toBe("Watch now");
+        // The current dot: the accent's pill, three dots wide. A string in a text is a child too, with no place of its own.
+        const all = (node: HostNode): HostNode[] => {
+          const inside = host.childNodes!(node) as readonly HostNode[] | undefined;
+          return inside ? [node, ...inside.flatMap(all)] : [];
+        };
+        const pill = all(outer!).find((n) => {
+          const r = host.bounds!(n);
+          return r.width === 3 * dot && r.height === dot && a.fill(n) === accent;
+        });
+        expect(pill).toBeDefined();
+        const d = host.bounds!(pill!);
+        expect(t0.y).toBeGreaterThan(first.y + first.height);
+        expect(t2.y).toBe(t0.y);
+        if (width === 1920) {
+          // The last thumbnail ends at the row's right inset, the row on the banner's bottom inset, the dots at the left inset beside them.
+          expect(t2.x + t2.width).toBeCloseTo(width - inset, 0);
+          expect(t0.y + t0.height).toBeCloseTo(1080 - inset, 0);
+          expect(t0.x).toBeGreaterThan(width / 2);
+          expect(d.x).toBeCloseTo(inset, 0);
+          expect(d.y + d.height / 2).toBeCloseTo(t0.y + t0.height / 2, 0);
+        } else {
+          // From the left inset under the buttons, the dots on a line of their own under them.
+          expect(t0.x).toBeCloseTo(first.x, 0);
+          expect(d.x).toBeCloseTo(first.x, 0);
+          expect(d.y).toBeGreaterThan(t0.y + t0.height);
+          expect(d.y + d.height).toBeCloseTo(1080 - inset, 0);
+        }
+        cleanup();
+      }
     });
 
     spec("hero slides: the remote goes from the actions to the controls and down to the thumbnails; OK, a swipe and a drag turn the slide; a tap keeps the focus", async () => {

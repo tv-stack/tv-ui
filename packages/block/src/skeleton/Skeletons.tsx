@@ -2,7 +2,7 @@
 // lay its block out and reads the same layout functions (../shared/layout), so nothing moves when the
 // content takes its place. Still fills in the skeleton color: no timer, no frame, few boxes.
 import { For, Show, untrack, type Element } from "solid-js";
-import { keyboardGeometry, keyboardWidth, roundRadius, withAlpha, type KeyRect, type KeyboardLayout, sideInset } from "@tv-ui/core";
+import { isNarrow, keyboardGeometry, keyboardWidth, roundRadius, withAlpha, type KeyRect, type KeyboardLayout, sideInset } from "@tv-ui/core";
 import { Box, Focusable, Text, imageRing, noImageRing, skeletonColor, useMeasureText, useTheme, useViewport, type ThemeTokens } from "@tv-ui/component";
 import { cardRadius, cardSize, type CardVariant } from "../card";
 import { lineOf, textOf, type TextSize } from "../shared/style";
@@ -28,6 +28,7 @@ import {
   heroDotSize,
   heroLogoSize,
   heroThumbSize,
+  heroThumbsWidth,
   railRowHeight,
   railTop,
   searchCardWidth,
@@ -257,7 +258,11 @@ export interface HeroSkeletonProps {
   logo?: boolean | number;
   /** A row of chips (`chips`). Default `false`. */
   chips?: boolean;
-  /** The slides' thumbnails (the banner's `thumbnails` with `heroSlides()`): how many, under the buttons from the left, the slides' dots on a line under them. */
+  /**
+   * The slides' thumbnails (the banner's `thumbnails` with `heroSlides()`): how many, under the buttons
+   * at the right end of the row; on a phone held upright (a narrow `width`) from the left, the slides'
+   * dots on a line under them.
+   */
   thumbnails?: number;
 }
 
@@ -277,8 +282,11 @@ export function HeroSkeleton(props: HeroSkeletonProps): Element {
     const lines = props.lines ?? 3;
     const thumb = heroThumbSize(theme);
     const thumbs = props.thumbnails ?? 0;
-    // From the bottom up, as the hero lays its column out: with thumbnails, the slides' dots' line under them.
-    const bottom = height - inset - (thumbs ? thumb.height + gap + heroDotSize(theme) : 0);
+    // From the bottom up, as the hero lays its column out: with thumbnails, on a phone held upright the
+    // slides' dots' line under them, elsewhere the dots beside them.
+    const narrow = isNarrow(theme, width);
+    const bottom = height - inset - (thumbs ? thumb.height + (narrow ? gap + heroDotSize(theme) : 0) : 0);
+    const thumbsX = narrow ? inset : width - inset - heroThumbsWidth(theme, thumbs);
     const actions = (thumbs ? bottom - theme.spacing.md : bottom) - actionsHeight(theme);
     const description = actions - gap - lines * lineOf(theme, "md");
     const chips = props.chips ? description - gap - heroChipHeight(theme) : description;
@@ -301,7 +309,7 @@ export function HeroSkeleton(props: HeroSkeletonProps): Element {
         <TextSkeleton x={inset} y={description} width={content} lines={lines} />
         <ActionsSkeleton x={inset} y={actions} widths={props.actions ?? [180, 140]} />
         <For each={times(thumbs)}>
-          {(i) => <Box x={inset + i * (thumb.width + theme.spacing.sm)} y={bottom} width={thumb.width} height={thumb.height} radius={theme.radius.sm} color={skeletonColor(theme)} />}
+          {(i) => <Box x={thumbsX + i * (thumb.width + theme.spacing.sm)} y={bottom} width={thumb.width} height={thumb.height} radius={theme.radius.sm} color={skeletonColor(theme)} />}
         </For>
       </Box>
     );

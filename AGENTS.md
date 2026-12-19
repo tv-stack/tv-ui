@@ -1264,9 +1264,12 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 - Slides are the feature `slides={heroSlides()}` (`packages/block/src/hero/slides/index.tsx`), with the
   banner's `thumbnails` (or `count`), `index` / `defaultIndex` / `onIndexChange` and `interval`; the app
   draws the other props for the slide shown. It adds the dots (the current one a pill in `accent`,
-  default `colors.ring`; `heroDotSize`, `spacing.xs` tall, on a line of their own under the actions and the
-  thumbnails, at the banner's left inset, which the skeleton's bottom reads too), the thumbnails (a `List` under the actions' row, in one vertical `List` with
-  it: Down from the actions, Up back; OK or a click turns to a slide; one ring each: the focused one the picture's
+  default `colors.ring`; `heroDotSize`, `spacing.xs` tall, at the banner's left inset), the thumbnails (a `List` under the
+  actions' row, in one vertical `List` with it: on a TV, a desktop and a tablet one line as wide as the row, the dots at
+  its left and the thumbnails at its right end (`heroThumbsWidth`), resting on the banner's bottom inset; on a phone held
+  upright (`isNarrow` of the banner's width) the thumbnails from the left inset and the dots on a line of their own under
+  them; the skeleton reads the same (`HeroSkeleton`'s `thumbnails`); spec "hero slides: on a TV, a desktop or a tablet the
+  thumbnails rest at the right end…" in `test/features.tsx`; Down from the actions, Up back; OK or a click turns to a slide; one ring each: the focused one the picture's
   ring, the current one an `imageRing` in the accent while not focused, never both; `$hover` dims it to
   `alpha` 0.88, or a thin ring under `focus.hover: hoverOutline`), the backdrop's crossfade (at most two pictures, keyed by id: the next one loads under the shown
   one, whole, since a renderer asks for no picture of a box at alpha 0 (@js-stack/renderer leaves such a box
