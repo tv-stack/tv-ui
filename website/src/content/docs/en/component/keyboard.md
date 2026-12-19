@@ -177,7 +177,7 @@ import { withKeyIcons } from "@tv-ui/component/keyboard/icons";
 
 ### Vietnamese
 
-`vietnameseLayout` adds the letters ă â đ ê ô ơ ư and the five tone keys (sắc, huyền, hỏi, ngã, nặng). Type a word, then a tone: it goes on the vowel the spelling rules pick (`hoa` + sắc gives `hóa`, `muôn` + sắc gives `muốn`, `qua` + sắc gives `quá`), replaces the word's other tone, and comes off when pressed again, as Telex does:
+`vietnameseLayout` adds the letters ă â đ ê ô ơ ư and the five tone keys (sắc, huyền, hỏi, ngã, nặng). Type a word, then a tone: it goes on the vowel the spelling rules pick (`hoa` + sắc gives `hóa`, `muôn` + sắc gives `muốn`, `qua` + sắc gives `quá`), replaces the word's other tone, and comes off when pressed again, as Telex does. Each tone key shows its mark alone on a dotted circle (◌́ ◌̀ ◌̉ ◌̃ ◌̣: U+25CC and the combining mark), one step of the type scale smaller than the other action keys' text (`toneFontSize` in the look), and says the tone's name ("Sắc tone"). The kit's font has the dotted circle with the marks' anchors on it, and its MSDF atlas places each mark on the circle, so both adapters draw the marks centered above it and the dot below it; with a font of your own, check that it has U+25CC.
 
 <tv-preview name="component/keyboard/vietnamese"></tv-preview>
 
@@ -389,4 +389,4 @@ Needs only `Focusable` with `autofocus`, `onKeyDown` and `useFocus`, which every
 
 ## Theme tokens
 
-`colors.surface` (panel), `muted`, `secondary`, `primary`, `primaryForeground`, `foreground`, `ring`, and with `variant="outline"` `border` and `background`; `typography.fontFamily`, `sm`/`md`/`lg` (key size and text; action keys one step smaller, or the same with `variant="outline"`); `spacing.sm` (key padding, panel padding), `xs` (gap); `radius.sm` (keys; `md` with `variant="outline"`), `md` (panel); `focus.scale`, `focus.ringWidth`; `motion.duration`, `motion.easing`.
+`colors.surface` (panel), `muted`, `secondary`, `primary`, `primaryForeground`, `foreground`, `ring`, and with `variant="outline"` `border` and `background`; `typography.fontFamily`, `sm`/`md`/`lg` (key size and text; action keys one step smaller, or the same with `variant="outline"`; tone keys one step smaller again, below `sm` by `md` less `sm`); `spacing.sm` (key padding, panel padding), `xs` (gap); `radius.sm` (keys; `md` with `variant="outline"`), `md` (panel); `focus.scale`, `focus.ringWidth`; `motion.duration`, `motion.easing`.

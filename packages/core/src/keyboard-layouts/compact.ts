@@ -48,7 +48,7 @@ export const compactAccentsLayout: KeyboardLayout = {
   rows: [
     [SPACE, DELETE, CLEAR, layoutKey("abc", "abc", 2, "Letters")],
     chars("ăâđêôơ"),
-    [...chars("ư"), tone("\u0301", "á", "Sắc tone"), tone("\u0300", "à", "Huyền tone"), tone("\u0309", "ả", "Hỏi tone"), tone("\u0303", "ã", "Ngã tone"), tone("\u0323", "ạ", "Nặng tone")],
+    [...chars("ư"), tone("\u0301", "\u25cc\u0301", "Sắc tone"), tone("\u0300", "\u25cc\u0300", "Huyền tone"), tone("\u0309", "\u25cc\u0309", "Hỏi tone"), tone("\u0303", "\u25cc\u0303", "Ngã tone"), tone("\u0323", "\u25cc\u0323", "Nặng tone")],
   ],
 };
 

@@ -252,6 +252,7 @@ Mọi prop của [Box](/base/host#box) trừ `children`, `width` và `height` (c
 | `gap` | `8` | Giữa các phím và các hàng. |
 | `radius` | `8` | Góc bo của phím. |
 | `fontFamily`, `fontSize`, `actionFontSize` | phông mặc định, `28`, `fontSize * 0.75` | Phím ký tự, phím khác. |
+| `toneFontSize` | `actionFontSize * 0.75` | Chữ của phím dấu thanh (phím `mark` có `tone`: dấu trên một vòng tròn chấm, ◌́ ◌̀ ◌̉ ◌̃ ◌̣), cao hơn một chữ cái thường. |
 | `textColor`, `keyColor`, `actionKeyColor` | `#fafafaff`, `#262626ff`, `#404040ff` | Nhãn, phím ký tự, phím khác. |
 | `activeKeyColor`, `activeTextColor` | `#fafafaff`, `#171717ff` | Done, và Shift hoặc Caps lock khi bật. |
 | `focusTextColor` | không đổi | Chữ và icon của phím đang focus, khi `focus` tô kín nó. |
