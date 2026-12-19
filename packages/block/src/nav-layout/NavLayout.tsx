@@ -165,7 +165,9 @@ export function NavLayout(props: NavLayoutProps) {
   const [page, setPage] = createSignal<HostNode | undefined>(undefined, { ownedWrite: true });
   const width = () => navPageWidth(props.position, viewport().width);
   const height = () => viewport().height;
+  // What Up from the page focuses: the bar's own list at the edge (its current tab, else its end), else the menu's list.
   let menu: HostNode | undefined;
+  let barList: HostNode | undefined;
   const navRef = (n: HostNode) => {
     menu = n;
     props.navRef?.(n);
@@ -225,7 +227,7 @@ export function NavLayout(props: NavLayoutProps) {
         },
       })
     ) : (
-      <TopNav ref={navRef} items={props.items} active={props.active} onActivate={props.onActivate} start={props.start} end={props.end} endAt={props.endAt} />
+      <TopNav ref={navRef} items={props.items} active={props.active} onActivate={props.onActivate} start={props.start} end={props.end} endAt={props.endAt} barRef={(n: HostNode) => (barList = n)} />
     );
   const Glass = props.backdrop;
   const fill = () => (scrolled() ? 1 : 0);
@@ -237,8 +239,9 @@ export function NavLayout(props: NavLayoutProps) {
         height={height()}
         // An arrow the page did not take: Up from its first row.
         onKeyDown={(k) => {
-          if (k.key !== "ArrowUp" || !menu) return false;
-          focus(menu);
+          const to = barList ?? menu;
+          if (k.key !== "ArrowUp" || !to) return false;
+          focus(to);
           return true;
         }}
       >
