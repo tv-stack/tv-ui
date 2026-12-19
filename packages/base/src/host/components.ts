@@ -1,5 +1,5 @@
 import { createComponent, merge, untrack, type Component, type Element } from "solid-js";
-import { HOVER_FILL_TINT, hoverFill, pressAlpha, pressFill, pressTint, type ThemeTokens } from "@tv-ui/core";
+import { HOVER_FILL_TINT, hoverFill, type ThemeTokens } from "@tv-ui/core";
 import { useProvidedTheme } from "../theme/Theme";
 import { useHost } from "./context";
 import { isEditingText } from "./dom";
@@ -42,29 +42,14 @@ export function Text(props: TextProps): Element {
 /** How far a component's own hover tint moves a fill toward the theme's `foreground` or `background` (`hoverTint`): a Menu's items, a Switch's track, a Checkbox's box. */
 export const HOVER_TINT = HOVER_FILL_TINT;
 
-// The theme's pointer looks (hover and press), set by the first `usePointer`: an app without a
-// pointer (a TV with its remote alone) never shows them, so it carries none of this code.
-let pointerLook: ((style: BoxStyleSheet, theme: ThemeTokens, alpha: number | undefined) => BoxStyleSheet) | undefined;
+// The theme's hover look, set by the first `usePointer`: an app without a pointer (a TV with its
+// remote alone) never shows it, so it carries none of this code.
+let pointerLook: ((style: BoxStyleSheet, theme: ThemeTokens) => BoxStyleSheet) | undefined;
 
 const themeHover = (style: BoxStyleSheet, theme: ThemeTokens): BoxStyleSheet => {
   // The theme's hover look, else the default: the fill alone changes (core's `hoverFill`), no ring.
   const look = (theme.focus.hover ?? hoverFill)(style, theme);
   return look ? { ...style, ...look } : style;
-};
-
-const themeLook = (style: BoxStyleSheet, theme: ThemeTokens, alpha: number | undefined): BoxStyleSheet => {
-  const hovered = style.$hover ? style : themeHover(style, theme);
-  const tint = pressTint(theme);
-  const fade = pressAlpha(theme);
-  if (style.$active || (!tint && fade === 1)) return hovered;
-  // Pressed by a finger, the fill tints a step further than the hover's (core's `pressFill`); a
-  // theme's `pressAlpha` fades the whole control too. Its base values give them back.
-  const out: BoxStyleSheet = { ...hovered };
-  const active: BoxStyleSheet = {};
-  if (tint) active.color = pressFill((out.color = hovered.color ?? "#00000000"), theme);
-  if (fade !== 1) active.alpha = (out.alpha = style.alpha ?? alpha ?? 1) * fade;
-  out.$active = active;
-  return out;
 };
 
 /**
@@ -78,24 +63,26 @@ const themeLook = (style: BoxStyleSheet, theme: ThemeTokens, alpha: number | und
  * Select's frame) then turns that border `mutedForeground` at the same width, so no border thickens or
  * doubles. The focused control shows its focus look alone.
  *
- * A style sheet without an `$active` look gets the theme's press look too: while a finger (or a pen)
- * presses the control (the adapter's `$active` state, never for the mouse or the remote), its fill is
- * tinted `focus.pressTint` (core's `pressFill`: 0.24 by default, twice the hover's) toward
- * `colors.pressed`, else the foreground (the background for a light fill), a clear fill becoming a faint
- * foreground. The adapter shows it a moment after the finger comes down and eases it out after it
- * lifts. A focused control keeps its focus fill (focus wins over the press). Nothing scales or moves.
- * Give a sheet `$active: {}` to show no press look; a theme's `pressTint: 0` turns it off everywhere.
+ * With the adapter's `touch` extension (`HostAdapter.pressLook`), a style sheet without an `$active`
+ * look gets the finger's press look too: while a finger (or a pen) presses the control, never the mouse
+ * or the remote, its fill is tinted `focus.pressTint` (core's `pressStyle`: 0.24 by default, twice the
+ * hover's) toward `colors.pressed`, else the foreground (the background for a light fill), a clear fill
+ * becoming a faint foreground. A focused control keeps its focus fill. Nothing scales or moves. Give a
+ * sheet `$active: {}` to show no press look; a theme's `pressTint: 0` turns it off everywhere.
  */
 export function Focusable(props: FocusableProps): Element {
   const theme = useProvidedTheme();
+  const host = useHost();
   // Whether it has a style sheet is read once.
-  if (!theme || !untrack(() => props.style)) return createComponent(useHost().Focusable, props);
+  if (!theme || !untrack(() => props.style)) return createComponent(host.Focusable, props);
+  const press = host.pressLook;
   return createComponent(
-    useHost().Focusable,
+    host.Focusable,
     merge(props, {
       get style() {
-        const style = props.style;
-        return style && pointerLook && !(style.$hover && style.$active) ? pointerLook(style, theme, props.alpha as number | undefined) : style;
+        let style = props.style;
+        if (style && pointerLook && !style.$hover) style = pointerLook(style, theme);
+        return style && press && !style.$active ? press(style, theme, props.alpha as number | undefined) : style;
       },
     }),
   );
@@ -130,12 +117,13 @@ export function useFocus(): (node: HostNode, options?: FocusOptions) => void {
  * Turns on mouse and pointer input (an LG Magic Remote, a desktop mouse, touch) for the app:
  * hovering a component gives it the `$hover` state and leaves the focus where it is, a click
  * focuses it and presses it like Enter, and the wheel moves lists like the arrow keys. Call it once, inside the app, under the adapter's focus manager.
- * It also turns on the theme's hover and press looks on every {@link Focusable} rendered after it
- * (the hover ring or its frame's color; the press's fade), so call it before the screens render. Components keep working with the remote
+ * It also turns on the theme's hover look on every {@link Focusable} rendered after it (by default
+ * its fill tinted), so call it before the screens render. A finger's press look comes with the
+ * adapter's `touch` extension. Components keep working with the remote
  * alone when it is never called, and carry none of the hover look's code.
  */
 export function usePointer(options: PointerOptions = {}): void {
-  pointerLook = themeLook;
+  pointerLook = themeHover;
   useHost().usePointer(options);
 }
 

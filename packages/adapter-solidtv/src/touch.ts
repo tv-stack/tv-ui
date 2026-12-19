@@ -8,10 +8,10 @@
 import { createEffect, getOwner, onCleanup, runWithOwner } from "solid-js";
 import { Config, ElementNode, rootNode } from "@solidtv/solid";
 import type { HostAdapterExtension, PointerOptions } from "@tv-ui/base";
-import { microtask, nearestWithin, TOUCH_REACH, type ReachBox } from "@tv-ui/core";
+import { createPressTiming, microtask, nearestWithin, PRESS_FADE, pressStyle, TOUCH_REACH, type ReachBox } from "@tv-ui/core";
 import { isDrag, TOUCH_SLOP } from "@tv-ui/core/scroll-bar";
 import { isAbove, OVERLAY_Z, topLayerAt } from "./layer";
-import { hitPath, pressTarget } from "./press";
+import { clickableAt, hitPath, pressTarget } from "./press";
 import { pressHooks } from "./press-hooks";
 
 /** A browser's mouse events after a touch come within this many ms of it. */
@@ -89,18 +89,63 @@ function landsOn(root: ElementNode, x: number, y: number, respectClipping: boole
   return hitPath(root, x, y, respectClipping).some((n) => n.onEnter || n.onMouseClick);
 }
 
+const ACTIVE = "$active";
+// The keys a press look sets, eased back over PRESS_FADE as it goes. One settings object, so a write
+// during the fade (the focus look coming on) retargets the same animation instead of racing it.
+const FADE = { duration: PRESS_FADE, easing: "ease-out" };
+const FADING = { color: FADE, alpha: FADE };
+
+type Eased = ElementNode & { transition?: unknown };
+
+/** Takes `$active` off `node` with its look eased out: on it and on the boxes it forwards its states to. */
+function fadeOut(node: ElementNode): void {
+  const kept: [Eased, unknown, unknown][] = [];
+  const ease = (n: ElementNode) => {
+    const e = n as Eased;
+    const own = e.transition;
+    // `true` eases every key already.
+    const fading = own === true ? own : own ? { ...(own as object), ...FADING } : FADING;
+    kept.push([e, own, fading]);
+    e.transition = fading;
+    if (n.forwardStates) for (const child of n.children as ElementNode[]) ease(child);
+  };
+  ease(node);
+  node.states.remove(ACTIVE);
+  // The node's own transitions come back once the fade is done, unless the app set new ones meanwhile.
+  setTimeout(() => {
+    for (const [n, own, fading] of kept) if (n.transition === fading) n.transition = own as never;
+  }, PRESS_FADE);
+}
+
 /** Window listeners for the finger; returns the cleanup. */
 function listen(options: PointerOptions): () => void {
   if (typeof window === "undefined" || typeof window.addEventListener !== "function") return () => {};
   let lastTouch = -Infinity;
   // Where the finger down now touched, until it moves past the slop (a swipe) or lifts.
   let finger: { x: number; y: number; swiped: boolean } | undefined;
+  // A finger's press shows `$active` on the node it is on a moment after it comes down (core's
+  // `createPressTiming`), until it lifts, is cancelled, or a drag, a swipe or a scroll bar takes it
+  // (`pressHooks.cancel`); then it eases out.
+  const look = createPressTiming<ElementNode>(
+    (node) => {
+      if (!node.states.has(ACTIVE)) node.states.add(ACTIVE);
+    },
+    (node) => {
+      if (node.states.has(ACTIVE)) fadeOut(node);
+    },
+  );
+  pressHooks.cancel = look.cancel;
   const onTouch = (e: TouchEvent) => {
     lastTouch = Date.now();
     lock(e.target);
     const t = e.changedTouches?.[0];
-    if (e.type === "touchstart") finger = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY, swiped: false } : undefined;
-    else if (e.type === "touchmove") {
+    if (e.type === "touchcancel") return look.cancel();
+    if (e.type === "touchstart") {
+      finger = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY, swiped: false } : undefined;
+      const r = ratio();
+      const node = finger && !options.ignoreTarget?.(e.target) ? clickableAt((options.root as ElementNode | undefined) ?? rootNode, finger.x / r, finger.y / r, options.respectClipping ?? false) : undefined;
+      look.down(node?.states.has("$disabled") ? undefined : node, true);
+    } else if (e.type === "touchmove") {
       if (finger && !finger.swiped && t && isDrag(t.clientX - finger.x, t.clientY - finger.y, TOUCH_SLOP)) {
         finger.swiped = true;
         // A swipe presses nothing: its `$active` look goes.
@@ -109,6 +154,7 @@ function listen(options: PointerOptions): () => void {
     } else {
       const tap = finger;
       finger = undefined;
+      if (!e.touches?.length) look.up();
       // A swipe is no tap, whether or not a list scrolled under it: no click after it.
       if (!tap || tap.swiped) {
         if (tap && e.cancelable) e.preventDefault();
@@ -144,6 +190,8 @@ function listen(options: PointerOptions): () => void {
   };
   // Safari's own pinch, which `touch-action` does not always stop.
   const onGesture = (e: Event) => e.preventDefault();
+  // The window losing focus ends a press (an element's blur reaches this capture listener too: not those).
+  const onBlur = (e: Event) => void (e.target === window && look.cancel());
 
   // Capture, and registered before the other pointer listeners, so a made-up mouse event reaches none of them.
   const capture = { capture: true, passive: true };
@@ -151,12 +199,16 @@ function listen(options: PointerOptions): () => void {
     ["touchstart", onTouch as EventListener, capture],
     ["touchmove", onTouch as EventListener, capture],
     ["touchend", onTouch as EventListener, { capture: true, passive: false }],
+    ["touchcancel", onTouch as EventListener, capture],
+    ["blur", onBlur, capture],
     ...COMPAT.map((type): [string, EventListener, AddEventListenerOptions] => [type, onCompat as EventListener, capture]),
     ["gesturestart", onGesture, { capture: true, passive: false }],
     ["gesturechange", onGesture, { capture: true, passive: false }],
   ];
   for (const [type, fn, options] of listeners) window.addEventListener(type, fn, options);
   return () => {
+    look.cancel();
+    if (pressHooks.cancel === look.cancel) pressHooks.cancel = undefined;
     for (const [type, fn, options] of listeners) window.removeEventListener(type, fn, options);
   };
 }
@@ -174,6 +226,7 @@ function listen(options: PointerOptions): () => void {
  */
 export const touch: HostAdapterExtension = (adapter) => ({
   ...adapter,
+  pressLook: pressStyle,
   usePointer(options: PointerOptions) {
     const enabled = options.enabled ?? true;
     if (typeof enabled !== "function") {

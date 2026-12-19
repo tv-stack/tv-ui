@@ -129,7 +129,7 @@ export interface ThemeTokens {
      * How far a finger's press (a touch or a pen, never the mouse or the remote) tints a control's fill
      * while it is down, as a phone's own controls do (`pressFill`): toward `colors.pressed`, else the
      * foreground (the background for a light fill), a clear fill becoming the foreground at this alpha;
-     * a picture (a card's artwork) dims by as much (`picturePress`). Nothing scales or moves, no ring.
+     * a picture (a card's artwork) darkens under black at this alpha (`pressShade`). Nothing scales or moves, no ring.
      * Optional: default 0.24 (`PRESS_FILL_TINT`, twice the hover's); 0 turns the press look off.
      */
     pressTint?: number;

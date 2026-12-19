@@ -1,9 +1,9 @@
 import { expect, test } from "vitest";
 import { createRoot } from "solid-js";
-import { mount } from "@tv-ui/adapter-test";
+import { createTestHost, mount } from "@tv-ui/adapter-test";
 import { Box, Focusable, Text, useAnnounce, useFocus, usePointer, useHost } from "./index";
 import { ThemeProvider, type ThemeTokens } from "../theme";
-import { hoverOutline } from "@tv-ui/core";
+import { hoverOutline, pressStyle } from "@tv-ui/core";
 
 test("useHost throws a clear message without an adapter", () => {
   createRoot(() => expect(() => useHost()).toThrow(/no adapter/));
@@ -58,10 +58,10 @@ test("under usePointer and a theme, a Focusable's style sheet gets the hover loo
     );
   });
   const [a, b, c, d, e, f] = root.children;
-  // A fill moves 12% toward the foreground; no border is added, so no ring can show. A finger's press
-  // moves it 24%, its base value giving it back.
-  expect(a!.props.style).toEqual({ color: "#000000ff", $focus: { color: "#ffffffff" }, $hover: { color: "#1f1f1fff" }, $active: { color: "#3d3d3dff" } });
-  expect(b!.props.style).toEqual({ color: "#00000000", $hover: { alpha: 0.8 }, $active: { color: "#ffffff3d" } });
+  // A fill moves 12% toward the foreground; no border is added, so no ring can show. No press look
+  // without the adapter's touch extension.
+  expect(a!.props.style).toEqual({ color: "#000000ff", $focus: { color: "#ffffffff" }, $hover: { color: "#1f1f1fff" } });
+  expect(b!.props.style).toEqual({ $hover: { alpha: 0.8 } });
   expect(c!.props.style).toBeUndefined();
   // A clear fill becomes a faint foreground.
   expect(d!.props.style).toMatchObject({ $hover: { color: "#ffffff1f" } });
@@ -90,14 +90,16 @@ test("under a theme with focus.hover hoverOutline, the hover look is the hover r
   // The hover ring: outside the box at the focus ring's offset, half its width, the foreground at 40%;
   // its base value (width 0) takes it off again. The fill does not change.
   const ring = { width: 2, color: "#ffffff66", offset: 3 };
-  expect(a!.props.style).toEqual({ color: "#000000ff", border: { ...ring, width: 0 }, $focus: { color: "#ffffffff" }, $hover: { border: ring }, $active: { color: "#3d3d3dff" } });
+  expect(a!.props.style).toEqual({ color: "#000000ff", border: { ...ring, width: 0 }, $focus: { color: "#ffffffff" }, $hover: { border: ring } });
   // A frame keeps its width and turns muted: nothing thicker, no ring beside it.
   expect(e!.props.style).toMatchObject({ $hover: { border: { width: 1, color: "#a3a3a3ff" } } });
   // An outer ring of its own (the focus ring's base) keeps its base and takes the hover ring.
   expect(f!.props.style).toMatchObject({ border: { width: 0, color: "#3b82f6ff", offset: 3 }, $hover: { border: ring } });
 });
 
-test("under usePointer and a theme, a Focusable's press look tints its fill a step past the hover (or toward colors.pressed), fades by pressAlpha when set, and stays off with its own `$active` or pressTint 0", async () => {
+test("with the adapter's pressLook (the touch extension), a Focusable's press look tints its fill a step past the hover (or toward colors.pressed), fades by pressAlpha when set, and stays off with its own `$active` or pressTint 0", async () => {
+  const host = createTestHost();
+  host.pressLook = pressStyle;
   const theme = { colors: { mutedForeground: "#a3a3a3ff", foreground: "#ffffffff", background: "#000000ff", secondary: "#262626ff" }, focus: { ringWidth: 4, ringOffset: 3, scale: 1 } } as unknown as ThemeTokens;
   const faded = { ...theme, focus: { ...theme.focus, pressAlpha: 0.5 } } as ThemeTokens;
   const own = { ...theme, colors: { ...theme.colors, pressed: "#000000ff" } } as ThemeTokens;
@@ -126,7 +128,7 @@ test("under usePointer and a theme, a Focusable's press look tints its fill a st
         </ThemeProvider>
       </Box>
     );
-  });
+  }, host);
   const [a, b, c, d, e] = root.children[0]!.children;
   // No fill of its own (a nav item, a ghost button): a clear base, a faint foreground pressed.
   expect(a!.props.style).toMatchObject({ alpha: 0.8, color: "#00000000", $active: { color: "#ffffff3d" } });

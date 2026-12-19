@@ -11,6 +11,7 @@ import { ScrollBar, ScrollBarProvider, scrollBar } from "@tv-ui/base/scroll-bar"
 import { ScrollBar as StyledScrollBar } from "@tv-ui/component/scroll-bar";
 import { tabsIndicator } from "@tv-ui/base/tabs/indicator";
 import { CardGrid } from "@tv-ui/block/grid";
+import { Card } from "@tv-ui/block/card";
 import { HeroBanner } from "@tv-ui/block/hero";
 import { HeroButton } from "@tv-ui/block/hero/button";
 import { NavLayout } from "@tv-ui/block/nav-layout";
@@ -36,7 +37,7 @@ import { forgetFocus, useFocusMemory } from "@tv-ui/app/focus-memory";
 import { createNavigation, type NavigationOptions } from "@tv-ui/app/router";
 import { createRouter } from "@solidjs/router";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
-import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Menu as StyledMenu, Popover as StyledPopover, Progress as StyledProgress, Select as StyledSelect, Sheet as StyledSheet, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
+import { IMAGE_RING_OVERLAP, darkTheme, lightTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Menu as StyledMenu, Popover as StyledPopover, Progress as StyledProgress, Select as StyledSelect, Sheet as StyledSheet, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
 import { ELLIPSIS, PRESS_DELAY, PRESS_FADE, PRESS_TAP, SCROLL_LAG, boundaries, hoverOutline, hoverRing, hoverTint, linkHoverColor, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 import { Select as SelectField } from "@tv-ui/component";
@@ -2162,6 +2163,36 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.active(refs[1]!)).toBe(false);
       expect(a.fill(refs[1]!)).toBe("#ffffffff");
       cleanup();
+    });
+
+    spec("press: a finger's press darkens a card's picture under a black shade, in a dark and a light theme, and the mouse never does", async () => {
+      for (const theme of [darkTheme, lightTheme]) {
+        let card!: HostNode;
+        const ui = () => (
+          <ThemeProvider theme={theme}>
+            <Box width={1920} height={1080}>
+              <Card ref={(n: HostNode) => (card = n)} x={100} y={100} item={{ id: 1, title: "Harbor Lights" }} onPress={() => {}} />
+            </Box>
+          </ThemeProvider>
+        );
+        const a = await mount(ui, ["focusScope", "touch"]);
+        await a.layout();
+        const shadeFill = () => a.host().childNodes!(card).map((n) => a.fill(n)).find((f) => f.startsWith("#000000"));
+        expect(shadeFill()).toBe("#00000000");
+        await a.mouseMove(200, 200);
+        await a.mouseDown(200, 200);
+        await a.wait(PRESS_DELAY * 2);
+        expect(shadeFill()).toBe("#00000000");
+        await a.mouseUp(200, 200);
+        await a.wait(PRESS_FADE * 2);
+        await a.touchStart(200, 200);
+        await a.wait(PRESS_DELAY + 16);
+        expect(shadeFill()).toBe("#0000003d");
+        await a.touchEnd(200, 200);
+        await a.wait(PRESS_FADE * 2);
+        expect(shadeFill()).toBe("#00000000");
+        cleanup();
+      }
     });
 
     spec("press: the mouse and the remote never show the press look: a held button, a click, a drag, OK", async () => {

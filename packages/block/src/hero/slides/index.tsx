@@ -1,10 +1,11 @@
 // Slides for a HeroBanner: dots, a row of thumbnails, swipes and turning on by itself. Opt-in: an app
 // that shows one featured title ships none of it.
 import { For, Show, createEffect, createSignal, onCleanup, untrack, type Element } from "solid-js";
-import { imageRing, noImageRing, pictureHover, picturePress, roundRadius, stateLabel, withAlpha } from "@tv-ui/core";
+import { imageRing, noImageRing, pictureHover, roundRadius, stateLabel, withAlpha } from "@tv-ui/core";
 import { Box, Focusable, List, useActiveNode, useFocus, useHost, useTheme, type HostNode, type HostPointerEvent } from "@tv-ui/component";
 import { Artwork } from "../../card";
 import { tileStyle } from "../../shared/style";
+import { PressShade } from "../../shared/press-shade";
 import { HeroPicture } from "../picture";
 import { heroDotSize, heroThumbSize } from "../../shared/layout";
 import type { HeroSlidesContext, HeroSlidesFeature, HeroSlidesParts } from "../HeroBanner";
@@ -91,13 +92,14 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
   // One look at a time: the focus ring on the focused thumbnail, else the hover look under the pointer
   // (the thumbnail fades a step; with an outline hover theme, a thin ring), else the accent ring on the
   // current slide's. Each ring is the picture's own, tight to it, in one style sheet, so two never show together.
-  const sheet = (current: boolean) => ({ ...tileStyle(theme, { border: current ? imageRing(theme, c.accent()) : noImageRing(theme) }), $hover: pictureHover(theme), $active: picturePress(theme) });
+  const sheet = (current: boolean) => ({ ...tileStyle(theme, { border: current ? imageRing(theme, c.accent()) : noImageRing(theme) }), $hover: pictureHover(theme), $active: {} });
   const thumbnails = () => (
     <List align="center" gap={theme.spacing.sm} width={c.rowWidth()} height={thumb.height} selected={index()}>
       <For each={props.thumbnails}>
         {(src, i) => (
-          <Focusable width={thumb.width} height={thumb.height} radius={theme.radius.sm} style={sheet(i() === index())} label={label(i())} onPress={() => select(i())}>
+          <Focusable width={thumb.width} height={thumb.height} radius={theme.radius.sm} style={sheet(i() === index())} label={label(i())} onPress={() => select(i())} {...({ forwardStates: true } as object)}>
             <Artwork src={src} width={thumb.width} height={thumb.height} radius={theme.radius.sm} />
+            <PressShade width={thumb.width} height={thumb.height} radius={theme.radius.sm} />
           </Focusable>
         )}
       </For>

@@ -8,6 +8,7 @@ import { kitChildren, metaOf } from "../src";
 import { internalOf } from "../src/kit";
 import { Card } from "@tv-ui/block/card";
 import { truncate } from "../src/truncate";
+import { touch } from "../src/touch";
 import { mount } from "./harness";
 import { image } from "../src/image";
 import { liveViewport } from "../src/live-viewport";
@@ -492,7 +493,7 @@ test("a finger's press look shows after PRESS_DELAY and eases out over PRESS_FAD
         <Focusable label="A" width={200} height={100} style={{ color: "#000000ff", $active: { color: "#ffffffff" } }} onPress={() => {}} />
       </Box>
     ),
-    { animate: true },
+    { animate: true, extensions: [touch] },
   );
   // A drawing stage: the eases run (the headless one jumps to every value).
   Object.assign(h.stage, { canvas: {} });

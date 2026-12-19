@@ -276,6 +276,11 @@ export interface VieStackInternal {
   /** A press under way is no click (a drag or a swipe took it): its release presses nothing, and its `$active` look goes. */
   cancelClick(): void;
   /**
+   * Set by the touch extension, which shows the press look: the transition a box's style takes this
+   * run, given whether `$active` is on and its `$active` look (the keys that look set ease out as it goes).
+   */
+  pressMotion?(node: Node, active: boolean, look: unknown, transition: unknown): unknown;
+  /**
    * Set by touch: while a finger is down, the enabled focusable under `scope` (an overlay or the app)
    * nearest the point within reach, else null (none, or a disabled one is nearest; ./touch). The
    * overlay's `layerAt` asks it.

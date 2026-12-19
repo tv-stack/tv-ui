@@ -1,5 +1,5 @@
 import type { Accessor, Component, Element } from "solid-js";
-import type { Color, Easing, Orientation, ScrollMargin, SpringScrollSettle, TextTruncate } from "@tv-ui/core";
+import type { Color, Easing, Orientation, ScrollMargin, SpringScrollSettle, TextTruncate, ThemeTokens } from "@tv-ui/core";
 
 /**
  * Where an adapter names its node type, through declaration merging:
@@ -928,6 +928,13 @@ export interface HostAdapter {
    * `useFocusVisible`. Optional: without it, the focus look always shows (a TV).
    */
   focusVisible?(): boolean;
+  /**
+   * The finger's press look, added by the adapter's `touch` extension (core's `pressStyle`): under a
+   * theme, a {@link Focusable}'s style sheet without an `$active` of its own goes through it, and a
+   * picture draws its press shade only when it is there. Without it (a TV, a desktop with no touch
+   * screen) nothing shows a press and the app carries none of its code.
+   */
+  pressLook?(style: BoxStyleSheet, theme: ThemeTokens, alpha?: number): BoxStyleSheet;
   /**
    * Draws an image in a box. Optional: the components that show images (Image, Avatar, Icon) draw
    * their fallback without it.

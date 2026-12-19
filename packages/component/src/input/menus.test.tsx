@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vitest";
 import { flush } from "solid-js";
-import { pressFill, hoverTint } from "@tv-ui/core";
+import { hoverTint } from "@tv-ui/core";
 import { HOVER_TINT, usePointer } from "@tv-ui/base";
 import { mount } from "@tv-ui/adapter-test";
 import { Input } from "./Input";
@@ -53,7 +53,7 @@ describe("the styled menus", () => {
     await settle();
     const second = host.overlays[0]!.children[0]!.children[0]!.children[1]!;
     const c = lightTheme.colors;
-    expect(second.props.style).toEqual({ color: "#00000000", $hover: { color: hoverTint("#00000000", c.foreground, c.background, HOVER_TINT) }, $active: { color: pressFill("#00000000", lightTheme) } });
+    expect(second.props.style).toEqual({ color: "#00000000", $hover: { color: hoverTint("#00000000", c.foreground, c.background, HOVER_TINT) } });
   });
 
   test("the touch menu takes the theme's look", async () => {

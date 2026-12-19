@@ -127,8 +127,38 @@ export const pressFill = (color: Color | undefined, theme: ThemeTokens): Color =
   return c.pressed ? mixColor(from, c.pressed, amount) : hoverTint(from, c.foreground, c.background, amount);
 };
 
-/** A picture's press look (a card's artwork, a profile's avatar, a hero's thumbnail) as a style sheet's `$active`: it dims {@link pressTint} (`alpha`; give its sheet a base `alpha` of 1). No frame, no ring. */
-export const picturePress = (theme: ThemeTokens): { alpha: number } => ({ alpha: 1 - pressTint(theme) });
+/** What a press look changes on a control's style sheet. */
+export interface PressLook {
+  color?: Color;
+  alpha?: number;
+  $active?: object;
+}
+
+/**
+ * A control's style sheet with the finger's press look (`$active`) added, when it has none of its own:
+ * its fill through {@link pressFill} (a clear base given to one with no `color`, to come back to), and
+ * with a theme's `focus.pressAlpha` the whole control faded from its alpha (`alpha`, else 1). The
+ * adapters' `touch` extension hands it to the kit as `HostAdapter.pressLook`, so an app without a touch
+ * screen carries none of it.
+ */
+export function pressStyle<S extends PressLook>(style: S, theme: ThemeTokens, alpha?: number): S {
+  const tint = pressTint(theme);
+  const fade = pressAlpha(theme);
+  if (style.$active || (!tint && fade === 1)) return style;
+  const out: S = { ...style };
+  const active: PressLook = {};
+  if (tint) active.color = pressFill((out.color = style.color ?? "#00000000"), theme);
+  if (fade !== 1) active.alpha = (out.alpha = style.alpha ?? alpha ?? 1) * fade;
+  out.$active = active;
+  return out;
+}
+
+/**
+ * The style sheet of the shade a picture (a card's artwork, a profile's avatar, a hero's thumbnail)
+ * takes over itself while a finger presses it: clear at rest, black at {@link pressTint} pressed, so the
+ * picture darkens in a dark and a light theme alike. No frame, no ring.
+ */
+export const pressShade = (theme: ThemeTokens): { color: Color; $active: { color: Color } } => ({ color: "#00000000", $active: { color: withAlpha("#000000ff", pressTint(theme)) } });
 
 /** How far the default hover ({@link hoverFill}) moves a fill toward the theme's `foreground` or `background`, and how far a hovered picture dims ({@link pictureHover}). */
 export const HOVER_FILL_TINT = 0.12;

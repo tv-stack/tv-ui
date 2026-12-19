@@ -409,16 +409,18 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   swipe (adapter-viestack: `cancelClick`, which `dragScroll`, `touch` and a caught glide call;
   adapter-solidtv: `pressHooks.cancel`, called by `dragScroll`, `touch` and a scroll bar's press). The mouse
   and the remote never set it. As it goes, the keys its look set ease back over `PRESS_FADE` (150 ms,
-  ease-out): adapter-viestack in `styleBox` (`PRESS_EASE`), adapter-solidtv by `fadeOut` in `src/press.ts`
+  ease-out): adapter-viestack through `k.pressMotion` (read by the core's `styleBox`), adapter-solidtv by `fadeOut` in `src/touch.ts`
   (the node's and its forwarded children's `transition` widened for `color` and `alpha` for that long, one
   settings object so a write meanwhile retargets it). adapter-viestack forwards `$active` through
   `Forward.active` as @solidtv/solid's `forwardStates` does. `$pressed` stays a component's own on state (a
-  Switch that is on). Under a theme, once `usePointer` runs, base `Focusable` adds to a style sheet without
-  its own `$active` the press fill: its `color` (clear when none) through `pressFill(color, theme)`, tinted
+  Switch that is on). All of it is in each adapter's opt-in `touch` extension, which also sets
+  `HostAdapter.pressLook` (core's `pressStyle`); under a theme, base `Focusable` hands it a style sheet without
+  its own `$active`, which adds the press fill: its `color` (clear when none) through `pressFill(color, theme)`, tinted
   `pressTint(theme)` (`focus.pressTint`, else `PRESS_FILL_TINT` 0.24) toward `colors.pressed`, else as
-  `hoverTint`; `focus.pressAlpha` (default 1) fades it too; `pressTint` 0 turns it off. Pictures take
-  `$active: picturePress(theme)` (Card's artwork, ProfilePicker's avatar, the hero's thumbnails), their
-  focusable `$active: {}`. `$active: {}` opts a control out. States order on both adapters: hover, active,
+  `hoverTint`; `focus.pressAlpha` (default 1) fades it too; `pressTint` 0 turns it off. Pictures darken in
+  every theme under `PressShade` (`packages/block/src/shared/press-shade.tsx`, core's `pressShade`: black at
+  `pressTint`) over Card's artwork, ProfilePicker's avatar and the hero's thumbnails, made only where
+  `pressLook` is set; their focusable takes `$active: {}` and forwards its states. `$active: {}` opts a control out. States order on both adapters: hover, active,
   focus, pressed, disabled, so a focused control keeps its focus fill. Never scales, no ring.
   Specs `press:` in `test/features.tsx` (the probes' `active(node)` and `touchCancel`).
 - A layer with a scrim (Dialog, AlertDialog, Sheet, your own `Layer` with `scrim`) is modal: until
