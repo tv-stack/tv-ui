@@ -60,10 +60,10 @@ export const navIcon = (item: NavItem): NavIcon | undefined => (typeof item.icon
 
 /**
  * A menu bar's icon button on a phone held upright is this many times the bar's font size square: a
- * compact square around its icon (36 CSS pixels by the phone's 16-pixel menu text, about 6 around the
+ * compact square around its icon (32 CSS pixels by the phone's 16-pixel menu text, 4 around the
  * 24-pixel icon), shorter than the bar, which keeps its height.
  */
-export const NAV_BUTTON_SIDE = 2.25;
+export const NAV_BUTTON_SIDE = 2;
 
 /**
  * The room between a menu bar's icon buttons on a phone held upright, as a share of the bar's font size:

@@ -79,7 +79,7 @@ test("a vector icon draws as the item's own icon, never as text, in the label's 
   expect([...side.root.walk()].filter((n) => n.kind === "text").map((n) => n.text)).toEqual(["H", "Home", "Search"]);
 });
 
-test("a nav icon button's icon follows the bar's font: 1.25 times it on a TV, 1.5 times it on a phone held upright, in a compact square 2.25 times the font, apart by half the font, its stroke as thick as the text's", async () => {
+test("a nav icon button's icon follows the bar's font: 1.25 times it on a TV, 1.5 times it on a phone held upright, in a compact square 2 times the font, apart by half the font, its stroke as thick as the text's", async () => {
   const sizeOf = (root: { walk(): Iterable<{ kind: string; props: Record<string, unknown> }> }) => [...root.walk()].find((n) => n.kind === "image")!.props;
   const tv = await mount(() => <NavIconButton icon={search} label="Search" onPress={() => {}} />);
   const button = [...tv.root.walk()].find((n) => n.label === "Search")!;
@@ -101,10 +101,10 @@ test("a nav icon button's icon follows the bar's font: 1.25 times it on a TV, 1.
   expect(phone.typography.md.fontSize).toBe(40);
   // 60 stage pixels: 24 CSS pixels on the phone.
   expect(sizeOf(narrow.root).width).toBe(60);
-  // A compact square around the icon: 2.25 times the menu text, 90 stage pixels (36 CSS pixels), shorter than the bar, which keeps its height.
+  // A compact square around the icon: 2 times the menu text, 80 stage pixels (32 CSS pixels: 4 around the 24-pixel icon), shorter than the bar, which keeps its height.
   const target = [...narrow.root.walk()].find((n) => n.label === "Search")!;
-  expect(target.props.style).toMatchObject({ width: 90, height: 90, justify: "center", align: "center" });
-  expect(navButtonSide(phone, 960)).toBe(90);
+  expect(target.props.style).toMatchObject({ width: 80, height: 80, justify: "center", align: "center" });
+  expect(navButtonSide(phone, 960)).toBe(80);
   expect(navButtonSide(phone, 960)).toBeLessThan(topNavHeight(phone));
   // Room between the buttons: half the menu text, 20 stage pixels (8 CSS pixels); spacing.xs on a TV.
   expect(navButtonGap(phone, 960)).toBe(20);

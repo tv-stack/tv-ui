@@ -190,7 +190,7 @@ const drawer = navDrawer({
 - With NavLayout's `onStartPress`, a tap on `start` in the bar and on the drawer's `header` presses it (the header also closes the drawer).
 - Up and Down move along the items; the arrows stay in the drawer while it is open.
 - `menuButton` draws the button the way the app draws its others (it is handed `label`, `onPress`, `ref`); without it a [`NavIconButton`](/blocks/top-nav#icon-buttons) with the kit's `menu` icon, like the end's.
-- On a phone the bar's icon buttons are 36 CSS pixels square (2.25 times the menu text, `navButtonSide`), centered in the bar, which keeps its height, with 8 CSS pixels between them (`navButtonGap`).
+- On a phone the bar's icon buttons are 32 CSS pixels square (2 times the menu text, `navButtonSide`), centered in the bar, which keeps its height, with 8 CSS pixels between them (`navButtonGap`).
 - An item's `icon` in the drawer is 1.25 times its label's font size, its stroke as thick as the label's letters (`navIconSize`, `navIconStroke`): it follows the phone's larger text and the app's font.
 - `backdrop: Backdrop` draws the drawer as a blur of the page behind it; where the GPU cannot, it is `surface`.
 

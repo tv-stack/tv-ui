@@ -20,7 +20,7 @@ export interface NavIconButtonProps {
  * A square icon button for a menu bar's `end` (a search, a settings button) and the drawer's menu button:
  * as tall as a tab, so it lines up with the tabs and the bar's right edge; on a phone held upright
  * (`isNarrow`) a compact square around its icon, `NAV_BUTTON_SIDE` times the bar's font size (`navButtonSide`:
- * 36 CSS pixels), shorter than the bar; the bar's end puts `navButtonGap` between them. Its icon follows the bar's
+ * 32 CSS pixels, 4 around its 24-pixel icon), shorter than the bar; the bar's end puts `navButtonGap` between them. Its icon follows the bar's
  * font size: {@link NAV_ICON_SCALE} times it, and {@link NAV_BUTTON_ICON_SCALE} times it on a phone held
  * upright (`isNarrow`), where it stands for the control a finger looks for; its stroke as thick as the
  * label's letters (`navIconStroke`). Button-like: the theme's focus fill, the hover tint, the press fade,

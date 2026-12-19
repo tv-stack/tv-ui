@@ -60,7 +60,7 @@ Put it in a vertical `List` with the screen's content so Down leaves the bar and
 
 ## Icon buttons
 
-`NavIconButton` is a square button with one icon for `end` (a search, a settings button), as tall as a tab, so it lines up with the tabs and the bar's right edge. On a phone held upright it is a compact square around its icon instead: 2.25 times the bar's font size (`NAV_BUTTON_SIDE`, `navButtonSide`), 36 CSS pixels by the phone's 16-pixel menu text, shorter than the bar, which keeps its height; the end puts half the font size between the buttons (`NAV_BUTTON_GAP`, `navButtonGap`: 8 CSS pixels), so the icons sit apart, and the last one stays against the bar's side inset. NavLayout's drawer uses it for its menu button.
+`NavIconButton` is a square button with one icon for `end` (a search, a settings button), as tall as a tab, so it lines up with the tabs and the bar's right edge. On a phone held upright it is a compact square around its icon instead: 2 times the bar's font size (`NAV_BUTTON_SIDE`, `navButtonSide`), 32 CSS pixels by the phone's 16-pixel menu text, 4 around its 24-pixel icon, shorter than the bar, which keeps its height; the end puts half the font size between the buttons (`NAV_BUTTON_GAP`, `navButtonGap`: 8 CSS pixels), so the icons sit apart, and the last one stays against the bar's side inset. NavLayout's drawer uses it for its menu button.
 
 ```tsx
 import { NavIconButton } from "@tv-ui/block/top-nav";

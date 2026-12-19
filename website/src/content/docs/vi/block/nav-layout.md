@@ -186,7 +186,7 @@ const drawer = navDrawer({
 - Với `onStartPress` của NavLayout, chạm vào `start` trên thanh và vào `header` của ngăn kéo sẽ bấm nó (header còn đóng ngăn kéo).
 - Up và Down đi dọc các mục; các phím mũi tên ở lại trong ngăn kéo khi nó mở.
 - `menuButton` vẽ nút theo cách app vẽ các nút khác (nó được trao `label`, `onPress`, `ref`); không có nó thì là một [`NavIconButton`](/blocks/top-nav#icon-buttons) với icon `menu` của bộ kit, giống các nút ở `end`.
-- Trên điện thoại, các nút icon của thanh menu là hình vuông 36 pixel CSS (gấp 2,25 lần cỡ chữ menu, `navButtonSide`), canh giữa trong thanh (thanh giữ nguyên chiều cao), cách nhau 8 pixel CSS (`navButtonGap`).
+- Trên điện thoại, các nút icon của thanh menu là hình vuông 32 pixel CSS (gấp 2 lần cỡ chữ menu, `navButtonSide`), canh giữa trong thanh (thanh giữ nguyên chiều cao), cách nhau 8 pixel CSS (`navButtonGap`).
 - `icon` của một mục trong drawer bằng 1,25 lần cỡ chữ của nhãn, nét dày bằng nét chữ của nhãn (`navIconSize`, `navIconStroke`): nó theo cỡ chữ lớn hơn của điện thoại và font của app.
 - `backdrop: Backdrop` vẽ ngăn kéo thành bản làm mờ của trang phía sau; khi GPU không làm được thì là `surface`.
 
