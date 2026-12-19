@@ -38,7 +38,7 @@ import { createRouter } from "@solidjs/router";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
 import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Menu as StyledMenu, Popover as StyledPopover, Progress as StyledProgress, Select as StyledSelect, Sheet as StyledSheet, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
-import { ELLIPSIS, SCROLL_LAG, boundaries, hoverOutline, hoverRing, hoverTint, linkHoverColor, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
+import { ELLIPSIS, SCROLL_LAG, boundaries, sideInset, hoverOutline, hoverRing, hoverTint, linkHoverColor, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 import { Select as SelectField } from "@tv-ui/component";
 
 /** The address the links specs lead to. */
@@ -7010,6 +7010,45 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       // Left from the end lands on the tab beside it, the last.
       await b.key("ArrowLeft");
       expect(b.focused()).toBe("Films");
+      cleanup();
+    });
+    spec("nav layout: endAt edge keeps the end inside the bar's right edge at every stage width, after a resize wide then narrow and after longer tab labels", async () => {
+      let gear: HostNode | undefined;
+      const [labels, setLabels] = createSignal(["Home", "Explore", "Genres"]);
+      const ui = () => (
+        <NavLayout
+          endAt="edge"
+          items={labels().map((label, i) => ({ id: String(i), label }))}
+          active="0"
+          start={<Box width={180} height={50} color="#ff0000ff" />}
+          end={[<Button label="Search" width={56} height={56} />, <Button ref={(n) => (gear = n)} label="Settings" width={56} height={56} />]}
+        >
+          <Button autofocus label="Play" width={400} height={400} />
+        </NavLayout>
+      );
+      const a = await mount(ui, ["focusScope", "overlay", "liveViewport"]);
+      const host = a.host();
+      // The gear's right edge: the stage's width less the bar's side inset, whatever happened before.
+      const edge = async (width: number, height: number) => {
+        host.setViewport!(width, height);
+        // The bar's list takes its width from the wordmark's measured width (its onLayout): lay out once more, as the next frame does.
+        await a.layout();
+        await a.layout();
+        const box = host.bounds!(gear!);
+        expect(box.x + box.width).toBe(width - sideInset(darkTheme, width));
+      };
+      await edge(1920, 1080);
+      await edge(3000, 1080);
+      await edge(2560, 1080);
+      // Narrower than before: the room between the tabs and the end shrinks again.
+      await edge(1440, 1080);
+      await edge(1920, 1080);
+      // Longer labels (another language) after the bar was laid out: the end stays at the edge.
+      setLabels(["Trang chủ dài hơn nhiều", "Khám phá thêm nữa", "Thể loại phim hay"]);
+      await edge(1920, 1080);
+      setLabels(["Home", "Explore", "Genres"]);
+      await edge(2560, 1080);
+      await edge(1920, 1080);
       cleanup();
     });
     spec("nav layout: a click or a tap on the bar's wordmark (onStartPress) presses it, the mouse shows the hand over it, and the remote never stops on it", async () => {
