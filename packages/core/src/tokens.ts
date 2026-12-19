@@ -70,6 +70,12 @@ export interface ThemeTokens {
      */
     hover?: Color;
     /**
+     * The text color of a title that opens something (a card's title, a profile's name) while the
+     * pointer is over its card: the mouse on a desktop, never a finger and never the remote's focus.
+     * Optional: without it `ring`, the theme's accent.
+     */
+    linkHover?: Color;
+    /**
      * The fill a control with no solid fill of its own (a nav item, a ghost or glass button, a tab, a
      * menu row: its `color` clear or translucent) takes while the pointer presses it, under its press fade (`focus.pressAlpha`).
      * A focused control keeps its focus fill and only fades. Optional: without it `secondary`.

@@ -85,6 +85,12 @@ export const HOVER_ALPHA = 0.4;
 /** The hover ring's color: `colors.hover`, else `colors.foreground` at {@link HOVER_ALPHA}. */
 export const hoverColor = (theme: ThemeTokens): Color => theme.colors.hover ?? withAlpha(theme.colors.foreground, HOVER_ALPHA);
 
+/**
+ * The color a card's title (or a profile's name) turns while the pointer hovers its card, which a
+ * click opens: `colors.linkHover`, else `colors.ring`, the theme's accent.
+ */
+export const linkHoverColor = (theme: ThemeTokens): Color => theme.colors.linkHover ?? theme.colors.ring;
+
 /** The hover ring's width: half the focus ring's, at least 1, so hover reads lighter than focus. */
 export const hoverWidth = (theme: ThemeTokens): number => Math.max(1, Math.round(theme.focus.ringWidth / 2));
 

@@ -38,7 +38,7 @@ import { createRouter } from "@solidjs/router";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
 import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Menu as StyledMenu, Popover as StyledPopover, Progress as StyledProgress, Select as StyledSelect, Sheet as StyledSheet, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
-import { ELLIPSIS, SCROLL_LAG, boundaries, hoverOutline, hoverRing, hoverTint, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
+import { ELLIPSIS, SCROLL_LAG, boundaries, hoverOutline, hoverRing, hoverTint, linkHoverColor, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 import { Select as SelectField } from "@tv-ui/component";
 
 /** The address the links specs lead to. */
@@ -1356,6 +1356,64 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await settle(a);
       expect(a.focused()).toBe("Title 80");
       expect(inView(a)).toBe(true);
+      cleanup();
+    });
+
+    spec("card title: a click or a tap on a card's title opens the card; a drag or a swipe of the row that starts on the title opens nothing; the mouse turns the title the link color, a finger never", async () => {
+      const opened = vi.fn();
+      const refs: { list?: HostNode } = {};
+      const items = Array.from({ length: 8 }, (_, i) => ({ id: i, title: `Movie ${i}`, subtitle: "2024" }));
+      const a = await mount(
+        () => <ContentRail x={64} y={100} variant="landscape" cardWidth={400} items={items} onSelect={(item) => opened(item.id)} ref={(n: HostNode) => (refs.list = n)} />,
+        ["overlay", "focusScope", "hover", "scroll", "dragScroll", "touch"],
+      );
+      await a.layout();
+      await a.focus(refs.list!);
+      const host = a.host();
+      const card = host.activeNode!()!;
+      const box = host.bounds!(card);
+      // The focusable holds the artwork (225 tall) and, under it, the title and the subtitle.
+      expect(box.height).toBeGreaterThan(225 + 2 * 24);
+      const title = host.childNodes!(card).at(-1)!;
+      const line = host.childNodes!(title)[0]!;
+      const titleBox = host.bounds!(line);
+      expect(titleBox.y).toBeGreaterThanOrEqual(box.y + 225);
+      const [x, y] = [box.x + 100, titleBox.y + titleBox.height / 2];
+      const ink = a.fill(line);
+      // The mouse over the title: the link color, and the pointer cursor; it leaves, the title is back.
+      await a.mouseMove(x, y);
+      expect(a.fill(line)).toBe(linkHoverColor(darkTheme).toLowerCase());
+      expect(a.cursor()).toBe("pointer");
+      await a.mouseMove(x, 1000);
+      expect(a.fill(line)).toBe(ink);
+      await a.click(x, y);
+      expect(opened.mock.calls).toEqual([[0]]);
+      // A drag that starts on the title scrolls the row and opens nothing.
+      await a.wait(1000);
+      await a.mouseMove(x, y);
+      await a.mouseDown(x, y);
+      await a.mouseDrag(x - 10, y);
+      await a.mouseDrag(x - 300, y);
+      await a.mouseUp(x - 300, y);
+      expect(opened).toHaveBeenCalledTimes(1);
+      await a.wait(2000);
+      await a.mouseMove(x, 1000);
+      // A finger's swipe from a title opens nothing; its tap opens the card under it, and leaves no link color.
+      await a.touchStart(x, y);
+      await a.touchMove(x - 300, y);
+      await a.touchEnd(x - 300, y);
+      expect(opened).toHaveBeenCalledTimes(1);
+      await a.wait(2000);
+      await a.touchStart(x, y);
+      await a.touchEnd(x, y);
+      expect(opened).toHaveBeenCalledTimes(2);
+      for (const node of host.childNodes!(refs.list!)) {
+        const kids = host.childNodes!(node);
+        const focusable = kids.length ? kids[0]! : node;
+        const text = host.childNodes!(focusable).at(-1);
+        const first = text && host.childNodes!(text)[0];
+        if (first) expect(a.fill(first)).not.toBe(linkHoverColor(darkTheme).toLowerCase());
+      }
       cleanup();
     });
 

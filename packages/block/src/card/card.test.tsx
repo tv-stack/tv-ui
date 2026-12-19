@@ -1,7 +1,8 @@
 import { expect, test, vi } from "vitest";
 import { flush } from "solid-js";
 import { mount, type TestNode } from "@tv-ui/adapter-test";
-import { ThemeProvider, IMAGE_RING_OVERLAP, darkTheme } from "@tv-ui/component";
+import { ThemeProvider, IMAGE_RING_OVERLAP, darkTheme, linkHoverColor } from "@tv-ui/component";
+import { ContentRail } from "../rail";
 import { Artwork, Card, cardHeight, cardLabel, cardSize } from ".";
 import { artworkShimmer } from "./shimmer";
 
@@ -102,4 +103,20 @@ test("a card's placeholder takes its own color, and an opt-in loading look shows
   // No image: the title, no shimmer.
   const { root: none } = await mount(() => <Card item={{ id: 2, title: "Quiet Field" }} artworkLoading={artworkShimmer()} />);
   expect(shimmer(none)).toBeUndefined();
+});
+
+test("the mouse over a card turns its title the link color, only where the card opens something: a rail without onSelect keeps it", async () => {
+  const items = [{ id: 1, title: "Harbor Lights" }];
+  const titleOf = (root: TestNode) => root.find((n) => n.kind === "text" && n.text === "Harbor Lights")!;
+  for (const onSelect of [vi.fn(), undefined]) {
+    const { root } = await mount(() => <ContentRail variant="landscape" items={items} onSelect={onSelect} />);
+    const tile = focusable(root);
+    expect(titleOf(root).get("color")).toBe(darkTheme.colors.foreground);
+    tile.hover({ x: 20, y: 240 });
+    expect(titleOf(root).get("color")).toBe(onSelect ? linkHoverColor(darkTheme) : darkTheme.colors.foreground);
+    tile.hover(null);
+    expect(titleOf(root).get("color")).toBe(darkTheme.colors.foreground);
+    tile.click(20, 240);
+    if (onSelect) expect(onSelect).toHaveBeenCalledTimes(1);
+  }
 });

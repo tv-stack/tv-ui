@@ -388,6 +388,19 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   Select's frame) then turns that border `colors.mutedForeground` at the same width, and pictures take
   `imageRing` in that color and width. Specs "hover: by default the hover tints…" and "hover: under a
   theme with focus.hover hoverOutline…". Give a style sheet its own `$hover` to change it.
+- A card's title opens the card: `Card`'s focusable holds its artwork and, with `showText`, its title
+  and subtitle (a box under the artwork, inside it), so a click or a tap on the text presses the card
+  through the adapter's own hit test and a drag or a swipe that starts on it is the row's, with the
+  same thresholds as on the artwork; its ring and hover look stay on the artwork (`forwardStates`), and a
+  focus mask keeps the slot's height. While the mouse is over a card that opens something (`onPress` or
+  `href`), its title is `linkHoverColor(theme)` (core `focus-look.ts`: the optional `colors.linkHover`,
+  else `colors.ring`), from the card's `onHover` (the adapter's `hover` extension, chained before a
+  `titleMarquee`'s): a finger and the remote's focus never set it, and a card that opens nothing keeps its
+  title. Text beside the artwork (a list row's title and overview) goes in the card as `children` (a
+  function gets `hovered`) with an `area` that holds it. `ProfilePicker`'s tile is one focusable the same
+  way (the ring on the avatar's box, the name in `linkHoverColor` under the mouse). Specs "card title: …"
+  in `test/features.tsx` and "a card's title and subtitle lie in its focusable…" and "a profile's name
+  lies in its focusable…" in `test/conformance.tsx`.
 - The press look (CSS's `:active`): each adapter's pointer gives the enabled focusable a press is on the
   `$active` state, at once as a finger goes down or while the mouse's main button is held, and takes it off
   at the release, a cancel (`touchcancel`, `pointercancel`, the window's blur) or when the press turns into a

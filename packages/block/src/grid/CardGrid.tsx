@@ -263,7 +263,8 @@ export function CardGrid<T extends CardItem = CardItem>(props: CardGridProps<T>)
           artworkColor={props.artworkColor}
           artworkLoading={props.artworkLoading}
           titleMarquee={props.titleMarquee}
-          onPress={() => props.onSelect?.(item(), index())}
+          // None without `onSelect`: a card that opens nothing keeps its title plain under the mouse.
+          onPress={props.onSelect ? () => props.onSelect?.(item(), index()) : undefined}
           onKeyDown={
             gradual
               ? ({ key }) => {

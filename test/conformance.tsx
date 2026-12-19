@@ -69,6 +69,7 @@ import {
   darkTheme,
   lightTheme,
   focusFill,
+  linkHoverColor,
   skeletonColor,
   ColorPicker as StyledColorPicker,
   Button as StyledButton,
@@ -83,6 +84,7 @@ import { HeroBanner } from "@tv-ui/block/hero";
 import { heroPortrait } from "@tv-ui/block/hero/portrait";
 import { heroSlides } from "@tv-ui/block/hero/slides";
 import { titleMarquee } from "@tv-ui/block/card/marquee";
+import { ProfilePicker } from "@tv-ui/block/profile-picker";
 import { FPS_METER_WIDTH, FpsMeter, fpsMeterHeight } from "@tv-ui/app/fps";
 import { createI18n } from "@tv-ui/app/i18n";
 
@@ -532,10 +534,66 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
       setItem({ id: 2, title: "Harbor", image: "https://example.com/d.png" });
       await settle();
       expect(art()[0]!.fill()).toBe(skeletonColor(darkTheme).toLowerCase());
-      expect(card.children()[1]!.text()).toBe("Harbor");
+      // The title and the subtitle are in a box after the artwork, inside the focusable: a click on them opens the card.
+      expect(card.children()[0]!.children().at(-1)!.children()[0]!.text()).toBe("Harbor");
       await loadImage(art()[1]!, 480, 720);
       await settle();
       expect(art()[0]!.fill()).toBe("#00000000");
+    });
+
+    spec("a card's title and subtitle lie in its focusable: a click on them opens the card; the mouse over the card turns the title the link color and back; a card that opens nothing keeps it", async () => {
+      const opened = vi.fn();
+      const { root, click, hover, settle, bounds } = await mount(() => (
+        <Box direction="row" gap={40} width={1800} height={500}>
+          <Card variant="landscape" width={400} item={{ id: 1, title: "Night Train", subtitle: "2024" }} onPress={opened} />
+          <Card variant="landscape" width={400} item={{ id: 2, title: "Harbor", subtitle: "2023" }} />
+        </Box>
+      ));
+      const [card, plain] = root.children().map((c) => c.children()[0]!);
+      const text = card!.children().at(-1)!;
+      const title = () => text.children()[0]!;
+      const ink = darkTheme.colors.foreground.toLowerCase();
+      const link = linkHoverColor(darkTheme).toLowerCase();
+      expect(link).not.toBe(ink);
+      expect(title().text()).toBe("Night Train");
+      expect(String(title().style("color")).toLowerCase()).toBe(ink);
+      if (bounds) {
+        const [box, line] = [bounds(card!), bounds(title())];
+        expect(line.y).toBeGreaterThanOrEqual(box.y + 225);
+        expect(line.y + line.height).toBeLessThanOrEqual(box.y + box.height);
+      }
+      // The title's line is under the 225-tall artwork, in the card's own coordinates.
+      await hover(card!, 100, 240);
+      await settle();
+      expect(String(title().style("color")).toLowerCase()).toBe(link);
+      await hover(null);
+      await settle();
+      expect(String(title().style("color")).toLowerCase()).toBe(ink);
+      await click(card!, 100, 240);
+      expect(opened).toHaveBeenCalledTimes(1);
+      const plainTitle = plain!.children().at(-1)!.children()[0]!;
+      await hover(plain!, 100, 240);
+      await settle();
+      expect(String(plainTitle.style("color")).toLowerCase()).toBe(ink);
+      await hover(null);
+    });
+
+    spec("a profile's name lies in its focusable: a click on it picks the profile; the mouse over the tile turns the name the link color and back", async () => {
+      const picked = vi.fn();
+      const { root, click, hover, settle } = await mount(() => <ProfilePicker width={1920} height={1080} profiles={[{ id: 1, name: "Sam" }]} onSelect={(p) => picked(p.id)} />);
+      const tile = root.children()[1]!.children()[0]!;
+      const name = tile.children()[1]!;
+      expect(name.text()).toBe("Sam");
+      const ink = darkTheme.colors.foreground.toLowerCase();
+      expect(String(name.style("color")).toLowerCase()).toBe(ink);
+      await hover(tile, 100, 235);
+      await settle();
+      expect(String(name.style("color")).toLowerCase()).toBe(linkHoverColor(darkTheme).toLowerCase());
+      await hover(null);
+      await settle();
+      expect(String(name.style("color")).toLowerCase()).toBe(ink);
+      await click(tile, 100, 235);
+      expect(picked.mock.calls).toEqual([[1]]);
     });
 
     spec("an Icon is an SVG image, white and tinted", async () => {
@@ -1847,9 +1905,9 @@ export function runConformance(name: string, probe: Probe, options: { skip?: rea
           ))}
         </Box>
       );
-      // A card: its focusable, its title line (the marquee's box) and its subtitle.
+      // A card: its focusable, which holds the artwork and a box of its title line (the marquee's box) and its subtitle.
       const tile = (card: ProbeNode) => card.children()[0]!;
-      const title = (card: ProbeNode) => card.children()[1]!;
+      const title = (card: ProbeNode) => tile(card).children().at(-1)!.children()[0]!;
       const lines = (card: ProbeNode) => title(card).children();
       const moved = (card: ProbeNode) => 0 - Number(lines(card)[0]!.style("x") ?? 0);
 

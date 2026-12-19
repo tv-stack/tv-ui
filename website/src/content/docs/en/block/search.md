@@ -151,7 +151,7 @@ A panel that reaches the stage's bottom edge (its `height` the stage's less wher
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, the keys, the chips and the result cards take the pointer: hover marks one (a chip's fill turns a little lighter), a click focuses it and types, selects the chip or calls `onSelect`. With a scroll bar (its own or the app's default), the results scroll by the wheel, the bar, a drag and a swipe without moving the focus. The results fill their width: the space after the last column is the gap the grid keeps before it.
+With [`usePointer`](/base/pointer) running, the keys, the chips and the result cards take the pointer: hover marks one (a chip's fill turns a little lighter), a click focuses it and types, selects the chip or calls `onSelect`. With a scroll bar (its own or the app's default), the results scroll by the wheel, the bar, a drag and a swipe without moving the focus. The results fill their width: the space after the last column is the gap the grid keeps before it. A click or a tap on a card's title or subtitle opens it as one on its picture does, and the mouse over a card turns its title the theme's link color (`linkHoverColor`; see [Card](/blocks/card#the-title-opens-the-card)); a drag or a swipe that starts on it opens nothing.
 
 ## Accessibility
 
