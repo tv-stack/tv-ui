@@ -29,6 +29,6 @@ export default defineConfig({
   ssr: { resolve: { conditions: ["browser", "development"] } },
   test: {
     include: ["packages/*/{src,test}/**/*.test.{ts,tsx}", "website/src/**/*.test.{ts,tsx}"],
-    server: { deps: { inline: [/solid-js/, /@solidtv/, /@solidjs/, /@tv-stack/] } },
+    server: { deps: { inline: [/solid-js/, /@solidtv/, /@solidjs/, /@tv-stack/, /@js-stack/] } },
   },
 });

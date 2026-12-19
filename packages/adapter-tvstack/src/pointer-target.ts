@@ -4,7 +4,7 @@
 // dialog). It never takes the focus, a key or a click. As under adapter-solidtv. Opt-in:
 // `render(app, renderer, { extensions: [pointerTarget] })`, from `@tv-ui/adapter-tvstack/pointer-target`.
 import type { HostAdapterExtension, HostNode, HostPointerTarget } from "@tv-ui/base";
-import type { Node } from "@tv-stack/renderer";
+import type { Node } from "@js-stack/renderer";
 import { call, internalOf, type StagePoint } from "./kit";
 
 export const pointerTarget: HostAdapterExtension = (adapter) => {

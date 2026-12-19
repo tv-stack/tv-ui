@@ -1,4 +1,4 @@
-import { createRenderer } from "@tv-stack/renderer";
+import { createRenderer } from "@js-stack/renderer";
 import { render } from "@tv-ui/adapter-tvstack";
 import { fixedFocus } from "@tv-ui/adapter-tvstack/fixed-focus";
 import { image } from "@tv-ui/adapter-tvstack/image";

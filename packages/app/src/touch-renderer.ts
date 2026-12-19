@@ -1,6 +1,6 @@
-// What @tv-stack/renderer is given on a phone or a tablet by `startTvStack`, apart from the start so it
+// What @js-stack/renderer is given on a phone or a tablet by `startTvStack`, apart from the start so it
 // is tested without the renderer's adapter.
-import type { RendererOptions } from "@tv-stack/renderer";
+import type { RendererOptions } from "@js-stack/renderer";
 import { globalScope } from "@tv-ui/core";
 import { isTouch } from "./stage";
 

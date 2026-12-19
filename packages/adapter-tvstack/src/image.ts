@@ -7,7 +7,7 @@
 // twice. What the renderer cannot draw is drawn here from the browser's own load of the file: an SVG (to
 // a bitmap at the box's size times the stage's pixel ratio) and a tint (into the bitmap).
 import { createRenderEffect, onCleanup, untrack, type Element } from "solid-js";
-import { Node } from "@tv-stack/renderer";
+import { Node } from "@js-stack/renderer";
 import type { HostAdapter, HostAdapterExtension, HostImageProps } from "@tv-ui/base";
 import { KitNode, call, internalOf, probeImage } from "./kit";
 import { globalScope } from "@tv-ui/core";

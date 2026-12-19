@@ -10,7 +10,7 @@
 // and per layout of a list that holds the focus, never per frame.
 // Opt-in: `render(app, renderer, { extensions: [scrollMargin] })`, from
 // `@tv-ui/adapter-tvstack/scroll-margin`. It applies `reveal`. Without it, `scrollMargin` is ignored.
-import type { Node } from "@tv-stack/renderer";
+import type { Node } from "@js-stack/renderer";
 import { centerInMargin, keepInMargin, scrollMarginOf, type ScrollMargin } from "@tv-ui/core";
 import type { HostAdapterExtension } from "@tv-ui/base";
 import { contains, heldBy, internalOf, metas, startOf, type Meta, type TvStackInternal } from "./kit";

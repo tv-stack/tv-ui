@@ -220,7 +220,7 @@ adapter, which lays nothing out, leaves it out and its specs return early. The s
 the focused item into view" checks with it that a rail past the stage's end and a page of rails
 (each at its own `x` in the page's column) scroll the focused card into view. A probe's optional `capBand(node)` gives the stage rows a text node's
 first line draws its capitals between, from the renderer's own line layout (adapter-tvstack: the
-node's `textLayout`, `baseline` and `capHeight` from @tv-stack/renderer's `layoutText`, which the
+node's `textLayout`, `baseline` and `capHeight` from @js-stack/renderer's `layoutText`, which the
 harness's stage runs on every text node; adapter-solidtv: @solidtv/renderer's baseline for the
 `textBaselineMode` of `solidTVRendererOptions` from `@tv-ui/app/solidtv`, with the metrics of the
 font in `packages/app/fonts`, after the row is laid out); the spec "a label's capitals are centered
@@ -323,14 +323,14 @@ behavior of one, gets a spec here in the same PR, and every browser adapter impl
 ## The tvstack adapter's tests
 
 `packages/adapter-tvstack/test/harness.ts` mounts a UI with `@tv-ui/adapter-tvstack` on a stage
-without WebGL: the nodes are @tv-stack/renderer's own, laid out by its `runLayout`, text is measured
+without WebGL: the nodes are @js-stack/renderer's own, laid out by its `runLayout`, text is measured
 at half the font size per character, and `advance(ms)` moves the frame clock. Read a node's kit side
 with `metaOf(node)` (its kind, props, `focused()`, a list's `content` and `offset`) and its children
 with `kitChildren(node)`; drive it with `adapter.keyDown(event)` and `adapter.pointer.down/move/up`
 at stage coordinates. `mount` applies every extension that needs no layout by default (`ALL`:
 overlay, focus scope, image, clipboard, motion, hover, right click, paste files, reveal); pass
 `extensions` to choose. An extension's internals are reached with `internalOf(adapter)` from
-`src/kit.ts`. They need @tv-stack/renderer built (`pnpm build`), like the example app.
+`src/kit.ts`. They need @js-stack/renderer built (`pnpm build`), like the example app.
 
 ## Overlay features in the shared suite
 
@@ -363,7 +363,7 @@ is no help here: it averages over a second, so a page that jumps 300 px at each 
   that time, the drawn position of the scrolled list's content (its `y` for a page, its `x` for a
   rail) and the focused node's position on the stage. Record each key too: its time, how long its
   handler took, and the content's position before and after it (a change inside the handler is a
-  throw: the list moved before any frame eased it). On @tv-stack/renderer the start exposes
+  throw: the list moved before any frame eased it). On @js-stack/renderer the start exposes
   `__renderer` and `__active()`; inject the probe through the browser's debugging protocol, so the
   build under test needs no change.
 - Run four cases from a page that has loaded (on a TV about 30 s after launch), 3 runs each: single

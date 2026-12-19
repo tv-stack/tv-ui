@@ -6,7 +6,7 @@
 // opens, shares and tells the link under the pointer. Opt-in: `render(app, renderer, { extensions:
 // [links] })`, from `@tv-ui/adapter-tvstack/links`; `createLinks({ windows: false })` on a TV.
 import { createSignal, onCleanup } from "solid-js";
-import type { Node } from "@tv-stack/renderer";
+import type { Node } from "@js-stack/renderer";
 import { clickOpen, resolveHref, type LinkOpen, globalScope } from "@tv-ui/core";
 import { domLinks, holdLinkKey, type FocusableProps, type HostAdapterExtension } from "@tv-ui/base";
 import { call, internalOf, metas } from "./kit";

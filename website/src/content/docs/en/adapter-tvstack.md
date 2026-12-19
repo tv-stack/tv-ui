@@ -1,13 +1,13 @@
 ---
-title: "@tv-stack/renderer adapter"
-description: Run tv-ui on @tv-stack/renderer, a WebGL1 retained-tree renderer for TV apps, with @tv-ui/adapter-tvstack.
+title: "@js-stack/renderer adapter"
+description: Run tv-ui on @js-stack/renderer, a WebGL1 retained-tree renderer for TV apps, with @tv-ui/adapter-tvstack.
 group: Guide
 order: 2.5
 ---
 
-`@tv-ui/adapter-tvstack` runs every tv-ui component on [@tv-stack/renderer](https://github.com/tv-stack/stack/tree/main/packages/renderer): a retained tree of nodes drawn with WebGL1, on demand, with rows and columns, Canvas2D text and image atlases. The components keep their props and their behavior; only the drawing changes. It passes the same shared suites as `@tv-ui/adapter-solidtv` (the [conformance suite](/docs/adapters#writing-an-adapter) and the feature suite), except the one spec its renderer cannot draw (rotation).
+`@tv-ui/adapter-tvstack` runs every tv-ui component on [@js-stack/renderer](https://github.com/tv-stack/stack/tree/main/packages/renderer): a retained tree of nodes drawn with WebGL1, on demand, with rows and columns, Canvas2D text and image atlases. The components keep their props and their behavior; only the drawing changes. It passes the same shared suites as `@tv-ui/adapter-solidtv` (the [conformance suite](/docs/adapters#writing-an-adapter) and the feature suite), except the one spec its renderer cannot draw (rotation).
 
-![The example app on @tv-stack/renderer: a top nav, a hero with its buttons and a rail of posters](/images/adapter-tvstack/1-home.jpg)
+![The example app on @js-stack/renderer: a top nav, a hero with its buttons and a rail of posters](/images/adapter-tvstack/1-home.jpg)
 
 ## Install
 
@@ -17,10 +17,10 @@ The kit needs `solid-js` only, as with any adapter:
 pnpm add @tv-ui/component solid-js
 ```
 
-`@tv-stack/renderer` is not on npm yet. In this repository it comes from the [tv-stack/stack](https://github.com/tv-stack/stack) repository as a git submodule (`vendor/stack`, pinned to a commit), whose `renderer` and `focus` packages are workspace packages that `pnpm build` builds with the rest. Clone with `git clone --recurse-submodules`, or run `git submodule update --init` in a clone you have. An app outside this repository links a checkout of tv-stack/stack the same way: add its `packages/renderer` and `packages/focus` to the app's pnpm workspace, then
+`@js-stack/renderer` is not on npm yet. In this repository it comes from the [tv-stack/stack](https://github.com/tv-stack/stack) repository as a git submodule (`vendor/stack`, pinned to a commit), whose `renderer` and `focus` packages are workspace packages that `pnpm build` builds with the rest. Clone with `git clone --recurse-submodules`, or run `git submodule update --init` in a clone you have. An app outside this repository links a checkout of tv-stack/stack the same way: add its `packages/renderer` and `packages/focus` to the app's pnpm workspace, then
 
 ```bash
-pnpm add @tv-ui/adapter-tvstack @tv-stack/renderer@workspace:* @solidjs/universal
+pnpm add @tv-ui/adapter-tvstack @js-stack/renderer@workspace:* @solidjs/universal
 ```
 
 ## Set up
@@ -28,7 +28,7 @@ pnpm add @tv-ui/adapter-tvstack @tv-stack/renderer@workspace:* @solidjs/universa
 `render` from the adapter makes the adapter for a renderer, mounts the app under `HostProvider`, and sends the document's keys (a remote's Back included, as `"Back"`) to the focused component:
 
 ```tsx
-import { createRenderer } from "@tv-stack/renderer";
+import { createRenderer } from "@js-stack/renderer";
 import { render } from "@tv-ui/adapter-tvstack";
 import { Button, darkTheme, usePointer } from "@tv-ui/component";
 
@@ -54,7 +54,7 @@ const app = render(() => <App />, renderer);
 // app.dispose() removes the app and the key listener.
 ```
 
-Compile the app's JSX for the kit, as with any adapter (Solid's universal mode, `@tv-ui/base/jsx-runtime`). The adapter makes the renderer's nodes itself and fills them through `@tv-stack/renderer/solid`; the app writes no `<view>` of its own.
+Compile the app's JSX for the kit, as with any adapter (Solid's universal mode, `@tv-ui/base/jsx-runtime`). The adapter makes the renderer's nodes itself and fills them through `@js-stack/renderer/solid`; the app writes no `<view>` of its own.
 
 `render` takes options as its third argument:
 
@@ -74,7 +74,7 @@ Compile the app's JSX for the kit, as with any adapter (Solid's universal mode, 
 The optional parts of the contract are extensions, one subpath each, with the same names and behavior as those of `@tv-ui/adapter-solidtv`. Pass the ones the app uses to `render`:
 
 ```tsx
-import { createRenderer } from "@tv-stack/renderer";
+import { createRenderer } from "@js-stack/renderer";
 import { render } from "@tv-ui/adapter-tvstack";
 import { overlay } from "@tv-ui/adapter-tvstack/overlay";
 import { focusScope } from "@tv-ui/adapter-tvstack/focus-scope";
@@ -131,12 +131,12 @@ Both adapters pass the same shared suites: the [conformance suite](/docs/adapter
 | `scrollMargin` (room around the focused row) | `@tv-ui/adapter-solidtv/scroll-margin` | `@tv-ui/adapter-tvstack/scroll-margin` |
 | `springScroll` (a held key glides on a spring) | `@tv-ui/adapter-solidtv/spring-scroll` | `@tv-ui/adapter-tvstack/spring-scroll` |
 | `LiveTexture` (a live canvas, bitmap or video) | `@tv-ui/adapter-solidtv/live-texture` | `@tv-ui/adapter-tvstack/live-texture` |
-| `Backdrop` (a box drawn as a blur of what is behind it) | `@tv-ui/adapter-solidtv/backdrop`: the canvas under the box copied where it is drawn, then halved and blurred; the copy and the blur only when the ops and vertices before the box changed | `@tv-ui/adapter-tvstack/backdrop`, over `@tv-stack/renderer/backdrop`: the quads behind the box drawn again into a small texture, only when one of them, a layer under it or the box changed |
-| `setViewport` (the stage resized with no reload), reactive `useViewport()` | `@tv-ui/adapter-solidtv/live-viewport`: the renderer's programs are built once more, for a stage whose size can change | `@tv-ui/adapter-tvstack/live-viewport`, over `@tv-stack/renderer/resize` |
+| `Backdrop` (a box drawn as a blur of what is behind it) | `@tv-ui/adapter-solidtv/backdrop`: the canvas under the box copied where it is drawn, then halved and blurred; the copy and the blur only when the ops and vertices before the box changed | `@tv-ui/adapter-tvstack/backdrop`, over `@js-stack/renderer/backdrop`: the quads behind the box drawn again into a small texture, only when one of them, a layer under it or the box changed |
+| `setViewport` (the stage resized with no reload), reactive `useViewport()` | `@tv-ui/adapter-solidtv/live-viewport`: the renderer's programs are built once more, for a stage whose size can change | `@tv-ui/adapter-tvstack/live-viewport`, over `@js-stack/renderer/resize` |
 | `setCursor`, the input method beside the caret, `FocusScope`'s `global`, `ignoreWhileEditing` and `onHoverWithin` | `@tv-ui/adapter-solidtv/desktop` | `@tv-ui/adapter-tvstack/desktop` |
 | `pointerTarget` (a box that takes the pointer where no focusable is: a dialog's title region) | `@tv-ui/adapter-solidtv/pointer-target` | `@tv-ui/adapter-tvstack/pointer-target` |
 | `gestures` (a box that takes every finger of a pinch, the mouse and the wheel where no focusable is: the Picture Viewer) | `@tv-ui/adapter-solidtv/gestures` | `@tv-ui/adapter-tvstack/gestures` |
-| `ref` | an `ElementNode` | a `Node` of @tv-stack/renderer |
+| `ref` | an `ElementNode` | a `Node` of @js-stack/renderer |
 | Library props on kit boxes | @solidtv/solid's, by declaration merging | none, except the three the blocks use (below) |
 
 The blocks pass a few @solidtv/solid props to plain boxes: `src` and `onEvent` (`loaded`, `failed`) for a card's artwork, and `forwardStates` on a card, whose artwork draws the focus ring. The adapter honors these three, so the blocks draw as they do on `@tv-ui/adapter-solidtv`. As there, a box with a `src` is drawn by its image alone: its `color` is the image's tint, never a fill, so nothing is drawn until the image is in and the artwork's skeleton color shows while it loads, not a white box. The conformance spec "an image box paints nothing until its image is in" checks it on both adapters.
@@ -145,7 +145,7 @@ A card also sets `textGroup` on its outer box, a prop of this adapter only (`@tv
 
 ## Gaps
 
-What `@tv-stack/renderer` does not have, and what the adapter does about it:
+What `@js-stack/renderer` does not have, and what the adapter does about it:
 
 | Gap in the renderer | In the adapter |
 | --- | --- |

@@ -18,7 +18,7 @@
 // Where nothing shows in full, the default stays. Opt-in, after `scroll`:
 // `render(app, renderer, { extensions: [scroll, nearestVisible] })`, from
 // `@tv-ui/adapter-tvstack/focus-entry`. Runs on the first key after a pointer scroll only.
-import type { Node } from "@tv-stack/renderer";
+import type { Node } from "@js-stack/renderer";
 import type { HostAdapterExtension } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 import { contains, internalOf, isDisabled, kitChildren, metas, type DomKey, type TvStackInternal } from "./kit";

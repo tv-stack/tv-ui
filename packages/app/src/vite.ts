@@ -175,7 +175,7 @@ export function tvApp(options: TvAppOptions = {}): Plugin[] {
       });
     },
     generateBundle() {
-      // @tv-stack/renderer draws text with Canvas2D: it needs the web font only.
+      // @js-stack/renderer draws text with Canvas2D: it needs the web font only.
       const files = adapter === "tvstack" ? FONT_FILES.filter((f) => !/\.(json|png)$/.test(f)) : FONT_FILES;
       for (const file of files) if (!own(file)) this.emitFile({ type: "asset", fileName: `fonts/${file}`, source: readFileSync(join(fonts, file)) });
     },

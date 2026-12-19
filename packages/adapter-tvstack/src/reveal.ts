@@ -13,7 +13,7 @@
 // Opt-in: `render(app, renderer, { extensions: [reveal] })`, from `@tv-ui/adapter-tvstack/reveal`.
 // The `scroll` extension applies it too.
 import { untrack } from "solid-js";
-import type { Node } from "@tv-stack/renderer";
+import type { Node } from "@js-stack/renderer";
 import type { HostAdapterExtension, HostListState, HostView } from "@tv-ui/base";
 import { catchUp, type Orientation, microtask } from "@tv-ui/core";
 import { contains, internalOf, metas, type Meta, type TvStackInternal } from "./kit";

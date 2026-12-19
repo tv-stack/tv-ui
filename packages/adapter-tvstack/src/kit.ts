@@ -2,8 +2,8 @@
 // kit's meta of each node, the node classes, and the internal API an extension reaches through the
 // adapter it is handed. Not a public entry: an app imports the extensions, never this module.
 import { createContext, onCleanup, runWithOwner, type Accessor, type Element } from "solid-js";
-import { Node, type Renderer } from "@tv-stack/renderer";
-import type { Animator, SpringOptions } from "@tv-stack/renderer/animation";
+import { Node, type Renderer } from "@js-stack/renderer";
+import type { Animator, SpringOptions } from "@js-stack/renderer/animation";
 import type { BoxProps, BoxStyle, HostAdapter, HostAdapterExtension, HostPointerEvent, HostPointerType, PointerOptions, TargetFilter } from "@tv-ui/base";
 import type { Orientation } from "@tv-ui/core";
 import { globalScope } from "@tv-ui/core";
@@ -21,7 +21,7 @@ export interface TvStackOptions {
   fontSize?: number;
   /** Speaks `announce` messages and focused labels with the browser's speech synthesis. Default `false`. */
   announcer?: boolean;
-  /** Animates `transition`s and list scrolls with @tv-stack/renderer/animation. Default `true`. */
+  /** Animates `transition`s and list scrolls with @js-stack/renderer/animation. Default `true`. */
   animate?: boolean;
   /** How long a list scrolls to its focused child, in ms. Default 250. */
   scrollDuration?: number;

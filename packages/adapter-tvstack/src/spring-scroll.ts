@@ -7,8 +7,8 @@
 // they always do; so does a list with motion off. Event-driven: the renderer's animator runs the spring.
 // Opt-in: `render(app, renderer, { extensions: [springScroll({ settle: 700 })] })`, from
 // `@tv-ui/adapter-tvstack/spring-scroll`. Without it, `springScroll` on a list is ignored.
-import type { Node } from "@tv-stack/renderer";
-import type { Animation, SpringOptions } from "@tv-stack/renderer/animation";
+import type { Node } from "@js-stack/renderer";
+import type { Animation, SpringOptions } from "@js-stack/renderer/animation";
 import type { HostAdapterExtension } from "@tv-ui/base";
 import { SPRING_SCROLL_MAX_STEP, SPRING_SCROLL_PRECISION, keepInMargin, paceSpringScroll, scrollMarginOf, springScrollChase, springScrollOf, type ScrollMargin, type SpringScrollPace, type SpringScrollSettle, type SpringScrollSpring, microtask } from "@tv-ui/core";
 import { contains, heldBy, internalOf, metas, type TvStackInternal } from "./kit";

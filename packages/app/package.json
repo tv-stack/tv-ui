@@ -93,7 +93,7 @@
     "@solidjs/router": "^2.0.1",
     "@solidtv/renderer": "^2.1.0",
     "@solidtv/solid": "^2.0.0-1",
-    "@tv-stack/renderer": "*",
+    "@js-stack/renderer": "*",
     "@tv-ui/adapter-solidtv": "workspace:*",
     "@tv-ui/adapter-tvstack": "workspace:*",
     "solid-js": "^2.0.5",
@@ -115,7 +115,7 @@
     "@solidtv/solid": {
       "optional": true
     },
-    "@tv-stack/renderer": {
+    "@js-stack/renderer": {
       "optional": true
     },
     "@tv-ui/adapter-solidtv": {
@@ -136,7 +136,7 @@
     "@solidjs/web": "^2.0.5",
     "@solidtv/renderer": "^2.1.0",
     "@solidtv/solid": "2.0.0-1",
-    "@tv-stack/renderer": "workspace:*",
+    "@js-stack/renderer": "workspace:*",
     "@tv-ui/adapter-solidtv": "workspace:*",
     "@tv-ui/adapter-test": "workspace:*",
     "@tv-ui/adapter-tvstack": "workspace:*",
