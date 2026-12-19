@@ -19,7 +19,7 @@ Sau đó cài adapter, như một bước riêng. Với `@tv-ui/adapter-solidtv`
 pnpm add @tv-ui/adapter-solidtv @solidtv/solid@^2.0.0-1 @solidtv/renderer
 ```
 
-Với `@tv-ui/adapter-tvstack`, xem [trang của adapter](/docs/adapter-tvstack). Có route thì thêm `@solidjs/router` và `@solidjs/web`.
+Với `@tv-ui/adapter-viestack`, xem [trang của adapter](/docs/adapter-viestack). Có route thì thêm `@solidjs/router` và `@solidjs/web`.
 
 ## Bắt đầu
 
@@ -88,15 +88,15 @@ render(() => (
 
 Một màn hình mở màn hình khác bằng `nav.push(url)`; Back (nút Back của remote, Escape hoặc Backspace mà không block nào nhận, nút Back của trình duyệt, nút lùi của chuột) đóng lớp đang mở trước, rồi quay lại; ở màn hình đầu ứng dụng TV thoát. [Quay lại](/docs/back) có mọi nền tảng. Màn hình dàn theo `stage.width` và `stage.height` từ `@tv-ui/app`, không bao giờ cố định 1920x1080.
 
-Với `@tv-ui/adapter-tvstack`, hàm khởi động là `startTvStack`, và ứng dụng không có route đặt màn hình của nó trong `AppFrame`:
+Với `@tv-ui/adapter-viestack`, hàm khởi động là `startVieStack`, và ứng dụng không có route đặt màn hình của nó trong `AppFrame`:
 
 ```tsx
 import { AppFrame } from "@tv-ui/app/frame";
-import { startTvStack } from "@tv-ui/app/tvstack";
+import { startVieStack } from "@tv-ui/app/viestack";
 import { darkTheme } from "@tv-ui/component";
 import { Home } from "./Home";
 
-const { render } = await startTvStack({ theme: darkTheme });
+const { render } = await startVieStack({ theme: darkTheme });
 
 render(() => (
   <AppFrame theme={darkTheme}>
@@ -105,13 +105,13 @@ render(() => (
 ));
 ```
 
-`apps/ott` (có route, đủ mọi mặc định) và `apps/tvstack` (một màn hình trên `@tv-ui/adapter-tvstack`) trong repository được dựng theo cách này.
+`apps/ott` (có route, đủ mọi mặc định) và `apps/viestack` (một màn hình trên `@tv-ui/adapter-viestack`) trong repository được dựng theo cách này.
 
 ## Các mặc định
 
 Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho biết nó chạy ở đâu.
 
-| Mặc định | Việc nó làm | Ở đâu | Tắt | solidtv | tvstack |
+| Mặc định | Việc nó làm | Ở đâu | Tắt | solidtv | viestack |
 | --- | --- | --- | --- | --- | --- |
 | Stage | 1920x1080 trở lên trên TV hoặc máy tính (cửa sổ rộng hay cao thì stage lớn theo), vừa với điện thoại trên điện thoại hoặc máy tính bảng (nửa pixel CSS cho mỗi pixel stage, tối thiểu 960x540), cao bằng phần cửa sổ hiện ra khi các thanh của trình duyệt đang hiện (`shownHeight`: chiều cao của cửa sổ, tối đa CSS `100svh`), nên không thanh nào che hàng cuối của trang, kèm giới hạn số pixel của canvas ở đó (tỉ lệ pixel của chính màn hình, tối đa 3, trong 2560x1440 pixel thiết bị); trên TV canvas tối đa 1920x1080 pixel thiết bị, dù TV báo tỉ lệ pixel nào. Đọc một lần: TV không làm gì khi đổi kích thước. | `stage` từ `@tv-ui/app` | Truyền `stage` của bạn cho hàm khởi động | có | có |
 | Tải lại khi đổi kích thước | Trên máy tính, ứng dụng khởi động lại khi cửa sổ đổi kích thước, mức zoom hoặc tỉ lệ pixel của màn hình (cửa sổ chuyển sang màn hình khác), để canvas được vẽ sắc nét theo đó; trên điện thoại chỉ khi xoay máy hoặc tỉ lệ pixel đổi: các thanh của trình duyệt và bàn phím ảo không bao giờ làm tải lại (cửa sổ thấp đi được đi theo tại chỗ bằng `createViewport({ heightOnly: true })`: [Đổi kích thước trực tiếp](#đổi-kích-thước-trực-tiếp)). | `setupBrowser` | `browser: { reloadOnResize: false }` (và đi theo cửa sổ mà không tải lại: [Đổi kích thước trực tiếp](#đổi-kích-thước-trực-tiếp)) | có | có |
@@ -135,12 +135,12 @@ Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho bi
 | Cắt chữ chính xác | Văn bản bị cắt bởi `maxLines` (tiêu đề một thẻ) giữ mọi ký tự còn vừa trước `…`, không chỉ các từ trọn vẹn, được đo một lần mỗi khi thay đổi bằng font của renderer. | extension `truncate` | `off: ["truncate"]` | có | có |
 | Overlay | Dialog, menu, popover và select vẽ phía trên ứng dụng (cả câu hỏi khi thoát). | extension `overlay` | `off: ["overlay"]` (ứng dụng khi đó thoát không hỏi) | có | có |
 | Cảm ứng | Trên mọi thiết bị có màn hình cảm ứng: chạm là nhấn, không có hover; vuốt là cuộn và trôi; trang không bao giờ trượt hay phóng to. | extension `touch`, CSS của preset | `off: ["touch"]` | có | có |
-| Tải ảnh trên điện thoại | Trên điện thoại hay máy tính bảng, mỗi khung hình đưa tối đa 512 KB ảnh lên GPU (`PHONE_UPLOAD_BYTES`), ảnh lớn hơn được cắt thành dải, mỗi khung một dải, và trên WebKit dòng chữ được vẽ trong bộ nhớ, nên lần cuộn đầu qua ảnh mới vẫn giữ khung hình. | `startTvStack` (`touchRendererOptions`) | `renderer: { uploadByteBudget, textInMemory }` | không (renderer của nó không có giới hạn tải) | có |
+| Tải ảnh trên điện thoại | Trên điện thoại hay máy tính bảng, mỗi khung hình đưa tối đa 512 KB ảnh lên GPU (`PHONE_UPLOAD_BYTES`), ảnh lớn hơn được cắt thành dải, mỗi khung một dải, và trên WebKit dòng chữ được vẽ trong bộ nhớ, nên lần cuộn đầu qua ảnh mới vẫn giữ khung hình. | `startVieStack` (`touchRendererOptions`) | `renderer: { uploadByteBudget, textInMemory }` | không (renderer của nó không có giới hạn tải) | có |
 | Trang | Không zoom hay cuộn trang, canvas nhận mọi cử chỉ, body cố định trên điện thoại, base của bản build cho `appRoot()`, và WebGL hoặc phương án Canvas2D cho `@solidtv/renderer`. | `tvApp` | `tvApp({ html: false })` | có | có |
 | Router gọn | Client server-functions của router (khoảng 13 KB) được thay bằng một module rỗng: ứng dụng trên host tĩnh không có server. | `tvApp` | Tự alias `@solidjs/web/server-functions` | có | có |
 | URL gốc | `APP_BASE`, nếu không thì `<BASE_PATH>/apps/<name>/preview/` trong bản build của trang docs, nếu không thì tương đối, để bản build chạy được từ bất kỳ thư mục nào (tệp cục bộ trên TV). | `tvApp` | `base` trong cấu hình Vite của bạn được ưu tiên | có | có |
 
-Với `@tv-ui/adapter-tvstack`, `startTvStack` lấy đúng các extension đó từ các subpath cùng tên của adapter (`tvStackDefaults(off)`), với cùng các tùy chọn `off`, `extensions` và `add`. Các extension khác của adapter (`image`, `clipboard`, `motion`, `right-click`, `paste-files`, `live-texture`, `live-viewport`, `desktop`, `pointer-target`) do ứng dụng tự thêm: `startTvStack({ add: [image, motion] })`, như trên `@tv-ui/adapter-solidtv`.
+Với `@tv-ui/adapter-viestack`, `startVieStack` lấy đúng các extension đó từ các subpath cùng tên của adapter (`vieStackDefaults(off)`), với cùng các tùy chọn `off`, `extensions` và `add`. Các extension khác của adapter (`image`, `clipboard`, `motion`, `right-click`, `paste-files`, `live-texture`, `live-viewport`, `desktop`, `pointer-target`) do ứng dụng tự thêm: `startVieStack({ add: [image, motion] })`, như trên `@tv-ui/adapter-solidtv`.
 
 `off` bỏ một extension nhưng mã của nó vẫn nằm trong bundle. Để bỏ cả số byte, tự liệt kê các extension: `startSolidTV({ extensions: [focusScope, reveal] })` chỉ import những cái đó.
 
@@ -189,7 +189,7 @@ render(() => {
 });
 ```
 
-Khi đó kích thước cửa sổ và tỉ lệ pixel của nó (mức zoom của trang, một màn hình khác) đổi ngay kích thước canvas, renderer và stage. Khi trang bị chụm hai ngón để phóng to, canvas được vẽ lại sắc nét khi các ngón tay dừng lại: stage giữ nguyên kích thước, còn canvas giữ nhiều pixel thiết bị hơn, bằng mức phóng to nhân với tỉ lệ của màn hình, tối đa 3840x2160 pixel và 4096 mỗi cạnh (`ZOOM_MAX_PIXELS`, `ZOOM_MAX_SIDE`); khi thu về 1, canvas trả lại số pixel đó. Texture, node, vị trí cuộn và focus được giữ nguyên. Màn hình bố cục theo `useViewport()` sẽ đi theo; màn hình chỉ đọc `stage.width` lúc khởi động thì không. Trên `@tv-ui/adapter-tvstack` cũng vậy, với `startTvStack` và `@tv-ui/adapter-tvstack/live-viewport`.
+Khi đó kích thước cửa sổ và tỉ lệ pixel của nó (mức zoom của trang, một màn hình khác) đổi ngay kích thước canvas, renderer và stage. Khi trang bị chụm hai ngón để phóng to, canvas được vẽ lại sắc nét khi các ngón tay dừng lại: stage giữ nguyên kích thước, còn canvas giữ nhiều pixel thiết bị hơn, bằng mức phóng to nhân với tỉ lệ của màn hình, tối đa 3840x2160 pixel và 4096 mỗi cạnh (`ZOOM_MAX_PIXELS`, `ZOOM_MAX_SIDE`); khi thu về 1, canvas trả lại số pixel đó. Texture, node, vị trí cuộn và focus được giữ nguyên. Màn hình bố cục theo `useViewport()` sẽ đi theo; màn hình chỉ đọc `stage.width` lúc khởi động thì không. Trên `@tv-ui/adapter-viestack` cũng vậy, với `startVieStack` và `@tv-ui/adapter-viestack/live-viewport`.
 
 | Tuỳ chọn | Mặc định | Tác dụng |
 | --- | --- | --- |
@@ -294,7 +294,7 @@ const { render } = await startSolidTV({ add: [desktop] });
 
 ## Chi phí
 
-Theo [kiểm tra kích thước](https://github.com/tv-stack/tv-ui/blob/main/scripts/size-check.mjs), đã gzip, chỉ tính mã của kit (Solid, router và renderer không tính), so với một ứng dụng có một Button có style:
+Theo [kiểm tra kích thước](https://github.com/vie-stack/tv-ui/blob/main/scripts/size-check.mjs), đã gzip, chỉ tính mã của kit (Solid, router và renderer không tính), so với một ứng dụng có một Button có style:
 
 | Import | Thêm |
 | --- | --- |
@@ -302,10 +302,10 @@ Theo [kiểm tra kích thước](https://github.com/tv-stack/tv-ui/blob/main/scr
 | `@tv-ui/app/frame` (`AppFrame`, thanh cuộn) | khoảng 2,4 KB |
 | `@tv-ui/app/router` (`createNavigation`, khung, bộ nhớ tiêu điểm, [Quay lại](/docs/back) trên mọi nền tảng và câu hỏi khi thoát) | khoảng 10,7 KB |
 | `@tv-ui/app/solidtv` (mọi extension mặc định) và khung | khoảng 10,0 KB |
-| `@tv-ui/app/tvstack` (mọi extension mặc định) và khung, so với một ứng dụng có một Input có style trên `@tv-ui/adapter-tvstack` | khoảng 7,6 KB |
+| `@tv-ui/app/viestack` (mọi extension mặc định) và khung, so với một ứng dụng có một Input có style trên `@tv-ui/adapter-viestack` | khoảng 7,6 KB |
 | `@tv-ui/app/viewport` và `liveViewport` của adapter ([đổi kích thước trực tiếp](#đổi-kích-thước-trực-tiếp), tuỳ chọn) | khoảng 2,6 KB |
 | Chỉ `@tv-ui/app/pixel-ratio` ([theo dõi tỉ lệ pixel và phóng to bằng hai ngón](#sắc-nét-khi-phóng-to), tuỳ chọn) | khoảng 0,3 KB |
-| Extension `desktop` của adapter, kèm focus scope | khoảng 1,5 KB trên solidtv, 0,9 KB trên tvstack |
+| Extension `desktop` của adapter, kèm focus scope | khoảng 1,5 KB trên solidtv, 0,9 KB trên viestack |
 | `@tv-ui/app/fps` ([bộ đếm FPS](/docs/fps) tùy chọn, kể cả biểu đồ), so với khung | khoảng 1,1 KB |
 
 Ứng dụng không import gì từ `@tv-ui/app` thì không trả gì: các ứng dụng tối giản của kit không chứa mã của nó, và kiểm tra kích thước bắt buộc điều đó.

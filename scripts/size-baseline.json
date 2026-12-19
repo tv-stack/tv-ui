@@ -11,7 +11,7 @@
     "min": 45552,
     "gzip": 16647
   },
-  "plain-tvstack": {
+  "plain-viestack": {
     "min": 50370,
     "gzip": 19207
   },
@@ -43,7 +43,7 @@
     "min": 62855,
     "gzip": 22753
   },
-  "app-tvstack": {
+  "app-viestack": {
     "min": 81281,
     "gzip": 30309
   },

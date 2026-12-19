@@ -52,7 +52,7 @@ pnpm --filter ott build
 
 ## Xuất bản
 
-Trang tài liệu xuất bản ứng dụng cùng với nó: [thư viện ứng dụng](/apps) của trang liệt kê ứng dụng, trang giới thiệu ở `/apps/ott`, và bản build ở `/apps/ott/preview/`. Trang được phục vụ tại `tv-stack.github.io/tv-ui`, nên ứng dụng ở https://tv-stack.github.io/tv-ui/apps/ott/preview/. Trang chủ của tổ chức tại `tv-stack.github.io` liệt kê mọi dự án tv-stack, và thư viện tại https://tv-stack.github.io/apps liệt kê ứng dụng của chúng; nó chuyển các địa chỉ cũ `/apps/ott` và `/apps/ott/preview/` về ứng dụng ở đây. Một lần build làm cả hai, như workflow Pages chạy:
+Trang tài liệu xuất bản ứng dụng cùng với nó: [thư viện ứng dụng](/apps) của trang liệt kê ứng dụng, trang giới thiệu ở `/apps/ott`, và bản build ở `/apps/ott/preview/`. Trang được phục vụ tại `vie-stack.github.io/tv-ui`, nên ứng dụng ở https://vie-stack.github.io/tv-ui/apps/ott/preview/. Trang chủ của tổ chức tại `vie-stack.github.io` liệt kê mọi dự án vie-stack, và thư viện tại https://vie-stack.github.io/apps liệt kê ứng dụng của chúng; nó chuyển các địa chỉ cũ `/apps/ott` và `/apps/ott/preview/` về ứng dụng ở đây. Một lần build làm cả hai, như workflow Pages chạy:
 
 ```sh
 # Build trang và ứng dụng

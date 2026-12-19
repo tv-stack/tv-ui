@@ -1,5 +1,5 @@
 // The device an app runs on and the stage it lays out to. Plain functions over the browser's own
-// globals: they read no renderer, so both adapters' starts (./solidtv, ./tvstack) share them.
+// globals: they read no renderer, so both adapters' starts (./solidtv, ./viestack) share them.
 
 // The user agents of TVs and set-top boxes: a mouse there is a pointer remote, not a desktop.
 const TV = /Web0S|webOS|Tizen|SMART-TV|SmartTV|HbbTV|VIDAA|AFT[A-Z]|CrKey|Android TV/i;

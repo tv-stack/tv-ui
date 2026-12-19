@@ -66,7 +66,7 @@ test("a click or a tap on the open field closes it, whichever comes first: the f
   const onOpenChange = vi.fn();
   const { root, host } = await setup({ onOpenChange });
   for (const type of ["mouse", "touch"] as const) {
-    // The press outside the menu first (as adapter-tvstack and the test adapter send it), then the field's.
+    // The press outside the menu first (as adapter-viestack and the test adapter send it), then the field's.
     root.click(0, 0, { pointerType: type });
     await settle();
     expect(host.overlays.length).toBe(1);

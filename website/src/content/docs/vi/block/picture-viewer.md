@@ -15,13 +15,13 @@ import { PictureViewer, type ViewerPicture } from "@tv-ui/block/picture-viewer";
 import { gestures } from "@tv-ui/adapter-solidtv/gestures";
 ```
 
-Block có subpath riêng, nên ứng dụng không import nó thì không mang mã của nó. Cử chỉ là một extension của adapter (`@tv-ui/adapter-solidtv/gestures` hoặc `@tv-ui/adapter-tvstack/gestures`): ứng dụng TV không dùng nó chỉ có các phím và không mang mã cảm ứng nào.
+Block có subpath riêng, nên ứng dụng không import nó thì không mang mã của nó. Cử chỉ là một extension của adapter (`@tv-ui/adapter-solidtv/gestures` hoặc `@tv-ui/adapter-viestack/gestures`): ứng dụng TV không dùng nó chỉ có các phím và không mang mã cảm ứng nào.
 
 ```tsx
 // @tv-ui/adapter-solidtv
 const { render } = createRendererWith([overlay, motion, gestures]);
-// @tv-ui/adapter-tvstack, hoặc các hàm start của @tv-ui/app
-startTvStack(App, { extensions: [overlay, image, motion, gestures] });
+// @tv-ui/adapter-viestack, hoặc các hàm start của @tv-ui/app
+startVieStack(App, { extensions: [overlay, image, motion, gestures] });
 ```
 
 ## Cách dùng

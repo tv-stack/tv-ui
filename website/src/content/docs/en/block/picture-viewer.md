@@ -15,13 +15,13 @@ import { PictureViewer, type ViewerPicture } from "@tv-ui/block/picture-viewer";
 import { gestures } from "@tv-ui/adapter-solidtv/gestures";
 ```
 
-The block is its own subpath, so an app that does not import it carries none of its code. The gestures are an extension of the adapter (`@tv-ui/adapter-solidtv/gestures` or `@tv-ui/adapter-tvstack/gestures`): a TV app that leaves it out gets the keys alone and ships none of the touch code.
+The block is its own subpath, so an app that does not import it carries none of its code. The gestures are an extension of the adapter (`@tv-ui/adapter-solidtv/gestures` or `@tv-ui/adapter-viestack/gestures`): a TV app that leaves it out gets the keys alone and ships none of the touch code.
 
 ```tsx
 // @tv-ui/adapter-solidtv
 const { render } = createRendererWith([overlay, motion, gestures]);
-// @tv-ui/adapter-tvstack, or @tv-ui/app's starts
-startTvStack(App, { extensions: [overlay, image, motion, gestures] });
+// @tv-ui/adapter-viestack, or @tv-ui/app's starts
+startVieStack(App, { extensions: [overlay, image, motion, gestures] });
 ```
 
 ## Usage

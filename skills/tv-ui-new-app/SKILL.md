@@ -1,13 +1,13 @@
 ---
 name: tv-ui-new-app
-description: Create a new app with tv-ui (under apps/<name> or outside the repo) on @tv-ui/app's defaults - the Vite preset, the renderer's start for @tv-ui/adapter-solidtv or @tv-ui/adapter-tvstack, the frame, routes and focus memory - and change a default for every app in @tv-ui/app instead of in one app. Use when asked to start an app, scaffold apps/<name>, or move app-level setup (stage, scroll bars, focus memory, router, index.html, vite.config) into the shared defaults.
+description: Create a new app with tv-ui (under apps/<name> or outside the repo) on @tv-ui/app's defaults - the Vite preset, the renderer's start for @tv-ui/adapter-solidtv or @tv-ui/adapter-viestack, the frame, routes and focus memory - and change a default for every app in @tv-ui/app instead of in one app. Use when asked to start an app, scaffold apps/<name>, or move app-level setup (stage, scroll bars, focus memory, router, index.html, vite.config) into the shared defaults.
 ---
 
 # Create an app on @tv-ui/app
 
 Read `AGENTS.md` first, then the docs page `website/src/content/docs/en/new-app.md` (the defaults and
-how to turn each off). `apps/ott` (routes, every default) and `apps/tvstack` (one screen on
-`@tv-ui/adapter-tvstack`) are built this way. For screens, routes and the gallery, follow the
+how to turn each off). `apps/ott` (routes, every default) and `apps/viestack` (one screen on
+`@tv-ui/adapter-viestack`) are built this way. For screens, routes and the gallery, follow the
 `tv-ui-app` skill after this one, and `tv-ui-performance` for pages that stay fast on a slow TV.
 
 ## The rule
@@ -24,8 +24,8 @@ every app wants it:
 
 Defaults go through the adapter contract (`HostAdapter` in `packages/base/src/host/types.ts`):
 `@tv-ui/app` never imports a renderer except in its two starts (`src/solidtv.ts`,
-`src/tvstack.ts`). A default that needs something only one adapter has adds an optional member to
-`HostAdapter`, implements it in every adapter (`adapter-solidtv`, `adapter-tvstack`, `adapter-test`)
+`src/viestack.ts`). A default that needs something only one adapter has adds an optional member to
+`HostAdapter`, implements it in every adapter (`adapter-solidtv`, `adapter-viestack`, `adapter-test`)
 and gets a spec in `test/conformance.tsx`. Both adapters must pass it; a skip in an adapter's
 conformance test is a gap on its docs page.
 
@@ -38,7 +38,7 @@ apps/<name>/
   tsconfig.json     # extends tsconfig.base.json; paths to packages/*/src, @tv-ui/app included
   vite.config.js    # plugins: [tvApp({ name, workspace })]
   src/
-    main.tsx        # startSolidTV / startTvStack, then render(...)
+    main.tsx        # startSolidTV / startVieStack, then render(...)
     router.tsx      # createNavigation + createRouter (apps with routes)
     screens/<Screen>.tsx
 ```
@@ -64,13 +64,13 @@ No `public/fonts` (the preset serves and copies `packages/app/fonts`), no `deskt
    });
    ```
 
-   `adapter: "tvstack"` for `@tv-ui/adapter-tvstack`. Outside the repository: `import { tvApp } from
+   `adapter: "viestack"` for `@tv-ui/adapter-viestack`. Outside the repository: `import { tvApp } from
    "@tv-ui/app/vite"` and no `workspace`.
-2. `src/main.tsx`: `const { render } = await startSolidTV({ theme })` (or `startTvStack`), then
+2. `src/main.tsx`: `const { render } = await startSolidTV({ theme })` (or `startVieStack`), then
    `render(() => <Router>{(p) => <nav.Frame theme={theme}>{p.children}</nav.Frame>}</Router>)`, or
    `<AppFrame>` without routes. `startSolidTV` gives the renderer `solidTVRendererOptions(stage)`,
    whose `textBaselineMode: "cap"` centers a label's capitals in its button as @js-stack/renderer
-   does. `startTvStack` gives a phone or a tablet `touchRendererOptions()` (512 KB of pictures a
+   does. `startVieStack` gives a phone or a tablet `touchRendererOptions()` (512 KB of pictures a
    frame, text in memory in WebKit); `renderer: { uploadByteBudget, textInMemory }` overrides them.
 3. `src/router.tsx`: `export const nav = createNavigation({ match: (path) => Router.match(path) })`,
    `createRouter({ base: nav.root, scrollRestoration: false, routes })`, each route that a deep link
@@ -101,7 +101,7 @@ Not every app wants these, so they are subpaths an app imports, never defaults:
   in `scripts/size-check.mjs`).
 - **Live resize** (`@tv-ui/app/viewport`): `createViewport()`, called inside the app, makes the stage
   follow the window and its pixel ratio with no reload. The start gets `add: [liveViewport]` (from
-  `@tv-ui/adapter-solidtv/live-viewport` or `@tv-ui/adapter-tvstack/live-viewport`) and
+  `@tv-ui/adapter-solidtv/live-viewport` or `@tv-ui/adapter-viestack/live-viewport`) and
   `browser: { reloadOnResize: false }`; screens lay out to `useViewport()`, not `stage`. On a phone
   it follows a window that turns shorter than its small viewport (`shownHeight`), never while text is
   typed. `heightOnly: true` follows the height alone and keeps `reloadOnResize` for a phone that
@@ -158,5 +158,5 @@ pnpm build && pnpm size
 
 Then open the app as the `tv-ui-app` skill says (every screen, a short window, a phone, Back from a
 far card: the first frame shows it focused, nothing animates). A change to `@tv-ui/app` is a change to
-every app: build both `apps/ott` and `apps/tvstack`, compare screenshots before and after, and give
+every app: build both `apps/ott` and `apps/viestack`, compare screenshots before and after, and give
 the app-* sizes from `pnpm size` in the PR.

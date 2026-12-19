@@ -160,7 +160,7 @@ A reused row: about 59 ms to update, and 35 ms of frame.
 - **On a phone, a new picture's upload and a new title's line were the cost of the first scroll** (a row
   shook only the first time, while its pictures came in; back over them it did not). In WebKit (iPhone
   emulation: 390x664, pixel ratio 3) a whole 1.7 MB card picture took 3 to 5 ms to upload and each text
-  line drawn on the GPU 4 ms, read back on the main thread. `startTvStack` sets `touchRendererOptions()` on
+  line drawn on the GPU 4 ms, read back on the main thread. `startVieStack` sets `touchRendererOptions()` on
   a touch screen: 512 KB of pictures a frame, a larger one cut in bands by the renderer's worker (cut on
   the main thread they cost ten times more) one a frame, and text drawn in memory in WebKit only (Chrome
   draws in memory more slowly). The renderer never decodes a picture larger than its file (a 780-pixel

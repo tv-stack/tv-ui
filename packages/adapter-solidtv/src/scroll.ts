@@ -47,7 +47,7 @@ export function scrollMetrics(node: ElementNode, o: Orientation): HostScrollMetr
 
 /**
  * Where a row shows for the pointer, as `listView` gives it but cut by its nearest clipping ancestor
- * (as adapter-tvstack cuts it), and `reach`: how far its content goes when it leaves after its last
+ * (as adapter-viestack cuts it), and `reach`: how far its content goes when it leaves after its last
  * child the space it leaves before its first, from where its view starts (that ancestor's start, else
  * the stage's) to its first child (the row's inset and its start padding). Without it a row with its
  * own width (whose box no longer holds its end padding) or in a clipping box (where it keeps no inset

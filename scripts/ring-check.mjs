@@ -194,7 +194,7 @@ async function open(page) {
 
 const errors = [];
 if (zoom) mkdirSync(zoom, { recursive: true });
-for (const adapter of ["tvstack", "solidtv"]) {
+for (const adapter of ["viestack", "solidtv"]) {
   const code = (await bundle(adapter)).replaceAll("</script", "<\\/script");
   for (const { ratio, rest: atRest, moving } of RATIOS) {
     const scenes = ["card", "mask"].flatMap((ring) => CARDS.flatMap(([variant, width]) => AT.map((at) => ({ ring, variant, width, at }))));

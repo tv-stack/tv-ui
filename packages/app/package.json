@@ -1,7 +1,7 @@
 {
   "name": "@tv-ui/app",
   "version": "0.0.0",
-  "description": "The default setup of an app built with tv-ui: a stage that covers the window on a TV, a desktop or a phone, the input modes, scroll bars, focus given back on Back, routes for a remote, the renderer's start on @tv-ui/adapter-solidtv or @tv-ui/adapter-tvstack, and a Vite preset. Each part is its own subpath.",
+  "description": "The default setup of an app built with tv-ui: a stage that covers the window on a TV, a desktop or a phone, the input modes, scroll bars, focus given back on Back, routes for a remote, the renderer's start on @tv-ui/adapter-solidtv or @tv-ui/adapter-viestack, and a Vite preset. Each part is its own subpath.",
   "type": "module",
   "sideEffects": false,
   "files": [
@@ -63,9 +63,9 @@
       "types": "./dist/solidtv.d.ts",
       "import": "./dist/solidtv.js"
     },
-    "./tvstack": {
-      "types": "./dist/tvstack.d.ts",
-      "import": "./dist/tvstack.js"
+    "./viestack": {
+      "types": "./dist/viestack.d.ts",
+      "import": "./dist/viestack.js"
     },
     "./vite": {
       "types": "./dist/vite.d.ts",
@@ -78,8 +78,8 @@
     "./fonts/*": "./fonts/*"
   },
   "scripts": {
-    "build": "rolldown -c rolldown.config.js && tsc -p tsconfig.build.json --emitDeclarationOnly && tsc -p tsconfig.build-tvstack.json --emitDeclarationOnly",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.tvstack.json --noEmit && tsc -p tsconfig.test.json --noEmit"
+    "build": "rolldown -c rolldown.config.js && tsc -p tsconfig.build.json --emitDeclarationOnly && tsc -p tsconfig.build-viestack.json --emitDeclarationOnly",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.viestack.json --noEmit && tsc -p tsconfig.test.json --noEmit"
   },
   "dependencies": {
     "@solidjs/compiler": "^2.0.4",
@@ -95,7 +95,7 @@
     "@solidtv/solid": "^2.0.0-1",
     "@js-stack/renderer": "*",
     "@tv-ui/adapter-solidtv": "workspace:*",
-    "@tv-ui/adapter-tvstack": "workspace:*",
+    "@tv-ui/adapter-viestack": "workspace:*",
     "solid-js": "^2.0.5",
     "vite": ">=7"
   },
@@ -121,7 +121,7 @@
     "@tv-ui/adapter-solidtv": {
       "optional": true
     },
-    "@tv-ui/adapter-tvstack": {
+    "@tv-ui/adapter-viestack": {
       "optional": true
     },
     "vite": {
@@ -139,7 +139,7 @@
     "@js-stack/renderer": "workspace:*",
     "@tv-ui/adapter-solidtv": "workspace:*",
     "@tv-ui/adapter-test": "workspace:*",
-    "@tv-ui/adapter-tvstack": "workspace:*",
+    "@tv-ui/adapter-viestack": "workspace:*",
     "vite": "^8.3.4",
     "@types/node": "^22.20.8"
   }
