@@ -130,3 +130,16 @@ test("a narrow page (a phone held upright): the backdrop across the top, fading 
   // The actions' row is as wide as the page, so a button with grow fills it.
   expect(all.find((n) => n.kind === "list" && n.props.orientation === "horizontal")!.props.width).toBe(960 - 2 * inset);
 });
+
+test("top: the page's first row starts there (room for a Back button over its top left corner); a narrow page's backdrop still runs across the top", async () => {
+  const page = (root: { walk(): Iterable<{ kind: string; props: Record<string, unknown> }> }) =>
+    [...root.walk()].find((n) => n.kind === "list" && n.props.orientation === "vertical")!;
+  const wide = await mount(() => <TitleDetail title="Wide" poster="p.jpg" backdrop="b.jpg" top={180} />);
+  expect(page(wide.root).props.y).toBe(180);
+  const plain = await mount(() => <TitleDetail title="Plain" poster="p.jpg" backdrop="b.jpg" />);
+  expect(page(plain.root).props.y).toBe(64);
+  const host = createTestHost();
+  host.viewport = () => ({ width: 960, height: 1800 });
+  const narrow = await mount(() => <TitleDetail title="Narrow" poster="p.jpg" backdrop="b.jpg" top={180} />, host);
+  expect(page(narrow.root).props.y).toBe(0);
+});
