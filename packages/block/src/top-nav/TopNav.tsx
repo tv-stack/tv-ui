@@ -1,4 +1,4 @@
-import { For, Show, omit, type Element } from "solid-js";
+import { For, Show, createMemo, omit, type Element } from "solid-js";
 import { isNarrow, sideInset } from "@tv-ui/core";
 import { Box, Focusable, List, Text, useTheme, useViewport, type HostNode, type ListProps, type OmitProps, type ThemeTokens } from "@tv-ui/component";
 import { lineOf, rowStyle, textOf, useRowFocus } from "../shared/style";
@@ -54,6 +54,8 @@ export function TopNav(props: TopNavProps) {
   };
   // At the edge, with no tab current (a section the end's first button opens): focus given to the bar lands on the end.
   const current = () => props.items.some((i) => i.id === props.active);
+  // The wordmark made once: `start` is an element, and each read of the prop would make it again.
+  const start = createMemo(() => props.start);
   const text = textOf(theme, "md");
   const tabHeight = lineOf(theme, "md") + 2 * theme.spacing.xs;
   // With no tab current at the edge, Left from the end lands on the last tab, the one beside it.
@@ -103,17 +105,17 @@ export function TopNav(props: TopNavProps) {
       when={props.endAt === "edge"}
       fallback={
         <Box direction="row" align="center" gap={gap()} width={width()} height={topNavHeight(theme)} padding={[0, inset()]}>
-          <Show when={props.start}>{props.start}</Show>
+          <Show when={start()}>{start()}</Show>
           {tabs(props.end)}
         </Box>
       }
     >
       {/* The end at the edge: one row of the bar's width, the wordmark, the tabs, a box that takes the room between, and the end's own list. Right from the last tab goes on to it. */}
       <Box width={width()} height={topNavHeight(theme)} padding={[0, inset()]} direction="row" align="center">
-        <List ref={(n: HostNode) => props.barRef?.(n)} orientation="horizontal" width={width() - 2 * inset()} height={tabHeight} align="center" gap={gap()} selected={(props.start ? 1 : 0) + (current() ? 0 : 2)} scroll="none">
-          <Show when={props.start}>
+        <List ref={(n: HostNode) => props.barRef?.(n)} orientation="horizontal" width={width() - 2 * inset()} height={tabHeight} align="center" gap={gap()} selected={(start() ? 1 : 0) + (current() ? 0 : 2)} scroll="none">
+          <Show when={start()}>
             <Box direction="row" align="center" height={tabHeight} {...skip}>
-              {props.start}
+              {start()}
             </Box>
           </Show>
           {tabs()}

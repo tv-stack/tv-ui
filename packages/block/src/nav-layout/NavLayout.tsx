@@ -1,4 +1,4 @@
-import { Show, createSignal, onCleanup, type Element } from "solid-js";
+import { Show, createMemo, createSignal, onCleanup, type Element } from "solid-js";
 import { isNarrow, sideInset, type ScrollMargin } from "@tv-ui/core";
 import { Box, FocusScope, List, useFocus, useHost, useScrollBar, useTheme, useViewport, type HostNode, type Motion, type ScrollBarFeature } from "@tv-ui/component";
 import { TopNav, topNavHeight, type NavItem } from "../top-nav";
@@ -202,9 +202,16 @@ export function NavLayout(props: NavLayoutProps) {
       {bar()?.({ target: page, orientation: "vertical", x: 0, y: 0, width: width(), height: height() })}
     </Box>
   );
-  const topBar = () =>
-    props.drawer && isNarrow(theme, viewport().width) ? (
-      props.drawer({
+  // Only the answer is tracked: a live theme's switch reads every token anew and must not make the bar again.
+  const drawn = createMemo(() => !!props.drawer && isNarrow(theme, viewport().width));
+  const topBar = () => (
+    <Show
+      when={drawn()}
+      fallback={
+        <TopNav ref={navRef} items={props.items} active={props.active} onActivate={props.onActivate} start={props.start} end={props.end} endAt={props.endAt} barRef={(n: HostNode) => (barList = n)} />
+      }
+    >
+      {props.drawer!({
         get items() {
           return props.items;
         },
@@ -225,10 +232,9 @@ export function NavLayout(props: NavLayoutProps) {
         get height() {
           return barHeight();
         },
-      })
-    ) : (
-      <TopNav ref={navRef} items={props.items} active={props.active} onActivate={props.onActivate} start={props.start} end={props.end} endAt={props.endAt} barRef={(n: HostNode) => (barList = n)} />
-    );
+      })}
+    </Show>
+  );
   const Glass = props.backdrop;
   const fill = () => (scrolled() ? 1 : 0);
   // The bar fixed over the page: the page starts with a box as tall as the bar.

@@ -1,6 +1,6 @@
 // The bar at the top on a narrow stage, its items in a drawer from the left (NavLayout's `drawer`).
 // Opt-in: a layout without `drawer={navDrawer()}` carries none of it.
-import { For, Show, createSignal, type Accessor, type Element } from "solid-js";
+import { For, Show, createMemo, createSignal, type Accessor, type Element } from "solid-js";
 import { sideInset } from "@tv-ui/core";
 import { Box, Focusable, Icon, List, Sheet, Text, useTheme, useViewport, type HostNode, type HostPointerEvent, type HostPointerUpEvent } from "@tv-ui/component";
 import { menu } from "@tv-ui/core/icons";
@@ -111,16 +111,25 @@ function NavDrawer(props: { slot: NavDrawerSlot; options: NavDrawerOptions }) {
     setOpen(false);
     slot.onActivate?.(id);
   };
+  // The wordmark made once: each read of an element prop would make it again.
+  const start = createMemo(() => slot.start);
   const Glass = props.options.backdrop;
   const button = props.options.menuButton ?? MenuButton;
   return (
     <>
       <Box direction="row" align="center" width={slot.width} height={slot.height} padding={[0, sideInset(theme, slot.width)]}>
-        <Show when={slot.start}>{slot.start}</Show>
+        <Show when={start()}>{start()}</Show>
         <Box grow={1} height={tab} />
         <List ref={(n: HostNode) => slot.navRef(n)} orientation="horizontal" gap={theme.spacing.xs} height={tab}>
           {slot.end}
-          {button({ label: label(), onPress: () => setOpen(true), ref: () => {} })}
+          {button({
+            // Read where it draws: a language switch changes it in place.
+            get label() {
+              return label();
+            },
+            onPress: () => setOpen(true),
+            ref: () => {},
+          })}
         </List>
       </Box>
       <Sheet
