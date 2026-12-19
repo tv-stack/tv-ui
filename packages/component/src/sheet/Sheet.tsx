@@ -4,6 +4,8 @@ import { type OmitProps, Sheet as BaseSheet, useViewport, type SheetProps as Bas
 import { useTheme } from "../theme";
 import { Panel, scrimColor, sheetScrimColor } from "../overlay";
 
+export type { SheetPull } from "@tv-ui/base";
+
 /** A side sheet's motion without the theme's `motion.sheet`: in slowing into place, out speeding off its edge. */
 const SHEET_MOTION = {
   enter: { duration: 300, easing: [0.05, 0.7, 0.1, 1] },

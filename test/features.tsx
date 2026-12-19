@@ -15,6 +15,7 @@ import { HeroBanner } from "@tv-ui/block/hero";
 import { HeroButton } from "@tv-ui/block/hero/button";
 import { NavLayout } from "@tv-ui/block/nav-layout";
 import { NAV_RAIL_OPEN_WIDTH, navRail } from "@tv-ui/block/nav-layout/rail";
+import { navDrawer } from "@tv-ui/block/nav-layout/drawer";
 import { SIDE_NAV_WIDTH } from "@tv-ui/block/side-nav";
 import { HeroAside, HeroChip, HeroChips, HeroLogo, HeroRank } from "@tv-ui/block/hero/parts";
 import { heroSlides } from "@tv-ui/block/hero/slides";
@@ -6866,6 +6867,204 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(a.focused()).toBe("Home, current");
       await a.key("Escape");
       expect(a.focused()).toBe("Play");
+      cleanup();
+    });
+    spec("nav layout: the bar at the top stays fixed while the page scrolls under it; Up from the first row reaches it, Down goes back, and a click on a tab over the page presses the tab", async () => {
+      const pressed: string[] = [];
+      let first: HostNode | undefined;
+      let menu: HostNode | undefined;
+      const ui = () => (
+        <NavLayout navRef={(n) => (menu = n)} items={[{ id: "home", label: "Home" }, { id: "search", label: "Search" }]} active="home" onActivate={(id) => void pressed.push(id)}>
+          <Button ref={(n) => (first = n)} autofocus label="Row 1" width={400} height={400} onPress={() => void pressed.push("Row 1")} />
+          <Button label="Row 2" width={400} height={400} />
+          <Button label="Row 3" width={400} height={400} />
+          <Button label="Row 4" width={400} height={400} />
+        </NavLayout>
+      );
+      const a = await mount(ui, ["focusScope", "overlay", "reveal"]);
+      await a.layout();
+      const host = a.host();
+      const bar = () => host.bounds!(menu!);
+      const top = bar().y;
+      // The page starts under the bar: its first row below it.
+      expect(host.bounds!(first!).y).toBeGreaterThanOrEqual(top + bar().height);
+      await a.key("ArrowDown");
+      await a.key("ArrowDown");
+      await a.key("ArrowDown");
+      await a.layout();
+      expect(a.focused()).toBe("Row 4");
+      // The page scrolled; the bar did not.
+      expect(host.bounds!(first!).y).toBeLessThan(top);
+      expect(bar().y).toBe(top);
+      // A click on the bar's first tab, over the page, presses the tab.
+      await a.click(bar().x + 20, bar().y + bar().height / 2);
+      expect(pressed).toEqual(["home"]);
+      // Down goes back where the focus was in the page.
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Row 4");
+      await a.key("ArrowUp");
+      await a.key("ArrowUp");
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("Row 1");
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("Home, current");
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Row 1");
+      cleanup();
+    });
+    spec("nav layout: endAt edge puts the bar's end against its right edge, Right from the last tab reaches it", async () => {
+      let gear: HostNode | undefined;
+      const ui = () => (
+        <NavLayout endAt="edge" items={[{ id: "home", label: "Home" }]} active="home" end={[<Button label="Search" width={60} height={60} />, <Button ref={(n) => (gear = n)} label="Settings" width={60} height={60} />]}>
+          <Button autofocus label="Play" width={400} height={400} />
+        </NavLayout>
+      );
+      const a = await mount(ui, ["focusScope", "overlay"]);
+      await a.layout();
+      const box = a.host().bounds!(gear!);
+      // At the edge, less the bar's side inset (64 at 1920).
+      expect(box.x + box.width).toBe(1920 - 64);
+      await a.key("ArrowUp");
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Search");
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Settings");
+      await a.key("ArrowLeft");
+      await a.key("ArrowLeft");
+      expect(a.focused()).toBe("Home, current");
+      // With no tab current (the section the end's first button opens), Up lands on that button.
+      const b = await mount(
+        () => (
+          <NavLayout endAt="edge" items={[{ id: "home", label: "Home" }, { id: "films", label: "Films" }]} active="search" end={[<Button label="Search" width={60} height={60} />, <Button label="Settings" width={60} height={60} />]}>
+            <Button autofocus label="Play" width={400} height={400} />
+          </NavLayout>
+        ),
+        ["focusScope", "overlay"],
+      );
+      await b.layout();
+      await b.key("ArrowUp");
+      expect(b.focused()).toBe("Search");
+      // Left from the end lands on the tab beside it, the last.
+      await b.key("ArrowLeft");
+      expect(b.focused()).toBe("Films");
+      cleanup();
+    });
+    spec("nav layout: a click or a tap on the bar's wordmark (onStartPress) presses it, the mouse shows the hand over it, and the remote never stops on it", async () => {
+      const pressed: string[] = [];
+      let logo: HostNode | undefined;
+      const ui = () => (
+        <NavLayout
+          endAt="edge"
+          items={[{ id: "home", label: "Home" }, { id: "films", label: "Films" }]}
+          active="films"
+          start={<Box ref={(n: HostNode) => (logo = n)} width={200} height={50} color="#ff0000ff" />}
+          onStartPress={() => void pressed.push("home")}
+          end={[<Button label="Settings" width={60} height={60} />]}
+        >
+          <Button autofocus label="Play" width={400} height={400} />
+        </NavLayout>
+      );
+      const a = await mount(ui, ["focusScope", "overlay", "touch"]);
+      await a.layout();
+      const host = a.host();
+      const box = host.bounds!(logo!);
+      // The tabs start after it.
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("Films, current");
+      expect(host.bounds!(host.activeNode!()!).x).toBeGreaterThan(box.x + box.width);
+      await a.key("ArrowLeft");
+      await a.key("ArrowLeft");
+      expect(a.focused()).toBe("Home");
+      await a.mouseMove(box.x + 100, box.y + 25);
+      expect(a.cursor()).toBe("pointer");
+      await a.click(box.x + 100, box.y + 25);
+      expect(pressed).toEqual(["home"]);
+      await a.touchStart(box.x + 50, box.y + 25);
+      await a.touchEnd(box.x + 50, box.y + 25);
+      await a.layout();
+      expect(pressed).toEqual(["home", "home"]);
+      cleanup();
+    });
+    spec("nav drawer: on a narrow stage the bar's menu button opens the items in a drawer from the left; a tap on an item activates it and closes the drawer, a drag to the left pulls it with the finger, past a third of its width (from the drawer or the scrim) closes it, a tap on the scrim closes it, and nothing behind is pressed", async () => {
+      const pressed: string[] = [];
+      // A theme whose stage of 1920 is narrow, as a phone held upright is.
+      const phone = { ...darkTheme, spacing: { ...darkTheme.spacing, lg: 80 } };
+      const ui = () => (
+        <ThemeProvider theme={phone}>
+          <NavLayout drawer={navDrawer({ menuLabel: "Menu", closeLabel: "Close menu", width: 600 })} items={[{ id: "home", label: "Home" }, { id: "genres", label: "Genres" }]} active="home" onActivate={(id) => void pressed.push(id)}>
+            <Button autofocus label="Play" width={1800} height={600} onPress={() => void pressed.push("Play")} />
+          </NavLayout>
+        </ThemeProvider>
+      );
+      const a = await mount(ui, ["focusScope", "overlay", "touch"]);
+      await a.layout();
+      const host = a.host();
+      expect(a.labels()).not.toContain("Home, current");
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("Menu");
+      const button = host.bounds!(host.activeNode!()!);
+      // The menu button is at the bar's right edge.
+      expect(button.x + button.width).toBeGreaterThan(1920 - 200);
+      const tap = async (x: number, y: number) => {
+        await a.touchStart(x, y);
+        await a.touchEnd(x, y);
+        await a.layout();
+        await a.wait(400);
+      };
+      const center = (b: { x: number; y: number; width: number; height: number }) => [b.x + b.width / 2, b.y + b.height / 2] as const;
+      await tap(...center(button));
+      expect(a.focused()).toBe("Home, current");
+      const genres = () => {
+        const rows = a.labels();
+        return rows.includes("Genres");
+      };
+      expect(genres()).toBe(true);
+      // A tap on the scrim closes it and presses nothing behind.
+      await tap(1500, 700);
+      expect(genres()).toBe(false);
+      expect(pressed).toEqual([]);
+      // A tap on an item activates it and closes the drawer.
+      await tap(...center(button));
+      await a.key("ArrowDown");
+      expect(a.focused()).toBe("Genres");
+      const row = host.bounds!(host.activeNode!()!);
+      await tap(...center(row));
+      expect(pressed).toEqual(["genres"]);
+      expect(genres()).toBe(false);
+      // A swipe to the left over the drawer closes it, and presses nothing.
+      expect(a.focused()).toBe("Menu");
+      await a.key("Enter");
+      await a.layout();
+      await a.wait(400);
+      expect(genres()).toBe(true);
+      // A drag short of a third of its width pulls it with the finger and lets it ease back.
+      await a.key("ArrowDown");
+      const home = host.activeNode!()!;
+      await a.key("ArrowUp");
+      const rest = host.bounds!(home).x;
+      // Slowly: a quick one is a fling, which closes it.
+      await a.touchStart(400, 900);
+      await a.wait(150);
+      await a.touchMove(350, 905);
+      await a.wait(150);
+      await a.touchMove(300, 910);
+      await a.layout();
+      expect(host.bounds!(home).x).toBe(rest - 100);
+      await a.touchEnd(300, 910);
+      await a.layout();
+      await a.wait(600);
+      await a.layout();
+      expect(genres()).toBe(true);
+      expect(host.bounds!(home).x).toBe(rest);
+      // Past a third (200 of 600), from the scrim, it closes, and presses nothing.
+      await a.touchStart(1500, 900);
+      await a.touchMove(1400, 905);
+      await a.touchMove(1250, 910);
+      await a.touchEnd(1250, 910);
+      await a.layout();
+      await a.wait(400);
+      expect(genres()).toBe(false);
+      expect(pressed).toEqual(["genres"]);
       cleanup();
     });
   });

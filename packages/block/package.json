@@ -70,6 +70,10 @@
       "types": "./dist/nav-layout/rail/index.d.ts",
       "import": "./dist/nav-layout/rail/index.js"
     },
+    "./nav-layout/drawer": {
+      "types": "./dist/nav-layout/drawer/index.d.ts",
+      "import": "./dist/nav-layout/drawer/index.js"
+    },
     "./title-detail": {
       "types": "./dist/title-detail/index.d.ts",
       "import": "./dist/title-detail/index.js"

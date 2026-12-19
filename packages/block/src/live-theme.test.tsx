@@ -40,6 +40,7 @@ import { liveTheme } from "@tv-ui/component/theme/live";
 import { Card } from "./card";
 import { ContentRail } from "./rail";
 import { NavLayout } from "./nav-layout";
+import { navDrawer } from "./nav-layout/drawer";
 import { SettingsList } from "./settings-list";
 import { TitleDetail } from "./title-detail";
 import { RailSkeleton, HeroSkeleton, GridSkeleton } from "./skeleton";
@@ -114,6 +115,15 @@ function Screens(): Element {
   );
 }
 
+/** The bar fixed at the top with its end at the edge (a search and a settings button), a wordmark, a drawer for a phone (tabs on this wide stage), and a rail. */
+function TopScreens(): Element {
+  return (
+    <NavLayout items={[{ id: "home", label: "Home" }, { id: "films", label: "Films" }]} active="home" endAt="edge" drawer={navDrawer()} start={<Text>Brand</Text>} end={[<Button label="Search">S</Button>, <Button label="Settings">G</Button>]}>
+      <ContentRail title="Rail" items={items} autofocus />
+    </NavLayout>
+  );
+}
+
 const COLOR = /^#[0-9a-f]{8}$/i;
 
 /** Every color a node shows or a state would show, in tree order: what a theme switch must change. */
@@ -166,6 +176,7 @@ const shown = async (theme: ThemeTokens, Ui: () => Element) => {
 test.each([
   ["the controls, with a dialog open over them", Gallery],
   ["the menu on the left, fixed focus with focus masks, search, a hero and the states", Screens],
+  ["the bar fixed at the top, its end at the edge, a drawer on a phone", TopScreens],
 ])("live theme: a switch recolors every node in place, as a fresh mount in the new theme draws it, and keeps the focus: %s", async (_, Ui) => {
   const fresh = await shown(lightTheme, Ui);
   const expected = colors(all(fresh));
