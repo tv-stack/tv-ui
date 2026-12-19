@@ -328,6 +328,8 @@ export interface TitleDetailSkeletonProps {
   actions?: readonly number[];
   /** What comes under the header: a `RailSkeleton`. */
   children?: Element;
+  /** TitleDetail's `top`: where the page's first row starts where no backdrop runs across the top. Default the side inset. */
+  top?: number;
 }
 
 /**
@@ -402,7 +404,7 @@ export function TitleDetailSkeleton(props: TitleDetailSkeletonProps): Element {
             <>
               {/* The page's own shade over its backdrop, over the plain background here. */}
               <Box width={width} height={height} color={withAlpha(theme.colors.background, 0.78)} />
-              <Box direction="column" x={inset} y={inset} width={full} gap={theme.spacing.xl}>
+              <Box direction="column" x={inset} y={props.top ?? inset} width={full} gap={theme.spacing.xl}>
                 <Box direction="row" gap={theme.spacing.xl} width={full}>
                   {posterPlace()}
                   <Box direction="column" gap={theme.spacing.sm} width={textWidth}>
@@ -420,7 +422,7 @@ export function TitleDetailSkeleton(props: TitleDetailSkeletonProps): Element {
           }
         >
           {/* A phone's page (TitleDetail's narrow layout): the backdrop's place across the top, fading into the page. */}
-          <Box direction="column" x={inset} y={hero ? 0 : inset} width={full} gap={theme.spacing.lg}>
+          <Box direction="column" x={inset} y={hero ? 0 : (props.top ?? inset)} width={full} gap={theme.spacing.lg}>
             <Box direction="column" gap={detailNarrowGap(theme)} width={full}>
               <Show when={hero}>
                 <Box width={full} height={heroHeight}>
