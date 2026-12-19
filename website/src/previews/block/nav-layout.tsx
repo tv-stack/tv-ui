@@ -135,7 +135,7 @@ export const fixedBar = () => {
   );
 };
 
-const drawer = navDrawer({ menuButton: (p) => <IconButton icon={menu} label={p.label} onPress={p.onPress} ref={p.ref} /> });
+const drawer = navDrawer({ menuButton: (p) => <IconButton icon={menu} label={p.label} onPress={p.onPress} ref={(n: HostNode) => p.ref(n)} /> });
 
 export const drawerUsage = () => {
   const theme = useTheme();
