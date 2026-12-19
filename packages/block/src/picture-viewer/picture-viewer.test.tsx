@@ -86,7 +86,7 @@ test("a swipe follows the finger and turns past a third of the width; a short on
   const start = box(root, "a.jpg")!;
   expect(down(1, 1000, 500)).toBe(true);
   // The hint and the close button are a finger's now.
-  expect(texts(root)).toContain("Swipe for previous / next, pinch to zoom");
+  expect(texts(root)).toContain("1 / 3 · Swipe for previous / next, pinch to zoom");
   expect(root.find((n) => n.props.label === "Close")).toBeTruthy();
   for (let x = 980; x >= 800; x -= 20) move(1, x, 500);
   host.advance(64);
@@ -170,7 +170,7 @@ test("a double tap zooms in at the point and a second one back; a double click d
   tap(1400, 500, "mouse");
   host.advance(400);
   expect(box(root, "a.jpg")!.width).toBeCloseTo(start.width, 0);
-  expect(texts(root)).toContain("Drag for previous / next, double-click to zoom");
+  expect(texts(root)).toContain("1 / 3 · Drag for previous / next, double-click to zoom");
 });
 
 test("Ctrl and the wheel zoom about the pointer; a turn resets the zoom", async () => {
@@ -226,4 +226,25 @@ test("a zoom is a scale: the picture keeps its node and its laid-out size in eve
       expect(laidOut(root, "a-big.jpg").image).toBe(big.image);
     }
   }
+});
+
+test("a hint longer than the stage is wide (a phone held upright) wraps to lines inside the insets, and the picture makes room for them", async () => {
+  // A narrow stage, a 40-pixel inset, a long hint in another language.
+  const touch = "Vuốt để xem ảnh trước / sau, chụm hai ngón để phóng to";
+  const width = 600;
+  const inset = 40;
+  const { root } = await mount(() => <PictureViewer pictures={pictures} width={width} height={1800} inset={inset} defaultInput="touch" counter={(n, t) => `Ảnh ${n} / ${t}`} hints={{ touch }} />, host);
+  const lines = [...root.walk()].filter((n) => n.kind === "text").map((n) => ({ node: n, text: n.text ?? "" }));
+  expect(lines.length).toBeGreaterThan(1);
+  // Every word, in order, on lines that each fit between the insets.
+  expect(lines.map((l) => l.text).join(" ")).toBe(`Ảnh 1 / 3 · ${touch}`);
+  const column = lines[0]!.node.parent!;
+  expect(column.props.x).toBe(inset);
+  expect(column.props.width).toBe(width - 2 * inset);
+  for (const l of lines) expect(host.measureText(l.text, { fontFamily: l.node.props.fontFamily as string, fontSize: l.node.props.fontSize as number })).toBeLessThanOrEqual(width - 2 * inset);
+  // The lines sit on the inset at the bottom, and the picture ends above them.
+  const lineHeight = lines[0]!.node.props.lineHeight as number;
+  expect(column.props.y).toBe(1800 - inset - lines.length * lineHeight);
+  const b = box(root, "a.jpg")!;
+  expect(b.y + b.height).toBeLessThanOrEqual(column.props.y as number);
 });

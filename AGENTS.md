@@ -1330,7 +1330,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `swipeTurn` (a third of the width, or a flick of 0.4 px/ms; none after a 50 ms rest) turns, else it springs
   back; a zoom past its limits settles; a zoomed fling glides (`inertia`). Two taps within 300 ms and 48 px zoom
   to 2.5× at the point or back. The hint and the close button (a round button with the focus fill) follow the
-  input last used (`defaultInput`, else `"keys"` while the focus look shows). The arithmetic is core's
+  input last used (`defaultInput`, else `"keys"` while the focus look shows). A finger's or the mouse's hint, after the counter, is wrapped at the stage's width less its insets (core's `wrapText` with the adapter's `measureText`), each line a centred `Text`, and the pictures' room leaves out every line, a picture at rest following when the count changes (spec "a hint longer than the stage is wide…" in `picture-viewer.test.tsx`); the keys' hint, with its icons, is one row. The arithmetic is core's
   `zoom-pan.ts` (unit tests beside it); the block's tests drive a stand-in gesture target on the test adapter
   (`picture-viewer.test.tsx`); specs `gestures:` in `test/features.tsx` run it on both adapters. Size apps
   `block-picture-viewer` (the only app that may hold the block and core's `zoom-pan.js`, `PICTURE_VIEWER`),
