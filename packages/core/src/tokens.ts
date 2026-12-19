@@ -64,8 +64,9 @@ export interface ThemeTokens {
     focus?: Color;
     focusForeground?: Color;
     /**
-     * The ring the pointer's hover draws outside a control (`hoverRing`), and around a picture: subtler
-     * than the focus ring, so hover and focus never look alike. Optional: without it `foreground` at 40%.
+     * The ring the opt-in outline hover (`focus.hover: hoverOutline`) draws outside a control
+     * (`hoverRing`), and around a picture: subtler than the focus ring, so hover and focus never look
+     * alike. Optional: without it `foreground` at 40%.
      */
     hover?: Color;
     /**
@@ -133,6 +134,16 @@ export interface ThemeTokens {
      * tiles (cards, posters, thumbnails) and other controls always show the ring.
      */
     buttons?: "fill" | "ring";
+    /**
+     * The pointer's hover look on a control whose style sheet has no `$hover` of its own: from the
+     * control's base look (its `color` and `border`, either may be missing), what its sheet takes: a
+     * `$hover` look (a `color`, a `border`) and the base values that look goes back to; or `undefined`
+     * for none. Optional: without it the background changes alone (core's `hoverFill`: the fill tinted
+     * toward `foreground`, a clear one or none a faint `foreground`, no ring), and a picture fades a step.
+     * Give core's `hoverOutline` for an outer ring instead (`hoverRing`, a picture ringed tight in it): an
+     * opt-in import, so an app without it carries none of its code. The focus look is unchanged either way.
+     */
+    hover?: (style: HoverLook, theme: ThemeTokens) => HoverStyle | undefined;
     /** Scale applied to a focused control. The kit's themes use 1 (no scale); set it above 1, such as 1.08, to make focused controls grow. */
     scale: number;
   };
@@ -205,4 +216,15 @@ export interface ThemeTokens {
     /** How much of the scrim (`overlay`) a rail open over the page keeps while it is frosted, 0 to 1. Default 0.5. */
     scrim?: number;
   };
+}
+
+/** A control's look under the pointer, or at rest: a fill, a border (with `offset`, a ring outside the box). */
+export interface HoverLook {
+  color?: Color;
+  border?: { width: number; color: Color; offset?: number };
+}
+
+/** What the theme's `focus.hover` adds to a control's style sheet: the `$hover` look and the base values it goes back to. */
+export interface HoverStyle extends HoverLook {
+  $hover: HoverLook;
 }
