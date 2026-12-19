@@ -58,13 +58,14 @@ export const start: StageFactory = async ({ Preview, theme, target }) => {
   // borderRadius, border and shadow draw through these shader types, as an app registers them at startup.
   registerDefaultShaders(renderer as Parameters<typeof registerDefaultShaders>[0]);
 
-  // The theme's font, from public/fonts (see FONTS.md): an MSDF atlas for WebGL, the web font for Canvas2D.
-  const fonts = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/fonts/Roboto-Regular`;
+  // The theme's font, from public/fonts (see FONTS.md): the web font for Canvas2D, and for WebGL the
+  // MSDF atlas with the Vietnamese pack, since the pages show Vietnamese and every keyboard layout.
+  const fonts = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/fonts/Geist-Regular`;
   const family = theme.typography.fontFamily;
   if ("getCapabilities" in renderer && renderer.getCapabilities().renderMode === "canvas") {
     await renderer.loadFont("canvas", { fontFamily: family, fontUrl: `${fonts}.woff` });
   } else {
-    await loadFonts([{ type: "msdf", fontFamily: family, atlasUrl: `${fonts}.png`, atlasDataUrl: `${fonts}.json` }]);
+    await loadFonts([{ type: "msdf", fontFamily: family, atlasUrl: `${fonts}-vi.png`, atlasDataUrl: `${fonts}-vi.json` }]);
   }
 
   render(() => {
