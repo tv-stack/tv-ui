@@ -1,6 +1,6 @@
 import { For, Show, omit, type Element } from "solid-js";
 import { isNarrow, sideInset } from "@tv-ui/core";
-import { Box, Focusable, List, Text, useTheme, useViewport, type ListProps, type OmitProps, type ThemeTokens } from "@tv-ui/component";
+import { Box, Focusable, List, Text, useTheme, useViewport, type HostNode, type ListProps, type OmitProps, type ThemeTokens } from "@tv-ui/component";
 import { lineOf, rowStyle, textOf, useRowFocus } from "../shared/style";
 import { navIcon, type NavItem } from "../shared/nav";
 
@@ -21,7 +21,8 @@ export interface TopNavProps extends OmitProps<ListProps, "children" | "orientat
   /**
    * Where `end` sits: right after the tabs (`"tabs"`), or against the bar's right edge, less its side
    * inset (`"edge"`: a search and a settings button apart from the menu). Either way Right from the last
-   * tab goes on to them. Default `"tabs"`.
+   * tab goes on to them. At the edge, focus given to the bar (its `ref`) lands on the current tab, or
+   * on the end when no tab is current (the section the end's first button opens). Default `"tabs"`.
    */
   endAt?: "tabs" | "edge";
   /** Default: The stage's width (`useViewport`): 1920 on a TV. */
@@ -40,7 +41,13 @@ export const topNavHeight = (theme: ThemeTokens): number => lineOf(theme, "md") 
 export function TopNav(props: TopNavProps) {
   const theme = useTheme();
   const viewport = useViewport();
-  const rest = omit(props, "items", "active", "onActivate", "activateOnFocus", "start", "end", "endAt", "width");
+  const rest = omit(props, "items", "active", "onActivate", "activateOnFocus", "start", "end", "endAt", "width", "ref");
+  const setRef = (n: HostNode) => {
+    const r = props.ref;
+    if (typeof r === "function") r(n);
+  };
+  // At the edge, with no tab current (a section the end's first button opens): focus given to the bar lands on the end.
+  const current = () => props.items.some((i) => i.id === props.active);
   const text = textOf(theme, "md");
   const tabHeight = lineOf(theme, "md") + 2 * theme.spacing.xs;
   const activeIndex = () => Math.max(0, props.items.findIndex((i) => i.id === props.active));
@@ -49,8 +56,8 @@ export function TopNav(props: TopNavProps) {
   const gap = () => (narrow() ? theme.spacing.md : theme.spacing.lg);
   const width = () => props.width ?? viewport().width;
   const inset = () => sideInset(theme, viewport().width);
-  const tabs = (end?: Element) => (
-    <List gap={theme.spacing.xs} height={tabHeight} selected={activeIndex()} {...rest} orientation="horizontal">
+  const tabs = (end?: Element, ref?: (n: HostNode) => void) => (
+    <List ref={(n: HostNode) => ref?.(n)} gap={theme.spacing.xs} height={tabHeight} selected={activeIndex()} {...rest} orientation="horizontal">
       <For each={props.items}>
         {(item) => {
           const active = () => item.id === props.active;
@@ -87,13 +94,13 @@ export function TopNav(props: TopNavProps) {
       fallback={
         <Box direction="row" align="center" gap={gap()} width={width()} height={topNavHeight(theme)} padding={[0, inset()]}>
           <Show when={props.start}>{props.start}</Show>
-          {tabs(props.end)}
+          {tabs(props.end, setRef)}
         </Box>
       }
     >
       {/* The end at the edge: one row of the bar's width, the wordmark, the tabs, a box that takes the room between, and the end's own list. Right from the last tab goes on to it. */}
       <Box width={width()} height={topNavHeight(theme)} padding={[0, inset()]} direction="row" align="center">
-        <List orientation="horizontal" width={width() - 2 * inset()} height={tabHeight} align="center" gap={gap()} selected={props.start ? 1 : 0} scroll="none">
+        <List ref={setRef} orientation="horizontal" width={width() - 2 * inset()} height={tabHeight} align="center" gap={gap()} selected={(props.start ? 1 : 0) + (current() ? 0 : 2)} scroll="none">
           <Show when={props.start}>
             <Box direction="row" align="center" height={tabHeight} {...skip}>
               {props.start}

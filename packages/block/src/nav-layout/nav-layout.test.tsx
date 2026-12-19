@@ -144,3 +144,16 @@ test("NavLayout top, endAt edge: the end is a list of its own at the bar's right
   host.key("left");
   expect(host.focused()!.label).toBe("Home, current");
 });
+
+test("NavLayout top, endAt edge: with no tab current, Up from the page lands on the end's first button", async () => {
+  const { host } = await mount(() => (
+    <NavLayout items={items.filter((i) => i.id !== "search")} active="search" endAt="edge" end={[<Button label="Search">S</Button>, <Button label="Settings">⚙</Button>]}>
+      <Button autofocus>Play</Button>
+    </NavLayout>
+  ));
+  await Promise.resolve();
+  host.key("up");
+  expect(host.focused()!.label).toBe("Search");
+  host.key("left");
+  expect(host.focused()!.label).toBe("Home");
+});

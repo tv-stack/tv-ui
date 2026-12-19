@@ -6806,6 +6806,18 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.key("ArrowLeft");
       await a.key("ArrowLeft");
       expect(a.focused()).toBe("Home, current");
+      // With no tab current (the section the end's first button opens), Up lands on that button.
+      const b = await mount(
+        () => (
+          <NavLayout endAt="edge" items={[{ id: "home", label: "Home" }]} active="search" end={[<Button label="Search" width={60} height={60} />, <Button label="Settings" width={60} height={60} />]}>
+            <Button autofocus label="Play" width={400} height={400} />
+          </NavLayout>
+        ),
+        ["focusScope", "overlay"],
+      );
+      await b.layout();
+      await b.key("ArrowUp");
+      expect(b.focused()).toBe("Search");
       cleanup();
     });
     spec("nav drawer: on a narrow stage the bar's menu button opens the items in a drawer from the left; a tap on an item activates it and closes the drawer, a swipe to the left or a tap on the scrim closes it and presses nothing behind", async () => {
