@@ -121,7 +121,7 @@ Từng mặc định, việc nó làm, và cách tắt. Hai cột adapter cho bi
 | Cùng tồn tại với DOM | Để phím, con lăn và con trỏ trên các phần tử riêng của trang cho chính chúng ([DOM bên cạnh canvas](#dom-bên-cạnh-canvas)). | `setupBrowser`, `usePointer`, hàm khởi động | Tắt mặc định; bật bằng `ignoreTarget: externalTarget()` | có | có |
 | Con trỏ | Chuột, remote có con trỏ và ngón tay: hover, click, con lăn. | hàm khởi động | `pointer: false` | có | có |
 | Nhãn nằm giữa | Chữ hoa của mỗi dòng chữ nằm ở giữa dòng, nên nhãn nằm giữa theo chiều dọc trong nút, tag hay tab, ở mọi cỡ, trên cả hai adapter. | hàm khởi động (`solidTVRendererOptions`: `textBaselineMode: "cap"`); @js-stack/renderer tự vẽ như vậy | Tự khởi động renderer của @solidtv/solid với `textBaselineMode` khác | có | có |
-| Phông chữ | Phông của theme (Roboto) được tải trước khi ứng dụng vẽ: atlas MSDF trên WebGL, web font trên Canvas2D. Phông có ASCII, vài dấu câu, và vòng tròn chấm cùng năm dấu thanh mà các phím dấu của bàn phím tiếng Việt hiện; ứng dụng hiện chữ khác (từ tiếng Việt) truyền phông của riêng nó cho `fonts`. | hàm khởi động, preset | `fonts` (hoặc `fontUrl`) cho phông của bạn; `tvApp({ font: false })` | có | có |
+| Phông chữ | Phông của theme, Geist 400 (phông của trang tài liệu, giấy phép SIL Open Font License), được tải trước khi ứng dụng vẽ. Web font (Canvas2D: @js-stack/renderer, phương án dự phòng của WebGL) có mọi chữ Latin, kể cả tiếng Việt với mọi dấu thanh. Atlas MSDF (WebGL) có những gì các ngôn ngữ của ứng dụng vẽ ([Phông chữ](#phông-chữ)): mặc định ASCII, các dấu câu bộ kit vẽ và các dấu thanh của bàn phím tiếng Việt; Latin-1 cho ngôn ngữ khác tiếng Anh; gói tiếng Việt cho tiếng Việt. | hàm khởi động, preset | `fonts` (hoặc `fontUrl`) cho phông của bạn; `tvApp({ font: false })` | có | có |
 | Theme và khung | Theme, một box cỡ stage màu nền của theme, phím Back. | `AppFrame`, `nav.Frame` | Truyền `theme`; bỏ `onBack` | có | có |
 | Thanh cuộn | Mọi danh sách mà block hay màn hình cuộn đều vẽ thanh cuộn trên máy tính (kéo được bằng cách nhấn) và trên màn hình cảm ứng (hiện khi đang cuộn); TV không có. | `AppFrame` với `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` ẩn chúng lúc chạy (`createScrollBarSetting()` giữ lựa chọn của người dùng) | có | có |
 | Trả tiêu điểm và vị trí cuộn | Quay lại một màn hình thì khôi phục tiêu điểm cùng vị trí cuộn và mục đã nhớ của mọi danh sách trên màn hình (mọi dãy thẻ, danh sách dọc và cả trang), hiện ngay ở khung hình đầu tiên không có hoạt ảnh cuộn hay tiêu điểm, kể cả dãy thẻ cửa sổ hóa và dãy thẻ tải thêm nhiều trang. Thẻ mà một cú click hay chạm mở ra cũng được giữ: focus ở đúng chỗ nó đang hiện, hàng của nó ở chỗ cũ. | `nav.Frame` (`useFocusMemory`) | Dùng `AppFrame` với `onBack` của bạn | có | có |
@@ -147,6 +147,32 @@ Với `@tv-ui/adapter-viestack`, `startVieStack` lấy đúng các extension đ�
 App có thể giữ màn hình vừa rời ở trạng thái mount và `hidden`, để hiện lại mà không phải dựng gì. Đưa cho `nav.Frame` màn hình đang hiện, để bộ nhớ tiêu điểm chỉ giữ và khôi phục màn hình đó: `<nav.Frame screen={() => current}>`. Màn hình bỏ bớt các hàng ở xa trong lúc chờ rồi dựng lại sau thì giữ vị trí cuộn của chúng bằng `keepLists(host, row)` từ `@tv-ui/app/focus-memory`: nó trả về một hàm đặt các danh sách của hàng mới về chỗ cũ.
 
 Tiêu điểm không bao giờ phóng to: các mặc định chỉ vẽ viền tiêu điểm của theme. Ứng dụng muốn phóng to thì đặt `focus.scale` trong theme của nó.
+
+## Phông chữ
+
+Chữ của bộ kit là Geist 400, phông của trang tài liệu (giấy phép SIL Open Font License, tệp `Geist-LICENSE.txt` được chép vào bản build cùng phông). Preset Vite phục vụ các tệp của nó dưới `fonts/` và chép chúng vào bản build, và hàm khởi động tải chúng trước khi ứng dụng vẽ:
+
+- `Geist-Regular.woff`, web font mà @js-stack/renderer vẽ (và @solidtv/renderer khi chuyển sang Canvas2D), 20 KB: mọi chữ Latin phông có (Latin-1, Latin mở rộng, mọi chữ cái tiếng Việt với mọi dấu thanh), dấu câu và ký hiệu tiền tệ của phông, và vòng tròn chấm cùng năm dấu thanh mà các phím dấu của bàn phím tiếng Việt hiện. Các chữ tiếng Việt chỉ thêm khoảng 2 KB.
+- Một atlas MSDF cho chữ WebGL của @solidtv/renderer, vốn không vẽ ký tự nào atlas thiếu. Mỗi atlas lớn hơn atlas trước, nên hàm khởi động chỉ tải atlas mà các ngôn ngữ của ứng dụng cần:
+
+| Atlas | Chứa | Texture và dữ liệu |
+| --- | --- | --- |
+| `Geist-Regular` | ASCII, các dấu câu của bộ kit, vòng tròn và dấu của các phím dấu | 94 KB, 5 KB gzip |
+| `Geist-Regular-latin` | thêm Latin-1 (é ñ ü ß ¿: bàn phím Tây Ban Nha và Đức) | 178 KB, 10 KB gzip |
+| `Geist-Regular-vi` | thêm mọi chữ cái tiếng Việt với mọi dấu thanh, gói tiếng Việt | 295 KB, 20 KB gzip |
+
+`startSolidTV` chọn atlas từ `languages`, các ngôn ngữ ứng dụng hiện: ngôn ngữ lúc bắt đầu và mọi ngôn ngữ có thể chuyển sang, vì renderer chỉ tải atlas của một phông một lần. Bỏ trống thì lấy `<html lang>` của trang. Có tiếng Việt thì tải gói tiếng Việt, có ngôn ngữ khác tiếng Anh thì tải atlas Latin-1, chỉ tiếng Anh thì atlas đầu. `glyphs` chọn thẳng một atlas:
+
+```tsx
+// Ứng dụng tiếng Anh và tiếng Việt: gói tiếng Việt, ngay từ đầu.
+const { render } = await startSolidTV({ languages: ["en", "vi"] });
+// Như trên, bất kể ngôn ngữ.
+await startSolidTV({ glyphs: "vietnamese" });
+```
+
+`startVieStack` không cần cả hai: web font của nó có mọi ký tự. `glyphsFor(languages)` và `atlasFile(glyphs)` từ `@tv-ui/app` cho cùng lựa chọn đó với ứng dụng tự tải phông.
+
+Ứng dụng vẽ phông khác thì truyền phông của mình: `fonts: [{ url: "/fonts/My-Font" }]` (`My-Font.json`, `.png` và `.woff`) cho `startSolidTV`, `fontUrl` cho `startVieStack`, và tên phông trong `typography.fontFamily` của theme. Tệp cùng tên trong `public/fonts` của ứng dụng thắng tệp của bộ kit; `tvApp({ font: false })` không chép tệp nào. `scripts/fonts/build-font.py` dựng các tệp của bộ kit từ bản phát hành của phông.
 
 ## Điện thoại cầm dọc
 

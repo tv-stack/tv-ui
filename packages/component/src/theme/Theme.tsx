@@ -8,7 +8,7 @@ const shared: Omit<ThemeTokens, "colors"> = {
   radius: { sm: 8, md: 12, lg: 20, full: 999 },
   spacing: { xs: 8, sm: 16, md: 24, lg: 40, xl: 64 },
   typography: {
-    fontFamily: "Roboto",
+    fontFamily: "Geist",
     sm: { fontSize: 24, lineHeight: 32 },
     md: { fontSize: 30, lineHeight: 40 },
     lg: { fontSize: 40, lineHeight: 52 },

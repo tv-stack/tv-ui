@@ -177,7 +177,7 @@ import { withKeyIcons } from "@tv-ui/component/keyboard/icons";
 
 ### Vietnamese
 
-`vietnameseLayout` adds the letters ă â đ ê ô ơ ư and the five tone keys (sắc, huyền, hỏi, ngã, nặng). Type a word, then a tone: it goes on the vowel the spelling rules pick (`hoa` + sắc gives `hóa`, `muôn` + sắc gives `muốn`, `qua` + sắc gives `quá`), replaces the word's other tone, and comes off when pressed again, as Telex does. Each tone key shows its mark alone on a dotted circle (◌́ ◌̀ ◌̉ ◌̃ ◌̣: U+25CC and the combining mark), one step of the type scale smaller than the other action keys' text (`toneFontSize` in the look), and says the tone's name ("Sắc tone"). The kit's font has the dotted circle with the marks' anchors on it, and its MSDF atlas places each mark on the circle, so both adapters draw the marks centered above it and the dot below it; with a font of your own, check that it has U+25CC.
+`vietnameseLayout` adds the letters ă â đ ê ô ơ ư and the five tone keys (sắc, huyền, hỏi, ngã, nặng). Type a word, then a tone: it goes on the vowel the spelling rules pick (`hoa` + sắc gives `hóa`, `muôn` + sắc gives `muốn`, `qua` + sắc gives `quá`), replaces the word's other tone, and comes off when pressed again, as Telex does. Each tone key shows its mark alone on a dotted circle (◌́ ◌̀ ◌̉ ◌̃ ◌̣: U+25CC and the combining mark), as large as a letter key's text (`toneFontSize` in the look), and says the tone's name ("Sắc tone"). The kit's font has the dotted circle with the marks' anchors on it, and its MSDF atlas places each mark on the circle, so both adapters draw the marks centered above it and the dot below it; with a font of your own, check that it has U+25CC.
 
 <tv-preview name="component/keyboard/vietnamese"></tv-preview>
 

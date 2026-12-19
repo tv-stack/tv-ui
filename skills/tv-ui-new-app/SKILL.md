@@ -47,6 +47,11 @@ Size a screen from `stage.width` less `sideInset(theme, stage.width)` on each si
 frame `narrowTheme(theme, stage.width, stage.ratio)`, so a phone held upright keeps 16 CSS pixels at its sides and draws its
 text at a phone's own sizes in CSS pixels (`NARROW_TYPE`), with a TV, a desktop and a tablet unchanged (docs `new-app.md#phones-held-upright`).
 
+The font is the kit's, Geist 400: an app that shows Vietnamese (or can switch to it) passes its
+languages to `startSolidTV({ languages: ["en", "vi"] })` (or `glyphs: "vietnamese"`), which loads the
+Vietnamese pack atlas; English alone loads the small one, any other language the Latin-1 one; the
+default is the page's `<html lang>`. `startVieStack`'s woff holds every character (docs `new-app.md#fonts`).
+
 No `public/fonts` (the preset serves and copies `packages/app/fonts`), no `desktop.ts`,
 `scrollbars.ts`, `focus-memory.ts`, `no-server-functions.ts` or `App.tsx` of its own.
 

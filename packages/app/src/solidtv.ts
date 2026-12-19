@@ -23,6 +23,9 @@ import { overlay } from "@tv-ui/adapter-solidtv/overlay";
 import type { Element } from "solid-js";
 import { appRoot, setupBrowser, type BrowserOptions } from "./browser";
 import { hasTouch, startsWithPointer, stage as defaultStage, type Stage } from "./stage";
+import { APP_FONT, atlasFile, glyphsFor, type AppGlyphs } from "./font";
+
+export type { AppGlyphs } from "./font";
 import { globalScope } from "@tv-ui/core";
 
 /** The default extensions, by name: what each one is for is on the `@tv-ui/app` docs page. */
@@ -76,8 +79,9 @@ export interface AppFont {
   family?: string;
   /**
    * The font's files without their extension: `<url>.json` and `<url>.png` (an MSDF atlas, for WebGL)
-   * and `<url>.woff` (for the Canvas2D fallback). Default `fonts/Roboto-Regular` under `root`, which the
-   * Vite preset serves and copies into the build.
+   * and `<url>.woff` (for the Canvas2D fallback). Default the kit's font, Geist 400: `fonts/Geist-Regular.woff`
+   * under `root` and the atlas of {@link SolidTVStartOptions.glyphs} beside it, which the Vite preset
+   * serves and copies into the build.
    */
   url?: string;
 }
@@ -91,6 +95,14 @@ export interface SolidTVStartOptions {
   fonts?: readonly AppFont[];
   /** The URL the app is served from, ending in "/": where the default font is. Default `appRoot()`. */
   root?: string;
+  /**
+   * The languages the app shows: the one it starts in and every one it can switch to (`["en", "vi"]`).
+   * They pick the default font's atlas (`glyphsFor`): the Vietnamese one when one of them is Vietnamese.
+   * Default the page's `<html lang>`.
+   */
+  languages?: string | readonly string[];
+  /** The default font's atlas, whatever the languages: `"vietnamese"` turns the Vietnamese pack on. Default from {@link languages}. */
+  glyphs?: AppGlyphs;
   /** Default extensions to leave out, by name: `off: ["touch", "focusVisible"]`. Their code stays in the bundle. */
   off?: readonly SolidTVDefault[];
   /** Replaces the default extensions: only these apply, so only their code is bundled with what you import. */
@@ -126,10 +138,13 @@ export async function startSolidTV(options: SolidTVStartOptions = {}) {
 
   const root = options.root ?? appRoot();
   const canvas = "getCapabilities" in renderer && renderer.getCapabilities().renderMode === "canvas";
+  // The default font's web font holds every character; its atlas only those the app's languages draw.
+  const atlas = `${root}fonts/${atlasFile(options.glyphs ?? glyphsFor(options.languages ?? document.documentElement.lang))}`;
   for (const font of options.fonts ?? [{}]) {
     const fontFamily = font.family ?? family;
-    const url = font.url ?? `${root}fonts/Roboto-Regular`;
-    if (canvas) await (renderer as { loadFont(kind: "canvas", o: object): Promise<void> }).loadFont("canvas", { fontFamily, fontUrl: `${url}.woff` });
+    const woff = `${font.url ?? `${root}fonts/${APP_FONT}`}.woff`;
+    const url = font.url ?? atlas;
+    if (canvas) await (renderer as { loadFont(kind: "canvas", o: object): Promise<void> }).loadFont("canvas", { fontFamily, fontUrl: woff });
     else await loadFonts([{ type: "msdf", fontFamily, atlasUrl: `${url}.png`, atlasDataUrl: `${url}.json` }]);
   }
 
