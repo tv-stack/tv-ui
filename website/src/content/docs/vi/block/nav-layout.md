@@ -47,7 +47,7 @@ const width = navPageWidth(position(), stage.width);
 | Prop | Kiểu | Mặc định | Mô tả |
 | --- | --- | --- | --- |
 | `position` | `"top" \| "left"` | `"top"` | Chỗ của menu. |
-| `items` | `readonly NavItem[]` | bắt buộc | `{ id, label, icon?, disabled? }` cho mỗi mục. Một `icon` kiểu `NavIcon` (`(p) => <Icon icon={search} color={p.color} size={p.size} />`) vẽ icon vector trước nhãn khi menu ở trên và ở chỗ ký tự khi menu ở bên trái, trên mọi thiết bị dù có font nào. |
+| `items` | `readonly NavItem[]` | bắt buộc | `{ id, label, icon?, disabled? }` cho mỗi mục. Một `icon` kiểu `NavIcon` (`(p) => <Icon icon={search} color={p.color} size={p.size} strokeWidth={p.strokeWidth} />`) vẽ icon vector trước nhãn khi menu ở trên và ở chỗ ký tự khi menu ở bên trái, trên mọi thiết bị dù có font nào. |
 | `active` | `string` | | Mục hiện tại. |
 | `onActivate` | `(id: string) => void` | | Enter trên một mục. |
 | `start` | `Element` | | Logo: trước các tab khi ở trên, phía trên các mục khi ở bên trái. |
@@ -123,6 +123,8 @@ const rail = navRail({
 <tv-preview name="block/nav-layout/fixedBar"></tv-preview>
 
 ```tsx
+import { NavIconButton } from "@tv-ui/block/top-nav";
+
 <NavLayout
   items={[
     { id: "home", label: "Home" },
@@ -133,8 +135,8 @@ const rail = navRail({
   start={<Wordmark />}
   endAt="edge"
   end={[
-    <IconButton icon={search} label="Search" onPress={openSearch} />,
-    <IconButton icon={settings} label="Settings" onPress={openSettings} />,
+    <NavIconButton icon={search} label="Search" onPress={openSearch} />,
+    <NavIconButton icon={settings} label="Settings" onPress={openSettings} />,
   ]}
 >
   <ContentRail autofocus title="Popular" items={popular} x={64} />
@@ -156,11 +158,11 @@ const rail = navRail({
 
 ```tsx
 import { navDrawer } from "@tv-ui/block/nav-layout/drawer";
+import { NavIconButton } from "@tv-ui/block/top-nav";
 
 const drawer = navDrawer({
   menuLabel: "Menu",
   closeLabel: "Close menu",
-  menuButton: (p) => <IconButton icon={menu} {...p} />,
 });
 
 <NavLayout
@@ -170,8 +172,8 @@ const drawer = navDrawer({
   onActivate={showSection}
   start={<Wordmark />}
   end={[
-    <IconButton icon={search} label="Search" onPress={openSearch} />,
-    <IconButton icon={settings} label="Settings" onPress={openSettings} />,
+    <NavIconButton icon={search} label="Search" onPress={openSearch} />,
+    <NavIconButton icon={settings} label="Settings" onPress={openSettings} />,
   ]}
 >
   …
@@ -183,7 +185,9 @@ const drawer = navDrawer({
 - Ngón tay hoặc chuột kéo sang trái, từ bất cứ đâu trên ngăn kéo hay lớp phủ, kéo ngăn kéo theo và làm lớp phủ mờ dần. Thả ra khi đã quá một phần ba chiều rộng, hoặc hất nhanh sang trái, nó đóng với chuyển động thường lệ; nếu không nó trở về chỗ mở. Một cú kéo chủ yếu theo chiều dọc được để cho các list, nên ngăn kéo vẫn cuộn được. Cú kéo là [`pull`](/base/sheet#props) của Sheet base.
 - Với `onStartPress` của NavLayout, chạm vào `start` trên thanh và vào `header` của ngăn kéo sẽ bấm nó (header còn đóng ngăn kéo).
 - Up và Down đi dọc các mục; các phím mũi tên ở lại trong ngăn kéo khi nó mở.
-- `menuButton` vẽ nút theo cách app vẽ các nút khác (nó được trao `label`, `onPress`, `ref`); không có nó thì là icon `menu` của bộ kit trong một ô vuông cao bằng một tab.
+- `menuButton` vẽ nút theo cách app vẽ các nút khác (nó được trao `label`, `onPress`, `ref`); không có nó thì là một [`NavIconButton`](/blocks/top-nav#icon-buttons) với icon `menu` của bộ kit, giống các nút ở `end`.
+- Trên điện thoại, các nút icon của thanh menu là hình vuông 36 pixel CSS (gấp 2,25 lần cỡ chữ menu, `navButtonSide`), canh giữa trong thanh (thanh giữ nguyên chiều cao), cách nhau 8 pixel CSS (`navButtonGap`).
+- `icon` của một mục trong drawer bằng 1,25 lần cỡ chữ của nhãn, nét dày bằng nét chữ của nhãn (`navIconSize`, `navIconStroke`): nó theo cỡ chữ lớn hơn của điện thoại và font của app.
 - `backdrop: Backdrop` vẽ ngăn kéo thành bản làm mờ của trang phía sau; khi GPU không làm được thì là `surface`.
 
 | Tùy chọn | Kiểu | Mặc định | Mô tả |
@@ -192,7 +196,7 @@ const drawer = navDrawer({
 | `closeLabel` | `string` | `"Close menu"` | Nhãn của vùng lớp phủ, chạm vào sẽ đóng ngăn kéo. |
 | `width` | `number` | 80% stage, tối đa 640 | Chiều rộng của ngăn kéo. |
 | `header` | `() => Element` | | Vẽ phía trên các mục: logo. |
-| `menuButton` | `(props: NavMenuButtonProps) => Element` | icon `menu` | Nút menu. |
+| `menuButton` | `(props: NavMenuButtonProps) => Element` | một `NavIconButton` với icon `menu` | Nút menu. |
 | `backdrop` | `(props) => Element` | | `Backdrop`: ngăn kéo kính mờ. |
 
 ## Focus và phím remote

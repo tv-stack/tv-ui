@@ -47,7 +47,7 @@ const width = navPageWidth(position(), stage.width);
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `position` | `"top" \| "left"` | `"top"` | Where the menu sits. |
-| `items` | `readonly NavItem[]` | required | `{ id, label, icon?, disabled? }` per item. A `NavIcon` `icon` (`(p) => <Icon icon={search} color={p.color} size={p.size} />`) draws a vector icon before the label at the top and in the glyph's place on the left, on every device whatever its fonts. |
+| `items` | `readonly NavItem[]` | required | `{ id, label, icon?, disabled? }` per item. A `NavIcon` `icon` (`(p) => <Icon icon={search} color={p.color} size={p.size} strokeWidth={p.strokeWidth} />`) draws a vector icon before the label at the top and in the glyph's place on the left, on every device whatever its fonts. |
 | `active` | `string` | | The current section. |
 | `onActivate` | `(id: string) => void` | | Enter on an item. |
 | `start` | `Element` | | A wordmark: before the tabs at the top, above the items on the left. |
@@ -127,6 +127,8 @@ At the top the bar is fixed by default: it is drawn over the page, which starts 
 <tv-preview name="block/nav-layout/fixedBar"></tv-preview>
 
 ```tsx
+import { NavIconButton } from "@tv-ui/block/top-nav";
+
 <NavLayout
   items={[
     { id: "home", label: "Home" },
@@ -137,8 +139,8 @@ At the top the bar is fixed by default: it is drawn over the page, which starts 
   start={<Wordmark />}
   endAt="edge"
   end={[
-    <IconButton icon={search} label="Search" onPress={openSearch} />,
-    <IconButton icon={settings} label="Settings" onPress={openSettings} />,
+    <NavIconButton icon={search} label="Search" onPress={openSearch} />,
+    <NavIconButton icon={settings} label="Settings" onPress={openSettings} />,
   ]}
 >
   <ContentRail autofocus title="Popular" items={popular} x={64} />
@@ -160,11 +162,11 @@ At the top the bar is fixed by default: it is drawn over the page, which starts 
 
 ```tsx
 import { navDrawer } from "@tv-ui/block/nav-layout/drawer";
+import { NavIconButton } from "@tv-ui/block/top-nav";
 
 const drawer = navDrawer({
   menuLabel: "Menu",
   closeLabel: "Close menu",
-  menuButton: (p) => <IconButton icon={menu} {...p} />,
 });
 
 <NavLayout
@@ -174,8 +176,8 @@ const drawer = navDrawer({
   onActivate={showSection}
   start={<Wordmark />}
   end={[
-    <IconButton icon={search} label="Search" onPress={openSearch} />,
-    <IconButton icon={settings} label="Settings" onPress={openSettings} />,
+    <NavIconButton icon={search} label="Search" onPress={openSearch} />,
+    <NavIconButton icon={settings} label="Settings" onPress={openSettings} />,
   ]}
 >
   …
@@ -187,7 +189,9 @@ const drawer = navDrawer({
 - A finger or the mouse dragging left, from anywhere on the drawer or the scrim, pulls the drawer with it and fades the scrim. Let go past a third of its width, or flung left, it closes on its usual motion; otherwise it eases back open. A mostly vertical drag is left to the lists, so the drawer still scrolls. The pull is the base Sheet's [`pull`](/base/sheet#props).
 - With NavLayout's `onStartPress`, a tap on `start` in the bar and on the drawer's `header` presses it (the header also closes the drawer).
 - Up and Down move along the items; the arrows stay in the drawer while it is open.
-- `menuButton` draws the button the way the app draws its others (it is handed `label`, `onPress`, `ref`); without it the kit's `menu` icon in a square as tall as a tab.
+- `menuButton` draws the button the way the app draws its others (it is handed `label`, `onPress`, `ref`); without it a [`NavIconButton`](/blocks/top-nav#icon-buttons) with the kit's `menu` icon, like the end's.
+- On a phone the bar's icon buttons are 36 CSS pixels square (2.25 times the menu text, `navButtonSide`), centered in the bar, which keeps its height, with 8 CSS pixels between them (`navButtonGap`).
+- An item's `icon` in the drawer is 1.25 times its label's font size, its stroke as thick as the label's letters (`navIconSize`, `navIconStroke`): it follows the phone's larger text and the app's font.
 - `backdrop: Backdrop` draws the drawer as a blur of the page behind it; where the GPU cannot, it is `surface`.
 
 | Option | Type | Default | Description |
@@ -196,7 +200,7 @@ const drawer = navDrawer({
 | `closeLabel` | `string` | `"Close menu"` | The label of the scrim's place, which a tap closes. |
 | `width` | `number` | 80% of the stage, at most 640 | The drawer's width. |
 | `header` | `() => Element` | | Drawn above the items: a wordmark. |
-| `menuButton` | `(props: NavMenuButtonProps) => Element` | the `menu` icon | The menu button. |
+| `menuButton` | `(props: NavMenuButtonProps) => Element` | a `NavIconButton` with the `menu` icon | The menu button. |
 | `backdrop` | `(props) => Element` | | `Backdrop`: a frosted drawer. |
 
 ## Focus and remote keys

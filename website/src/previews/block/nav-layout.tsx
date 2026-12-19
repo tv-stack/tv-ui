@@ -1,10 +1,11 @@
 // Live versions of the examples on docs/block/nav-layout.
 import { createSignal } from "solid-js";
-import { Backdrop, Button, Focusable, Icon, Text, ThemeProvider, focusFill, useFocusVisible, useTheme, useViewport, type Color, type HostNode, type IconData } from "@tv-ui/component";
-import { film, house, menu, search, settings, tv } from "@tv-ui/component/icons";
+import { Backdrop, Button, Icon, Text, ThemeProvider, useTheme, useViewport, type Color, type IconData } from "@tv-ui/component";
+import { film, house, search, settings, tv } from "@tv-ui/component/icons";
 import { navDrawer } from "@tv-ui/block/nav-layout/drawer";
 import { NavLayout, navPageWidth, type NavPosition } from "@tv-ui/block/nav-layout";
 import { NavRailButton, navRail } from "@tv-ui/block/nav-layout/rail";
+import { NavIconButton } from "@tv-ui/block/top-nav";
 import { ContentRail } from "@tv-ui/block/rail";
 import { posters } from "./data";
 
@@ -39,7 +40,7 @@ export const usage = () => {
 };
 
 /** A menu item's vector icon, in the color and size the rail gives it. */
-const iconOf = (icon: IconData) => (p: { color: Color; size: number }) => <Icon icon={icon} color={p.color} size={p.size} />;
+const iconOf = (icon: IconData) => (p: { color: Color; size: number; strokeWidth?: number }) => <Icon icon={icon} color={p.color} size={p.size} strokeWidth={p.strokeWidth} />;
 
 const railSections = [
   { id: "home", label: "Home", icon: iconOf(house) },
@@ -93,25 +94,6 @@ export const railFrosted = () => {
   );
 };
 
-/** A square button with one icon: no fill at rest, the theme's focus fill when focused. */
-const IconButton = (props: { icon: IconData; label: string; onPress?: () => void; ref?: (n: HostNode) => void }) => {
-  const theme = useTheme();
-  const shown = useFocusVisible();
-  const [focused, setFocused] = createSignal(false);
-  const side = theme.typography.md.lineHeight + 2 * theme.spacing.xs;
-  return (
-    <Focusable
-      ref={(n: HostNode) => props.ref?.(n)}
-      label={props.label}
-      onPress={() => props.onPress?.()}
-      onFocusChange={setFocused}
-      style={{ width: side, height: side, direction: "row", justify: "center", align: "center", color: "#00000000", radius: theme.radius.md, $focus: { color: focusFill(theme).fill } }}
-    >
-      <Icon icon={props.icon} size="md" color={focused() && shown() ? focusFill(theme).ink : theme.colors.foreground} />
-    </Focusable>
-  );
-};
-
 const tabs = sections.filter((s) => s.id !== "search");
 
 export const fixedBar = () => {
@@ -126,7 +108,7 @@ export const fixedBar = () => {
       onActivate={setActive}
       endAt="edge"
       start={<Text fontSize={theme.typography.lg.fontSize} color={theme.colors.foreground}>OTT</Text>}
-      end={[<IconButton icon={search} label="Search" />, <IconButton icon={settings} label="Settings" />]}
+      end={[<NavIconButton icon={search} label="Search" />, <NavIconButton icon={settings} label="Settings" />]}
     >
       <ContentRail autofocus title="Popular" items={posters} x={theme.spacing.xl} width={width()} />
       <ContentRail title="New" items={posters} x={theme.spacing.xl} width={width()} />
@@ -135,7 +117,8 @@ export const fixedBar = () => {
   );
 };
 
-const drawer = navDrawer({ menuButton: (p) => <IconButton icon={menu} label={p.label} onPress={p.onPress} ref={(n: HostNode) => p.ref(n)} /> });
+// The default menu button: the kit's NavIconButton with the `menu` icon.
+const drawer = navDrawer();
 
 export const drawerUsage = () => {
   const theme = useTheme();
@@ -150,7 +133,7 @@ export const drawerUsage = () => {
         active={active()}
         onActivate={setActive}
         start={<Text fontSize={theme.typography.lg.fontSize} color={theme.colors.foreground}>OTT</Text>}
-        end={[<IconButton icon={search} label="Search" />, <IconButton icon={settings} label="Settings" />]}
+        end={[<NavIconButton icon={search} label="Search" />, <NavIconButton icon={settings} label="Settings" />]}
       >
         <ContentRail autofocus title="Popular" items={posters} x={theme.spacing.lg} />
         <ContentRail title="New" items={posters} x={theme.spacing.lg} />
