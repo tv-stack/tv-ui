@@ -21,6 +21,7 @@ import {
 } from "@tv-ui/block/hero/parts";
 import { HeroButton } from "@tv-ui/block/hero/button";
 import { heroSlides } from "@tv-ui/block/hero/slides";
+import { heroPortrait, heroPortraitHeight } from "@tv-ui/block/hero/portrait";
 ```
 
 ## Cách dùng
@@ -120,7 +121,9 @@ Các icon là của chính kit, từ `@tv-ui/core/icons` (vẽ bằng ảnh củ
 | --- | --- | --- | --- |
 | `title` | `string` | bắt buộc | Tiêu đề lớn (tối đa hai dòng), trừ khi có `logo`. |
 | `image` | `string` | | URL ảnh nền. Ảnh phủ kín banner và giữ nguyên tỉ lệ, không bao giờ bị kéo giãn: phóng tới khi lấp đầy cả hai chiều rồi cắt phần thừa, ở mọi kích thước stage. |
-| `imagePosition` | `{ x: number; y: number }` | `{ x: 1, y: 0 }` | Phần nào của ảnh nền được giữ lại khi bị cắt: `0` giữ mép trái (trên), `1` mép phải (dưới), `0.5` phần giữa. Mặc định giữ góc trên bên phải, nơi ảnh billboard đặt chủ thể. |
+| `portrait` | `HeroPortraitFeature` | | `heroPortrait()`: trên điện thoại cầm dọc, `portraitImage` và chữ của banner cao nằm ở đáy. Chỉ đọc một lần. |
+| `portraitImage` | `string` | | Với `portrait`, ảnh nền trên banner hẹp (điện thoại cầm dọc): một ảnh dọc, một poster, thay cho `image`; nơi không có nó thì `image` vẫn hiện (xem [Trên điện thoại cầm dọc](#trên-điện-thoại-cầm-dọc)). |
+| `imagePosition` | `{ x: number; y: number }` | `{ x: 1, y: 0 }`, `{ x: 0.5, y: 0 }` trên banner cao có `portrait` | Phần nào của ảnh nền được giữ lại khi bị cắt: `0` giữ mép trái (trên), `1` mép phải (dưới), `0.5` phần giữa. Mặc định giữ góc trên bên phải, nơi ảnh billboard đặt chủ thể. |
 | `imageFit` | `"cover" \| "width"` | `"cover"` | `"cover"` cắt `image` ở các mép banner. `"width"` vẽ trọn ảnh, rộng bằng banner và cao theo đúng tỉ lệ của ảnh, kéo xuống dưới banner, sau hàng kế tiếp (xem [Ảnh nền cao hơn](#ảnh-nền-cao-hơn)). |
 | `backdrop` | `Element` | | Vẽ thay cho `image`, dưới lớp phủ: một trailer tắt tiếng, một [LiveTexture](/components/live-texture) của video. |
 | `header` | `Element` | | Vẽ đè lên phần trên của banner, trên ảnh và một lớp phủ riêng: thanh menu của màn hình, để ảnh nền chạy lên tới dưới nó (xem [Dưới thanh menu](#dưới-thanh-menu)). **Lên** từ nội dung banner đi tới nó, **Xuống** trở lại. |
@@ -143,7 +146,7 @@ Các icon là của chính kit, từ `@tv-ui/core/icons` (vẽ bằng ảnh củ
 | `interval` | `number` | tắt | Chuyển sang slide kế sau mỗi chừng ấy mili giây khi focus không ở trong banner. |
 | `autofocus` | `boolean` | `false` | Các nút nhận focus khi banner được mount. |
 | `width` | `number` | chiều rộng stage | `useViewport()`: 1920 trên TV, bằng cửa sổ với ứng dụng desktop có stage lớn hơn. |
-| `height` | `number` | `640` | |
+| `height` | `number` | `640` | Với `portrait`, banner hẹp cao bằng hoặc hơn chiều rộng đặt chữ trên lớp phủ dâng lên từ đáy (xem [Trên điện thoại cầm dọc](#trên-điện-thoại-cầm-dọc)). |
 | `contentWidth` | `number` | `960`, hoặc chiều rộng banner trừ lề khi hẹp hơn | Chiều rộng cột chữ. Trên stage hẹp (của điện thoại), nó co lại cho vừa. |
 | `bottomFade` | `number` | `0.3` | Phần chiều cao của ảnh nền (của banner, hoặc của ảnh với `imageFit="width"`) mà trên đó ảnh nền mờ dần vào `colors.background` ở đáy, để mép của nó không bao giờ lộ ra trên hàng bên dưới (xem [Mép dưới](#mép-dưới)). `0` thì tắt. |
 
@@ -169,6 +172,29 @@ Với `imageFit="width"`, `image` được vẽ trọn vẹn: rộng bằng bann
   height={860}
 />;
 ```
+
+## Trên điện thoại cầm dọc
+
+Trên điện thoại cầm dọc (banner hẹp: `isNarrow` theo chiều rộng của nó, một stage rộng dưới 1200), một ảnh phim ngang chỉ là một dải mỏng ở đầu màn hình. Hãy bật `portrait={heroPortrait()}` (tùy chọn), cho mỗi slide một ảnh dọc, `portraitImage`, và cho banner một chiều cao dọc, `heroPortraitHeight(width, stageHeight)`: tỉ lệ poster (2:3) theo chiều rộng banner, tối đa 82% chiều cao stage (`HERO_PORTRAIT_SHARE`), để tiêu đề của hàng kế tiếp vẫn lộ ra trên mép dưới màn hình. Đọc chiều cao stage ngay nơi banner vẽ (`useViewport().height`): thanh trình duyệt của điện thoại hiện ra rồi ẩn đi sẽ đổi chiều cao tại chỗ, không có gì phải tạo lại.
+
+```tsx
+import { HeroBanner } from "@tv-ui/block/hero";
+import { heroPortrait, heroPortraitHeight } from "@tv-ui/block/hero/portrait";
+import { isNarrow } from "@tv-ui/core";
+
+const stage = useViewport();
+const phone = () => isNarrow(theme, stage().width);
+
+<HeroBanner
+  title={movie.title}
+  image={movie.still}
+  portraitImage={movie.poster}
+  portrait={heroPortrait()}
+  height={phone() ? heroPortraitHeight(stage().width, stage().height) : 860}
+/>;
+```
+
+Trên banner hẹp, ảnh nền là `portraitImage`, nếu không có thì là `image` (một slide không có poster hiện ảnh phim, được cắt để phủ kín banner). Một banner hẹp cao bằng hoặc hơn chiều rộng giữ trống một phần tư phía trên của ảnh, và đặt chữ, nút, thumbnail và các chấm ở đáy, trên một lớp phủ dâng lên từ màu nền ở alpha 0 tới màu nền ở 90% tại 60% chiều cao rồi giữ nguyên; lớp mờ ở đáy sau đó đưa nó vào `colors.background`, ở cả theme tối lẫn sáng. Ở đó ảnh giữ phần giữa phía trên trong khung nhìn (`imagePosition` vẫn được ưu tiên). Hai quad thay cho hai quad của banner rộng: không phải vẽ thêm gì. Trên TV, desktop hay máy tính bảng, banner vẽ `image` như trước. Với `slides`, poster chuyển mờ giữa các slide giống ảnh phim. Banner không có `portrait` không mang theo chút mã nào của nó.
 
 ## Dưới thanh menu
 

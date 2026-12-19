@@ -13,9 +13,9 @@
 //   block's modules and those of the blocks it is built from (BLOCK_DEPS), and no opt-in Input
 //   module. block-root-hero imports the hero from the package root, to show the root tree-shakes the same.
 //   An opt-in module of a block (pointer-seek, search/keyboard, search/filters, card/shimmer, card/marquee, hero/button,
-//   hero/parts, hero/slides) may appear only in the app named after it (block-player-controls-pointer-seek,
+//   hero/parts, hero/portrait, hero/slides) may appear only in the app named after it (block-player-controls-pointer-seek,
 //   block-search-keyboard, block-search-filters, block-card-shimmer, block-card-marquee, block-hero-button,
-//   block-hero-parts, block-hero-slides), and a
+//   block-hero-parts, block-hero-portrait, block-hero-slides), and a
 //   block's scroll bar only in a block app named <block>-scroll-bar.
 // - plain-tvstack is the plain styled Input on @tv-ui/adapter-tvstack: it holds none of that adapter's
 //   extensions (one opt-in subpath each) and is held to the baseline too. Each tvstack-<name> app adds
@@ -169,13 +169,14 @@ const BLOCK_DEPS = {
   "card-marquee": ["card"],
   "hero-button": ["hero", "card"],
   "hero-parts": ["hero", "card"],
+  "hero-portrait": ["hero", "card"],
   "hero-slides": ["hero", "card"],
   "picture-viewer": ["picture-viewer"],
 };
 // What the opt-in search filters bring: the Tabs (base, styled, core), allowed only in block-search-filters.
 const TABS_CODE = /\/dist\/(tabs|navigation)\/|\/core\/dist\/(tabs|focus-group)\.js$/;
 // Opt-in modules inside a block: absent from every block app but the one named after it.
-const BLOCK_OPT_IN = /\/block\/dist\/(?:player-controls\/(pointer-seek)|search\/(keyboard|filters)|card\/(shimmer|marquee)|hero\/(button|parts|slides)|nav-layout\/(rail|drawer))\//;
+const BLOCK_OPT_IN = /\/block\/dist\/(?:player-controls\/(pointer-seek)|search\/(keyboard|filters)|card\/(shimmer|marquee)|hero\/(button|parts|portrait|slides)|nav-layout\/(rail|drawer))\//;
 // What a block's scroll bar brings (the bar, the adapter's scroll module, the reduced-motion check):
 // allowed only in a block app named <block>-scroll-bar.
 const SCROLL_BAR_CODE = /\/scroll-bar\/|\/adapter-solidtv\/dist\/(scroll|motion|reveal|view)\.js$|\/base\/dist\/motion\//;
