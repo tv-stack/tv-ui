@@ -6856,7 +6856,43 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(b.focused()).toBe("Films");
       cleanup();
     });
-    spec("nav drawer: on a narrow stage the bar's menu button opens the items in a drawer from the left; a tap on an item activates it and closes the drawer, a swipe to the left or a tap on the scrim closes it and presses nothing behind", async () => {
+    spec("nav layout: a click or a tap on the bar's wordmark (onStartPress) presses it, the mouse shows the hand over it, and the remote never stops on it", async () => {
+      const pressed: string[] = [];
+      let logo: HostNode | undefined;
+      const ui = () => (
+        <NavLayout
+          endAt="edge"
+          items={[{ id: "home", label: "Home" }, { id: "films", label: "Films" }]}
+          active="films"
+          start={<Box ref={(n: HostNode) => (logo = n)} width={200} height={50} color="#ff0000ff" />}
+          onStartPress={() => void pressed.push("home")}
+          end={[<Button label="Settings" width={60} height={60} />]}
+        >
+          <Button autofocus label="Play" width={400} height={400} />
+        </NavLayout>
+      );
+      const a = await mount(ui, ["focusScope", "overlay", "touch"]);
+      await a.layout();
+      const host = a.host();
+      const box = host.bounds!(logo!);
+      // The tabs start after it.
+      await a.key("ArrowUp");
+      expect(a.focused()).toBe("Films, current");
+      expect(host.bounds!(host.activeNode!()!).x).toBeGreaterThan(box.x + box.width);
+      await a.key("ArrowLeft");
+      await a.key("ArrowLeft");
+      expect(a.focused()).toBe("Home");
+      await a.mouseMove(box.x + 100, box.y + 25);
+      expect(a.cursor()).toBe("pointer");
+      await a.click(box.x + 100, box.y + 25);
+      expect(pressed).toEqual(["home"]);
+      await a.touchStart(box.x + 50, box.y + 25);
+      await a.touchEnd(box.x + 50, box.y + 25);
+      await a.layout();
+      expect(pressed).toEqual(["home", "home"]);
+      cleanup();
+    });
+    spec("nav drawer: on a narrow stage the bar's menu button opens the items in a drawer from the left; a tap on an item activates it and closes the drawer, a drag to the left pulls it with the finger, past a third of its width (from the drawer or the scrim) closes it, a tap on the scrim closes it, and nothing behind is pressed", async () => {
       const pressed: string[] = [];
       // A theme whose stage of 1920 is narrow, as a phone held upright is.
       const phone = { ...darkTheme, spacing: { ...darkTheme.spacing, lg: 80 } };
@@ -6908,10 +6944,30 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.layout();
       await a.wait(400);
       expect(genres()).toBe(true);
+      // A drag short of a third of its width pulls it with the finger and lets it ease back.
+      await a.key("ArrowDown");
+      const home = host.activeNode!()!;
+      await a.key("ArrowUp");
+      const rest = host.bounds!(home).x;
+      // Slowly: a quick one is a fling, which closes it.
       await a.touchStart(400, 900);
-      await a.touchMove(300, 905);
-      await a.touchMove(150, 910);
-      await a.touchEnd(150, 910);
+      await a.wait(150);
+      await a.touchMove(350, 905);
+      await a.wait(150);
+      await a.touchMove(300, 910);
+      await a.layout();
+      expect(host.bounds!(home).x).toBe(rest - 100);
+      await a.touchEnd(300, 910);
+      await a.layout();
+      await a.wait(600);
+      await a.layout();
+      expect(genres()).toBe(true);
+      expect(host.bounds!(home).x).toBe(rest);
+      // Past a third (200 of 600), from the scrim, it closes, and presses nothing.
+      await a.touchStart(1500, 900);
+      await a.touchMove(1400, 905);
+      await a.touchMove(1250, 910);
+      await a.touchEnd(1250, 910);
       await a.layout();
       await a.wait(400);
       expect(genres()).toBe(false);

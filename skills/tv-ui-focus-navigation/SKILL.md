@@ -567,12 +567,18 @@ focuses the page's List, which lands where the focus was. The page starts with a
 (`topNavHeight(theme)`), marked `skipFocus` (`{...({ skipFocus: true } as object)}`) so @solidtv/solid's arrows
 pass it, and the bar's height is added to the start of `scrollMargin`. The bar's fill (`colors.background`, or
 NavLayout's `backdrop`) shows once the page's `listState` offset is above 0, heard through `onScroll`.
-`endAt="edge"` puts `end` in a list of its own at the bar's right edge: one List of the bar's width holds the
-wordmark (`skipFocus`), the tabs' List, a `grow` box (`skipFocus`) and the end's List; a List's own `grow` and
-`justify` are not honored by every adapter, a Box's `grow` is. `drawer={navDrawer()}`
+`endAt="edge"` puts `end` in a list of its own at the bar's right edge: the wordmark sits before one List
+(its width the bar's less the wordmark's, measured by `onLayout`) that holds the tabs' List, a `grow` box
+(`skipFocus`) and the end's List; a List's own `grow` and `justify` are not honored by every adapter, a Box's
+`grow` is. The wordmark is outside every List, so with `onStartPress` it is a pointer-only press (a clear
+`Focusable`, `CLEAR_PRESS`) the remote never reaches. `drawer={navDrawer()}`
 (`@tv-ui/block/nav-layout/drawer`) swaps the bar on a narrow stage (`isNarrow`) for `start`, `end` and a menu
-button, and puts the items in the styled `Sheet` from the left: its rows and its empty space take their own
-presses (`onPointerDown` true), so a tap that does not move presses a row and a swipe of 64 px to the left
-closes it; the Sheet's Back and press outside close it too. A taken press makes the browser's click after it
-ignored for a moment under adapter-solidtv (`suppressClick`), so a spec taps again only after a key. Specs:
+button, and puts the items in the styled `Sheet` from the left. The Sheet spans the stage: the drawer on its
+left, a clear `Focusable` over the scrim's place (a tap closes); its rows, its empty space and that place take
+their own presses (`onPointerDown` true), so a tap that does not move presses a row, and a mostly horizontal
+drag pulls the drawer through the base Sheet's `pull` (`by`, `held`, `back`, `across`: the panel follows at
+once and the scrim fades; let go past a third of its width or flung at 0.5 px/ms it closes, else eases back).
+A drag reads stage points (the event's point plus `bounds(node)`), since an adapter gives a node its points in
+its own box, which the drag moves. Back closes it too. Under adapter-solidtv a new press clears the
+`suppressClick` a taken press set, so a tap right after one is pressed. Specs:
 "nav layout: …" and "nav drawer: …" in `test/features.tsx`.

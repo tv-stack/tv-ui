@@ -26,6 +26,13 @@ export interface NavLayoutProps {
    * (`"edge"`). On the left it is ignored. Default `"tabs"`.
    */
   endAt?: "tabs" | "edge";
+  /**
+   * A click or a tap on `start` at the top, and on the drawer's `header` on a phone, which also closes
+   * the drawer (a logo that leads home). The remote never stops on it. Read once.
+   */
+  onStartPress?: () => void;
+  /** What a screen reader says for `start` when it presses. Default `"Home"`. */
+  startLabel?: string;
   /** The menu's list, for a screen that needs to know whether the focus is in the menu. */
   navRef?: (node: HostNode) => void;
   /** Space between the page's rows. Default `spacing.md`. */
@@ -107,6 +114,10 @@ export interface NavDrawerSlot {
   start?: Element;
   /** NavLayout's `end`: focusables before the menu button (a search and a settings button). */
   end?: Element;
+  /** NavLayout's `onStartPress`: a click or a tap on `start` and on the drawer's header. */
+  onStartPress?: () => void;
+  /** NavLayout's `startLabel`. */
+  startLabel?: string;
   /** Gets the bar's List (NavLayout's `navRef`). */
   navRef: (node: HostNode) => void;
   /** The bar's size: the stage's width, a `TopNav`'s height. */
@@ -208,7 +219,7 @@ export function NavLayout(props: NavLayoutProps) {
     <Show
       when={drawn()}
       fallback={
-        <TopNav ref={navRef} items={props.items} active={props.active} onActivate={props.onActivate} start={props.start} end={props.end} endAt={props.endAt} barRef={(n: HostNode) => (barList = n)} />
+        <TopNav ref={navRef} items={props.items} active={props.active} onActivate={props.onActivate} start={props.start} end={props.end} endAt={props.endAt} onStartPress={props.onStartPress} startLabel={props.startLabel} barRef={(n: HostNode) => (barList = n)} />
       }
     >
       {props.drawer!({
@@ -221,6 +232,10 @@ export function NavLayout(props: NavLayoutProps) {
         onActivate: (id) => props.onActivate?.(id),
         get start() {
           return props.start;
+        },
+        onStartPress: props.onStartPress,
+        get startLabel() {
+          return props.startLabel;
         },
         get end() {
           return props.end;

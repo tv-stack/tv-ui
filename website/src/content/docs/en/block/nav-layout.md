@@ -60,6 +60,8 @@ const width = navPageWidth(position(), stage.width);
 | `fixed` | `boolean` | `true` | At the top: the bar stays at the top of the screen while the page scrolls under it. `false`: it is the page's first row and scrolls away. See [Fixed bar](#fixed-bar). |
 | `backdrop` | `(props: NavBarBackdropProps) => Element` | | The fixed bar's fill once the page has left its top: `Backdrop` for a frosted bar. Default a `colors.background` fill. |
 | `endAt` | `"tabs" \| "edge"` | `"tabs"` | At the top, where `end` sits: right after the tabs, or against the bar's right edge. |
+| `onStartPress` | `() => void` | | A click or a tap on `start` at the top (a logo that leads home), and on the drawer's `header`, which also closes the drawer. The remote never stops on it; the mouse shows the hand over it. Read once. |
+| `startLabel` | `string` | `"Home"` | What a screen reader says for `start` when `onStartPress` is set. |
 | `drawer` | `NavDrawerFeature` | | At the top on a narrow stage (a phone held upright): `navDrawer()`, the items in a drawer from the left behind a menu button. See [Drawer on a phone](#drawer-on-a-phone). |
 | `children` | `Element` | | The page's rows. |
 | `first` | `(bar: Element \| undefined) => Element` | | The page's first row, handed the bar to draw over itself: a [HeroBanner](/blocks/hero)'s `header`, so its picture runs up under the menu. On the left the menu is not in the page, and it is handed `undefined`. |
@@ -181,7 +183,9 @@ const drawer = navDrawer({
 ```
 
 - The menu button opens the drawer: the styled [Sheet](/components/sheet) from the left (`side="left"`, the theme's `motion.sheet`, its scrim), with the items as rows (an item's `icon` before its label), the current one in `colors.secondary`, the focus on it, the focused one in the theme's focus fill (no ring, no scale).
-- A tap or OK on an item calls `onActivate` and closes the drawer. A tap on the scrim, a swipe to the left over the drawer, Back and Escape close it and give the focus back to the menu button; the tap on the scrim presses nothing behind it.
+- A tap or OK on an item calls `onActivate` and closes the drawer. A tap on the scrim, Back and Escape close it and give the focus back to the menu button; the tap on the scrim presses nothing behind it.
+- A finger or the mouse dragging left, from anywhere on the drawer or the scrim, pulls the drawer with it and fades the scrim. Let go past a third of its width, or flung left, it closes on its usual motion; otherwise it eases back open. A mostly vertical drag is left to the lists, so the drawer still scrolls. The pull is the base Sheet's [`pull`](/base/sheet#props).
+- With NavLayout's `onStartPress`, a tap on `start` in the bar and on the drawer's `header` presses it (the header also closes the drawer).
 - Up and Down move along the items; the arrows stay in the drawer while it is open.
 - `menuButton` draws the button the way the app draws its others (it is handed `label`, `onPress`, `ref`); without it the kit's `menu` icon in a square as tall as a tab.
 - `backdrop: Backdrop` draws the drawer as a blur of the page behind it; where the GPU cannot, it is `surface`.
@@ -189,7 +193,7 @@ const drawer = navDrawer({
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
 | `menuLabel` | `string` | `"Menu"` | The menu button's label. A getter follows a language switch. |
-| `closeLabel` | `string` | `"Close menu"` | The label of the drawer's empty space. |
+| `closeLabel` | `string` | `"Close menu"` | The label of the scrim's place, which a tap closes. |
 | `width` | `number` | 80% of the stage, at most 640 | The drawer's width. |
 | `header` | `() => Element` | | Drawn above the items: a wordmark. |
 | `menuButton` | `(props: NavMenuButtonProps) => Element` | the `menu` icon | The menu button. |
@@ -204,7 +208,7 @@ const drawer = navDrawer({
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, the menu's items and the page's rows take hover and clicks as they do alone; the wheel and the app's default scroll bar scroll the page. Over the fixed bar a click or a tap presses the bar's control, never the row under it. With `drawer`, a tap on the menu button opens the drawer, a tap on an item chooses it, and a tap on the scrim or a swipe to the left closes it. With `rail`, the toggle opens and closes the rail, the scrim over the page closes it (and presses nothing behind), and its rows show the hover ring, the press fade and the pointer cursor.
+With [`usePointer`](/base/pointer) running, the menu's items and the page's rows take hover and clicks as they do alone; the wheel and the app's default scroll bar scroll the page. Over the fixed bar a click or a tap presses the bar's control, never the row under it. With `drawer`, a tap on the menu button opens the drawer, a tap on an item chooses it, and a tap on the scrim closes it; a drag to the left pulls it and, past a third of its width or flung, closes it. With `onStartPress`, a click or a tap on `start` (and on the drawer's `header`) presses it, with the hand cursor over it. With `rail`, the toggle opens and closes the rail, the scrim over the page closes it (and presses nothing behind), and its rows show the hover ring, the press fade and the pointer cursor.
 
 ## Accessibility
 

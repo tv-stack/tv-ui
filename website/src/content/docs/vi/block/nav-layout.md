@@ -60,6 +60,8 @@ const width = navPageWidth(position(), stage.width);
 | `fixed` | `boolean` | `true` | Ở trên: thanh menu đứng yên ở đỉnh màn hình khi trang cuộn bên dưới. `false`: nó là hàng đầu của trang và cuộn đi. Xem [Thanh cố định](#thanh-cố-định). |
 | `backdrop` | `(props: NavBarBackdropProps) => Element` | | Nền của thanh cố định khi trang đã rời đỉnh: `Backdrop` cho thanh kính mờ. Mặc định là nền `colors.background`. |
 | `endAt` | `"tabs" \| "edge"` | `"tabs"` | Ở trên, chỗ của `end`: ngay sau các tab, hoặc sát mép phải của thanh. |
+| `onStartPress` | `() => void` | | Click hoặc chạm vào `start` ở trên (logo dẫn về trang chủ), và vào `header` của ngăn kéo, cú chạm đó cũng đóng ngăn kéo. Remote không bao giờ dừng ở đó; chuột hiện con trỏ dạng tay. Chỉ đọc một lần. |
+| `startLabel` | `string` | `"Home"` | Điều trình đọc màn hình nói cho `start` khi có `onStartPress`. |
 | `drawer` | `NavDrawerFeature` | | Ở trên trên một stage hẹp (điện thoại cầm dọc): `navDrawer()`, các mục nằm trong một ngăn kéo trượt từ bên trái sau một nút menu. Xem [Ngăn kéo trên điện thoại](#ngăn-kéo-trên-điện-thoại). |
 | `children` | `Element` | | Các hàng của trang. |
 | `first` | `(bar: Element \| undefined) => Element` | | Hàng đầu tiên của trang, được trao thanh menu để tự vẽ đè lên mình: `header` của một [HeroBanner](/blocks/hero), để ảnh của nó chạy lên tới dưới menu. Khi menu ở bên trái, nó không nằm trong trang, và hàng này được trao `undefined`. |
@@ -177,7 +179,9 @@ const drawer = navDrawer({
 ```
 
 - Nút menu mở ngăn kéo: [Sheet](/components/sheet) có style từ bên trái (`side="left"`, `motion.sheet` của theme, lớp phủ của nó), các mục là các hàng (`icon` của mục trước nhãn), mục hiện tại màu `colors.secondary` và có focus, mục có focus màu focus của theme (không viền, không phóng to).
-- Chạm hoặc OK trên một mục gọi `onActivate` và đóng ngăn kéo. Chạm vào lớp phủ, vuốt sang trái trên ngăn kéo, Back và Escape đóng nó và trả focus về nút menu; cú chạm vào lớp phủ không bấm gì phía sau.
+- Chạm hoặc OK trên một mục gọi `onActivate` và đóng ngăn kéo. Chạm vào lớp phủ, Back và Escape đóng nó và trả focus về nút menu; cú chạm vào lớp phủ không bấm gì phía sau.
+- Ngón tay hoặc chuột kéo sang trái, từ bất cứ đâu trên ngăn kéo hay lớp phủ, kéo ngăn kéo theo và làm lớp phủ mờ dần. Thả ra khi đã quá một phần ba chiều rộng, hoặc hất nhanh sang trái, nó đóng với chuyển động thường lệ; nếu không nó trở về chỗ mở. Một cú kéo chủ yếu theo chiều dọc được để cho các list, nên ngăn kéo vẫn cuộn được. Cú kéo là [`pull`](/base/sheet#props) của Sheet base.
+- Với `onStartPress` của NavLayout, chạm vào `start` trên thanh và vào `header` của ngăn kéo sẽ bấm nó (header còn đóng ngăn kéo).
 - Up và Down đi dọc các mục; các phím mũi tên ở lại trong ngăn kéo khi nó mở.
 - `menuButton` vẽ nút theo cách app vẽ các nút khác (nó được trao `label`, `onPress`, `ref`); không có nó thì là icon `menu` của bộ kit trong một ô vuông cao bằng một tab.
 - `backdrop: Backdrop` vẽ ngăn kéo thành bản làm mờ của trang phía sau; khi GPU không làm được thì là `surface`.
@@ -185,7 +189,7 @@ const drawer = navDrawer({
 | Tùy chọn | Kiểu | Mặc định | Mô tả |
 | --- | --- | --- | --- |
 | `menuLabel` | `string` | `"Menu"` | Nhãn của nút menu. Một getter theo kịp việc đổi ngôn ngữ. |
-| `closeLabel` | `string` | `"Close menu"` | Nhãn của phần trống trong ngăn kéo. |
+| `closeLabel` | `string` | `"Close menu"` | Nhãn của vùng lớp phủ, chạm vào sẽ đóng ngăn kéo. |
 | `width` | `number` | 80% stage, tối đa 640 | Chiều rộng của ngăn kéo. |
 | `header` | `() => Element` | | Vẽ phía trên các mục: logo. |
 | `menuButton` | `(props: NavMenuButtonProps) => Element` | icon `menu` | Nút menu. |
@@ -200,7 +204,7 @@ const drawer = navDrawer({
 
 ## Chuột và con trỏ
 
-Khi [`usePointer`](/base/pointer) chạy, các mục của menu và các hàng của trang nhận hover và click như khi đứng riêng; con lăn và thanh cuộn mặc định của app cuộn trang. Trên thanh cố định, click hoặc chạm bấm vào phần tử của thanh, không bao giờ vào hàng bên dưới. Với `drawer`, chạm vào nút menu mở ngăn kéo, chạm vào một mục chọn mục đó, và chạm vào lớp phủ hoặc vuốt sang trái đóng nó. Với `rail`, nút thu/mở mở và đóng rail, lớp phủ trên trang đóng rail (và không bấm gì phía sau), và các hàng của rail có viền hover, hiệu ứng bấm và con trỏ dạng tay.
+Khi [`usePointer`](/base/pointer) chạy, các mục của menu và các hàng của trang nhận hover và click như khi đứng riêng; con lăn và thanh cuộn mặc định của app cuộn trang. Trên thanh cố định, click hoặc chạm bấm vào phần tử của thanh, không bao giờ vào hàng bên dưới. Với `drawer`, chạm vào nút menu mở ngăn kéo, chạm vào một mục chọn mục đó, và chạm vào lớp phủ đóng nó; kéo sang trái kéo ngăn kéo theo và, quá một phần ba chiều rộng hoặc hất nhanh, đóng nó. Với `onStartPress`, click hoặc chạm vào `start` (và `header` của ngăn kéo) bấm nó, con trỏ dạng tay hiện trên đó. Với `rail`, nút thu/mở mở và đóng rail, lớp phủ trên trang đóng rail (và không bấm gì phía sau), và các hàng của rail có viền hover, hiệu ứng bấm và con trỏ dạng tay.
 
 ## Trợ năng
 

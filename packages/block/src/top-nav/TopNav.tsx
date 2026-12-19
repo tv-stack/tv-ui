@@ -1,7 +1,7 @@
-import { For, Show, createMemo, omit, type Element } from "solid-js";
+import { For, Show, createMemo, createSignal, omit, untrack, type Element } from "solid-js";
 import { isNarrow, sideInset } from "@tv-ui/core";
-import { Box, Focusable, List, Text, useTheme, useViewport, type HostNode, type ListProps, type OmitProps, type ThemeTokens } from "@tv-ui/component";
-import { lineOf, rowStyle, textOf, useRowFocus } from "../shared/style";
+import { Box, Focusable, List, Text, useTheme, useViewport, type HostLayout, type HostNode, type ListProps, type OmitProps, type ThemeTokens } from "@tv-ui/component";
+import { CLEAR_PRESS, lineOf, rowStyle, textOf, useRowFocus } from "../shared/style";
 import { navIcon, type NavItem } from "../shared/nav";
 
 export type { NavIcon, NavItem } from "../shared/nav";
@@ -14,7 +14,7 @@ export interface TopNavProps extends OmitProps<ListProps, "children" | "orientat
   onActivate?: (id: string) => void;
   /** Switches section as soon as a tab takes focus, without Enter. Default `false`. */
   activateOnFocus?: boolean;
-  /** Drawn at the start of the bar, before the tabs: a wordmark, a title. Not focusable. */
+  /** Drawn at the start of the bar, before the tabs: a wordmark, a title. Not focusable: the remote never stops on it. */
   start?: Element;
   /** Drawn at the end of the bar, after the tabs: put focusables here (a profile button) and they join the row. */
   end?: Element;
@@ -31,6 +31,13 @@ export interface TopNavProps extends OmitProps<ListProps, "children" | "orientat
    * focusing it lands on the current tab, or on the end when no tab is current.
    */
   barRef?: (node: HostNode) => void;
+  /**
+   * A click or a tap on `start` (a logo that leads home). The remote never stops on it: it is outside
+   * the bar's lists. The mouse shows the pointer over it. Read once.
+   */
+  onStartPress?: () => void;
+  /** What a screen reader says for `start` when it presses (`onStartPress`). Default `"Home"`. */
+  startLabel?: string;
   /** Default: The stage's width (`useViewport`): 1920 on a TV. */
   width?: number;
 }
@@ -47,7 +54,7 @@ export const topNavHeight = (theme: ThemeTokens): number => lineOf(theme, "md") 
 export function TopNav(props: TopNavProps) {
   const theme = useTheme();
   const viewport = useViewport();
-  const rest = omit(props, "items", "active", "onActivate", "activateOnFocus", "start", "end", "endAt", "width", "ref", "barRef");
+  const rest = omit(props, "items", "active", "onActivate", "activateOnFocus", "start", "end", "endAt", "width", "ref", "barRef", "onStartPress", "startLabel");
   const setRef = (n: HostNode) => {
     const r = props.ref;
     if (typeof r === "function") r(n);
@@ -100,24 +107,43 @@ export function TopNav(props: TopNavProps) {
   );
   // Not a stop for the arrows (`skipFocus` under @solidtv/solid).
   const skip = { skipFocus: true } as object;
+  // The wordmark, pressed by a click or a tap when it leads somewhere; outside every list, so no key reaches it.
+  const onStart = untrack(() => props.onStartPress);
+  const [startWidth, setStartWidth] = createSignal(0, { ownedWrite: true });
+  const startPart = () => (
+    <Box direction="row" align="center" height={tabHeight} onLayout={(l: HostLayout) => setStartWidth(l.width)}>
+      {onStart ? (
+        <Focusable direction="row" align="center" height={tabHeight} label={props.startLabel ?? "Home"} onPress={() => onStart()} style={CLEAR_PRESS} {...skip}>
+          {start()}
+        </Focusable>
+      ) : (
+        start()
+      )}
+    </Box>
+  );
   return (
     <Show
       when={props.endAt === "edge"}
       fallback={
         <Box direction="row" align="center" gap={gap()} width={width()} height={topNavHeight(theme)} padding={[0, inset()]}>
-          <Show when={start()}>{start()}</Show>
+          <Show when={start()}>{startPart()}</Show>
           {tabs(props.end)}
         </Box>
       }
     >
       {/* The end at the edge: one row of the bar's width, the wordmark, the tabs, a box that takes the room between, and the end's own list. Right from the last tab goes on to it. */}
-      <Box width={width()} height={topNavHeight(theme)} padding={[0, inset()]} direction="row" align="center">
-        <List ref={(n: HostNode) => props.barRef?.(n)} orientation="horizontal" width={width() - 2 * inset()} height={tabHeight} align="center" gap={gap()} selected={(start() ? 1 : 0) + (current() ? 0 : 2)} scroll="none">
-          <Show when={start()}>
-            <Box direction="row" align="center" height={tabHeight} {...skip}>
-              {start()}
-            </Box>
-          </Show>
+      <Box width={width()} height={topNavHeight(theme)} padding={[0, inset()]} direction="row" align="center" gap={gap()}>
+        <Show when={start()}>{startPart()}</Show>
+        <List
+          ref={(n: HostNode) => props.barRef?.(n)}
+          orientation="horizontal"
+          width={width() - 2 * inset() - (start() ? startWidth() + gap() : 0)}
+          height={tabHeight}
+          align="center"
+          gap={gap()}
+          selected={current() ? 0 : 2}
+          scroll="none"
+        >
           {tabs()}
           <Box grow={1} height={tabHeight} {...skip} />
           <List orientation="horizontal" gap={theme.spacing.xs} height={tabHeight}>

@@ -157,3 +157,20 @@ test("NavLayout top, endAt edge: with no tab current, Up from the page lands on 
   host.key("left");
   expect(host.focused()!.label).toBe("Home");
 });
+
+test("NavLayout top: with onStartPress the wordmark presses on a click, and the remote never stops on it", async () => {
+  const home = vi.fn();
+  const { root, host } = await mount(() => (
+    <NavLayout items={items} active="home" endAt="edge" start={<Button label="Logo">L</Button>} onStartPress={home} end={<Button label="Settings">⚙</Button>}>
+      <Button autofocus>Play</Button>
+    </NavLayout>
+  ));
+  await Promise.resolve();
+  host.key("up");
+  expect(host.focused()!.label).toBe("Home, current");
+  host.key("left");
+  expect(host.focused()!.label).toBe("Home, current");
+  // Its default label; the tab is "Home, current".
+  root.find((n) => n.kind === "focusable" && n.props.label === "Home")!.click();
+  expect(home).toHaveBeenCalledTimes(1);
+});

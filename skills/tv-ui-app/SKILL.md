@@ -192,7 +192,9 @@ scrim when open, no layout shift) pass `rail={navRail()}` from `@tv-ui/block/nav
 `NavRailButton` in `end`. At the top the bar stays fixed while the page scrolls (`fixed`, default `true`);
 `endAt="edge"` puts `end` (icon buttons) at the bar's right edge, and `drawer={navDrawer()}` from
 `@tv-ui/block/nav-layout/drawer` puts the items in a drawer from the left behind a menu button on a phone held
-upright. Read the block's docs page for its props and keys. Call
+upright (a finger or the mouse drags it closed). `onStartPress` makes the logo in `start` (and the drawer's
+`header`) a click or a tap that goes home; the remote never stops on it. Read the block's docs page for its props
+and keys. Call
 `push(paths.x(...))` from `onSelect` and `onPress`, and pass `back` to a block's `onBack`.
 
 Layout follows the stage's size, never a fixed 1920x1080: on a desktop the stage grows with a wide
