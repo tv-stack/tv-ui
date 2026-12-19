@@ -111,7 +111,7 @@ export function EpisodeList(props: EpisodeListProps) {
                   progress: episode.progress,
                 }}
                 label={[`Episode ${episode.number}`, episode.title, episode.duration, episode.description].filter(Boolean).join(", ")}
-                onPress={() => props.onSelect?.(episode, current()!)}
+                onPress={props.onSelect ? () => props.onSelect?.(episode, current()!) : undefined}
               />
             )}
           </For>
