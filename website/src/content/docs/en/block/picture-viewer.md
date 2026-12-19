@@ -60,7 +60,7 @@ Put it in a full-screen `Layer` (from `@tv-ui/base`) with a `trap` and an `onBac
 | `onClose` | `() => void` | | The close button (shown to a finger and the mouse). Without it there is no button. |
 | `closeLabel` | `string` | `"Close"` | What the close button announces. |
 | `counter` | `(n, total) => string` | `"1 / 40"` | The counter before the hint. |
-| `hints` | `ViewerHints` | | The hint's texts: `keys` (`"previous / next"`, after the arrows' icons), `close` (`"Back close"`), `touch`, `mouse`. |
+| `hints` | `ViewerHints` | | The hint's texts: `keys` (`"previous / next"`, after the arrows' icons), `close` (`"Back close"`), `touch`, `mouse`. A finger's or the mouse's hint, after the counter, wraps at the stage's width less its insets, each line centred, and the picture leaves room for every line: a long text in another language stays on a phone held upright. |
 | `defaultInput` | `"keys" \| "touch" \| "mouse"` | `"keys"` while the focus look shows, else `"mouse"` | What the hint and the close button start for; a press or a key changes it. |
 | `maxZoom` | `number` | `4` | The most a picture zooms. |
 | `inset` | `number` | the side inset | Room on every side of a picture at rest (`sideInset`: 64 on a 1920 stage, less on a phone). |

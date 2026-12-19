@@ -60,7 +60,7 @@ const [index, setIndex] = createSignal(0);
 | `onClose` | `() => void` | | Nút đóng (hiện cho ngón tay và chuột). Không có nó thì không có nút. |
 | `closeLabel` | `string` | `"Close"` | Điều nút đóng đọc lên. |
 | `counter` | `(n, total) => string` | `"1 / 40"` | Bộ đếm trước dòng gợi ý. |
-| `hints` | `ViewerHints` | | Các chữ của dòng gợi ý: `keys` (`"previous / next"`, sau icon hai mũi tên), `close` (`"Back close"`), `touch`, `mouse`. |
+| `hints` | `ViewerHints` | | Các chữ của dòng gợi ý: `keys` (`"previous / next"`, sau icon hai mũi tên), `close` (`"Back close"`), `touch`, `mouse`. Gợi ý cho ngón tay và chuột, sau bộ đếm, xuống dòng ở bề ngang của stage trừ hai lề, mỗi dòng canh giữa, và ảnh chừa chỗ cho mọi dòng: một câu dài bằng ngôn ngữ khác vẫn nằm trong màn hình một điện thoại cầm dọc. |
 | `defaultInput` | `"keys" \| "touch" \| "mouse"` | `"keys"` khi viền focus đang hiện, không thì `"mouse"` | Dòng gợi ý và nút đóng bắt đầu cho kiểu nhập nào; một cú nhấn hay một phím đổi nó. |
 | `maxZoom` | `number` | `4` | Mức phóng lớn nhất. |
 | `inset` | `number` | lề hai bên | Khoảng trống quanh một ảnh khi đứng yên (`sideInset`: 64 trên stage 1920, ít hơn trên điện thoại). |

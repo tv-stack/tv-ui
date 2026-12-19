@@ -25,6 +25,7 @@ import {
   swipeTurn,
   wheelZoom,
   withAlpha,
+  wrapText,
   zoomAbout,
   type ZoomPan,
 } from "@tv-ui/core";
@@ -39,6 +40,7 @@ import {
   useAnnounce,
   useFocusVisible,
   useHost,
+  useMeasureText,
   useReducedMotion,
   useTheme,
   useViewport,
@@ -172,7 +174,9 @@ export function PictureViewer(props: PictureViewerProps): Element {
   const inset = () => props.inset ?? sideInset(theme, W());
   const text = textOf(theme, "sm", () => theme.colors.mutedForeground);
   const line = () => theme.typography.sm.lineHeight;
-  const room = () => ({ width: W() - 2 * inset(), height: H() - 2 * inset() - line() - theme.spacing.md });
+  const measure = useMeasureText();
+  const hintHeight = () => Math.max(1, hintLines().length) * line();
+  const room = () => ({ width: W() - 2 * inset(), height: H() - 2 * inset() - hintHeight() - theme.spacing.md });
   const rest = () => ({ x: W() / 2, y: inset() + room().height / 2 });
   const maxZoom = () => props.maxZoom ?? ZOOM_MAX;
   const count = () => props.pictures.length;
@@ -183,8 +187,22 @@ export function PictureViewer(props: PictureViewerProps): Element {
 
   const [own, setOwn] = createSignal(untrack(() => props.defaultIndex ?? 0));
   const index = () => Math.max(0, Math.min(count() - 1, props.index ?? own()));
-  const [pose, setPose] = createSignal<Pose>({ scale: 1, ...untrack(rest), dx: 0 });
   const [input, setInput] = createSignal<ViewerInput>(untrack(() => props.defaultInput ?? (focusShown() ? "keys" : "mouse")));
+  const counterText = () => (props.counter ?? ((n: number, total: number) => `${n} / ${total}`))(index() + 1, count());
+  const hint = () => {
+    const h = props.hints ?? {};
+    const mode = input();
+    if (mode === "touch") return h.touch ?? "Swipe for previous / next, pinch to zoom";
+    if (mode === "mouse") return h.mouse ?? "Drag for previous / next, double-click to zoom";
+    return `${h.keys ?? "previous / next"}  ·  ${h.close ?? "Back close"}`;
+  };
+  // The hint for a finger and the mouse, after the counter: wrapped at the stage's width less its
+  // insets (a long one in another language, on a phone held upright), each line centred. The keys'
+  // hint, with its icons, is one row.
+  const hintLines = createMemo(() =>
+    input() === "keys" ? [] : wrapText(`${counterText()} · ${hint()}`, W() - 2 * inset(), (s) => measure(s, { fontFamily: text.fontFamily, fontSize: text.fontSize })),
+  );
+  const [pose, setPose] = createSignal<Pose>({ scale: 1, ...untrack(rest), dx: 0 });
 
   const atRest = (): Pose => ({ scale: 1, ...rest(), dx: 0 });
   const clampPose = (p: Pose, scale = Math.min(maxZoom(), Math.max(ZOOM_MIN, p.scale)), about = rest()): Pose => {
@@ -480,6 +498,17 @@ export function PictureViewer(props: PictureViewerProps): Element {
     });
   };
 
+  // A hint that takes another line (another input, another text) moves the pictures' room: a picture
+  // at rest follows it.
+  createEffect(
+    hintHeight,
+    () => {
+      const p = pose();
+      if (!pointers.length && !stopMotion && p.scale === ZOOM_MIN && p.dx === 0) setPose(atRest());
+    },
+    { defer: true },
+  );
+
   const scale = createMemo(() => pose().scale);
   createEffect(scale, (z) => {
     props.onZoomChange?.(z);
@@ -498,17 +527,9 @@ export function PictureViewer(props: PictureViewerProps): Element {
   // Each turn is said, as the focus does not move.
   const announce = useAnnounce();
   createEffect(index, () => announce(label()), { defer: true });
-  const counterText = () => (props.counter ?? ((n: number, total: number) => `${n} / ${total}`))(index() + 1, count());
   const label = () => {
     const own = props.pictures[index()]?.label;
     return own ? `${counterText()}, ${own}` : counterText();
-  };
-  const hint = () => {
-    const h = props.hints ?? {};
-    const mode = input();
-    if (mode === "touch") return h.touch ?? "Swipe for previous / next, pinch to zoom";
-    if (mode === "mouse") return h.mouse ?? "Drag for previous / next, double-click to zoom";
-    return `${h.keys ?? "previous / next"}  ·  ${h.close ?? "Back close"}`;
   };
   const rest$ = omit(props, "pictures", "index", "defaultIndex", "onIndexChange", "onZoomChange", "onClose", "closeLabel", "counter", "hints", "defaultInput", "width", "height", "inset", "maxZoom", "autofocus");
   const iconSize = () => Math.round(theme.typography.sm.fontSize * 1.1);
@@ -547,15 +568,24 @@ export function PictureViewer(props: PictureViewerProps): Element {
           }}
         </For>
       </Box>
-      <Box direction="row" justify="center" align="center" gap={theme.spacing.xs} x={inset()} y={H() - inset() - line()} width={W() - 2 * inset()} height={line()}>
-        <Text {...text}>{counterText()}</Text>
-        <Text {...text}>·</Text>
-        <Show when={input() === "keys"}>
-          <Icon icon={chevronLeft} size={iconSize()} color={theme.colors.mutedForeground} />
-          <Icon icon={chevronRight} size={iconSize()} color={theme.colors.mutedForeground} />
-        </Show>
-        <Text {...text}>{hint()}</Text>
-      </Box>
+      <Show
+        when={input() !== "keys"}
+        fallback={
+          <Box direction="row" justify="center" align="center" gap={theme.spacing.xs} x={inset()} y={H() - inset() - line()} width={W() - 2 * inset()} height={line()}>
+            <Text {...text}>{counterText()}</Text>
+            <Text {...text}>·</Text>
+            <Icon icon={chevronLeft} size={iconSize()} color={theme.colors.mutedForeground} />
+            <Icon icon={chevronRight} size={iconSize()} color={theme.colors.mutedForeground} />
+            <Text {...text}>{hint()}</Text>
+          </Box>
+        }
+      >
+        <Box direction="column" align="center" x={inset()} y={H() - inset() - hintHeight()} width={W() - 2 * inset()} height={hintHeight()}>
+          <For each={hintLines()} keyed={false}>
+            {(l) => <Text {...text}>{l()}</Text>}
+          </For>
+        </Box>
+      </Show>
       <Show when={props.onClose && input() !== "keys"}>
         <Focusable
           x={W() - inset() - closeSize()}
