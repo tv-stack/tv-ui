@@ -439,6 +439,19 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   the picture as the focus ring is. A drag handle shows `grab` over it and holds `grabbing`
   (`host.setCursor`) while it drags (the dialog's pill strip). Spec "hover: the hover ring shows
   outside a control the focus is not on…" in `test/features.tsx`. Never make hover move focus.
+- A card's title opens the card: `Card`'s focusable holds its artwork and, with `showText`, its title
+  and subtitle (a box under the artwork, inside it), so a click or a tap on the text presses the card
+  through the adapter's own hit test and a drag or a swipe that starts on it is the row's, with the
+  same thresholds as on the artwork; its ring and hover ring stay on the artwork (`forwardStates`), and a
+  focus mask keeps the slot's height. While the mouse is over a card that opens something (`onPress` or
+  `href`), its title is `linkHoverColor(theme)` (core `focus-look.ts`: the optional `colors.linkHover`,
+  else `colors.ring`), from the card's `onHover` (the adapter's `hover` extension, chained before a
+  `titleMarquee`'s): a finger and the remote's focus never set it, and a card that opens nothing keeps its
+  title. Text beside the artwork (a list row's title and overview) goes in the card as `children` (a
+  function gets `hovered`) with an `area` that holds it. `ProfilePicker`'s tile is one focusable the same
+  way (the ring on the avatar's box, the name in `linkHoverColor` under the mouse). Specs "card title: …"
+  in `test/features.tsx` and "a card's title and subtitle lie in its focusable…" and "a profile's name
+  lies in its focusable…" in `test/conformance.tsx`.
 - A press shows like CSS's `:active`: each adapter's pointer gives the enabled focusable a press is on
   the `$active` state at once as a finger goes down or while the mouse's main button is held (focused or
   not), and takes it off at the release, a cancel (`touchcancel`, `pointercancel`, the window's blur), or
@@ -903,7 +916,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 - `ThemeTokens` (`packages/core/src/tokens.ts`) are semantic: `colors.primary`, `colors.surface`,
   `colors.ring`, `colors.focus`, `radius.sm`, `spacing.md`, `typography.md`, `focus.scale`,
   `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `focus.pressAlpha`, `motion.duration`, `motion.easing`, `borderWidth`. A component reads meanings; it never adds a token field of its
-  own. Optional tokens (`success`, `warning`, `info`, `overlay`, `caret`, `scrollBar`, `colors.pressed`, `focus.pressAlpha`) need a fallback
+  own. Optional tokens (`success`, `warning`, `info`, `overlay`, `caret`, `scrollBar`, `colors.pressed`, `colors.linkHover`, `focus.pressAlpha`) need a fallback
   in the component (see `toneColors`; the focus tokens through `packages/core/src/focus-look.ts`).
 - A frame's border (a field, a menu, a popover, a dialog, a sheet, a tooltip's key chip, a color
   picker's panel, hex input, preview and swatches, so a swatch the panel's color still shows, every

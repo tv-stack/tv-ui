@@ -151,7 +151,7 @@ Panel chạm mép dưới của stage (`height` bằng chiều cao stage trừ c
 
 ## Chuột và con trỏ
 
-Khi [`usePointer`](/base/pointer) chạy, các phím, chip và thẻ kết quả nhận con trỏ: hover đánh dấu một phím, chip hay thẻ (màu tô của chip sáng lên một chút), một cú click cho nó focus rồi gõ, chọn chip hoặc gọi `onSelect`. Có thanh cuộn (của riêng nó hoặc mặc định của app) thì kết quả cuộn bằng bánh xe, thanh cuộn, kéo và vuốt mà không dời focus. Kết quả lấp đầy bề rộng của chúng: khoảng sau cột cuối bằng khoảng lưới chừa trước cột đầu.
+Khi [`usePointer`](/base/pointer) chạy, các phím, chip và thẻ kết quả nhận con trỏ: hover đánh dấu một phím, chip hay thẻ (màu tô của chip sáng lên một chút), một cú click cho nó focus rồi gõ, chọn chip hoặc gọi `onSelect`. Có thanh cuộn (của riêng nó hoặc mặc định của app) thì kết quả cuộn bằng bánh xe, thanh cuộn, kéo và vuốt mà không dời focus. Kết quả lấp đầy bề rộng của chúng: khoảng sau cột cuối bằng khoảng lưới chừa trước cột đầu. Một cú click hay chạm vào tiêu đề hoặc dòng phụ của thẻ mở thẻ như chạm vào ảnh, và chuột đặt lên thẻ đổi tiêu đề sang màu liên kết của theme (`linkHoverColor`; xem [Card](/blocks/card#the-title-opens-the-card)); một cú kéo hay vuốt bắt đầu trên đó không mở gì.
 
 ## Trợ năng
 

@@ -152,7 +152,7 @@ There is no prop to set, and a short grid that fits makes all its rows. It needs
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, hovering a card shows its hover look and a click focuses it (and moves the remembered column with it) and calls `onSelect`. The vertical wheel moves a row up or down, which scrolls the grid. With a `scrollBar` (or the app's default bar), the wheel and the trackpad scroll the rows by pixels instead, the bar's thumb drags them, and a drag or a swipe moves them with the adapter's `dragScroll` and `touch`. A `flat` grid scrolls with its page.
+With [`usePointer`](/base/pointer) running, hovering a card shows its hover look and a click focuses it (and moves the remembered column with it) and calls `onSelect`. The vertical wheel moves a row up or down, which scrolls the grid. With a `scrollBar` (or the app's default bar), the wheel and the trackpad scroll the rows by pixels instead, the bar's thumb drags them, and a drag or a swipe moves them with the adapter's `dragScroll` and `touch`. A `flat` grid scrolls with its page. A click or a tap on a card's title or subtitle opens it as one on its picture does, and the mouse over a card turns its title the theme's link color (`linkHoverColor`; see [Card](/blocks/card#the-title-opens-the-card)); a drag or a swipe that starts on it opens nothing.
 
 ## Accessibility
 

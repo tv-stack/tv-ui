@@ -1,5 +1,5 @@
-import { Show, createMemo, omit, untrack, type Component } from "solid-js";
-import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, type ThemeTokens, hoverColor, hoverWidth, imageRing, noImageRing } from "@tv-ui/component";
+import { Show, createMemo, createSignal, omit, untrack, type Accessor, type Component, type Element } from "solid-js";
+import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, type ThemeTokens, hoverColor, hoverWidth, imageRing, linkHoverColor, noImageRing, type HostPointerEvent } from "@tv-ui/component";
 import { motionOf, textOf } from "../shared/style";
 import { CardArtwork, type ArtworkLoading } from "./Artwork";
 
@@ -43,6 +43,20 @@ export interface CardProps extends OmitProps<FocusableProps, "children" | "width
    * an ellipsis.
    */
   titleMarquee?: TitleMarquee;
+  /**
+   * More of the card, drawn inside its box at the places the children give (a title and an overview
+   * beside a thumbnail): with `area` large enough to hold them, a click or a tap on them opens the card
+   * as one on its artwork does, and the pointer over them hovers the card. A function gets whether the
+   * pointer hovers the card, to color a title with `linkHoverColor(theme)` as the card's own title is.
+   * Default none.
+   */
+  children?: Element | ((hovered: Accessor<boolean>) => Element);
+  /**
+   * The size of the box the card takes presses and the pointer's hover in, from its artwork's top
+   * left corner: give it to hold `children` drawn beside the artwork. Its focus ring stays around the
+   * artwork. Default the artwork, with the title and the subtitle under it when they show.
+   */
+  area?: { width?: number; height?: number };
 }
 
 /**
@@ -52,7 +66,7 @@ export interface CardProps extends OmitProps<FocusableProps, "children" | "width
  */
 export type TitleMarquee = (card: Pick<FocusableProps, "onFocusChange" | "onHover">) => {
   focusable: Pick<FocusableProps, "onFocusChange" | "onHover">;
-  Title: Component<{ children: string; width: number }>;
+  Title: Component<{ children: string; width: number; color?: Color }>;
 };
 
 /** Default artwork width of each variant, in stage pixels. */
@@ -84,17 +98,33 @@ export const cardRadius = (theme: ThemeTokens): number => theme.radius.md;
 
 /**
  * A focusable poster or thumbnail: artwork with a focus ring (it grows only with a theme `focus.scale` above 1), an optional progress
- * bar, and the title and subtitle under it. Enter calls `onPress`.
+ * bar, and the title and subtitle under it, which a click or a tap opens the card from too (the mouse
+ * over the card turns the title `linkHoverColor`). Enter calls `onPress`.
  */
 export function Card(props: CardProps) {
   const theme = useTheme();
-  const rest = omit(props, "item", "variant", "width", "showText", "label", "ring", "artworkColor", "artworkLoading", "titleMarquee", "alpha");
-  const marquee = untrack(() => props.titleMarquee)?.(props);
+  const rest = omit(props, "item", "variant", "width", "showText", "label", "ring", "artworkColor", "artworkLoading", "titleMarquee", "alpha", "children", "area", "onHover");
+  // Whether the mouse is over the card (the adapter's `hover` extension; a finger and the remote's focus never set it).
+  const [hovered, setHovered] = createSignal(false, { ownedWrite: true });
+  const onHover = (event: HostPointerEvent | null) => {
+    setHovered(!!event);
+    props.onHover?.(event);
+  };
+  const marquee = untrack(() => props.titleMarquee)?.({
+    get onFocusChange() {
+      return props.onFocusChange;
+    },
+    onHover,
+  });
   const variant = () => props.variant ?? "poster";
   const size = () => cardSize(variant(), props.width);
   const showText = () => props.showText ?? variant() === "landscape";
   const progress = () => Math.max(0, Math.min(1, props.item.progress ?? 0));
   const barHeight = () => Math.max(4, theme.spacing.xs / 2);
+  const line = () => textOf(theme, "sm").lineHeight!;
+  // The title opens the card too: it turns the theme's link color while the mouse is over a card that opens something.
+  const opens = () => !!(props.onPress || props.href);
+  const titleColor = () => (hovered() && opens() ? linkHoverColor(theme) : theme.colors.foreground);
   // The card draws nothing itself (no fill, no border, so the renderer makes no quad for it): its
   // states go to the artwork (its placeholder, then its image), which draws the ring and the hover border.
   const tile = {
@@ -112,18 +142,23 @@ export function Card(props: CardProps) {
     // The hover ring hugs the picture as the focus ring does, thinner and in the hover color.
     $hover: { border: imageRing(theme, hoverColor(theme), hoverWidth(theme)) },
   }));
+  const extra = untrack(() => props.children);
+  const height = () => props.area?.height ?? cardHeight(theme, variant(), props.width, showText());
   return (
     // Disabled, a list's arrows skip the whole card (@solidtv/solid reads the list's own child; other adapters look inside).
     // `textGroup`: the title and subtitle show together, never the subtitle alone while the title waits to be drawn (@tv-stack/renderer).
-    <Box direction="column" gap={theme.spacing.xs} width={size().width} alpha={props.alpha} {...({ textGroup: true, get skipFocus() { return !!props.disabled; } } as object)}>
+    <Box width={props.area?.width ?? size().width} height={height()} alpha={props.alpha} {...({ textGroup: true, get skipFocus() { return !!props.disabled; } } as object)}>
+      {/* The focusable holds the title and the subtitle too, so a click or a tap on them opens the card,
+          and the mouse over them hovers it; its ring and hover border stay around the artwork. */}
       <Focusable
         style={tile}
         {...({ forwardStates: true } as object)}
         transition={{ scale: motionOf(theme) }}
-        width={size().width}
-        height={size().height}
+        width={props.area?.width ?? size().width}
+        height={height()}
         label={props.label ?? cardLabel(props.item)}
         {...rest}
+        onHover={onHover}
         {...marquee?.focusable}
       >
         <CardArtwork
@@ -141,19 +176,24 @@ export function Card(props: CardProps) {
             <Box width={Math.round(size().width * progress())} height={barHeight()} color={theme.colors.ring} />
           </Box>
         </Show>
+        <Show when={showText()}>
+          <Box y={size().height + theme.spacing.xs} width={size().width} height={2 * line() + theme.spacing.xs} direction="column" gap={theme.spacing.xs}>
+            {marquee ? (
+              <marquee.Title width={size().width} color={titleColor()}>
+                {props.item.title}
+              </marquee.Title>
+            ) : (
+              <Text {...textOf(theme, "sm", titleColor)} width={size().width} maxLines={1}>
+                {props.item.title}
+              </Text>
+            )}
+            <Text {...textOf(theme, "sm", () => theme.colors.mutedForeground)} width={size().width} maxLines={1}>
+              {props.item.subtitle ?? ""}
+            </Text>
+          </Box>
+        </Show>
+        {typeof extra === "function" ? extra(hovered) : extra}
       </Focusable>
-      <Show when={showText()}>
-        {marquee ? (
-          <marquee.Title width={size().width}>{props.item.title}</marquee.Title>
-        ) : (
-          <Text {...textOf(theme, "sm")} width={size().width} maxLines={1}>
-            {props.item.title}
-          </Text>
-        )}
-        <Text {...textOf(theme, "sm", theme.colors.mutedForeground)} width={size().width} maxLines={1}>
-          {props.item.subtitle ?? ""}
-        </Text>
-      </Show>
     </Box>
   );
 }
