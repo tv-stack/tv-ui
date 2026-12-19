@@ -241,7 +241,10 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   `focusVisible()` turns `false` meanwhile; a component that draws a focus look from its own focus
   signal gates it with `useFocusVisible()` from base (always `true` without the extension), so every
   focus look hides alike. Test it through `node.states.has("$focus")`
-  (`packages/adapter-solidtv/test/focus-visible.test.tsx`).
+  (`packages/adapter-solidtv/test/focus-visible.test.tsx`). `createFocusVisible({ pointer: true })`
+  starts with the look hidden (no ring until the first key); `@tv-ui/app`'s starts pass it
+  `startsWithPointer()` (not a TV, with a mouse, a trackpad or a touch screen), so a page opened with a
+  mouse or a finger never flashes the ring, and a TV still shows it from the first frame.
 - Fixed focus (opt-in): `<List fixedFocus={1} onFocusPlace={setPlace}>` keeps the focus at the
   place of item 1 while the list scrolls under it (near the ends the focus moves along; entry and
   Back are brought to the place; a click's or a tap's item stays where it shows and the mask goes to
@@ -574,3 +577,28 @@ Backspace and focuses the page's List, which lands where the focus was. The rail
 it (`onFocusWithin`); choosing another section closes it and leaves the focus for that section's screen. A click
 on the toggle that brings the focus into the rail opens it (the turn the focus arrived in), and the scrim's
 `onPointerDown` takes the press, so nothing behind is pressed. Specs: "nav rail: …" in `test/features.tsx`.
+
+## A menu bar fixed at the top, and a drawer on a phone
+
+`NavLayout` at the top keeps its bar fixed over the page by default (`fixed`; `fixed={false}` makes it the
+page's first row again). The same two-`FocusScope` pattern as the rail, along the other axis: the page's scope
+takes the Up its first row did not and focuses the bar's list (`navRef`), the bar's scope takes Down and
+focuses the page's List, which lands where the focus was. The page starts with a box as tall as the bar
+(`topNavHeight(theme)`), marked `skipFocus` (`{...({ skipFocus: true } as object)}`) so @solidtv/solid's arrows
+pass it, and the bar's height is added to the start of `scrollMargin`. The bar's fill (`colors.background`, or
+NavLayout's `backdrop`) shows once the page's `listState` offset is above 0, heard through `onScroll`.
+`endAt="edge"` puts `end` in a list of its own at the bar's right edge: the wordmark sits before one List
+(its width the bar's less the wordmark's, measured by `onLayout`) that holds the tabs' List, a `grow` box
+(`skipFocus`) and the end's List; a List's own `grow` and `justify` are not honored by every adapter, a Box's
+`grow` is. The wordmark is outside every List, so with `onStartPress` it is a pointer-only press (a clear
+`Focusable`, `CLEAR_PRESS`) the remote never reaches. `drawer={navDrawer()}`
+(`@tv-ui/block/nav-layout/drawer`) swaps the bar on a narrow stage (`isNarrow`) for `start`, `end` and a menu
+button, and puts the items in the styled `Sheet` from the left. The Sheet spans the stage: the drawer on its
+left, a clear `Focusable` over the scrim's place (a tap closes); its rows, its empty space and that place take
+their own presses (`onPointerDown` true), so a tap that does not move presses a row, and a mostly horizontal
+drag pulls the drawer through the base Sheet's `pull` (`by`, `held`, `back`, `across`: the panel follows at
+once and the scrim fades; let go past a third of its width or flung at 0.5 px/ms it closes, else eases back).
+A drag reads stage points (the event's point plus `bounds(node)`), since an adapter gives a node its points in
+its own box, which the drag moves. Back closes it too. Under adapter-solidtv a new press clears the
+`suppressClick` a taken press set, so a tap right after one is pressed. Specs:
+"nav layout: …" and "nav drawer: …" in `test/features.tsx`.

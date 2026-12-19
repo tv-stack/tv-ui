@@ -5,7 +5,7 @@ group: Component
 order: 50
 ---
 
-`Tabs` is a styled tab bar for a page's top navigation or a screen's sections: `underline` (a line under the selected tab), `pill`, `segmented` (a track the selected tab sits raised in), `outline` or `chip` (every tab a filled chip, for a row of filters over a list of results). The focused tab takes the theme's focus fill (or the ring outside it, with `focusStyle="ring"`; no scale), a badge is drawn as a small pill after the label, and a long label is cut short with an ellipsis. It is the [base Tabs](/base/tabs) with the theme's look, so the keys, the pointer and the announcements are the same.
+`Tabs` is a styled tab bar for a page's top navigation or a screen's sections: `underline` (a line under the selected tab), `pill`, `segmented` (a track the selected tab sits raised in), `outline`, `chip` (every tab a filled chip, for a row of filters over a list of results) or `nav` (the look of a menu bar's items, so a page's sections match the app's menu). The focused tab takes the theme's focus fill (or the ring outside it, with `focusStyle="ring"`; no scale), a badge is drawn as a small pill after the label, and a long label is cut short with an ellipsis. It is the [base Tabs](/base/tabs) with the theme's look, so the keys, the pointer and the announcements are the same.
 
 ## Import
 
@@ -40,6 +40,7 @@ const items: TabItem[] = [
   <Tabs items={items} variant="segmented" />
   <Tabs items={items} variant="outline" />
   <Tabs items={items} variant="chip" />
+  <Tabs items={items} variant="nav" />
 </List>;
 ```
 
@@ -169,7 +170,7 @@ Every [base Tabs](/base/tabs#props) prop except `tabStyle`, `fontFamily`, `fontS
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `variant` | `"underline" \| "pill" \| "segmented" \| "outline" \| "chip"` | `"underline"` | The look of the bar and the selected tab. |
+| `variant` | `"underline" \| "pill" \| "segmented" \| "outline" \| "chip" \| "nav"` | `"underline"` | The look of the bar and the selected tab. |
 | `size` | `"sm" \| "md" \| "lg"` | `"md"` | The type scale and padding. |
 | `focusStyle` | `"fill" \| "ring"` | the theme's `focus.buttons` (`"fill"`) | How focus shows: `"fill"` turns the tab to `colors.focus` with its text in `colors.focusForeground`; `"ring"` draws the `focus.ringWidth` ring in `colors.ring` outside it, `focus.ringOffset` from its edge. |
 | `maxTabWidth` | `number` | | A tab's widest; a longer label is cut short with an ellipsis. |
@@ -180,13 +181,13 @@ Every [base Tabs](/base/tabs#props) prop except `tabStyle`, `fontFamily`, `fontS
 | State | Look |
 | --- | --- |
 | idle | Text in `colors.mutedForeground`. |
-| selected | `underline`: text in `colors.foreground` and a 4 px `colors.primary` line under it. `pill`: a `colors.primary` fill with `primaryForeground` text. `segmented`: raised on `colors.background` in a `colors.secondary` track. `outline`: a 2 px `colors.border` frame. `chip`: a `colors.primary` fill with `primaryForeground` text, where an idle chip has `colors.secondary` with `secondaryForeground` text; both with `radius.full` corners. |
+| selected | `underline`: text in `colors.foreground` and a 4 px `colors.primary` line under it. `pill`: a `colors.primary` fill with `primaryForeground` text. `segmented`: raised on `colors.background` in a `colors.secondary` track. `outline`: a 2 px `colors.border` frame. `chip`: a `colors.primary` fill with `primaryForeground` text, where an idle chip has `colors.secondary` with `secondaryForeground` text; both with `radius.full` corners. `nav`: as a menu bar's item ([TopNav](/blocks/top-nav)): a `colors.secondary` fill with `colors.foreground` text, where an idle tab is clear with `mutedForeground` text; `radius.md` corners and `spacing.xs` between tabs. |
 | `$focus` | `colors.focus` fill, text in `colors.focusForeground`; with `focusStyle="ring"`, a `colors.surface` fill and the `focus.ringWidth` ring in `colors.ring` outside the tab. No scale: the size stays the same, so nothing around it moves. A theme with `focus.scale` above 1 makes it grow ([Theme](/components/theme)). |
 | `$disabled` | 40% opacity. |
 
 The fill fades over `motion.duration`. With `indicator`, the selected look slides to the new tab over `motion.duration` instead.
 
-A badge is a small pill after the label: `colors.secondary` with `secondaryForeground` text, `primaryForeground` with `primary` text on a selected `pill` or `chip` tab, `colors.background` with `foreground` text on an idle `chip`, and `colors.background` with `foreground` text on an idle tab of the `segmented` track, so it never takes the fill it sits on.
+A badge is a small pill after the label: `colors.secondary` with `secondaryForeground` text, `primaryForeground` with `primary` text on a selected `pill` or `chip` tab, `colors.background` with `foreground` text on an idle `chip`, `colors.background` with `foreground` text on an idle tab of the `segmented` track and on a selected `nav` tab, so it never takes the fill it sits on.
 
 ## Focus and remote keys
 

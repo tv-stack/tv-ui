@@ -8,11 +8,15 @@ import { cardRadius, cardSize, type CardVariant } from "../card";
 import { lineOf, textOf, type TextSize } from "../shared/style";
 import {
   DETAIL_LINE,
+  DETAIL_NARROW_LINES,
   HERO_HEIGHT,
   SEARCH_COLUMNS,
   SEARCH_HEIGHT,
   SEARCH_KEY,
   actionsHeight,
+  detailHeroHeight,
+  detailNarrow,
+  detailNarrowGap,
   detailPosterWidth,
   detailTextWidth,
   gridCardWidth,
@@ -311,12 +315,14 @@ export interface TitleDetailSkeletonProps {
   title?: string;
   /** Whether the page has a poster beside its text. Default `true`. */
   poster?: boolean;
+  /** Whether the page has a backdrop: on a narrow page, its place across the top. Default `true`. */
+  backdrop?: boolean;
   /** Drawn in the poster's place, of the poster's size: the card's own picture. */
   renderPoster?: (width: number, height: number) => Element;
   meta?: readonly string[];
   tags?: readonly string[];
   description?: string;
-  /** Lines of credits. Default 1. */
+  /** Lines of credits: 0 for none (on a narrow page, where the page then has no line for them). Default 1. */
   credits?: number;
   /** The buttons' widths. Default one. */
   actions?: readonly number[];
@@ -336,9 +342,12 @@ export function TitleDetailSkeleton(props: TitleDetailSkeletonProps): Element {
     const height = props.height ?? viewport().height;
     const inset = sideInset(theme, viewport().width);
     const poster = props.poster ?? true;
-    const posterWidth = detailPosterWidth(width);
-    const textWidth = detailTextWidth(theme, width, poster, inset);
-    const line = Math.min(textWidth, DETAIL_LINE);
+    const narrow = detailNarrow(theme, width);
+    const hero = narrow && (props.backdrop ?? true);
+    const full = width - 2 * inset;
+    const posterWidth = detailPosterWidth(width, narrow);
+    const textWidth = detailTextWidth(theme, width, poster, inset, narrow);
+    const line = narrow ? full : Math.min(textWidth, DETAIL_LINE);
     const quiet = () => theme.colors.mutedForeground;
     // Each line of the header in a box as tall as its text, in the page's own column.
     const bar = (size: TextSize, w: number, lines = 1) => (
@@ -346,38 +355,88 @@ export function TitleDetailSkeleton(props: TitleDetailSkeletonProps): Element {
         <TextSkeleton width={w} size={size} lines={lines} />
       </Box>
     );
+    const posterPlace = () => (
+      <Show when={poster}>
+        {props.renderPoster?.(posterWidth, posterWidth * 1.5) ?? <Box width={posterWidth} height={posterWidth * 1.5} radius={theme.radius.md} color={skeletonColor(theme)} />}
+      </Show>
+    );
+    const title = (lines: number) =>
+      props.title ? (
+        <Text {...textOf(theme, "display")} width={textWidth} maxLines={lines}>
+          {props.title}
+        </Text>
+      ) : (
+        bar("display", Math.round(textWidth * 0.5))
+      );
+    const meta = () => (props.meta?.length ? <Text {...textOf(theme, "md", quiet)}>{props.meta.join(" · ")}</Text> : bar("md", Math.round(line * 0.3)));
+    const tags = () =>
+      props.tags?.length ? (
+        <Text {...textOf(theme, "sm", quiet)} width={narrow ? textWidth : undefined} maxLines={narrow ? 2 : undefined}>
+          {props.tags.join(", ")}
+        </Text>
+      ) : (
+        bar("sm", Math.round((narrow ? textWidth : line) * 0.25))
+      );
+    const description = () =>
+      props.description ? (
+        <Text {...textOf(theme, "md")} width={line} maxLines={narrow ? DETAIL_NARROW_LINES : 4}>
+          {props.description}
+        </Text>
+      ) : (
+        bar("md", line, 3)
+      );
+    const heroHeight = detailHeroHeight(width);
+    const fade = Math.round(heroHeight * 0.4);
     return (
       <Box width={width} height={height} color={theme.colors.background} clip>
-        {/* The page's own shade over its backdrop, over the plain background here. */}
-        <Box width={width} height={height} color={withAlpha(theme.colors.background, 0.78)} />
-        <Box direction="column" x={inset} y={inset} width={width - 2 * inset} gap={theme.spacing.xl}>
-          <Box direction="row" gap={theme.spacing.xl} width={width - 2 * inset}>
-            <Show when={poster}>
-              {props.renderPoster?.(posterWidth, posterWidth * 1.5) ?? <Box width={posterWidth} height={posterWidth * 1.5} radius={theme.radius.md} color={skeletonColor(theme)} />}
-            </Show>
-            <Box direction="column" gap={theme.spacing.sm} width={textWidth}>
-              {props.title ? (
-                <Text {...textOf(theme, "display")} width={textWidth} maxLines={2}>
-                  {props.title}
-                </Text>
-              ) : (
-                bar("display", Math.round(textWidth * 0.5))
-              )}
-              {props.meta?.length ? <Text {...textOf(theme, "md", quiet)}>{props.meta.join(" · ")}</Text> : bar("md", Math.round(line * 0.3))}
-              {props.tags?.length ? <Text {...textOf(theme, "sm", quiet)}>{props.tags.join(", ")}</Text> : bar("sm", Math.round(line * 0.25))}
-              {props.description ? (
-                <Text {...textOf(theme, "md")} width={line} maxLines={4}>
-                  {props.description}
-                </Text>
-              ) : (
-                bar("md", line, 3)
-              )}
-              {bar("sm", Math.round(line * 0.7), props.credits ?? 1)}
+        <Show
+          when={narrow}
+          fallback={
+            <>
+              {/* The page's own shade over its backdrop, over the plain background here. */}
+              <Box width={width} height={height} color={withAlpha(theme.colors.background, 0.78)} />
+              <Box direction="column" x={inset} y={inset} width={full} gap={theme.spacing.xl}>
+                <Box direction="row" gap={theme.spacing.xl} width={full}>
+                  {posterPlace()}
+                  <Box direction="column" gap={theme.spacing.sm} width={textWidth}>
+                    {title(2)}
+                    {meta()}
+                    {tags()}
+                    {description()}
+                    {bar("sm", Math.round(line * 0.7), props.credits ?? 1)}
+                    <ActionsSkeleton widths={props.actions ?? [180]} />
+                  </Box>
+                </Box>
+                {props.children}
+              </Box>
+            </>
+          }
+        >
+          {/* A phone's page (TitleDetail's narrow layout): the backdrop's place across the top, fading into the page. */}
+          <Box direction="column" x={inset} y={hero ? 0 : inset} width={full} gap={theme.spacing.lg}>
+            <Box direction="column" gap={detailNarrowGap(theme)} width={full}>
+              <Show when={hero}>
+                <Box width={full} height={heroHeight}>
+                  <Box x={-inset} width={width} height={heroHeight} color={skeletonColor(theme)}>
+                    <Box y={fade} width={width} height={heroHeight - fade} color={withAlpha(theme.colors.background, 0)} colorEnd={theme.colors.background} />
+                  </Box>
+                </Box>
+              </Show>
+              <Box direction="row" gap={detailNarrowGap(theme)} width={full}>
+                {posterPlace()}
+                <Box direction="column" gap={theme.spacing.xs} width={textWidth}>
+                  {title(3)}
+                  {meta()}
+                  {tags()}
+                </Box>
+              </Box>
+              {description()}
+              <Show when={props.credits !== 0}>{bar("sm", Math.round(line * 0.7), props.credits ?? 1)}</Show>
               <ActionsSkeleton widths={props.actions ?? [180]} />
             </Box>
+            {props.children}
           </Box>
-          {props.children}
-        </Box>
+        </Show>
       </Box>
     );
   });

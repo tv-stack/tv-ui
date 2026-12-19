@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { createTestHost, mount } from "@tv-ui/adapter-test";
-import { Box, Button, type ScrollBarFeature, type ScrollBarSlot } from "@tv-ui/component";
+import { Box, Button, darkTheme, type ScrollBarFeature, type ScrollBarSlot } from "@tv-ui/component";
 import { ScrollBarProvider } from "@tv-ui/component/scroll-bar";
 import { TitleDetail } from ".";
 import { EpisodeList } from "../episodes";
@@ -95,4 +95,38 @@ test("the app's default scroll bar scrolls the title's page; on a TV (no default
   await Promise.resolve();
   expect(count(tv.root)).toBe(count(plain.root));
   expect(count(root)).toBeGreaterThan(count(plain.root));
+});
+
+test("a fact may be an element: the line is then a row, the facts apart by a dot", async () => {
+  const { root } = await mount(() => <TitleDetail title="Northern Line" meta={["2023", <Box width={20} height={20} />, "2 seasons"]} />);
+  await Promise.resolve();
+  const texts = [...root.walk()].filter((n) => n.kind === "text").map((n) => n.text);
+  expect(texts).toEqual(["Northern Line", "2023", "·", "·", "2 seasons"]);
+});
+
+test("a narrow page (a phone held upright): the backdrop across the top, fading into the page, the poster beside the title, the rest across it", async () => {
+  const host = createTestHost();
+  host.viewport = () => ({ width: 960, height: 2000 });
+  const { root } = await mount(
+    () => <TitleDetail title="Northern Line" meta={["2023"]} tags={["Drama"]} description="Strangers on a night train." credits="Starring A. Example" poster="p.jpg" backdrop="b.jpg" actions={<Button>Play</Button>} />,
+    host,
+  );
+  await Promise.resolve();
+  const all = [...root.walk()];
+  const page = root.find((n) => n.kind === "list" && n.props.orientation === "vertical")!;
+  // The page starts at the screen's top edge, with the backdrop: no full-screen picture behind it.
+  expect(page.props.y).toBe(0);
+  const backdrop = all.filter((n) => n.props.src === "b.jpg");
+  expect(backdrop.length).toBeGreaterThan(0);
+  expect(all.some((n) => n.props.width === 960 && n.props.height === 2000 && n.props.src === "b.jpg")).toBe(false);
+  // The still at the page's width, 16:9, and its lower part fading from clear background to background.
+  expect(all.some((n) => n.kind === "box" && n.props.width === 960 && n.props.height === 540)).toBe(true);
+  const fade = all.find((n) => n.props.colorEnd !== undefined)!;
+  expect(fade.props.colorEnd).toBe(darkTheme.colors.background);
+  // The description runs across the page, inside its insets.
+  const inset = page.props.x as number;
+  const description = all.find((n) => n.kind === "text" && n.text === "Strangers on a night train.")!;
+  expect(description.props.width).toBe(960 - 2 * inset);
+  // The actions' row is as wide as the page, so a button with grow fills it.
+  expect(all.find((n) => n.kind === "list" && n.props.orientation === "horizontal")!.props.width).toBe(960 - 2 * inset);
 });

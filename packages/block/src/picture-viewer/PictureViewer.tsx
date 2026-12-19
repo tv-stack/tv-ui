@@ -520,19 +520,27 @@ export function PictureViewer(props: PictureViewerProps): Element {
       <Box ref={target} width={W()} height={H()} clip>
         <For each={shown()}>
           {(k) => {
+            // Laid out at its fitted size and zoomed with `scale` (about its middle): a zoom is a
+            // transform, never a new size, so the renderer keeps drawing the picture it has (scaled)
+            // and swaps in a sharper one only once it is whole. A new width or height each frame
+            // would ask for the picture at that size, and show the skeleton until it came.
             const at = () => place(k);
+            const size = createMemo(() => fitted(k));
+            const zoom = () => at().width / size().width;
+            const radius = () => theme.radius.md / zoom();
             return (
               <Box
-                x={at().cx - at().width / 2}
-                y={at().cy - at().height / 2}
-                width={at().width}
-                height={at().height}
+                x={at().cx - size().width / 2}
+                y={at().cy - size().height / 2}
+                width={size().width}
+                height={size().height}
+                scale={zoom()}
                 color={skeletonColor(theme)}
-                radius={theme.radius.md}
+                radius={radius()}
               >
-                <HostImage src={props.pictures[k]?.src} fit="fill" width={at().width} height={at().height} radius={theme.radius.md} />
+                <HostImage src={props.pictures[k]?.src} fit="fill" width={size().width} height={size().height} radius={radius()} />
                 <Show when={zoomSrc(k)}>
-                  {(src) => <HostImage src={src()} fit="fill" width={at().width} height={at().height} radius={theme.radius.md} />}
+                  {(src) => <HostImage src={src()} fit="fill" width={size().width} height={size().height} radius={radius()} />}
                 </Show>
               </Box>
             );

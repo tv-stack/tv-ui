@@ -82,7 +82,7 @@ Các lần chạm của ngón tay được đọc mỗi khung hình một lần,
 
 ## Tải ảnh
 
-Ảnh trước và sau ảnh đang hiện được vẽ ngay ngoài mép stage (`pictureSpacing`), nên renderer đã có chúng khi một cú vuốt hay một phím đưa chúng vào: chuyển ảnh không bao giờ hiện một ô trống. Một ảnh hiện màu skeleton cho đến khi tải xong. Ảnh được phóng to sẽ tải `zoomSrc` một lần, đè lên ảnh nhỏ, ảnh nhỏ vẫn hiện cho đến khi ảnh lớn xong; bỏ `zoomSrc` trên TV để bộ nhớ của nó được rảnh.
+Ảnh trước và sau ảnh đang hiện được vẽ ngay ngoài mép stage (`pictureSpacing`), nên renderer đã có chúng khi một cú vuốt hay một phím đưa chúng vào: chuyển ảnh không bao giờ hiện một ô trống. Một ảnh hiện màu skeleton cho đến khi tải xong, và không bao giờ hiện lại sau đó: một lần phóng to (chụm hai ngón, chạm hai lần, Ctrl và con lăn) vẽ ảnh đã có lớn hơn, bằng `scale` của ô, không bao giờ ở một kích thước mới, nên renderer không xin lại ảnh ở mỗi khung hình của lần phóng. Khi phóng xong, renderer có thể vẽ ảnh nét hơn ở kích thước nó hiện, và chỉ thay vào khi ảnh đó đã đủ. Ảnh được phóng to sẽ tải `zoomSrc` một lần, đè lên ảnh nhỏ, ảnh nhỏ vẫn hiện cho đến khi ảnh lớn xong; bỏ `zoomSrc` trên TV để bộ nhớ của nó được rảnh.
 
 ## Trạng thái
 
