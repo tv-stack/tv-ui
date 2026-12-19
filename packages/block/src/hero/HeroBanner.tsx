@@ -20,6 +20,10 @@ export interface HeroSlidesContext {
   /** The width of the actions' row: the banner's less its insets. */
   rowWidth: () => number;
   accent: () => Color;
+  /** The picture the backdrop shows: `image`, or what the banner's `portrait` feature picks. */
+  image: () => string | undefined;
+  /** The point of the picture kept in view: `imagePosition`, or what the banner's `portrait` feature picks. */
+  position: () => HeroImagePosition | undefined;
   /** The box holding the banner's `header` (the menu bar over its top), once made: its focus is not the banner's. */
   header: () => HostNode | undefined;
   /** How far down the backdrop reaches: the banner's height, or more with `imageFit="width"`. */
@@ -27,6 +31,30 @@ export interface HeroSlidesContext {
   /** Tells the banner the shown picture's own size, so `imageFit="width"` reaches as far down as it. */
   onBackdropSize: (width: number, height: number) => void;
 }
+
+/** What a {@link HeroPortraitFeature} is given: the banner's props and its size. */
+export interface HeroPortraitContext {
+  props: HeroBannerProps;
+  width: () => number;
+  height: () => number;
+  /** How far down the backdrop reaches: the banner's height, or more with `imageFit="width"`. */
+  backdropHeight: () => number;
+}
+
+/** What a {@link HeroPortraitFeature} gives the banner. */
+export interface HeroPortraitParts {
+  /** The picture the backdrop shows. */
+  image: () => string | undefined;
+  /** The point of the picture kept in view. */
+  position: () => HeroImagePosition | undefined;
+  /** Whether the banner is tall (a phone held upright): {@link HeroPortraitParts.scrim} then takes the place of the text's scrims. */
+  tall: () => boolean;
+  /** The scrim of a tall banner, behind its text at its bottom. */
+  scrim: () => Element;
+}
+
+/** A portrait backdrop for a phone held upright: `heroPortrait()` from `@tv-ui/block/hero/portrait`. */
+export type HeroPortraitFeature = (context: HeroPortraitContext) => HeroPortraitParts;
 
 /** The parts a {@link HeroSlidesFeature} adds to the banner. */
 export interface HeroSlidesParts {
@@ -53,6 +81,18 @@ export interface HeroBannerProps {
    * overflows, the part at `imagePosition` kept in view.
    */
   image?: string;
+  /**
+   * With `portrait`, the backdrop on a narrow banner (a phone held upright, `isNarrow` of the banner's
+   * width): a portrait picture, a poster, in place of the landscape `image`, which still shows when
+   * this is not set.
+   */
+  portraitImage?: string;
+  /**
+   * A phone held upright: `heroPortrait()` from `@tv-ui/block/hero/portrait`. A narrow banner then
+   * draws `portraitImage`, and given a portrait height (`heroPortraitHeight`) rests its text at its
+   * bottom over a scrim rising from the background, the picture's top clear. Read once.
+   */
+  portrait?: HeroPortraitFeature;
   /** The point of the backdrop kept in view when the banner cuts it: `{ x, y }`, 0 to 1 from its left and top edges. Default `{ x: 1, y: 0 }`, its top right. */
   imagePosition?: HeroImagePosition;
   /**
@@ -144,6 +184,7 @@ export function HeroBanner(props: HeroBannerProps) {
   const inset = () => sideInset(theme, viewport().width);
   const contentWidth = () => heroContentWidth(theme, width(), props.contentWidth, inset());
   const rowWidth = () => width() - 2 * inset();
+
   // How far down the backdrop reaches: the banner, or with `imageFit="width"` the picture's whole
   // height at the banner's width (taken as 16:9 until its size is known, so a film's still is right on
   // the first frame).
@@ -152,10 +193,14 @@ export function HeroBanner(props: HeroBannerProps) {
     if (w > 0 && h > 0 && w * shape()[1] !== h * shape()[0]) setShape([w, h]);
   };
   let slides: HeroSlidesParts | undefined;
+  // A phone held upright (`portrait`, opt-in): its picture, and on a tall banner its scrim.
+  const portrait = untrack(() => props.portrait?.({ props, width, height, backdropHeight: () => reach() }));
+  const image = () => (portrait ? portrait.image() : props.image);
+  const position = () => (portrait ? portrait.position() : props.imagePosition);
   const reach = () => (props.imageFit === "width" && (slides || !props.backdrop) ? Math.max(height(), Math.ceil((width() * shape()[1]) / shape()[0])) : height());
   const fade = () => Math.round(reach() * Math.max(0, Math.min(1, props.bottomFade ?? HERO_BOTTOM_FADE)));
   let header: HostNode | undefined;
-  slides = untrack(() => props.slides?.({ props, width, height, rowWidth, accent: () => props.accent ?? theme.colors.ring, header: () => header, backdropHeight: reach, onBackdropSize }));
+  slides = untrack(() => props.slides?.({ props, width, height, rowWidth, accent: () => props.accent ?? theme.colors.ring, image, position, header: () => header, backdropHeight: reach, onBackdropSize }));
   // The actions' row spans the banner when something sits at its end or under it.
   const wide = () => !!(slides || props.aside);
   const actions = () => (
@@ -224,7 +269,7 @@ export function HeroBanner(props: HeroBannerProps) {
         when={slides?.backdrop ?? props.backdrop}
         fallback={
           <Box width={width()} height={reach()} color={theme.colors.surface}>
-            <HeroPicture src={props.image} width={width()} height={reach()} position={props.imagePosition} onSize={onBackdropSize} />
+            <HeroPicture src={image()} width={width()} height={reach()} position={position()} onSize={onBackdropSize} />
           </Box>
         }
       >
@@ -236,15 +281,24 @@ export function HeroBanner(props: HeroBannerProps) {
         the background at the bottom edge, so the row below it meets no edge. They reach as far down as
         the backdrop does.
       */}
-      <Box width={contentWidth() + 2 * inset()} height={reach()} color={withAlpha(theme.colors.background, TEXT_SCRIM)} />
-      <Box
-        x={contentWidth() + 2 * inset()}
-        width={11 * theme.spacing.xl}
-        height={reach()}
-        gradient="horizontal"
-        color={withAlpha(theme.colors.background, TEXT_SCRIM)}
-        colorEnd={withAlpha(theme.colors.background, 0)}
-      />
+      <Show
+        when={portrait?.tall()}
+        fallback={
+          <>
+            <Box width={contentWidth() + 2 * inset()} height={reach()} color={withAlpha(theme.colors.background, TEXT_SCRIM)} />
+            <Box
+              x={contentWidth() + 2 * inset()}
+              width={11 * theme.spacing.xl}
+              height={reach()}
+              gradient="horizontal"
+              color={withAlpha(theme.colors.background, TEXT_SCRIM)}
+              colorEnd={withAlpha(theme.colors.background, 0)}
+            />
+          </>
+        }
+      >
+        {portrait!.scrim()}
+      </Show>
       <Show when={fade() > 0}>
         <Box y={reach() - fade()} width={width()} height={fade()} color={withAlpha(theme.colors.background, 0)} colorEnd={theme.colors.background} />
       </Show>

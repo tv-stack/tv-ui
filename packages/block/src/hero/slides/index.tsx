@@ -148,7 +148,7 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
   let timer: ReturnType<typeof setTimeout> | undefined;
   onCleanup(() => clearTimeout(timer));
   const advance = () => {
-    const src = untrack(() => props.image);
+    const src = untrack(c.image);
     const list = pictures();
     const top = list[list.length - 1];
     if (!src || src === failed || top?.state === "out") return;
@@ -169,7 +169,7 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
     setPictures([{ id: ++made, src, state: "wait" }, top]);
   };
   createEffect(
-    () => props.image,
+    c.image,
     () => advance(),
   );
   const shown = (picture: Picture, src: string | undefined) => {
@@ -204,7 +204,7 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
             src={picture().src}
             width={c.width()}
             height={c.backdropHeight()}
-            position={props.imagePosition}
+            position={c.position()}
             alpha={picture().state === "out" ? 0 : 1}
             transition={fadeTime() > 0 ? { duration: fadeTime(), easing: theme.motion.easing } : undefined}
             onSize={(w, h) => picture().state !== "out" && c.onBackdropSize(w, h)}

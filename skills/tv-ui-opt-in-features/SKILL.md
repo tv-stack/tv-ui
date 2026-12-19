@@ -172,6 +172,7 @@ passed in through a prop such as `timelineExtensions`; `@tv-ui/block/search/keyb
 `artworkShimmer()` goes in a `Card`'s, `ContentRail`'s or `CardGrid`'s `artworkLoading` and an
 `Artwork`'s `loading`; `@tv-ui/block/card/marquee`, whose `titleMarquee()` goes in their
 `titleMarquee`; `@tv-ui/block/hero/slides`, whose `heroSlides()` goes in a `HeroBanner`'s `slides`;
+`@tv-ui/block/hero/portrait`, whose `heroPortrait()` goes in its `portrait` (a phone's poster backdrop);
 `@tv-ui/block/hero/parts` and `@tv-ui/block/hero/button`, components an app puts in the banner's slots
 `rank`, `logo`, `chips`, `aside` and `actions`). A block's richer parts are slots that take elements
 (or a feature function), never string props drawn by the block itself: a banner without them carries

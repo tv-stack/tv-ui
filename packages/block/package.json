@@ -42,6 +42,10 @@
       "types": "./dist/hero/parts/index.d.ts",
       "import": "./dist/hero/parts/index.js"
     },
+    "./hero/portrait": {
+      "types": "./dist/hero/portrait/index.d.ts",
+      "import": "./dist/hero/portrait/index.js"
+    },
     "./hero/slides": {
       "types": "./dist/hero/slides/index.d.ts",
       "import": "./dist/hero/slides/index.js"
