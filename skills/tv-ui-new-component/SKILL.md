@@ -126,7 +126,7 @@ Rules (see `packages/component/src/tag/Tag.tsx`):
 ## 5. Opt-in parts and adapter needs
 
 - The component works fully on every adapter (`@tv-ui/adapter-solidtv` and
-  `@tv-ui/adapter-tvstack`; owner rule 1). If it needs something an adapter lacks, add it to that
+  `@tv-ui/adapter-viestack`; owner rule 1). If it needs something an adapter lacks, add it to that
   adapter in the same PR; never ship it with a new conformance skip or a new gap on an adapter's
   docs page.
 - If the component needs an adapter capability that not every app uses (overlays, images, focus

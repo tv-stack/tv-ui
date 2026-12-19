@@ -19,7 +19,7 @@ Then the adapter, as its own step. Under `@tv-ui/adapter-solidtv`:
 pnpm add @tv-ui/adapter-solidtv @solidtv/solid@^2.0.0-1 @solidtv/renderer
 ```
 
-Under `@tv-ui/adapter-tvstack`, see [the adapter's page](/docs/adapter-tvstack#install). With routes, add `@solidjs/router` and `@solidjs/web`.
+Under `@tv-ui/adapter-viestack`, see [the adapter's page](/docs/adapter-viestack#install). With routes, add `@solidjs/router` and `@solidjs/web`.
 
 ## Start
 
@@ -88,15 +88,15 @@ render(() => (
 
 A screen opens another with `nav.push(url)`; Back (the remote's Back, Escape or Backspace that no block took, the browser's Back, the mouse's back button) closes an open layer first, then goes back; on the first screen a TV's app exits. [Back](/docs/back) has every platform. Screens lay out to `stage.width` and `stage.height` from `@tv-ui/app`, never a fixed 1920x1080.
 
-On `@tv-ui/adapter-tvstack` the start is `startTvStack`, and an app without routes puts its screen in `AppFrame`:
+On `@tv-ui/adapter-viestack` the start is `startVieStack`, and an app without routes puts its screen in `AppFrame`:
 
 ```tsx
 import { AppFrame } from "@tv-ui/app/frame";
-import { startTvStack } from "@tv-ui/app/tvstack";
+import { startVieStack } from "@tv-ui/app/viestack";
 import { darkTheme } from "@tv-ui/component";
 import { Home } from "./Home";
 
-const { render } = await startTvStack({ theme: darkTheme });
+const { render } = await startVieStack({ theme: darkTheme });
 
 render(() => (
   <AppFrame theme={darkTheme}>
@@ -105,13 +105,13 @@ render(() => (
 ));
 ```
 
-`apps/ott` (routes, every default) and `apps/tvstack` (one screen on `@tv-ui/adapter-tvstack`) in the repository are built this way.
+`apps/ott` (routes, every default) and `apps/viestack` (one screen on `@tv-ui/adapter-viestack`) in the repository are built this way.
 
 ## The defaults
 
 Each default, what it does, and how to turn it off. The adapters columns say where it works.
 
-| Default | What it does | Where | Turn it off | solidtv | tvstack |
+| Default | What it does | Where | Turn it off | solidtv | viestack |
 | --- | --- | --- | --- | --- | --- |
 | Stage | 1920x1080 or more on a TV or a desktop (a wide or tall window grows it), sized for the phone on a phone or a tablet (half a CSS pixel per stage pixel, at least 960x540), as tall as the window shows with the browser's bars out (`shownHeight`: the window's height, at most CSS `100svh`), so a bar never covers the page's last row, with a canvas within a pixel budget there (the screen's own pixel ratio up to 3, within 2560x1440 device pixels); on a TV the canvas is at most 1920x1080 device pixels, whatever pixel ratio the TV reports. Read once: a TV does no resize work. | `stage` from `@tv-ui/app` | Pass your own `stage` to the start | yes | yes |
 | Reload on resize | A desktop starts again when the window's size, its zoom or the screen's pixel ratio changes (the window moved to another screen), so the canvas is drawn sharp for it; a phone only when it turns or its pixel ratio changes: the browser's bars and the on-screen keyboard never reload it (a shorter window is followed in place with `createViewport({ heightOnly: true })`: [Live resize](#live-resize)). | `setupBrowser` | `browser: { reloadOnResize: false }` (and follow the window with no reload: [Live resize](#live-resize)) | yes | yes |
@@ -135,12 +135,12 @@ Each default, what it does, and how to turn it off. The adapters columns say whe
 | Precise text cut | Text cut by `maxLines` (a card's title) keeps every character that fits before `…`, not only whole words, measured once per change with the renderer's font. | `truncate` extension | `off: ["truncate"]` | yes | yes |
 | Overlay | Dialogs, menus, popovers and selects drawn above the app (the exit question among them). | `overlay` extension | `off: ["overlay"]` (the app then exits unasked) | yes | yes |
 | Touch | On anything with a touch screen: a tap presses with no hover, a swipe scrolls and glides, the page never pans or zooms. | `touch` extension, the preset's CSS | `off: ["touch"]` | yes | yes |
-| Phone uploads | On a phone or a tablet, at most 512 KB of pictures go to the GPU in a frame (`PHONE_UPLOAD_BYTES`), a larger picture in bands one a frame, and in WebKit text lines are drawn in memory, so the first scroll past new pictures keeps its frames. | `startTvStack` (`touchRendererOptions`) | `renderer: { uploadByteBudget, textInMemory }` | no (its renderer has no upload budget) | yes |
+| Phone uploads | On a phone or a tablet, at most 512 KB of pictures go to the GPU in a frame (`PHONE_UPLOAD_BYTES`), a larger picture in bands one a frame, and in WebKit text lines are drawn in memory, so the first scroll past new pictures keeps its frames. | `startVieStack` (`touchRendererOptions`) | `renderer: { uploadByteBudget, textInMemory }` | no (its renderer has no upload budget) | yes |
 | Page | No page zoom or scroll, the canvas takes every gesture, the body fixed on a phone, the build's base for `appRoot()`, and WebGL or the Canvas2D fallback for `@solidtv/renderer`. | `tvApp` | `tvApp({ html: false })` | yes | yes |
 | Lean router | The router's server-functions client (about 13 KB) swapped for a no-op module: an app on a static host has no server. | `tvApp` | Alias `@solidjs/web/server-functions` yourself | yes | yes |
 | Base URL | `APP_BASE`, else `<BASE_PATH>/apps/<name>/preview/` in the docs site's build, else relative, so the build runs from any folder (a TV's local files). | `tvApp` | `base` in your Vite config wins | yes | yes |
 
-Under `@tv-ui/adapter-tvstack`, `startTvStack` takes the same extensions from the adapter's subpaths of the same names (`tvStackDefaults(off)`), with the same `off`, `extensions` and `add` options. The adapter's other extensions (`image`, `clipboard`, `motion`, `right-click`, `paste-files`, `live-texture`, `live-viewport`, `desktop`, `pointer-target`) are the app's to add: `startTvStack({ add: [image, motion] })`, as on `@tv-ui/adapter-solidtv`.
+Under `@tv-ui/adapter-viestack`, `startVieStack` takes the same extensions from the adapter's subpaths of the same names (`vieStackDefaults(off)`), with the same `off`, `extensions` and `add` options. The adapter's other extensions (`image`, `clipboard`, `motion`, `right-click`, `paste-files`, `live-texture`, `live-viewport`, `desktop`, `pointer-target`) are the app's to add: `startVieStack({ add: [image, motion] })`, as on `@tv-ui/adapter-solidtv`.
 
 `off` leaves an extension out but keeps its code in the bundle. To keep the bytes out too, list the extensions yourself: `startSolidTV({ extensions: [focusScope, reveal] })` imports only those.
 
@@ -189,7 +189,7 @@ render(() => {
 });
 ```
 
-The window's size and its pixel ratio (the page's zoom, another screen) then resize the canvas, the renderer and the stage at once. A pinch of the page draws the canvas again, sharp, once the fingers hold still: the stage keeps its size and the canvas holds more device pixels, the pinch times the screen's, up to 3840x2160 of them and 4096 a side (`ZOOM_MAX_PIXELS`, `ZOOM_MAX_SIDE`); let go back to 1, it gives them back. Textures, nodes, scroll positions and the focus stay. Screens that lay out to `useViewport()` follow; one that read `stage.width` at start does not. On `@tv-ui/adapter-tvstack` it is the same with `startTvStack` and `@tv-ui/adapter-tvstack/live-viewport`.
+The window's size and its pixel ratio (the page's zoom, another screen) then resize the canvas, the renderer and the stage at once. A pinch of the page draws the canvas again, sharp, once the fingers hold still: the stage keeps its size and the canvas holds more device pixels, the pinch times the screen's, up to 3840x2160 of them and 4096 a side (`ZOOM_MAX_PIXELS`, `ZOOM_MAX_SIDE`); let go back to 1, it gives them back. Textures, nodes, scroll positions and the focus stay. Screens that lay out to `useViewport()` follow; one that read `stage.width` at start does not. On `@tv-ui/adapter-viestack` it is the same with `startVieStack` and `@tv-ui/adapter-viestack/live-viewport`.
 
 | Option | Default | What it does |
 | --- | --- | --- |
@@ -294,7 +294,7 @@ const { render } = await startSolidTV({ add: [desktop] });
 
 ## What it costs
 
-From the [size check](https://github.com/tv-stack/tv-ui/blob/main/scripts/size-check.mjs), gzipped, kit code only (Solid, the router and the renderer are left out), over an app with one styled Button:
+From the [size check](https://github.com/vie-stack/tv-ui/blob/main/scripts/size-check.mjs), gzipped, kit code only (Solid, the router and the renderer are left out), over an app with one styled Button:
 
 | Import | Adds |
 | --- | --- |
@@ -302,10 +302,10 @@ From the [size check](https://github.com/tv-stack/tv-ui/blob/main/scripts/size-c
 | `@tv-ui/app/frame` (`AppFrame`, the scroll bars) | about 2.4 KB |
 | `@tv-ui/app/router` (`createNavigation`, the frame, the focus memory, [Back](/docs/back) on every platform and its exit question) | about 10.7 KB |
 | `@tv-ui/app/solidtv` (every default extension) and the frame | about 10.0 KB |
-| `@tv-ui/app/tvstack` (every default extension) and the frame, over an app with one styled Input on `@tv-ui/adapter-tvstack` | about 7.6 KB |
+| `@tv-ui/app/viestack` (every default extension) and the frame, over an app with one styled Input on `@tv-ui/adapter-viestack` | about 7.6 KB |
 | `@tv-ui/app/viewport` and the adapter's `liveViewport` (the opt-in [live resize](#live-resize)) | about 2.6 KB |
 | `@tv-ui/app/pixel-ratio` alone (the opt-in [pixel ratio and pinch tracking](#sharp-when-zoomed)) | about 0.3 KB |
-| The adapter's `desktop` extension, with the focus scope | about 1.5 KB on solidtv, 0.9 KB on tvstack |
+| The adapter's `desktop` extension, with the focus scope | about 1.5 KB on solidtv, 0.9 KB on viestack |
 | `@tv-ui/app/fps` (the opt-in [FPS counter](/docs/fps), with its graph), over the frame | about 1.1 KB |
 
 An app that imports none of `@tv-ui/app` pays nothing: the kit's plain apps hold none of its code, which the size check enforces.

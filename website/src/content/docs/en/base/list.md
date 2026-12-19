@@ -146,7 +146,7 @@ const { render } = createRendererWith([scrollMargin]);
 </List>;
 ```
 
-It is its own opt-in extension, `scrollMargin`, from `@tv-ui/adapter-solidtv/scroll-margin` and `@tv-ui/adapter-tvstack/scroll-margin` (it applies `reveal` too). An app that does not import it carries none of it. Without it, `scrollMargin` is ignored and the list scrolls as its `scroll` says. A page built with a block takes it as a prop: [NavLayout](/blocks/nav-layout) and [TitleDetail](/blocks/title-detail) pass `scrollMargin` to their page, and a [CardGrid](/blocks/grid) with a `height` to its rows.
+It is its own opt-in extension, `scrollMargin`, from `@tv-ui/adapter-solidtv/scroll-margin` and `@tv-ui/adapter-viestack/scroll-margin` (it applies `reveal` too). An app that does not import it carries none of it. Without it, `scrollMargin` is ignored and the list scrolls as its `scroll` says. A page built with a block takes it as a prop: [NavLayout](/blocks/nav-layout) and [TitleDetail](/blocks/title-detail) pass `scrollMargin` to their page, and a [CardGrid](/blocks/grid) with a `height` to its rows.
 
 ### Fixed focus
 
@@ -180,7 +180,7 @@ const [place, setPlace] = createSignal<FocusPlace | null>(null);
 
 The mask holds still while the place does not change, so only the items move under it, and slides to a new place (near the ends, or as the focus enters the list) over `motion` (200 ms by default, none under reduced motion). Focus given at once (Back) puts it there with no slide. It hides while the focus is out of the list and while the pointer is in use (`useFocusVisible`). Put it after the List in a box without a `direction`, with the List at the mask's `x` and `y` (0 by default); the items then draw no focus look of their own. `width` and `height` draw it another size than the focused item. An outer `border` with `offset: 0` hugs the item, and its corners are the mask's `radius` plus the border's width; give the items' radius so the curves stay concentric. The styled mask, with the theme's ring, is on the [component List page](/components/list#fixed-focus-and-the-focus-mask).
 
-Under `@tv-ui/adapter-solidtv` and `@tv-ui/adapter-tvstack` it is the opt-in `fixedFocus` extension, from `@tv-ui/adapter-solidtv/fixed-focus` and `@tv-ui/adapter-tvstack/fixed-focus` (it applies `reveal` too). Without it, `fixedFocus` is ignored: the list scrolls as its `scroll` says and reports no place.
+Under `@tv-ui/adapter-solidtv` and `@tv-ui/adapter-viestack` it is the opt-in `fixedFocus` extension, from `@tv-ui/adapter-solidtv/fixed-focus` and `@tv-ui/adapter-viestack/fixed-focus` (it applies `reveal` too). Without it, `fixedFocus` is ignored: the list scrolls as its `scroll` says and reports no place.
 
 #### To the very end
 
@@ -201,7 +201,7 @@ const { render } = createRendererWith([scrollPastEnd]);
 - **A list that fits on the screen** scrolls too, so its focused item is always at the place.
 - **Vertical lists and grids** take it the same way: the rows scroll on until the last row sits at the place.
 
-It is its own opt-in extension, `scrollPastEnd`, from `@tv-ui/adapter-solidtv/scroll-past-end` and `@tv-ui/adapter-tvstack/scroll-past-end`: it applies `fixedFocus` (and `reveal`), so list it instead of `fixedFocus`. An app with fixed focus alone carries none of it. Without it, `scrollPastEnd` is ignored and the list stops at its end.
+It is its own opt-in extension, `scrollPastEnd`, from `@tv-ui/adapter-solidtv/scroll-past-end` and `@tv-ui/adapter-viestack/scroll-past-end`: it applies `fixedFocus` (and `reveal`), so list it instead of `fixedFocus`. An app with fixed focus alone carries none of it. Without it, `scrollPastEnd` is ignored and the list stops at its end.
 
 ## Mouse and pointer
 

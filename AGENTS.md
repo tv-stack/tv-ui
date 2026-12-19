@@ -9,11 +9,11 @@ tv-ui is a UI kit for TV apps: components driven by a remote control (arrow keys
 drawn on a 1920x1080 stage, with an optional pointer and touch. The kit is written for
 Solid 2 (`solid-js` ^2.0.5). It does not depend on any one TV renderer: it draws through an
 **adapter**. Two adapters run it: `@tv-ui/adapter-solidtv` on `@solidtv/solid` and
-`@solidtv/renderer`, and `@tv-ui/adapter-tvstack` on `@js-stack/renderer` (WebGL1, from the
+`@solidtv/renderer`, and `@tv-ui/adapter-viestack` on `@js-stack/renderer` (WebGL1, from the
 `vendor/stack` submodule). The kit packages (core, base, component, block) list only `solid-js` as a
 peer and never import a renderer; only the adapters depend on one. `@tv-ui/app` holds the setup
 every app shares (see below): renderer-agnostic too, except its two starts, `@tv-ui/app/solidtv` and
-`@tv-ui/app/tvstack`, which take their adapter and renderer as optional peers.
+`@tv-ui/app/viestack`, which take their adapter and renderer as optional peers.
 
 The packages are published under the `@tv-ui` scope. Each layer depends only on the layers
 below it:
@@ -24,27 +24,27 @@ below it:
 | `@tv-ui/base`               | `packages/base`            | Unstyled behavior: focus, keys, state, accessibility and the host contract (`src/host`), with the DOM helpers every browser adapter shares (`src/host/dom.ts`: `toHostKey`, `openTextInput`, `isEditingText`, `externalTarget`; `src/host/desktop.ts`: what both adapters' `desktop` extension shares). Its components draw only through host components (`Box`, `Text`, `Focusable`, `HostList`, …). Includes desktop-ready controls (`SplitPane`, `Collapsible`, `Accordion`, `ColorPicker`, `TreeView`, `LiveTexture` with `createLiveSource` (`src/live-texture`: a live canvas, bitmap or video in a box), opt-in `@tv-ui/base/number-input/scrub`, hover-triggered `Tooltip`). Their look comes from the props you pass.                                                  |
 | `@tv-ui/component`          | `packages/component`       | The styled kit: each base component with the theme's look (`darkTheme`, `lightTheme`, `useTheme` in `src/theme/Theme.tsx`, plus opt-in compact `desktopDarkTheme` / `desktopLightTheme` in `src/theme/desktop.ts`).                                                                                                                                                       |
 | `@tv-ui/block`              | `packages/block`           | OTT screen blocks built from the styled components: `Card`, `ContentRail`, `HeroBanner`, `CardGrid`, `TopNav`, `SideNav`, `NavLayout` (a screen's frame with its menu at the top or on the left, from one `position` prop; at the top the bar stays fixed over the page as it scrolls (`fixed`, default `true`: Up from the first row and Down from the bar through two `FocusScope`s, the page starting with a `skipFocus` box `topNavHeight(theme)` tall, the bar's height added to `scrollMargin`'s start, a `colors.background` fill or `backdrop` once the page left its top), `endAt="edge"` puts `end` at the bar's right edge; `onStartPress` makes `start` (a logo) and the drawer's `header` a click or a tap that leads home, outside every list so the remote never stops on it; a menu item's `icon` is a text glyph or a `NavIcon`, a vector icon the app draws in the color and size the menu gives, which shows whatever fonts a TV has), `TitleDetail`, `EpisodeList`, `PlayerControls`, `SearchPanel`, `ProfilePicker`, `SettingsList`, states. One subpath per block (`@tv-ui/block/rail`); opt-in parts are subpaths of their block (`@tv-ui/block/player-controls/pointer-seek`, `@tv-ui/block/search/keyboard`, `@tv-ui/block/search/filters` (a search's filter chips: a styled Tabs bar of `variant="chip"`; a page's sections that should look like the app's menu take the styled Tabs' `variant="nav"`, `TopNav`'s item look: the selected tab in `colors.secondary`, the others clear, `radius.md`), `@tv-ui/block/card/shimmer`, `@tv-ui/block/card/marquee`, `@tv-ui/block/nav-layout/drawer` (`navDrawer()`, NavLayout's `drawer`: on a narrow stage, `isNarrow`, the bar shows `start`, then `end` and a menu button at its right edge, and the items go into the styled Sheet from the left, which spans the stage (the drawer, then a clear place over the scrim); a tap on an item or OK chooses it and closes it, a tap on the scrim and Back close it; a mostly horizontal drag to the left on the drawer or the scrim pulls it through the base Sheet's `pull` (`SheetPull`: the panel follows, the scrim fades) and closes it past a third of its width or flung, else it eases back; `menuButton` and `backdrop` options; a TV and a wide stage keep the tabs; the choice is a memo of `isNarrow` alone and the bar's `start` is made once, so a live theme or language switch makes no part of the bar again), `@tv-ui/block/nav-layout/rail` (`navRail()`, NavLayout's `rail`: the left menu as a rail collapsed to its icons with the logo mark and the items centered top to bottom and a toggle at the bottom, which opens over the page under a scrim with its labels, never moving the page; Left from the page, the toggle, a click or a tap open it, Right, Back, the scrim close it; `NavRailButton` for `end`; `navRail({ backdrop: Backdrop })` draws it frosted, a blur of the page behind it under a lighter scrim, solid where the GPU cannot; see the focus skill), and the hero's `@tv-ui/block/hero/slides`, `@tv-ui/block/hero/parts`, `@tv-ui/block/hero/button` and `@tv-ui/block/hero/portrait`: see Hero below), and the pages' placeholders are `@tv-ui/block/skeleton`; `@tv-ui/block/picture-viewer` is `PictureViewer`, pictures full screen one at a time: see Picture Viewer below. |
-| `@tv-ui/app`                | `packages/app`             | The setup every app shares, on by default, one subpath each: the stage and the browser setup (`src/stage.ts`, `src/browser.ts`: the stage covering the window on a TV, a desktop or a phone, plus `createStage({ desktop: true })` for 1:1 CSS pixels, input modes (`inputMode: false`), the remote's keys, the wheel (`preventZoom`), DOM coexistence (`ignoreTarget: externalTarget()`), the reload on resize), `scroll-bars` (the device's default bar, the "Show scroll bars" setting), `focus-memory` (focus and every list's scroll position and remembered item given back on Back, at once, through the host contract), `frame` (`AppFrame`: theme, default scroll bars, Back), `router` (`createNavigation` on `@solidjs/router`: screen stack, deep links, the 404 restore, `nav.Frame`, which gives every `Link` below it the router's `push` through a `LinkProvider`, and Back on every platform from `back` (`src/back.ts`): the browser's Back (`popstate`, through the router's `useBeforeLeave`), the mouse's back button and Alt+Left / Cmd+[ go down the focus path as an Escape key (`sendBack`), so an open layer closes before the screen goes back, and Back on the first screen asks first (`exit-confirm`: `ExitConfirm`, the styled AlertDialog, Cancel and Exit side by side, the focus on Cancel; `confirmExit` gives its texts or `false`), then calls `exit` (default `exitApp`: webOS `platformBack`, Tizen `exit`); docs `website/src/content/docs/en/back.md`), the renderer starts `solidtv` (`startSolidTV`, the adapter's default extensions, `overlay` among them) and `tvstack` (`startTvStack`), `no-server-functions`, `vite` (`tvApp`, the Vite preset: base, JSX, colors, the page's meta and CSS, the default font in `fonts/`). Opt-in, not a default: `pixel-ratio` (`watchPixelRatio`, `readPixelRatio`, `zoomedPixelRatio`, `afterSettle`: the screen's pixel ratio and the page's pinch followed once they settle, so a canvas is drawn again sharp after a browser zoom, another screen or a pinch, within `ZOOM_MAX_PIXELS`/`ZOOM_MAX_SIDE`; used by `viewport` and the docs previews; docs `website/src/content/docs/en/new-app.md#sharp-when-zoomed`), `fps` (`FpsMeter`, an FPS counter drawn with the host's Box and Text in a corner of the stage, above the app through the adapter's `Overlay`; `fpsFromUrl()` reads `?fps=1`; its math is `createFrameMeter` in `packages/core/src/fps.ts`; docs `website/src/content/docs/en/fps.md`), `i18n` (`createI18n`: the app's languages, `lang()` a signal, `t()` reading it, other languages as strings or loaders that load before the switch shows, `ready()` before the first frame; the language switched in place, owner rule 14; docs `website/src/content/docs/en/languages.md`), `viewport` (`createViewport()`, called inside the app: the stage follows the window, its pixel ratio and a pinch of the page (once it settles, the stage's size kept) with no reload, through the adapter's `setViewport`; with `add: [liveViewport]` and `reloadOnResize: false`), `old-tv` (`oldTv()`, a Vite plugin beside `tvApp` that writes the built scripts for an old TV's browser, Chrome 53: `let`, destructuring, `for...of`, default parameters and spread lowered after the minifier, since V8 5.3 throws its compiled code for them away again and again; a function whose source the script makes a string, such as @js-stack/renderer's image worker, keeps its text, since Babel's helpers are not where it runs; Babel is its optional peer; `pnpm old-tv` checks it in headless Chrome; it also puts `OLD_TV_POLYFILLS` first in the page's `<head>`, a classic ES5 script that defines where missing the built-ins an app's libraries call (`OLD_TV_BUILT_INS`: `globalThis`, `queueMicrotask`, `AbortController` and `AbortSignal`, whose aborts also reject a `fetch` given the signal, `.at`, `flat`/`flatMap`, `Object.fromEntries`/`values`/`entries`, `finally`, `padStart`/`padEnd`, `matchAll`), and below Chrome 61 (`classic`) makes the build one classic script: one IIFE with no chunks, `<script defer>`, no module preload, an entry's top-level await run in an async function after its imports (`wrapTopLevelAwait`), so an app's TV package is its build alone). Docs: `website/src/content/docs/en/new-app.md`. |
+| `@tv-ui/app`                | `packages/app`             | The setup every app shares, on by default, one subpath each: the stage and the browser setup (`src/stage.ts`, `src/browser.ts`: the stage covering the window on a TV, a desktop or a phone, plus `createStage({ desktop: true })` for 1:1 CSS pixels, input modes (`inputMode: false`), the remote's keys, the wheel (`preventZoom`), DOM coexistence (`ignoreTarget: externalTarget()`), the reload on resize), `scroll-bars` (the device's default bar, the "Show scroll bars" setting), `focus-memory` (focus and every list's scroll position and remembered item given back on Back, at once, through the host contract), `frame` (`AppFrame`: theme, default scroll bars, Back), `router` (`createNavigation` on `@solidjs/router`: screen stack, deep links, the 404 restore, `nav.Frame`, which gives every `Link` below it the router's `push` through a `LinkProvider`, and Back on every platform from `back` (`src/back.ts`): the browser's Back (`popstate`, through the router's `useBeforeLeave`), the mouse's back button and Alt+Left / Cmd+[ go down the focus path as an Escape key (`sendBack`), so an open layer closes before the screen goes back, and Back on the first screen asks first (`exit-confirm`: `ExitConfirm`, the styled AlertDialog, Cancel and Exit side by side, the focus on Cancel; `confirmExit` gives its texts or `false`), then calls `exit` (default `exitApp`: webOS `platformBack`, Tizen `exit`); docs `website/src/content/docs/en/back.md`), the renderer starts `solidtv` (`startSolidTV`, the adapter's default extensions, `overlay` among them) and `viestack` (`startVieStack`), `no-server-functions`, `vite` (`tvApp`, the Vite preset: base, JSX, colors, the page's meta and CSS, the default font in `fonts/`). Opt-in, not a default: `pixel-ratio` (`watchPixelRatio`, `readPixelRatio`, `zoomedPixelRatio`, `afterSettle`: the screen's pixel ratio and the page's pinch followed once they settle, so a canvas is drawn again sharp after a browser zoom, another screen or a pinch, within `ZOOM_MAX_PIXELS`/`ZOOM_MAX_SIDE`; used by `viewport` and the docs previews; docs `website/src/content/docs/en/new-app.md#sharp-when-zoomed`), `fps` (`FpsMeter`, an FPS counter drawn with the host's Box and Text in a corner of the stage, above the app through the adapter's `Overlay`; `fpsFromUrl()` reads `?fps=1`; its math is `createFrameMeter` in `packages/core/src/fps.ts`; docs `website/src/content/docs/en/fps.md`), `i18n` (`createI18n`: the app's languages, `lang()` a signal, `t()` reading it, other languages as strings or loaders that load before the switch shows, `ready()` before the first frame; the language switched in place, owner rule 14; docs `website/src/content/docs/en/languages.md`), `viewport` (`createViewport()`, called inside the app: the stage follows the window, its pixel ratio and a pinch of the page (once it settles, the stage's size kept) with no reload, through the adapter's `setViewport`; with `add: [liveViewport]` and `reloadOnResize: false`), `old-tv` (`oldTv()`, a Vite plugin beside `tvApp` that writes the built scripts for an old TV's browser, Chrome 53: `let`, destructuring, `for...of`, default parameters and spread lowered after the minifier, since V8 5.3 throws its compiled code for them away again and again; a function whose source the script makes a string, such as @js-stack/renderer's image worker, keeps its text, since Babel's helpers are not where it runs; Babel is its optional peer; `pnpm old-tv` checks it in headless Chrome; it also puts `OLD_TV_POLYFILLS` first in the page's `<head>`, a classic ES5 script that defines where missing the built-ins an app's libraries call (`OLD_TV_BUILT_INS`: `globalThis`, `queueMicrotask`, `AbortController` and `AbortSignal`, whose aborts also reject a `fetch` given the signal, `.at`, `flat`/`flatMap`, `Object.fromEntries`/`values`/`entries`, `finally`, `padStart`/`padEnd`, `matchAll`), and below Chrome 61 (`classic`) makes the build one classic script: one IIFE with no chunks, `<script defer>`, no module preload, an entry's top-level await run in an async function after its imports (`wrapTopLevelAwait`), so an app's TV package is its build alone). Docs: `website/src/content/docs/en/new-app.md`. |
 | `@tv-ui/adapter-solidtv`    | `packages/adapter-solidtv` | The adapter for `@solidtv/solid`: host components, focus, pointer, announcer, and opt-in extensions (`overlay`, `image`, `focus-scope`, `hover`, `clipboard`, `right-click`, `links`, `paste-files`, `motion`, `scroll`, `reveal`, `drag-scroll`, `focus-entry`, `focus-visible`, `touch`, `fixed-focus`, `scroll-past-end`, `scroll-margin`, `spring-scroll`, `truncate`, `live-texture`, `backdrop`, `live-viewport`, `desktop`, `pointer-target`, `gestures`), one module each. `reveal` (`src/reveal.ts`, with `view`/`onScroll` from `src/view.ts`) reaches the host's lists only through the hooks in `src/list-hooks.ts`, so a plain app ships none of it.                                         |
-| `@tv-ui/adapter-tvstack`    | `packages/adapter-tvstack` | The adapter for `@js-stack/renderer`: `tvstack(renderer, options)` and `render(app, renderer, { extensions })` (`src/adapter.ts`), with the internals its extensions share (`src/kit.ts`, reached through `internalOf(adapter)`). It offers every feature and extension of `@tv-ui/adapter-solidtv` with the same names and behavior, as the same opt-in subpaths (`overlay`, `focus-scope`, `image`, `clipboard`, `paste-files`, `motion`, `hover`, `right-click`, `links`, `reveal`, `scroll`, `drag-scroll`, `touch`, `focus-entry`, `focus-visible`, `fixed-focus`, `scroll-past-end`, `scroll-margin`, `spring-scroll`, `truncate`, `live-texture`, `backdrop`, `live-viewport`, `desktop`, `pointer-target`, `gestures`), one module each, so a plain app ships none of them. The renderer has no focus, keys or pointer, so the core keeps the kit's focus model itself (lists, `VirtualList`'s window, scopes, overlays, `focus(node, { instant })`, `parentNode`/`childNodes`) over the renderer's nodes, hit-tests the pointer, and fills what the renderer lacks (`width`/`height`/`color` transitions, `onLayout`, a box's own `x` in a column); the `image` extension leaves a raster picture's `fit`, `onLoad` and `onError` to the renderer (its file downloaded once, by the renderer's decoder; never probed by the browser) and adds SVG (drawn at its box's size times the renderer's `ratio`, never below 1, as @solidtv/renderer draws one), tint and an SVG's `contain`/`cover`. Extensions add pointer layers (`addLayer`, ordered) and key layers (`addKeyLayer`, real keys before the focus engine) and chain the `hooks` (`scrolled`, `laidOut`, `focused`, `pointer`, `easing`, `scroll`, `geometry`). It honors the three @solidtv/solid props the blocks put on plain boxes (`src`, `onEvent`, `forwardStates`), and `textGroup`, its own (typed on every box in `src/augment.ts`, read once): Card sets it so its title and subtitle show together, the renderer's `textGroup` (stack PR #40); as under @solidtv/solid, a box with a `src` is drawn by its image alone, its `color` the image's tint and never a fill (`boxImage`, `Meta.picture`), so nothing (no white) shows until the image is in, and its `onEvent.loaded` / `failed` come from the renderer's own `onLoad` / `onError`, once the image is drawn (never from a browser probe, which would let the placeholder go before the upload). A row or column of the renderer puts a child at `_lx`/`_ly` (`Node.place`, since stack PR #13) and adds the child's own `x`/`y`; the adapter reads a node's place as both (`startOf` in `src/kit.ts`) and `KitNode` keeps the kit's own offset across the line only (its `place` override). Its one gap (rotation) and what the renderer's PR #13 lets it simplify are on its docs page (`website/src/content/docs/en/adapter-tvstack.md`), with the comparison table of both adapters. |
+| `@tv-ui/adapter-viestack`    | `packages/adapter-viestack` | The adapter for `@js-stack/renderer`: `viestack(renderer, options)` and `render(app, renderer, { extensions })` (`src/adapter.ts`), with the internals its extensions share (`src/kit.ts`, reached through `internalOf(adapter)`). It offers every feature and extension of `@tv-ui/adapter-solidtv` with the same names and behavior, as the same opt-in subpaths (`overlay`, `focus-scope`, `image`, `clipboard`, `paste-files`, `motion`, `hover`, `right-click`, `links`, `reveal`, `scroll`, `drag-scroll`, `touch`, `focus-entry`, `focus-visible`, `fixed-focus`, `scroll-past-end`, `scroll-margin`, `spring-scroll`, `truncate`, `live-texture`, `backdrop`, `live-viewport`, `desktop`, `pointer-target`, `gestures`), one module each, so a plain app ships none of them. The renderer has no focus, keys or pointer, so the core keeps the kit's focus model itself (lists, `VirtualList`'s window, scopes, overlays, `focus(node, { instant })`, `parentNode`/`childNodes`) over the renderer's nodes, hit-tests the pointer, and fills what the renderer lacks (`width`/`height`/`color` transitions, `onLayout`, a box's own `x` in a column); the `image` extension leaves a raster picture's `fit`, `onLoad` and `onError` to the renderer (its file downloaded once, by the renderer's decoder; never probed by the browser) and adds SVG (drawn at its box's size times the renderer's `ratio`, never below 1, as @solidtv/renderer draws one), tint and an SVG's `contain`/`cover`. Extensions add pointer layers (`addLayer`, ordered) and key layers (`addKeyLayer`, real keys before the focus engine) and chain the `hooks` (`scrolled`, `laidOut`, `focused`, `pointer`, `easing`, `scroll`, `geometry`). It honors the three @solidtv/solid props the blocks put on plain boxes (`src`, `onEvent`, `forwardStates`), and `textGroup`, its own (typed on every box in `src/augment.ts`, read once): Card sets it so its title and subtitle show together, the renderer's `textGroup` (stack PR #40); as under @solidtv/solid, a box with a `src` is drawn by its image alone, its `color` the image's tint and never a fill (`boxImage`, `Meta.picture`), so nothing (no white) shows until the image is in, and its `onEvent.loaded` / `failed` come from the renderer's own `onLoad` / `onError`, once the image is drawn (never from a browser probe, which would let the placeholder go before the upload). A row or column of the renderer puts a child at `_lx`/`_ly` (`Node.place`, since stack PR #13) and adds the child's own `x`/`y`; the adapter reads a node's place as both (`startOf` in `src/kit.ts`) and `KitNode` keeps the kit's own offset across the line only (its `place` override). Its one gap (rotation) and what the renderer's PR #13 lets it simplify are on its docs page (`website/src/content/docs/en/adapter-viestack.md`), with the comparison table of both adapters. |
 | `@tv-ui/adapter-test`       | `packages/adapter-test`    | A private, headless adapter for unit tests. Host nodes become plain records and a small focus engine drives Enter and the arrows. Not published.                                                                                                                                  |
 
 Other folders:
 
-- `vendor/stack`: a git submodule of [tv-stack/stack](https://github.com/tv-stack/stack), pinned to a commit. `@js-stack/renderer` is not on npm: its `packages/renderer` and `packages/focus` are members of this workspace (`pnpm-workspace.yaml`), built by `pnpm build` with their own build script, and linked with `workspace:*`. Clone with `--recurse-submodules` (or run `git submodule update --init`); both workflows check out submodules. The `live-texture` and `live-viewport` extensions need its `@js-stack/renderer/resize` entry and dynamic textures (dd96bc3 or later). Text that matches its glyphs at a pixel ratio above 1 (a Tooltip's text centered in its bubble, an Input's caret after the last character, with a system font whose spacing changes with its size) needs stack PR #34 (62f843a on its main) or later, which measures a line at the size it is drawn at (stack PR #34). A held key in a grid that brings new pictures each step (LinkFim's Genres) needs stack PR #44 (39c6df4 on its main) or later: at most 6 picture loads at once, the newest first, and a text line that fits measured once. Transparent pictures and icons without a thin line or box of an earlier picture at their edges (an icon centered in a button, a title logo) need stack PR #49 (c823e45 on its main) or later, which clears an atlas entry's padding where a freed picture was. The `backdrop` extension needs `@js-stack/renderer/backdrop` (stack PR #51, 9765c00 on its main) or later. A touch fling past rows of new pictures on a phone that uploads no more than about 2 MB of them in a frame needs stack PR #50 or later: a byte budget for a frame's uploads (`uploadByteBudget`), since a WebGL upload returns before the GPU copies it and the time budget does not see its cost. The first scroll past new pictures on a phone keeping its frames needs stack 2643684 (stack PR #50) or later: a picture past `uploadByteBudget` cut into bands in the decoder's worker and uploaded one band a frame, none decoded larger than its file, and `textInMemory` (text lines drawn on a canvas in memory, which a phone's WebKit uploads ten times faster); `startTvStack` sets both on a phone or a tablet (`touchRendererOptions` in `packages/app/src/tvstack.ts`: `PHONE_UPLOAD_BYTES`, 512 KB, and `textInMemory` in WebKit only, since Chrome draws in memory more slowly). To move to a newer renderer, check out the commit in `vendor/stack` and commit the submodule.
-- `apps/tvstack/`: a small screen of blocks (top nav with an icon, hero with slides, three rails with a page scroll bar and a fourth of landscape cards whose long titles move while focused or hovered (`titleMarquee()`), a dialog, the FPS counter with its graph at `?fps=1`; the search panel at `#search`; a 300-card `CardGrid` at `#grid`; live canvases at `#live`, the one screen that resizes with no reload) on `@tv-ui/adapter-tvstack`, started with `@tv-ui/app`'s defaults (`startTvStack`, `AppFrame`, `tvApp({ adapter: "tvstack" })`, which maps the adapter's subpaths to their `src`) plus the adapter's other extensions (`overlay`, `image`, `clipboard`, `motion`, `right-click`), to check that adapter by eye (`pnpm --filter tvstack-example dev`, port 5175). Not in the apps gallery.
+- `vendor/stack`: a git submodule of [vie-stack/stack](https://github.com/vie-stack/stack), pinned to a commit. `@js-stack/renderer` is not on npm: its `packages/renderer` and `packages/focus` are members of this workspace (`pnpm-workspace.yaml`), built by `pnpm build` with their own build script, and linked with `workspace:*`. Clone with `--recurse-submodules` (or run `git submodule update --init`); both workflows check out submodules. The `live-texture` and `live-viewport` extensions need its `@js-stack/renderer/resize` entry and dynamic textures (dd96bc3 or later). Text that matches its glyphs at a pixel ratio above 1 (a Tooltip's text centered in its bubble, an Input's caret after the last character, with a system font whose spacing changes with its size) needs stack PR #34 (62f843a on its main) or later, which measures a line at the size it is drawn at (stack PR #34). A held key in a grid that brings new pictures each step (LinkFim's Genres) needs stack PR #44 (39c6df4 on its main) or later: at most 6 picture loads at once, the newest first, and a text line that fits measured once. Transparent pictures and icons without a thin line or box of an earlier picture at their edges (an icon centered in a button, a title logo) need stack PR #49 (c823e45 on its main) or later, which clears an atlas entry's padding where a freed picture was. The `backdrop` extension needs `@js-stack/renderer/backdrop` (stack PR #51, 9765c00 on its main) or later. A touch fling past rows of new pictures on a phone that uploads no more than about 2 MB of them in a frame needs stack PR #50 or later: a byte budget for a frame's uploads (`uploadByteBudget`), since a WebGL upload returns before the GPU copies it and the time budget does not see its cost. The first scroll past new pictures on a phone keeping its frames needs stack 2643684 (stack PR #50) or later: a picture past `uploadByteBudget` cut into bands in the decoder's worker and uploaded one band a frame, none decoded larger than its file, and `textInMemory` (text lines drawn on a canvas in memory, which a phone's WebKit uploads ten times faster); `startVieStack` sets both on a phone or a tablet (`touchRendererOptions` in `packages/app/src/viestack.ts`: `PHONE_UPLOAD_BYTES`, 512 KB, and `textInMemory` in WebKit only, since Chrome draws in memory more slowly). To move to a newer renderer, check out the commit in `vendor/stack` and commit the submodule.
+- `apps/viestack/`: a small screen of blocks (top nav with an icon, hero with slides, three rails with a page scroll bar and a fourth of landscape cards whose long titles move while focused or hovered (`titleMarquee()`), a dialog, the FPS counter with its graph at `?fps=1`; the search panel at `#search`; a 300-card `CardGrid` at `#grid`; live canvases at `#live`, the one screen that resizes with no reload) on `@tv-ui/adapter-viestack`, started with `@tv-ui/app`'s defaults (`startVieStack`, `AppFrame`, `tvApp({ adapter: "viestack" })`, which maps the adapter's subpaths to their `src`) plus the adapter's other extensions (`overlay`, `image`, `clipboard`, `motion`, `right-click`), to check that adapter by eye (`pnpm --filter viestack-example dev`, port 5175). Not in the apps gallery.
 
 - `website/`: the docs site (Astro). Pages are in `website/src/content/docs/{en,vi}/{base,component,block}/*.md`, plus guide pages in `en/` and `vi/`. Live previews are in `website/src/previews/{base,component,block}/<page>.tsx`. The site also has the apps gallery (`/apps`, from `website/src/apps.ts`) and each app's intro page (`website/src/pages/apps/<slug>.astro` and its `vi/` twin); the built app itself is copied in at `/apps/<slug>/preview/`.
 - `apps/ott/`: the OTT app (Vite), built from the blocks on `@tv-ui/app`'s defaults: it holds only its screens, data, state and routes. `src/main.tsx` starts it (`startSolidTV`) and renders the router in `nav.Frame`; `src/router.tsx` has one route per screen over `createNavigation` (`push`/`showSection`/`back`, focus given back on Back by `@tv-ui/app/focus-memory`, at once: the first frame after Back shows the card focused in place); `vite.config.js` is `tvApp({ name: "ott", baseEnv: "OTT_BASE", workspace })`, which builds it for `<BASE_PATH>/apps/ott/preview/` when `BASE_PATH` is set (or `OTT_BASE`), relative otherwise, and swaps the router's server-functions client for a no-op. In a browser the stage covers the window and the document never scrolls (`@tv-ui/app`: `stage`, `setupBrowser`, the preset's CSS): every scroll happens inside the canvas. The stage is 1920x1080 or larger on a TV or a desktop (a wide or tall window grows it); on a phone or a tablet (`isTouch`, a coarse pointer) it is drawn at 0.5 CSS pixels per stage pixel and is at least 960x540 (`stageFor`), so a phone held upright lays out to a stage about 960 wide, and the canvas draws at most 3 device pixels per CSS pixel and 2560x1440 device pixels (`pixelRatioFor`); on a TV (`isTV`) it draws at most 1920x1080 device pixels (`TV_MAX_PIXELS`), whatever device pixel ratio the TV reports. Screens lay out to `stage.width` and `stage.height`, never a fixed 1920x1080 or a TV-only width; it is read once at start (a resize, a zoom or another pixel ratio reloads the page on a desktop, a new width or pixel ratio does on a phone), and on a phone its height is what the window shows with the browser's bars out (`shownHeight` in `packages/app/src/stage.ts`: `innerHeight`, at most CSS `100svh`), so a bar that comes back after the stage was read (a first visit, while the address bar settles) never covers the page's last row; the height never reloads the page (no state lost): a window that still turns out shorter than the stage is followed in place by `createViewport({ heightOnly: true })` (with the adapter's `liveViewport`; LinkFim does it), never while text is typed (the on-screen keyboard) (specs in `packages/app/src/viewport.test.ts`), so a TV does no resize work. On a phone the preset's CSS fixes the body (no pan, bounce or pull to refresh), its meta turns off page zoom and keeps `viewport-fit` at `auto`, so the browser keeps the page out of the notch.
-- `.github/workflows/ci.yml` runs lint, build, typecheck, tests and the size check on every pull request. `.github/workflows/pages.yml` deploys the site, built with `BASE_PATH=/tv-ui`, to this repository's own Pages on every push to `main`: https://tv-stack.github.io/tv-ui/. The org's homepage (https://tv-stack.github.io/) and its apps gallery (`/apps`) live in the `tv-stack/tv-stack.github.io` repository, which this repository does not write to. See the `tv-ui-deploy` skill.
+- `.github/workflows/ci.yml` runs lint, build, typecheck, tests and the size check on every pull request. `.github/workflows/pages.yml` deploys the site, built with `BASE_PATH=/tv-ui`, to this repository's own Pages on every push to `main`: https://vie-stack.github.io/tv-ui/. The org's homepage (https://vie-stack.github.io/) and its apps gallery (`/apps`) live in the `vie-stack/vie-stack.github.io` repository, which this repository does not write to. See the `tv-ui-deploy` skill.
 - `scripts/ring-check.mjs` (`pnpm rings`) and `scripts/ring/`: the pixel check of a picture's focus ring, on both renderers in headless Chrome, with no browser driver (the page posts its result). CI runs it after the build.
 - `scripts/old-tv-check.mjs` (`pnpm old-tv`) and `scripts/old-tv/`: a page bundled, minified and lowered by `oldTv()` draws a picture through @js-stack/renderer's image worker in headless Chrome. CI runs it after the build.
 - `scripts/legacy-check.mjs` (`pnpm legacy`): the built packages' code a browser gets calls no built-in newer than Chromium 53 (`oldTv()`'s target: LG webOS 4.5; Samsung Tizen 5.5 has 69), comments left out, and their CSS text has no `inset` and no `dvh`/`svh`/`lvh` without a `vh` before it (the Vite preset's page CSS). A text scan with an `ALLOWED` list (file and API, each with its reason). It also runs `oldTv()`'s `OLD_TV_POLYFILLS` where none of `OLD_TV_BUILT_INS` exists and fails on one it does not define, or on one of its `POLYFILLED` list (what apps' own checks count on, `AbortController` among them) the list no longer names. CI runs it after the build.
 - `scripts/fonts/add-tone-marks.py`: adds the dotted circle (U+25CC) and the five tone marks the Vietnamese keyboard's tone keys show to a Roboto woff and its MSDF atlas (`packages/app/fonts`, `website/public/fonts`); run after an atlas is rebuilt (`website/src/previews/FONTS.md`). Python with fontTools, Pillow and zopfli, and npx.
-- `scripts/size-check.mjs`, `scripts/size/*.tsx` and `scripts/size-baseline.json`: the bundle-size check. `plain-tvstack` is the plain Input on `@tv-ui/adapter-tvstack`, budgeted like the other plain apps and holding none of its extensions; each `tvstack-<extension>` app measures one extension against it. The `app-*` apps measure `@tv-ui/app` (its start, frame, router, and every default on each adapter: `app-solidtv`, `app-tvstack`; `app-fps` the opt-in FPS counter, which no other app may hold, `FPS`; `app-viewport` the opt-in live resize, `APP_VIEWPORT`; `app-i18n` the opt-in languages, `APP_I18N`; `app-pixel-ratio` the opt-in pixel ratio tracking, which only it and `app-viewport` may hold, `PIXEL_RATIO`) and are held to the baseline; no other app may hold its code.
-- `test/features.tsx`: the shared feature suite, `runFeatures(name, probe, { skip })`: every opt-in extension (overlay, focus scope, image, clipboard, paste files, motion, hover, right click, links (a middle click, Ctrl/Cmd+click and Shift+click open a new tab or window, OK held and a finger held open a link's own menu, the link chip), reveal with `view`/`onScroll` and CardGrid windowing, scroll with the wheel and a bar's thumb, drag scrolling, touch, `nearestVisible`, `focusVisible`, `fixedFocus` with a focus mask, `scrollPastEnd`, `scrollMargin` (room kept around the focused row), `truncate` (text cut after every character that fits), `springScroll` (the remote's scrolls on a spring), `liveViewport` (`setViewport`, reactive `useViewport()`), `desktop` (a held cursor, global scopes, a Tooltip on hover), `pointerTarget` (a dialog's title region drags it, its × keeps its press), `gestures` (a Picture Viewer's swipe, pinch, double tap, drag, double click and Ctrl+wheel; the probes' `touchStart`/`touchMove`/`touchEnd` take a `finger`, and `doubleClick`), instant focus, `activeNode` after unmount) driven by pointer, wheel and key events as a browser sends them. Both browser adapters run it (`packages/adapter-solidtv/test/features.test.ts`, `packages/adapter-tvstack/test/features.test.ts`, whose canvas and wheel events carry their fields as prototype getters, as a browser's do).
-- `test/live.tsx`: the shared suite of `liveTexture`, `liveViewport` and `backdrop`, and of what only a real renderer's eases show (a focus mask held still in a gliding page), `runLive(name, probe)`, on each adapter's real renderer over a stand-in WebGL context that counts textures, uploads and frees (`test/fake-gl.ts`); run by `packages/adapter-solidtv/test/live.test.ts` and `packages/adapter-tvstack/test/live.test.ts`.
-- `test/conformance.tsx`: the adapter conformance suite. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`, `packages/adapter-solidtv/test/conformance.test.ts`, `packages/adapter-tvstack/test/conformance.test.ts`); `runConformance(name, probe, { skip })` skips only specs a renderer cannot pass yet (a probe's optional `bounds(node)` reads where a node shows after layout and scroll; the headless test adapter has none), each a gap on the adapter's docs page and a debt to close (owner rule 1): a new feature adds no skip.
+- `scripts/size-check.mjs`, `scripts/size/*.tsx` and `scripts/size-baseline.json`: the bundle-size check. `plain-viestack` is the plain Input on `@tv-ui/adapter-viestack`, budgeted like the other plain apps and holding none of its extensions; each `viestack-<extension>` app measures one extension against it. The `app-*` apps measure `@tv-ui/app` (its start, frame, router, and every default on each adapter: `app-solidtv`, `app-viestack`; `app-fps` the opt-in FPS counter, which no other app may hold, `FPS`; `app-viewport` the opt-in live resize, `APP_VIEWPORT`; `app-i18n` the opt-in languages, `APP_I18N`; `app-pixel-ratio` the opt-in pixel ratio tracking, which only it and `app-viewport` may hold, `PIXEL_RATIO`) and are held to the baseline; no other app may hold its code.
+- `test/features.tsx`: the shared feature suite, `runFeatures(name, probe, { skip })`: every opt-in extension (overlay, focus scope, image, clipboard, paste files, motion, hover, right click, links (a middle click, Ctrl/Cmd+click and Shift+click open a new tab or window, OK held and a finger held open a link's own menu, the link chip), reveal with `view`/`onScroll` and CardGrid windowing, scroll with the wheel and a bar's thumb, drag scrolling, touch, `nearestVisible`, `focusVisible`, `fixedFocus` with a focus mask, `scrollPastEnd`, `scrollMargin` (room kept around the focused row), `truncate` (text cut after every character that fits), `springScroll` (the remote's scrolls on a spring), `liveViewport` (`setViewport`, reactive `useViewport()`), `desktop` (a held cursor, global scopes, a Tooltip on hover), `pointerTarget` (a dialog's title region drags it, its × keeps its press), `gestures` (a Picture Viewer's swipe, pinch, double tap, drag, double click and Ctrl+wheel; the probes' `touchStart`/`touchMove`/`touchEnd` take a `finger`, and `doubleClick`), instant focus, `activeNode` after unmount) driven by pointer, wheel and key events as a browser sends them. Both browser adapters run it (`packages/adapter-solidtv/test/features.test.ts`, `packages/adapter-viestack/test/features.test.ts`, whose canvas and wheel events carry their fields as prototype getters, as a browser's do).
+- `test/live.tsx`: the shared suite of `liveTexture`, `liveViewport` and `backdrop`, and of what only a real renderer's eases show (a focus mask held still in a gliding page), `runLive(name, probe)`, on each adapter's real renderer over a stand-in WebGL context that counts textures, uploads and frees (`test/fake-gl.ts`); run by `packages/adapter-solidtv/test/live.test.ts` and `packages/adapter-viestack/test/live.test.ts`.
+- `test/conformance.tsx`: the adapter conformance suite. Every adapter runs it (`packages/adapter-test/src/conformance.test.ts`, `packages/adapter-solidtv/test/conformance.test.ts`, `packages/adapter-viestack/test/conformance.test.ts`); `runConformance(name, probe, { skip })` skips only specs a renderer cannot pass yet (a probe's optional `bounds(node)` reads where a node shows after layout and scroll; the headless test adapter has none), each a gap on the adapter's docs page and a debt to close (owner rule 1): a new feature adds no skip.
 - `tsconfig.base.json` (compiler options), `tsconfig.source.json` (adds `paths` from every
   `@tv-ui/*` import and subpath to its `src`). Each package's `tsconfig.json`, used by
   `pnpm typecheck`, extends `tsconfig.source.json`, so typecheck reads sources and needs no build.
@@ -61,7 +61,7 @@ The owner decided these rules. They hold over anything else in this file or in a
 sections below and the skills say how to follow them.
 
 1. **Every adapter, fully.** A kit feature or extension works on every adapter
-   (`@tv-ui/adapter-solidtv` and `@tv-ui/adapter-tvstack`), and the shared tests
+   (`@tv-ui/adapter-solidtv` and `@tv-ui/adapter-viestack`), and the shared tests
    (`test/conformance.tsx`, and `test/features.tsx` for the extensions) run against each. A change is not done while it works on one adapter
    only. The conformance skips and the gaps on an adapter's docs page are debts to close, never a
    place for a new feature: add no skip. A new adapter ships only when it passes the whole shared
@@ -69,7 +69,7 @@ sections below and the skills say how to follow them.
 2. **The OTT app's setup is every app's default.** The configuration and improvements of
    `apps/ott` (stage sizing, desktop and touch handling, scroll bars, focus memory, the Vite build)
    are the default for a new app. An app takes them from tv-ui's shared app defaults, `@tv-ui/app`
-   (its starts `startSolidTV` and `startTvStack`, `AppFrame`, `createNavigation` and the Vite preset
+   (its starts `startSolidTV` and `startVieStack`, `AppFrame`, `createNavigation` and the Vite preset
    `tvApp`; see the `tv-ui-new-app` skill), never by copying files from `apps/ott`; an improvement
    every app should get goes into `@tv-ui/app`.
 3. **Focused items never scale.** Focus shows as a fill change or a ring (rule 12 says which);
@@ -86,7 +86,7 @@ sections below and the skills say how to follow them.
 7. **Guidance moves with the code.** Anything added or changed updates `AGENTS.md` and the related
    skills in the same PR.
 8. **oxlint everywhere.** Lint with oxlint and a shared config (`.oxlintrc.json` here), in every
-   tv-stack repository, new ones included.
+   vie-stack repository, new ones included.
 9. **Names left out.** Name no other UI library, including the one the kit was first modeled on, in
    code, docs, commits or PRs. Commits and PRs never mention the AI assistant that helped write
    them: no `Co-Authored-By` line for it, and no "Generated with" footer.
@@ -177,7 +177,7 @@ pnpm --filter website format:docs
 # Fail on any missing Vietnamese page
 pnpm --filter website check:translations
 
-# Build the site for https://tv-stack.github.io/tv-ui/, as the Pages workflow does (/tv-ui is also the default)
+# Build the site for https://vie-stack.github.io/tv-ui/, as the Pages workflow does (/tv-ui is also the default)
 BASE_PATH=/tv-ui pnpm --filter "website..." build
 
 # Dev server at http://localhost:4321/tv-ui (Astro starts it in the background; pages have no trailing slash, e.g. /tv-ui/components/tag)
@@ -185,11 +185,11 @@ pnpm --filter website dev
 pnpm --filter website exec astro dev stop
 ```
 
-Example on `@tv-ui/adapter-tvstack` (`apps/tvstack`; run `pnpm build` first, for `@js-stack/renderer`):
+Example on `@tv-ui/adapter-viestack` (`apps/viestack`; run `pnpm build` first, for `@js-stack/renderer`):
 
 ```bash
 # Dev server at http://localhost:5175
-pnpm --filter tvstack-example dev
+pnpm --filter viestack-example dev
 ```
 
 OTT app (`apps/ott`):
@@ -206,7 +206,7 @@ The linter is oxlint (`oxlint` at the root, version pinned), set in `.oxlintrc.j
 `correctness` rules are errors, the `suspicious` ones warnings, with the typescript, unicorn, import
 and jsx-a11y plugins (no React rules: they misfire on Solid). A rule that misfires on this code is
 turned off there with a one-line comment saying why, never inline. Prettier stays the formatter.
-Every tv-stack repository lints with oxlint and the same shared settings (owner rule 8): a new
+Every vie-stack repository lints with oxlint and the same shared settings (owner rule 8): a new
 repository starts from this `.oxlintrc.json` and runs `oxlint` in its CI.
 Before a PR, run `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `pnpm size`. GitHub
 runs the same five on every pull request (`.github/workflows/ci.yml`); the Pages deploy runs only
@@ -262,18 +262,18 @@ does not cover it.
 - A text that can outgrow its box gets a `width` and `maxLines`, never a cut of its own (`slice`, a
   character count). Without help each renderer ends the last line after its last whole word, which
   can leave a wide gap before `…` (`A Charlie Brown…`). The opt-in `truncate` extension
-  (`@tv-ui/adapter-<name>/truncate`; `startSolidTV` and `startTvStack` turn it on, `off: ["truncate"]`)
+  (`@tv-ui/adapter-<name>/truncate`; `startSolidTV` and `startVieStack` turn it on, `off: ["truncate"]`)
   cuts it in the kit instead: `truncateText` (`packages/core/src/truncate.ts`) wraps every line but the
   last at spaces and keeps on the last every character that fits before `…` (`A Charlie Brown Chri…`),
   its trailing spaces dropped, never splitting a character (`boundaries`: accents, combining marks,
   emoji), found by binary search with the adapter's `measureText` (the renderer's own, cached) when the
   text, the font, the width or `maxLines` changes, never per frame; the renderer gets lines that each
   fit and wraps none of them again. The host's Text checks one hook (`textHooks.cut` in
-  `packages/adapter-solidtv/src/text-hooks.ts`, `k.cut` in `packages/adapter-tvstack/src/kit.ts`), so a
+  `packages/adapter-solidtv/src/text-hooks.ts`, `k.cut` in `packages/adapter-viestack/src/kit.ts`), so a
   plain app carries none of it; the headless test adapter cuts the same way built in. `truncate="word"`
   on a `Text` keeps the renderer's cut. Label cuts its last line the same way (`headBefore`), and Select keeps its value (before the chevron) and its options (before the selected mark) to one line the same way. A title
   that scrolls while focused (a marquee) shows its whole text; the cut is for the text at rest. Specs
-  `truncate:` in `test/features.tsx`; size apps `truncate` and `tvstack-truncate` (`TRUNCATE` in
+  `truncate:` in `test/features.tsx`; size apps `truncate` and `viestack-truncate` (`TRUNCATE` in
   `scripts/size-check.mjs`).
 - Use `OmitProps` from `@tv-ui/base`, not TypeScript's `Omit`: `Omit` collapses props an adapter
   merges in through an index signature (`packages/base/src/host/types.ts`).
@@ -322,7 +322,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   focus-in or hover-in.
 - A press on the control that opened a menu (a Select's field, or its label) closes it, as a web
   page's select does. That press is also outside the menu, and the adapters send the two in either
-  order (adapter-solidtv the field's `onPointerDown` first, adapter-tvstack and the test adapter the
+  order (adapter-solidtv the field's `onPointerDown` first, adapter-viestack and the test adapter the
   overlay's `onPressOutside` first), so the field remembers on `onPointerDown` whether the menu was
   open or a press outside closed it in the same event (`pressedOpen`, `pressOutside` in
   `packages/base/src/select/Select.tsx`) and its click then closes instead of opening again. The styled
@@ -335,7 +335,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   went down on: the overlay extension records that layer on the press and the click that ends it
   presses only there (adapter-solidtv: `pressOf` and `pressHooks.click` in `src/overlay.tsx`, read by
   the pointer's click through `src/press-hooks.ts`, with `topLayerAt` in `src/layer.ts`;
-  adapter-tvstack: `hooks.click` and the order-5 pointer layer in `src/overlay.ts`, out of the core),
+  adapter-viestack: `hooks.click` and the order-5 pointer layer in `src/overlay.ts`, out of the core),
   so a press on a scrim that closes its dialog presses nothing behind it, even with no exit. The mouse
   events a browser sends after a tap are that tap's (`tapped`), not a press of their own. `onPressOutside` reaches only the overlays above the one the
   press lands in (a dialog over a sheet closes alone; adapter-solidtv: `isAbove`), and only for the
@@ -390,7 +390,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   only where no focusable or other pressable is under the point, nor within a finger's reach of one (`k.near`, set by `touch`) (the header's × keeps its press and
   cursor), shows `grab`/`grabbing` through `target.cursor`, and a tap on it closes nothing (only the
   pill's tap does). solidtv hit-tests with `hitPath(root, x, y, true)`, so a node past its parent's
-  box is found; tvstack adds a pointer layer at order 15 and picks the top overlay's deepest
+  box is found; viestack adds a pointer layer at order 15 and picks the top overlay's deepest
   target. Without the extension (`host.pointerTarget` absent) `grip` returns nothing and only the
   pill drags. The plain styled dialog pays about 70 B gzip for the `grip` wiring in `Panel` and
   `Dialog`; the adapter code is only in the `pointer-target` size apps (`POINTER_TARGET`). Specs
@@ -412,7 +412,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   returns true for; a move it does not keep goes on to the page, so `dragScroll` drags the list around it
   from where the press began (a vertical drag over a hero's swipe surface or a carousel scrolls the page,
   with its glide). adapter-solidtv: the press layer's unkept touch and mouse moves reach the drag's window
-  listeners; adapter-tvstack: the core's order-20 layer returns false for an unkept move and for the
+  listeners; adapter-viestack: the core's order-20 layer returns false for an unkept move and for the
   release after one (`taken.handed`), and `dragScroll` records each press's start in an order-19 layer
   (`begun`) and takes the press over at the first move that reaches it. Spec "hero slides: a finger's
   vertical drag over the banner scrolls the page…" in `test/features.tsx`.
@@ -423,7 +423,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   presses it. The node that holds the focus never takes `$hover`, whether its focus look shows or
   the pointer hides it (`focusVisible`): a focused control looks the same hovered or not (solidtv:
   `holds` and an effect on `activeElement` in `src/pointer.ts`, which also takes the look off a hovered
-  node the focus comes to; tvstack: `$hover` and a forwarded hover are off while `m.focused()`). The
+  node the focus comes to; viestack: `$hover` and a forwarded hover are off while `m.focused()`). The
   hover look is shared and changes the background alone: under a theme and once `usePointer` runs (it
   sets the look, so an app without a pointer carries none of its code), base `Focusable`
   (`packages/base/src/host/components.ts`) gives a style sheet without its own `$hover` the theme's
@@ -468,7 +468,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   not), and takes it off at the release, a cancel (`touchcancel`, `pointercancel`, the window's blur), or
   when the press turns into a drag or a swipe and so presses nothing (past `TOUCH_SLOP` for a finger, a
   list's drag for the mouse; a press that catches a glide or lands on a scroll bar shows nothing).
-  adapter-tvstack sets it in the core's pointer layers and drops it in `cancelClick` (called by
+  adapter-viestack sets it in the core's pointer layers and drops it in `cancelClick` (called by
   `dragScroll`, `touch`, `scroll`'s bar); adapter-solidtv in `usePresses` (`src/press.ts`) and drops it
   through `pressHooks.cancel` (called by `dragScroll`, `touch` and a bar's press). `$pressed` stays a
   component's own on state (a Switch that is on). The look: under a theme and once `usePointer` runs,
@@ -477,7 +477,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `focus-look.ts`) of its own alpha, with that base `alpha` to fall back to, and a control with no solid
   fill of its own (`isSheer(color)`: clear or translucent, a nav item, a glass button, a menu row) also the fill `pressFill(theme)`
   (the optional `colors.pressed`, else `secondary`). States order on both adapters: hover, active, focus,
-  pressed, disabled (adapter-tvstack's `STATES`, adapter-solidtv's `STATE_ORDER` as the Focusable's
+  pressed, disabled (adapter-viestack's `STATES`, adapter-solidtv's `STATE_ORDER` as the Focusable's
   `stateOrder`): the press fill wins over a hover tint, a focused control keeps its focus fill and still
   fades, never scales, and `$disabled` wins over it.
   Specs `press:` in `test/features.tsx` (the probes' `active(node)` and `touchCancel`). The press code
@@ -492,7 +492,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   and every component that draws a focus look from its own focus state reads it through
   `useFocusVisible()` (`packages/base/src/host/components.ts`; always `true` without the extension):
   Tabs, Pagination, Sidebar, Rating, Stepper, Menu, Select, the edit menu, OTP Input, Slider, Keyboard,
-  and the styled Input, Number Input, Slider and Carousel. `startSolidTV` and `startTvStack` turn it on by default (`packages/app/src/solidtv.ts`, `tvstack.ts`). It
+  and the styled Input, Number Input, Slider and Carousel. `startSolidTV` and `startVieStack` turn it on by default (`packages/app/src/solidtv.ts`, `viestack.ts`). It
   starts hidden where the app starts with a pointer: `createFocusVisible({ pointer: true })` (the same
   module; `focusVisible` is `createFocusVisible()`, shown from the start), which the starts pass
   `startsWithPointer()` (`packages/app/src/stage.ts`: not a TV, and any fine pointer or a touch screen), so a
@@ -521,7 +521,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   The wheel, a drag and a bar reach only the lists of the topmost layer under the pointer: the
   topmost overlay whose box holds the point (a dialog's panel; its scrim, which holds no list, takes
   them and scrolls nothing), else the app; never a screen behind an open dialog (`inTopLayer` in
-  `packages/adapter-solidtv/src/layer.ts`, `layerAt` in `packages/adapter-tvstack/src/scroll.ts`;
+  `packages/adapter-solidtv/src/layer.ts`, `layerAt` in `packages/adapter-viestack/src/scroll.ts`;
   under adapter-solidtv, drag scrolling also leaves a press on a bar to the bar, `barAt`). A
   scrolling dialog or sheet body (`ScrollBody`, `packages/base/src/dialog/ScrollBody.tsx`: the
   styled `bodyHeight`) holds its content in a List with `scroll="none"`, moved through the
@@ -538,7 +538,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   just-given focus lays out, never per frame). A click's (or a tap's) focus scrolls no list, not even
   one that cuts it at an edge: the item stays where it shows, so a row a card was opened from is where
   it was on Back (the pointer's focus is marked by `listHooks.pointerFocus` under adapter-solidtv and
-  `byPointer` in `k.hooks.focused` under adapter-tvstack; the reveal, `fixedFocus` and `scrollMargin`
+  `byPointer` in `k.hooks.focused` under adapter-viestack; the reveal, `fixedFocus` and `scrollMargin`
   each leave it alone, also when a list lays out after it). Only the keys and focus given without the
   pointer move a list; specs `reveal: a click on a chip …`, `reveal: a tap on a chip …` and "a click
   focuses and presses what it lands on, and scrolls no list…" in `test/features.tsx`. Under
@@ -563,9 +563,9 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   nearest it (off the view's start: the first; off its end: the last) and goes no further, the rail staying where
   the pointer left it (`nearestAlong`); Up and Down still leave the rail, and an item that still shows in full
   leaves the keys as they were. A list with `fixedFocus` takes, in all three cases, the item or row that shows in
-  full nearest its slot (`slotCenter`, from `fixedSlot`, which lives in `view.ts` / the tvstack `reveal.ts` so
+  full nearest its slot (`slotCenter`, from `fixedSlot`, which lives in `view.ts` / the viestack `reveal.ts` so
   `nearestVisible` carries none of the fixed-focus module): it then moves only the few pixels that hold it at the
-  slot, and its mask slides there. `startSolidTV` and `startTvStack` turn it on by default.
+  slot, and its mask slides there. `startSolidTV` and `startVieStack` turn it on by default.
   A row's `scrollBar()` takes the wheel and draws no bar unless `horizontal: true`; `ScrollBarProvider`
   (`enabled`) turns every bar below it off at runtime, and the wheel still scrolls.
   A bar's look: its track and thumb are drawn `thickness` thick (`SCROLL_BAR_THICKNESS`, 5) against the
@@ -601,7 +601,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   stage's): the row's inset and start padding count on both sides, so a row in a clipping box (a title
   page's rails, 64 in from the box the page scrolls in) or one as wide as the stage with the gutter as
   its `padding` never stops flush against the end (`rowView` in `packages/adapter-solidtv/src/scroll.ts`,
-  `reach` in adapter-tvstack's `geometry`, read by each `scrollMetrics`; spec "scroll: scrolled to its
+  `reach` in adapter-viestack's `geometry`, read by each `scrollMetrics`; spec "scroll: scrolled to its
   end by a drag, its glide, a swipe or the wheel, a row leaves after its last item the gap…"). The keys
   keep their end (`holdWhileFits`, `max`): in a clipping parent with no end padding they still stop
   the last child at the parent's end. Columns keep the end above.
@@ -667,7 +667,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   so on a slow TV, whose keys come faster than its frames move the row, the row never falls behind the
   focus (a fixed focus ring between cards) and catches up within one scroll when the key is let go. It
   is part of the `reveal` extension on both adapters, so a plain app carries none of it:
-  adapter-tvstack moves the content's start in `k.hooks.easing` (called by `setOffset` before it eases
+  adapter-viestack moves the content's start in `k.hooks.easing` (called by `setOffset` before it eases
   for a focus change). One focus change is one step, measured from where the list was before it, even
   when it sends the list on twice (its `scroll`, then its `scrollMargin`), and a list that only laid out
   again goes on from where it draws: never measure a step from the target set a moment before, or a key
@@ -675,7 +675,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   adapter-solidtv in `trailAtMost` (`src/reveal.ts`), from `restList` and from @solidtv/solid's own
   scrolling through the list's `onScrolled`, set on the list by the reveal's hooks. Spec "fixedFocus:
   a held key's scroll trails the focus by at most SCROLL_LAG cards…" (with the probe's `ease()`, which
-  turns the eases on where the probe's clock runs them: adapter-tvstack; adapter-solidtv's harness has
+  turns the eases on where the probe's clock runs them: adapter-viestack; adapter-solidtv's harness has
   no renderer and checks `trailAtMost` in `packages/adapter-solidtv/test/scroll-lag.test.ts`).
 - Rows and items derived from data keep their identity (owner rule 10): a block that cuts items
   into rows or maps data to items reuses the entries that did not change (keyed by the item, not
@@ -685,7 +685,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   focused node when `items` changes (a next page appended, the list fetched again as new objects,
   items put in front): never derive new arrays (rows cut with a `chunk()`) into a `For` keyed by
   object, which makes every node again and leaves the focus on a removed node (null under
-  `@tv-ui/adapter-tvstack`, a dead node under `@tv-ui/adapter-solidtv`). Rows of a grid are kept by
+  `@tv-ui/adapter-viestack`, a dead node under `@tv-ui/adapter-solidtv`). Rows of a grid are kept by
   place (`<Repeat count>`, cells `<For keyed={false}>`, `CardGrid` and `OnScreenKeyboard`); a single
   row by `id` (`<For keyed={(item) => item.id}>`, `ContentRail`). When the focused node does go
   (fewer items), give the focus to its list (focusing a `List` lands on its selected child), as
@@ -765,15 +765,15 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   an app with fixed focus alone carries 0 B of it. It lengthens the list itself: under
   adapter-solidtv it grows the list's end padding (`paddingRight`/`paddingBottom` on top of its own
   `padding`) when the list lays out, and @solidtv/solid's flex fits the list to it; under
-  adapter-tvstack it wraps `k.geometry`. Every reader of the list's length for the keys (the keys, the
+  adapter-viestack it wraps `k.geometry`. Every reader of the list's length for the keys (the keys, the
   reveal, `listState`, focus memory) then stops where the last child sits at the place, with no change
   to the shared code. The pointer does not run past the end: the wheel, a trackpad, a drag, its glide,
   a swipe and a bar stop with the last child against the list's own end, its start gap after it,
   as without `scrollPastEnd`, reading the list without the extra length (`listHooks.pastEnd` under
-  adapter-solidtv, `k.ownGeometry` under adapter-tvstack, in each adapter's `scrollMetrics`); once the
+  adapter-solidtv, `k.ownGeometry` under adapter-viestack, in each adapter's `scrollMetrics`); once the
   keys took the list past that end, the pointer goes back toward the start but no further on (spec
   `scrollPastEnd: the wheel, a drag, a swipe's glide and the bar stop at the row's own end…`). Specs `scrollPastEnd:` in `test/features.tsx`; size apps
-  `scroll-past-end` and `tvstack-scroll-past-end`, measured against the fixed-focus apps (a size app's
+  `scroll-past-end` and `viestack-scroll-past-end`, measured against the fixed-focus apps (a size app's
   `// vs:` names any app), and only they may hold it (`SCROLL_PAST_END` in `scripts/size-check.mjs`).
   When the frame clips, the clip cuts the List
   only: `focusMask()` draws the mask above it, in a box `focus.ringWidth` larger than the clip box on
@@ -785,14 +785,14 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   through the probes' `clips(node)`.
   It is the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, which keeps
   @solidtv/solid's own scrolling off for the list and moves it through `listHooks`;
-  `@tv-ui/adapter-tvstack/fixed-focus`, through `hooks.focused`/`scrolled`/`laidOut`), each applying
+  `@tv-ui/adapter-viestack/fixed-focus`, through `hooks.focused`/`scrolled`/`laidOut`), each applying
   `reveal`; without it `fixedFocus` is ignored. When a list lays out (cards made, a page appended),
   each extension moves it only if the focused child no longer shows where it last reported: a page
   appended after the focus leaves the row and the focus in place (a jump would show cards the row
   window has not made yet), and the next key moves on. The headless test adapter has it built in. Specs:
   the `fixedFocus:` specs in `test/features.tsx` (rails, a vertical list of thumbnails with their text,
   a Card Grid: bounds and corners, still and sliding, held keys in every direction, Back, the wheel and
-  a drag); size apps `fixed-focus`, `tvstack-fixed-focus`,
+  a drag); size apps `fixed-focus`, `viestack-fixed-focus`,
   `focus-mask` and `block-rail-focus-mask` (`FIXED_FOCUS` in `scripts/size-check.mjs`).
 - Room around the focused row is opt-in: a List's `scrollMargin` (a number for both ends, or
   `{ start, end }`; `ScrollMargin`, `scrollMarginOf` and `keepInMargin` in
@@ -806,7 +806,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   parent's end, else the stage's). Focus given at once (Back) lands between the margins on the first
   frame, and a list that lays out moves back to them unless the pointer scrolled it since. The
   `nearestVisible` focus counts only what shows between the margins (`zoneOf` / `zones.of` in
-  `packages/adapter-solidtv/src/view.ts`, `k.zone` in `packages/adapter-tvstack/src/kit.ts`, set by the
+  `packages/adapter-solidtv/src/view.ts`, `k.zone` in `packages/adapter-viestack/src/kit.ts`, set by the
   extension), so the arrow after a pointer scroll lands clear of them and nothing moves. The wheel, a
   drag and a bar scroll as always; a click or a tap moves no list, as under the reveal (and a list that
   lays out after it is not put back between the margins).
@@ -817,7 +817,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   not scroll itself (one in a clip box does, below), and a list around the focus that lays out puts every margin list around the focus
   back where the extension placed it (the reveal may have moved the page to show a whole grid).
   A list in the page that scrolls itself in a clip box shorter than its rows (4 of 10 shown, under a
-  mask's `frame`) keeps doing so: `heldBy` (tvstack `src/kit.ts`, solidtv `src/view.ts`) leaves a list's
+  mask's `frame`) keeps doing so: `heldBy` (viestack `src/kit.ts`, solidtv `src/view.ts`) leaves a list's
   scrolling to the list around it only when the list's own box holds all its rows and no clip box between
   the two cuts them; a vertical list with no height is as tall as its rows, so its box alone says
   nothing. The page then aims at where the focused row shows once that list has scrolled, never at a row
@@ -828,10 +828,10 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   With `fixedFocus` the margins are ignored. It is the adapter's `scrollMargin` extension
   (`@tv-ui/adapter-<name>/scroll-margin`, applying `reveal`): adapter-solidtv keeps @solidtv/solid's
   scrolling off for the list (`scroll="none"`, its mode kept apart) and moves it through `listHooks`
-  and the focus; adapter-tvstack moves it on from the core's offset in `hooks.focused` and
+  and the focus; adapter-viestack moves it on from the core's offset in `hooks.focused` and
   `hooks.laidOut`. `NavLayout` and `TitleDetail` pass `scrollMargin` to their page list, `CardGrid`
   (it takes List props) to its rows. Specs `scrollMargin:` in `test/features.tsx`; size apps
-  `scroll-margin` (vs `reveal`) and `tvstack-scroll-margin` (vs `tvstack-reveal`), and only they may hold
+  `scroll-margin` (vs `reveal`) and `viestack-scroll-margin` (vs `viestack-reveal`), and only they may hold
   it (`SCROLL_MARGIN` in `scripts/size-check.mjs`); the app-* starts do not turn it on (an app adds it).
 - A spring for the remote's scrolls is opt-in: the adapter's `springScroll({ settle, all })`
   (`@tv-ui/adapter-<name>/spring-scroll`, applying `reveal`; docs `website/src/content/docs/en/spring-scroll.md`)
@@ -842,7 +842,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `springScrollOf` (`packages/core/src/spring-scroll.ts`, ω = 14000 / ms); a List's `springScroll`
   (`true`, ms, a preset, `false`) overrides it, and `all: false` leaves every list that does not ask on
   the ease. One key is one step; a frame moves the spring by at most 34 ms (`SPRING_SCROLL_MAX_STEP`,
-  through the renderer animator's `maxStep` under adapter-tvstack), or twice the recent frames'
+  through the renderer animator's `maxStep` under adapter-viestack), or twice the recent frames'
   average when that is more, so a TV whose every frame is long keeps real time; a spring sent on by
   the next key keeps the time of its last frame (the renderer's animator) or its glide (adapter-solidtv),
   so a key each frame never runs it in slow motion. While a key is held the spring stiffens with the
@@ -857,7 +857,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   for rails: a row out of them is one row's step, so rail → grid → rail is one glide; a row in full view
   (a turn back, Left and Right) moves nothing, and no key moves the page against it. A list that scrolls itself
   in a clip box shorter than its rows (`heldBy`) is one row of the page instead. The size check lets
-  the spring-scroll apps hold core's `scroll-margin.js` (`SCROLL_MARGIN_MATH`), never the adapter's. adapter-tvstack takes the scroll
+  the spring-scroll apps hold core's `scroll-margin.js` (`SCROLL_MARGIN_MATH`), never the adapter's. adapter-viestack takes the scroll
   over in `hooks.scroll` (called by `setOffset` before it tweens, on the core's animator) and gives the
   grid its room in `hooks.geometry`; adapter-solidtv runs the spring on its own frames from
   `listHooks.scrolling` (called by `trailAtMost`), listening for trusted keys on the window. Specs
@@ -867,7 +867,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   per key, with and without the spring, centred and not; `longGrid`: a key held down a long `CardGrid`
   whose rows are made on the way and which grows meanwhile, no frame a jump) and
   `packages/adapter-solidtv/test/spring-scroll.test.ts`; size apps `spring-scroll` (vs `reveal`) and
-  `tvstack-spring-scroll` (vs `tvstack-reveal`), and only they may hold it (`SPRING_SCROLL` in
+  `viestack-spring-scroll` (vs `viestack-reveal`), and only they may hold it (`SPRING_SCROLL` in
   `scripts/size-check.mjs`); the app-* starts do not turn it on (an app adds it).
 - Press and drag scrolling is opt-in: the adapter's `dragScroll` extension after `scroll`
   (`@tv-ui/adapter-solidtv/drag-scroll`), which `@tv-ui/app` turns on. It drags every list whose
@@ -881,7 +881,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   glide (`inertia`, `packages/core/src/scroll-bar/drag.ts`) slows down exponentially, then its speed
   falls evenly to 0 and it rests on a whole pixel: each frame moves a little less than the one before,
   with no frame that stands still or jumps (the spec in `test/features.tsx` checks every frame on both
-  adapters). Under `@tv-ui/adapter-tvstack` the renderer draws a moving list's translate layer to a
+  adapters). Under `@tv-ui/adapter-viestack` the renderer draws a moving list's translate layer to a
   fraction of a pixel and puts it on whole pixels once it holds still, so a slow scroll does not move
   in 1, 0, 1, 0 pixel steps. A
   finger's press becomes a drag past 10 CSS pixels (`TOUCH_SLOP`, whatever the stage's scale) and
@@ -890,7 +890,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   finger was a sample's interval back (core's `resample`, `RESAMPLE_DELAY` at most), and the glide makes
   up that lag (`inertia`'s `behind`); a mouse's drag still moves at each event. Each sample is timed by
   when the browser made its event (core's `eventTime`: the event's own `timeStamp`, on
-  `performance.now`'s clock, where a frame's time is read; adapter-tvstack hands it on as the
+  `performance.now`'s clock, where a frame's time is read; adapter-viestack hands it on as the
   `StagePoint`'s `time`), never by when its handler ran, and keeps how late the page got it (`late`): a
   phone holds a finger's touches while a long frame runs (a big picture's upload) and hands them over
   together after it, and `resample` then reads that much further back, so each frame still lies
@@ -907,7 +907,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   finger's drag holds no `grabbing` either), and sets `touch-action: none` on the
   canvas (no page pan, pinch or double-tap zoom). A finger that moves past `TOUCH_SLOP` is a swipe and
   presses nothing, whether or not a list scrolled under it (a list that fits presses nothing either:
-  adapter-tvstack's `touch` cancels the click from a pointer layer at order 0, adapter-solidtv's keeps
+  adapter-viestack's `touch` cancels the click from a pointer layer at order 0, adapter-solidtv's keeps
   the browser's click with `preventDefault` on the `touchend`). A tap that lands on nothing pressable
   presses the focusable nearest it within `TOUCH_REACH` (12 CSS pixels,
   `packages/core/src/touch-reach.ts`: `boxDistance`, `nearestWithin`), in the layer it lands in: the
@@ -915,7 +915,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   no control, ends it there; a docked panel's controls may reach past its overlay's box), else the
   app; each box cut by its clipping parents. A disabled control counts as a place: a tap on one, or
   nearer one than any enabled control, presses nothing. All of it is in the `touch` extension, so a
-  plain app carries none of it: adapter-tvstack finds the node as the finger goes down (before a press
+  plain app carries none of it: adapter-viestack finds the node as the finger goes down (before a press
   outside closes a layer) and wraps `k.hooks.click` at the first press, once every extension has set
   its own (a tap's click that presses nothing then presses that node, while it still takes presses);
   the overlay's `layerAt` asks `k.reach`, so a tap beside a docked panel's control is no press
@@ -962,7 +962,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 - A gradient is a box's `colorEnd` (with `gradient`: `"vertical"` by default, or `"horizontal"`; a prop of
   the box, not of its style sheet), from `color` to `colorEnd` on the box's one quad: adapter-solidtv
   hands the renderer its corner colors (`colorTop`/`colorBottom`, `colorLeft`/`colorRight`, `color`
-  left out so a new color never flattens it), adapter-tvstack the renderer's own `colorEnd` and
+  left out so a new color never flattens it), adapter-viestack the renderer's own `colorEnd` and
   `gradient`. Never stack bands of a color to fake one: each band is a node an old TV draws. A fade into
   a background starts from `withAlpha(background, 0)`, never `"#00000000"`, so the colors between stay
   the background's. The probes read it with `gradient()`.
@@ -1050,7 +1050,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
     outline. It covers no content and moves nothing. `focus.ring: "inner"` draws it inside instead.
     Never build the ring border by hand. In the host contract it is a `Border` with an `offset`
     (`packages/base/src/host/types.ts`), drawn by every adapter (adapter-solidtv: the shader's
-    `align` 1 and `gap`, `toBorder` in `src/translate.ts`; adapter-tvstack: a ring node,
+    `align` 1 and `gap`, `toBorder` in `src/translate.ts`; adapter-viestack: a ring node,
     `KitNode.setBorder` in `src/adapter.ts`; conformance specs in `test/conformance.tsx`). A row or
     grid that clips leaves `ringReach(theme)` (7) of room around its items (`CardGrid`); content that
     must clip goes in a box beside the one that draws the ring (a card's artwork, a carousel slide).
@@ -1091,7 +1091,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   takes it.
 - `liveViewport` resizes the stage for real (`setViewport(width, height, { ratio, pixelRatio })`):
   the canvas, the drawing buffer, the renderer's size and ratio, then every list settles as if laid out
-  again. adapter-tvstack calls `@js-stack/renderer/resize`; @solidtv/renderer compiles the stage's size
+  again. adapter-viestack calls `@js-stack/renderer/resize`; @solidtv/renderer compiles the stage's size
   into its shaders, so adapter-solidtv builds each program once more with the size as a uniform
   (`src/live-viewport.ts`) and later resizes only set it. Check a change by comparing a resized page
   with a fresh load at that size, pixel by pixel, on both adapters.
@@ -1101,27 +1101,27 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `onHoverWithin`. The logic is `desktopAdapter` in `packages/base/src/host/desktop.ts`; each adapter
   gives it a `DesktopPlatform`. Put the next desktop-only host feature there, not in an adapter's core.
 - After `setViewport` gives the stage another pixel ratio, what is drawn for one is drawn again:
-  adapter-solidtv frees and loads its SVG textures again (`redrawSvgs`), adapter-tvstack calls
+  adapter-solidtv frees and loads its SVG textures again (`redrawSvgs`), adapter-viestack calls
   `k.hooks.ratio`, which the `image` extension chains to draw its SVG bitmaps again (only those whose
   ratio changed; a plain app holds none of it). Text is measured and drawn at the new ratio by each
   renderer. Spec "an SVG is drawn again when the stage takes another pixel ratio" in
-  `packages/adapter-tvstack/test/adapter.test.tsx`.
+  `packages/adapter-viestack/test/adapter.test.tsx`.
 - `ignoreTarget` is a function everywhere; `externalTarget(selector | test)` makes one, with the `keys`
-  a focus manager listens to. Size apps `live-texture`, `live-viewport`, `desktop` and their `tvstack-`
+  a focus manager listens to. Size apps `live-texture`, `live-viewport`, `desktop` and their `viestack-`
   twins; only they (and `app-viewport`) may hold that code (`LIVE_TEXTURE`, `LIVE_VIEWPORT`, `DESKTOP`).
 - `Backdrop` (base and component, `packages/base/src/backdrop`) is a box drawn as a blurred, tinted copy
   of what is drawn behind it (a frosted panel), through the optional `HostAdapter.Backdrop` the
   `backdrop` extension adds; without it, or where the GPU cannot draw into a texture or the first blurs
   are too slow, it draws its `color` and calls `onActive(false, fallback)` (`"unsupported"`, `"slow"`,
   `"subpixel"`). The theme's `backdrop` tokens (`blur`, `tint`, `scrim`) give the component its look.
-  adapter-tvstack hands the node a `createBackdrop` texture of `@js-stack/renderer/backdrop`;
+  adapter-viestack hands the node a `createBackdrop` texture of `@js-stack/renderer/backdrop`;
   adapter-solidtv wraps @solidtv/renderer's GL backend `draw`: the ops before the box, a copy of the
   canvas under it, halved, a Gaussian each way and the tint into the box's own texture, the rest of the
   ops; it gives back the renderer's GL state (its cache of bindings, the vertex array, attribute 0 on in
   the default one). Both blur again only when what is drawn before the box (or its place) changes, and
   call `onActive` after the effects, so an app may write its state there. Specs in `test/live.tsx`
   (the stand-in GL counts copies, passes (only with attribute 0 on) and framebuffer draws). Leave it out
-  of a TV build. Size apps `backdrop` and `tvstack-backdrop`; only they may hold that code (`BACKDROP`,
+  of a TV build. Size apps `backdrop` and `viestack-backdrop`; only they may hold that code (`BACKDROP`,
   `BACKDROP_EXTENSION`).
 
 ### Links
@@ -1152,7 +1152,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   with `links.canShare()`), then the app's `items` after a separator. The link chip is `LinkStatus`
   from `@tv-ui/base/link/status` (styled `@tv-ui/component/link/status`), reading `links.hovered()`.
 - Specs `links:` in `test/features.tsx` (both adapters; the probes' `click`, `contextMenu`, `hold`);
-  size apps `link`, `links`, `link-menu`, `link-status`, `tvstack-links` (`LINKS`, `LINK_MENU`,
+  size apps `link`, `links`, `link-menu`, `link-status`, `viestack-links` (`LINKS`, `LINK_MENU`,
   `LINK_STATUS` in `scripts/size-check.mjs`). Docs: `base/link.md` and `component/link.md`, en and vi.
 
 ### Highlight
@@ -1217,7 +1217,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   the theme in its getter, so a live theme recolors it in place. Four nodes where there were 36. Spec "a
   hero's backdrop fades into the background at its bottom…" in `test/conformance.tsx`.
 - The `image` covers the banner with its shape kept on every adapter: `HeroPicture` (`packages/block/src/hero/picture.tsx`)
-  draws a box of the picture's own shape (`coverRect`, from the `loaded` event's natural size: tvstack's
+  draws a box of the picture's own shape (`coverRect`, from the `loaded` event's natural size: viestack's
   `dimensions.width`, solidtv's `dimensions.w`, the test adapter's `width`) inside a box that clips, placed by
   `imagePosition` (`HERO_IMAGE_POSITION`, `{ x: 1, y: 0 }`: the top right kept), never the renderer's own fit (
   @js-stack/renderer's box picture stretches, its cover only centres). Conformance specs "a hero's backdrop keeps its
@@ -1257,7 +1257,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   reduced motion show at once; spec "hero slides crossfade their backdrop…" in `test/conformance.tsx`, unit test in
   `hero.test.tsx`), swipes (a Focusable around the content takes the press: a move past 12 px mostly
   sideways and 64 px long turns; mostly up or down is let go for the page; a tap turns nothing; the
-  focus a press gives it goes back to the last focus inside, as tvstack focuses what a press lands on)
+  focus a press gives it goes back to the last focus inside, as viestack focuses what a press lands on)
   and the timer, paused while the focus is inside (`activeNode` and `parentNode`, the `focusScope`
   extension's) or a press is held. Specs: "hero slides: …" and the skeleton pair `slides` in
   `test/features.tsx`, unit tests in `packages/block/src/hero/hero.test.tsx`; `HeroSkeleton` takes
@@ -1288,7 +1288,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   not), a second finger going to the target that holds the first, with an `id` per finger, and the wheel over it
   (`onWheel`, a trackpad's pinch with `ctrl`). adapter-solidtv listens on the window before the pointer
   (touches by `identifier`, `preventDefault` on a held finger's `touchmove` and on Safari's `gesturestart`);
-  adapter-tvstack adds a pointer layer at order 10 (stage points carry the browser's `pointerId`, `StagePoint.id`),
+  adapter-viestack adds a pointer layer at order 10 (stage points carry the browser's `pointerId`, `StagePoint.id`),
   sets `touch-action: none` on the canvas while the pointer is on, and stops a Ctrl+wheel's page zoom over a target
   from a window listener. Without the extension the viewer answers its keys only.
 - The viewer reads the pointers, a finger's once a frame (core's `resample`, as `dragScroll`; the mouse's at each
@@ -1301,7 +1301,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   `zoom-pan.ts` (unit tests beside it); the block's tests drive a stand-in gesture target on the test adapter
   (`picture-viewer.test.tsx`); specs `gestures:` in `test/features.tsx` run it on both adapters. Size apps
   `block-picture-viewer` (the only app that may hold the block and core's `zoom-pan.js`, `PICTURE_VIEWER`),
-  `gestures` and `tvstack-gestures` (the only ones that may hold the extension, `GESTURES`). Docs:
+  `gestures` and `viestack-gestures` (the only ones that may hold the extension, `GESTURES`). Docs:
   `block/picture-viewer.md`, en and vi, with its preview.
 
 ### Tabs indicator
@@ -1389,8 +1389,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   lacks adds an optional `HostAdapter` member, implemented in every adapter with a spec in
   `test/conformance.tsx` (the focus memory added `parentNode`, `childNodes`, `focus(node, { instant
   })`, `listState` and `restoreList`, plus `onScroll` passing the scrolled lists). The renderer starts are the only renderer code in it, and each is type-checked apart
-  (`packages/app/tsconfig.tvstack.json`): both adapters type the kit's `HostNode` as their own node.
-- A change to `@tv-ui/app` is a change to every app: build `apps/ott` and `apps/tvstack`, compare
+  (`packages/app/tsconfig.viestack.json`): both adapters type the kit's `HostNode` as their own node.
+- A change to `@tv-ui/app` is a change to every app: build `apps/ott` and `apps/viestack`, compare
   screenshots before and after, and give the app-* sizes in the PR. Focus never scales.
 
 ## Adapters
@@ -1404,11 +1404,11 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   adapter is added to each browser adapter in the same PR, with a spec in `test/features.tsx`.
 - An adapter's `frames` serves many subscribers at once (tweens, the scroll's ease, a glide, the FPS
   counter): one that stops inside its own callback leaves every other running (conformance spec
-  "frames: …"). Under adapter-tvstack, stopping only turns the renderer's ticker off and the renderer
+  "frames: …"). Under adapter-viestack, stopping only turns the renderer's ticker off and the renderer
   drops it at its next frame: taking it out of the renderer's array from inside a frame also took
   out the ticker after it.
-- Each extension gets a size app (`scripts/size/tvstack-<extension>.tsx` for `adapter-tvstack`),
-  and the adapter's plain app (`plain-tvstack`) holds none of them and must not grow.
+- Each extension gets a size app (`scripts/size/viestack-<extension>.tsx` for `adapter-viestack`),
+  and the adapter's plain app (`plain-viestack`) holds none of them and must not grow.
 - The docs page of an adapter keeps its comparison table with `@tv-ui/adapter-solidtv` complete:
   no empty cells, in English and Vietnamese.
 
@@ -1492,6 +1492,6 @@ Skills for coding agents are in `skills/`, one folder each with a `SKILL.md`:
 - **tv-ui-review** (`skills/tv-ui-review/SKILL.md`): review a PR against these rules.
 - **tv-ui-new-app** (`skills/tv-ui-new-app/SKILL.md`): create an app on `@tv-ui/app`'s defaults (the Vite preset, the renderer's start, the frame, routes and focus memory), and change a default for every app in `@tv-ui/app` instead of in one app.
 - **tv-ui-app** (`skills/tv-ui-app/SKILL.md`): build an app with the kit under `apps/<name>`: Vite and the Pages base path, routes with `@solidjs/router` for a TV (remote Back, deep links, focus given back), the blocks, the gallery and the deploy.
-- **tv-ui-deploy** (`skills/tv-ui-deploy/SKILL.md`): how the site and the apps are published at `/tv-ui`, how the org homepage and gallery in `tv-stack/tv-stack.github.io` relate to it, and how to add an app to the galleries.
+- **tv-ui-deploy** (`skills/tv-ui-deploy/SKILL.md`): how the site and the apps are published at `/tv-ui`, how the org homepage and gallery in `vie-stack/vie-stack.github.io` relate to it, and how to add an app to the galleries.
 
 When a task matches one of them, read its `SKILL.md` first.

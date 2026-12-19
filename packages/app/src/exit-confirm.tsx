@@ -42,7 +42,7 @@ export interface ExitConfirmProps {
  * description centered, Cancel (gray) and Exit (the primary fill) side by side below, each half the
  * panel's width. Cancel has the focus when it opens (OK on it, or Back, keeps the app open, and the
  * focus goes back to what had it); Right goes to Exit. Focus shows as the ring, never a scale. No pill
- * on any screen. It needs the adapter's `overlay` extension, which `startSolidTV` and `startTvStack`
+ * on any screen. It needs the adapter's `overlay` extension, which `startSolidTV` and `startVieStack`
  * turn on.
  */
 export function ExitConfirm(props: ExitConfirmProps): Element {

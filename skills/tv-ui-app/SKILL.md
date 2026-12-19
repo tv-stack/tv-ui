@@ -20,7 +20,7 @@ apps/<name>/
   tsconfig.json     # extends tsconfig.base.json, "declaration": false, paths to packages/*/src
   vite.config.js    # plugins: [tvApp({ name, workspace })] from @tv-ui/app's preset
   src/
-    main.tsx        # startSolidTV (or startTvStack), then render(<Router> in nav.Frame)
+    main.tsx        # startSolidTV (or startVieStack), then render(<Router> in nav.Frame)
     router.tsx      # routes, typed paths; the screen stack from createNavigation (push / replace / reset / back)
     layout.ts       # the app's own layout constants (the side inset); `stage` comes from @tv-ui/app
     data.ts state.ts

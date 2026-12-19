@@ -45,7 +45,7 @@ Back on the first screen of a TV's app opens a question before the app leaves: a
 
 <tv-preview name="app/back/exitConfirm"></tv-preview>
 
-It shows where the app can exit: on LG webOS and Samsung Tizen with the default `exit` (`canExit()` from `@tv-ui/app/back`), and anywhere with an `exit` of the app's own. In a browser, Back on the first screen goes on to the browser, unasked. It is drawn above the app with the adapter's `overlay` extension, which `startSolidTV` and `startTvStack` turn on; under an adapter without one the app exits at once, as with `confirmExit: false`.
+It shows where the app can exit: on LG webOS and Samsung Tizen with the default `exit` (`canExit()` from `@tv-ui/app/back`), and anywhere with an `exit` of the app's own. In a browser, Back on the first screen goes on to the browser, unasked. It is drawn above the app with the adapter's `overlay` extension, which `startSolidTV` and `startVieStack` turn on; under an adapter without one the app exits at once, as with `confirmExit: false`.
 
 Its texts are English by default. Give them in the app's language, as an object or as a function read each time it opens, so a language switch shows:
 

@@ -52,7 +52,7 @@ pnpm --filter ott build
 
 ## Publishing
 
-The docs site publishes the app with it: the site's [apps gallery](/apps) lists it, the intro page is at `/apps/ott`, and the built app at `/apps/ott/preview/`. The site is served at `tv-stack.github.io/tv-ui`, so the app is at https://tv-stack.github.io/tv-ui/apps/ott/preview/. The org's homepage at `tv-stack.github.io` lists every tv-stack project, and its gallery at https://tv-stack.github.io/apps lists their apps; it sends the older `/apps/ott` and `/apps/ott/preview/` addresses to the app here. One build does both, as the Pages workflow runs it:
+The docs site publishes the app with it: the site's [apps gallery](/apps) lists it, the intro page is at `/apps/ott`, and the built app at `/apps/ott/preview/`. The site is served at `vie-stack.github.io/tv-ui`, so the app is at https://vie-stack.github.io/tv-ui/apps/ott/preview/. The org's homepage at `vie-stack.github.io` lists every vie-stack project, and its gallery at https://vie-stack.github.io/apps lists their apps; it sends the older `/apps/ott` and `/apps/ott/preview/` addresses to the app here. One build does both, as the Pages workflow runs it:
 
 ```sh
 # The site and the app, built

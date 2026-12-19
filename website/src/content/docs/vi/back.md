@@ -45,7 +45,7 @@ Back ở màn hình đầu của ứng dụng TV mở một câu hỏi trước 
 
 <tv-preview name="app/back/exitConfirm"></tv-preview>
 
-Nó hiện ở nơi ứng dụng thoát được: trên LG webOS và Samsung Tizen với `exit` mặc định (`canExit()` từ `@tv-ui/app/back`), và ở mọi nơi khi ứng dụng có `exit` riêng. Trong trình duyệt, Back ở màn hình đầu đi tiếp tới trình duyệt, không hỏi. Nó được vẽ phía trên ứng dụng bằng extension `overlay` của adapter, mà `startSolidTV` và `startTvStack` bật sẵn; với adapter không có nó, ứng dụng thoát ngay, như khi `confirmExit: false`.
+Nó hiện ở nơi ứng dụng thoát được: trên LG webOS và Samsung Tizen với `exit` mặc định (`canExit()` từ `@tv-ui/app/back`), và ở mọi nơi khi ứng dụng có `exit` riêng. Trong trình duyệt, Back ở màn hình đầu đi tiếp tới trình duyệt, không hỏi. Nó được vẽ phía trên ứng dụng bằng extension `overlay` của adapter, mà `startSolidTV` và `startVieStack` bật sẵn; với adapter không có nó, ứng dụng thoát ngay, như khi `confirmExit: false`.
 
 Chữ của nó mặc định là tiếng Anh. Hãy đưa chúng theo ngôn ngữ của ứng dụng, dạng object hoặc hàm được đọc mỗi lần nó mở, để đổi ngôn ngữ là thấy ngay:
 

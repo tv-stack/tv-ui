@@ -63,7 +63,7 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   focused node when `items` changes (a next page appended, the list fetched again as new objects,
   items put in front): never derive new arrays (rows cut with a `chunk()`) into a `For` keyed by
   object, which makes every node again and leaves the focus on a removed node (null under
-  `@tv-ui/adapter-tvstack`, a dead node under `@tv-ui/adapter-solidtv`). Rows of a grid are kept by
+  `@tv-ui/adapter-viestack`, a dead node under `@tv-ui/adapter-solidtv`). Rows of a grid are kept by
   place (`<Repeat count>`, cells `<For keyed={false}>`, `CardGrid` and `OnScreenKeyboard`); a single
   row by `id` (`<For keyed={(item) => item.id}>`, `ContentRail`). When the focused node does go
   (fewer items), give the focus to its list (focusing a `List` lands on its selected child), as
@@ -78,7 +78,7 @@ The host contract is in `packages/base/src/host/types.ts`. Read the JSDoc of `Fo
   drawn, never by animating a reveal. `@tv-ui/app`'s focus memory does it with `listState` /
   `restoreList` (added by the `reveal` extension on both browser adapters, and `onScroll` passing
   the scrolled lists) and `focus(node, { instant: true })` (the `focusScope` extension on
-  `@tv-ui/adapter-solidtv`, built in on `@tv-ui/adapter-tvstack`): outer lists restore first,
+  `@tv-ui/adapter-solidtv`, built in on `@tv-ui/adapter-viestack`): outer lists restore first,
   notifying `onScroll` so windowed rails and grids build the items at the restored offsets, and
   lists whose restored offset is past the first page keep retrying as more pages load until they
   reach it or the user interacts. Use `focus(node, { instant: true })` only for focus that should
@@ -270,7 +270,7 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   every item comes to the start) and the mask never slides there. It is its own extension,
   `scrollPastEnd` (`@tv-ui/adapter-<name>/scroll-past-end`, applying `fixedFocus`), so fixed focus
   alone costs nothing more. It lengthens the list itself (adapter-solidtv: the list's end padding,
-  which @solidtv/solid's flex fits it to; adapter-tvstack: it wraps `k.geometry`), so the keys, the
+  which @solidtv/solid's flex fits it to; adapter-viestack: it wraps `k.geometry`), so the keys, the
   reveal, `listState` and focus memory all stop where the last child sits at the place. The pointer
   (the wheel, a trackpad, a drag, its glide, a swipe, a bar) does not: it stops at the list's own
   end, the last child as far before it as the first starts after the view's start (`listHooks.pastEnd`
@@ -292,12 +292,12 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   moves as little as it takes for the margins; a child longer than the room between them is held by
   its focused node. The view is the list's (from where it rests to its clipping parent's end, else the
   stage's). Focus given at once (Back) lands there on the first frame; `nearestVisible` counts only
-  what shows between the margins (`zoneOf` in adapter-solidtv's `view.ts`, `k.zone` in adapter-tvstack),
+  what shows between the margins (`zoneOf` in adapter-solidtv's `view.ts`, `k.zone` in adapter-viestack),
   so the arrow after a pointer scroll lands clear of them and nothing moves; the wheel, a drag and a
   bar scroll as always, and a click or a tap moves no list. `fixedFocus` wins over
   it. It is the adapter's `scrollMargin` extension (`@tv-ui/adapter-<name>/scroll-margin`, applying
   `reveal`): adapter-solidtv keeps the list's own scrolling off (`scroll="none"`, its mode kept apart)
-  and moves it with `restList`; adapter-tvstack moves it on from the core's offset in `hooks.focused`
+  and moves it with `restList`; adapter-viestack moves it on from the core's offset in `hooks.focused`
   and `hooks.laidOut`. `NavLayout` and `TitleDetail` pass `scrollMargin` to their page list, and
   `CardGrid` (it takes List props) to its rows. Specs `scrollMargin:` in `test/features.tsx`.
   With `align: "center"` (`scrollMargin={{ start, end, align: "center" }}`; core's `centerInMargin`)
@@ -306,7 +306,7 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   list along the same axis around the focus (a rail, a grid's row), so Left and Right in a row and a
   turn back keep to one row's step; it never scrolls before 0 nor past where the margins rest the last
   child (`last - view + end`, or the list's max), so the end is as without it. A list inside it along
-  the same axis whose own box holds all its rows (a grid) does not scroll itself (adapter-tvstack:
+  the same axis whose own box holds all its rows (a grid) does not scroll itself (adapter-viestack:
   `hooks.geometry`; adapter-solidtv: `scroll="none"` in `listHooks.selected`), unless a clip box between
   the two is shorter than its rows (`heldBy`: a list with no height showing 4 of 10 rows): that list
   scrolls itself and the page goes where the focused row shows in the box, so it stays still meanwhile,
@@ -318,11 +318,11 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   align "center"…` (300 ms keys, 100 ms frames held).
 - One key is one eased step. A focus change gives each list around the focus one target, its
   scroll margin included, and the list eases there from where it draws (250 ms ease-out on
-  adapter-tvstack). The held-key catch-up (`catchUp`, at most `SCROLL_LAG` steps behind) measures the
+  adapter-viestack). The held-key catch-up (`catchUp`, at most `SCROLL_LAG` steps behind) measures the
   step from where the list was before the change, never from a target set a moment earlier in the
   same change, and never for a layout correction (a row that grew): a list that only laid out again
-  goes on from where it draws. adapter-tvstack keeps this in `setFocus`/`setOffset`
-  (`packages/adapter-tvstack/src/adapter.ts`); adapter-solidtv sets an edge page's target once,
+  goes on from where it draws. adapter-viestack keeps this in `setFocus`/`setOffset`
+  (`packages/adapter-viestack/src/adapter.ts`); adapter-solidtv sets an edge page's target once,
   margins included (`keep` in its `scroll-margin.ts`). For anyone touching adapter scroll code or
   adding a scroll extension:
   - Set a list's target once per key. If an extension must send it on again in the same focus change
@@ -357,11 +357,11 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   lag). It applies `reveal` first, so its `easing` hook wraps the reveal's whatever the extensions'
   order (the catch-up the reveal's wrapper runs after its own would otherwise jump the page). A List's `springScroll` (`true`, ms, a
   preset, `false`) overrides the app's; `all: false` leaves every list that does not ask on the ease.
-  Only trusted keys glide (adapter-tvstack: a key layer, which hears no wheel; adapter-solidtv: a
+  Only trusted keys glide (adapter-viestack: a key layer, which hears no wheel; adapter-solidtv: a
   capture `keydown` on the window that skips `isTrusted === false`, so the wheel's synthetic keys
   ease); the wheel, a drag, touch, a bar, a click, Back and `useFocus` scroll as before. In a page
   whose grid holds all its rows in its own box (a few rows of a `CardGrid`), the grid does not scroll
-  itself (adapter-tvstack: `hooks.geometry` gives it no room to scroll; adapter-solidtv: its `scroll`
+  itself (adapter-viestack: `hooks.geometry` gives it no room to scroll; adapter-solidtv: its `scroll`
   set to `"none"` in `listHooks.selected`; a list in a clip box shorter than its rows, `heldBy`, scrolls
   itself and is one row of the page) and the page keeps the focused grid row (not only the card)
   between its margins with `keepInMargin`, from where the page was going when the key came (the reveal
@@ -370,7 +370,7 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   still frame; a row in full view (a turn back, Left and Right) moves nothing, and the page never moves
   against the key (v1 and v2 snapped the row to the margin on the key's side, which moved it 310 px the
   wrong way on a turn and 587 px on Right). Its hooks:
-  adapter-tvstack's `hooks.scroll` (called by `setOffset` before it tweens; true takes the scroll over,
+  adapter-viestack's `hooks.scroll` (called by `setOffset` before it tweens; true takes the scroll over,
   on the core's own animator) and `hooks.geometry`; adapter-solidtv's `listHooks.scrolling` (called
   by `trailAtMost` before its catch-up). Specs `springScroll:` in `test/features.tsx`, and
   `packages/adapter-solidtv/test/spring-scroll.test.ts` for the frames under adapter-solidtv.
@@ -404,7 +404,7 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
 - The press look (CSS's `:active`): each adapter's pointer gives the enabled focusable a press is on the
   `$active` state, at once as a finger goes down or while the mouse's main button is held, and takes it off
   at the release, a cancel (`touchcancel`, `pointercancel`, the window's blur) or when the press turns into a
-  drag or a swipe (adapter-tvstack: `cancelClick`, which `dragScroll`, `touch` and a caught glide call;
+  drag or a swipe (adapter-viestack: `cancelClick`, which `dragScroll`, `touch` and a caught glide call;
   adapter-solidtv: `pressHooks.cancel`, called by `dragScroll`, `touch` and a scroll bar's press). `$pressed`
   stays a component's own on state (a Switch that is on). Under a theme, once `usePointer` runs, base
   `Focusable` adds to a style sheet without its own `$active` a fade: `alpha` at `pressAlpha(theme)`
@@ -450,7 +450,7 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   press only lands; the rail stays where the pointer left it; Up and Down still leave the rail;
   `nearestAlong`). A list with `fixedFocus` takes, in every case, the item or row that shows in full
   nearest its slot (`slotCenter`), so it moves only the pixels that hold it there and its mask
-  slides; `fixedSlot` lives in `view.ts` (tvstack: `reveal.ts`) so `nearestVisible` carries none of
+  slides; `fixedSlot` lives in `view.ts` (viestack: `reveal.ts`) so `nearestVisible` carries none of
   the fixed-focus module. Inside a list whose focused item still shows in full, an arrow still
   moves one step from the focus. Pointer
   scrolling must never move focus; only a key does, in either mode.
@@ -484,7 +484,7 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   For the pointer a row also leaves after its last child at least the gap before its first, measured
   from where its view starts (its nearest clipping ancestor's start, else the stage's): its inset and
   its start padding count on both sides (`rowView` in adapter-solidtv's `scroll.ts`, `reach` in
-  adapter-tvstack's `geometry`). A title page's rails (64 in from the clipping box the page scrolls
+  adapter-viestack's `geometry`). A title page's rails (64 in from the clipping box the page scrolls
   in) and a row as wide as the stage with the gutter as its `padding` stop 64 before the end, never
   flush. The keys keep their own end; spec "scroll: scrolled to its end by a drag, its glide, a swipe
   or the wheel, a row leaves after its last item the gap…" in `test/features.tsx`.
@@ -537,7 +537,7 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   middle click (its press kept from the browser's scroll mode) and Ctrl/Cmd+click open it in a new
   tab, Shift+click in a new window, each through `window.open(url, "_blank", "noopener")` inside the
   event's own handler; a plain click still presses it. Its listeners go on before the pointer's own
-  (adapter-solidtv's `pointerExtension(listen, true)`; adapter-tvstack a layer at order 30, with the
+  (adapter-solidtv's `pointerExtension(listen, true)`; adapter-viestack a layer at order 30, with the
   keys read from the canvas's `pointerdown` in `hooks.pointer`). OK held on a link with a menu
   (`href` and `onContextMenu`) is taken from the focus engine (`holdLinkKey` in
   `packages/base/src/host/dom.ts`): let go before `LINK_LONG_PRESS` (500 ms) it presses on the keyup;
@@ -556,10 +556,10 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
 Use `@tv-ui/adapter-test` (see the `tv-ui-testing` skill): `node.focus()`,
 `host.key("enter" | "left" | "right" | "up" | "down")` for the focus engine, `host.keyDown("Delete")`
 for any other key, and `expect(root.label).toBe(...)` for what is announced. Specs that every
-adapter must pass go in `test/conformance.tsx`. `@tv-ui/adapter-tvstack` keeps the same rules in its
-own focus engine (`packages/adapter-tvstack/src/adapter.ts`) and the same extensions (`scroll`,
+adapter must pass go in `test/conformance.tsx`. `@tv-ui/adapter-viestack` keeps the same rules in its
+own focus engine (`packages/adapter-viestack/src/adapter.ts`) and the same extensions (`scroll`,
 `reveal`, `dragScroll`, `touch`, `nearestVisible`, `focusVisible`, `fixedFocus`, one module each in
-`packages/adapter-tvstack/src`): a change to them changes it too, with a spec in `test/features.tsx`,
+`packages/adapter-viestack/src`): a change to them changes it too, with a spec in `test/features.tsx`,
 which both browser adapters run, in the same PR: every focus rule and extension works on every
 adapter (owner rule 1).
 

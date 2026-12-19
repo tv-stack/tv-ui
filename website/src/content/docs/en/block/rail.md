@@ -99,7 +99,7 @@ import { focusMask } from "@tv-ui/component/list/focus-mask";
 - **Holding Left or Right** never shows an empty place at either edge, and the row keeps up with the ring: its scroll trails a held key by two cards at most, however slow the TV's frames, so when the key is let go the ring is back on a card within one scroll.
 - **A next page appended** while the focus sits at the row's end leaves the row, the card and the ring where they are; the next key brings the next card to the place.
 
-`fixedFocus` alone keeps the focus at its place with each card's own ring. Both need the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-tvstack/fixed-focus`); without it the rail scrolls as before.
+`fixedFocus` alone keeps the focus at its place with each card's own ring. Both need the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-viestack/fixed-focus`); without it the rail scrolls as before.
 
 ### Every card at the start
 
@@ -128,7 +128,7 @@ const { render } = createRendererWith([scrollPastEnd]);
 - **Holding Left or Right** to the end and back never shows an empty place where a card should be.
 - Without a focus mask, each card's own ring stays at the start the same way.
 
-It needs the adapter's `scrollPastEnd` extension (`@tv-ui/adapter-solidtv/scroll-past-end`, `@tv-ui/adapter-tvstack/scroll-past-end`), which applies `fixedFocus` too; an app with fixed focus alone carries none of its code. Without it, the rail stops at its end as before.
+It needs the adapter's `scrollPastEnd` extension (`@tv-ui/adapter-solidtv/scroll-past-end`, `@tv-ui/adapter-viestack/scroll-past-end`), which applies `fixedFocus` too; an app with fixed focus alone carries none of its code. Without it, the rail stops at its end as before.
 
 ## Long rails
 

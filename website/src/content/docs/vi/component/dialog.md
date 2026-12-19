@@ -356,7 +356,7 @@ Khi có chuột mà không có màn hình cảm ứng (ở đây là `touch: fal
 
 ### Vùng tiêu đề
 
-Với extension `pointerTarget` của adapter (`@tv-ui/adapter-solidtv/pointer-target` hoặc `@tv-ui/adapter-tvstack/pointer-target`), vùng tiêu đề (box của header: icon, tiêu đề và mô tả) cũng kéo được dialog, như pill: con trỏ là `grab` khi ở trên nó và `grabbing` khi đang kéo, và cùng khoảng cách hay cú vuốt đó sẽ đóng nó. Chạm vào đó không đóng gì (chỉ chạm vào pill mới đóng). Các nút và ô nhập trong header giữ cách nhấn và con trỏ của chúng: nhấn vào × là của ×. Nó chỉ dành cho con trỏ: phím không bao giờ tới nó, và focus không dừng ở đó. Không có extension thì chỉ pill kéo được.
+Với extension `pointerTarget` của adapter (`@tv-ui/adapter-solidtv/pointer-target` hoặc `@tv-ui/adapter-viestack/pointer-target`), vùng tiêu đề (box của header: icon, tiêu đề và mô tả) cũng kéo được dialog, như pill: con trỏ là `grab` khi ở trên nó và `grabbing` khi đang kéo, và cùng khoảng cách hay cú vuốt đó sẽ đóng nó. Chạm vào đó không đóng gì (chỉ chạm vào pill mới đóng). Các nút và ô nhập trong header giữ cách nhấn và con trỏ của chúng: nhấn vào × là của ×. Nó chỉ dành cho con trỏ: phím không bao giờ tới nó, và focus không dừng ở đó. Không có extension thì chỉ pill kéo được.
 
 ```tsx
 import { pointerTarget } from "@tv-ui/adapter-solidtv/pointer-target";

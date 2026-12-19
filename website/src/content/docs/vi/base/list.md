@@ -146,7 +146,7 @@ const { render } = createRendererWith([scrollMargin]);
 </List>;
 ```
 
-Đây là một tiện ích tự chọn riêng, `scrollMargin`, từ `@tv-ui/adapter-solidtv/scroll-margin` và `@tv-ui/adapter-tvstack/scroll-margin` (nó áp dụng cả `reveal`). Ứng dụng không import nó thì không mang theo chút mã nào của nó. Không có nó, `scrollMargin` bị bỏ qua và danh sách cuộn theo `scroll`. Một trang dựng bằng block nhận nó qua prop: [NavLayout](/blocks/nav-layout) và [TitleDetail](/blocks/title-detail) chuyển `scrollMargin` cho trang của chúng, và một [CardGrid](/blocks/grid) có `height` chuyển cho các hàng của nó.
+Đây là một tiện ích tự chọn riêng, `scrollMargin`, từ `@tv-ui/adapter-solidtv/scroll-margin` và `@tv-ui/adapter-viestack/scroll-margin` (nó áp dụng cả `reveal`). Ứng dụng không import nó thì không mang theo chút mã nào của nó. Không có nó, `scrollMargin` bị bỏ qua và danh sách cuộn theo `scroll`. Một trang dựng bằng block nhận nó qua prop: [NavLayout](/blocks/nav-layout) và [TitleDetail](/blocks/title-detail) chuyển `scrollMargin` cho trang của chúng, và một [CardGrid](/blocks/grid) có `height` chuyển cho các hàng của nó.
 
 ### Focus cố định
 
@@ -180,7 +180,7 @@ const [place, setPlace] = createSignal<FocusPlace | null>(null);
 
 Mask đứng yên khi chỗ của focus không đổi, nên chỉ có các mục chạy bên dưới nó, và trượt tới chỗ mới (gần hai đầu, hoặc khi focus đi vào danh sách) theo `motion` (mặc định 200 ms, không có khi giảm chuyển động). Focus được trao ngay lập tức (Back) đặt nó vào chỗ mà không trượt. Nó ẩn khi focus ở ngoài danh sách và khi con trỏ đang được dùng (`useFocusVisible`). Đặt nó sau List trong một box không có `direction`, với List ở `x` và `y` của mask (mặc định 0); khi đó các mục không tự vẽ dáng focus. `width` và `height` vẽ nó với kích thước khác mục đang focus. Một `border` bên ngoài với `offset: 0` ôm sát mục, và góc của nó là `radius` của mask cộng độ dày border; hãy truyền bán kính của các mục để các đường cong đồng tâm. Mask có kiểu dáng, với vòng focus của theme, ở [trang List của component](/components/list#focus-cố-định-và-focus-mask).
 
-Dưới `@tv-ui/adapter-solidtv` và `@tv-ui/adapter-tvstack` đây là tiện ích tự chọn `fixedFocus`, từ `@tv-ui/adapter-solidtv/fixed-focus` và `@tv-ui/adapter-tvstack/fixed-focus` (nó áp dụng cả `reveal`). Không có nó, `fixedFocus` bị bỏ qua: danh sách cuộn theo `scroll` và không báo chỗ nào.
+Dưới `@tv-ui/adapter-solidtv` và `@tv-ui/adapter-viestack` đây là tiện ích tự chọn `fixedFocus`, từ `@tv-ui/adapter-solidtv/fixed-focus` và `@tv-ui/adapter-viestack/fixed-focus` (nó áp dụng cả `reveal`). Không có nó, `fixedFocus` bị bỏ qua: danh sách cuộn theo `scroll` và không báo chỗ nào.
 
 #### Đến tận cuối
 
@@ -201,7 +201,7 @@ const { render } = createRendererWith([scrollPastEnd]);
 - **Một danh sách vừa màn hình** cũng cuộn, để mục có focus luôn ở đúng chỗ.
 - **Danh sách dọc và lưới** dùng nó như vậy: các hàng cuộn tiếp cho đến khi hàng cuối nằm ở đúng chỗ.
 
-Đây là một tiện ích tự chọn riêng, `scrollPastEnd`, từ `@tv-ui/adapter-solidtv/scroll-past-end` và `@tv-ui/adapter-tvstack/scroll-past-end`: nó áp dụng `fixedFocus` (và `reveal`), nên hãy liệt kê nó thay cho `fixedFocus`. Một ứng dụng chỉ dùng focus cố định không mang theo chút mã nào của nó. Không có nó, `scrollPastEnd` bị bỏ qua và danh sách dừng ở cuối.
+Đây là một tiện ích tự chọn riêng, `scrollPastEnd`, từ `@tv-ui/adapter-solidtv/scroll-past-end` và `@tv-ui/adapter-viestack/scroll-past-end`: nó áp dụng `fixedFocus` (và `reveal`), nên hãy liệt kê nó thay cho `fixedFocus`. Một ứng dụng chỉ dùng focus cố định không mang theo chút mã nào của nó. Không có nó, `scrollPastEnd` bị bỏ qua và danh sách dừng ở cuối.
 
 ## Chuột và con trỏ
 

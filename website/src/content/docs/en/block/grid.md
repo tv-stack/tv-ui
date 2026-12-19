@@ -98,7 +98,7 @@ import { focusMask } from "@tv-ui/component/list/focus-mask";
 
 With `scrollPastEnd`, the rows scroll past the last row instead of stopping at it, so the ring holds its row down to the last one; it needs the adapter's `scrollPastEnd` extension (see [Every card at the start](/blocks/rail#every-card-at-the-start)).
 
-A grid without a `height` does not scroll by itself: the page around it does, and the ring slides from row to row. `fixedFocus` alone keeps the focus at its row with each card's own ring. Not with `flat`. Both need the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-tvstack/fixed-focus`); without it the grid scrolls as before.
+A grid without a `height` does not scroll by itself: the page around it does, and the ring slides from row to row. `fixedFocus` alone keeps the focus at its row with each card's own ring. Not with `flat`. Both need the adapter's `fixedFocus` extension (`@tv-ui/adapter-solidtv/fixed-focus`, `@tv-ui/adapter-viestack/fixed-focus`); without it the grid scrolls as before.
 
 ### Rows made near the view
 
