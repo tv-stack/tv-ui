@@ -1,5 +1,5 @@
 import { Show, createMemo, omit, untrack, type Component } from "solid-js";
-import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, type ThemeTokens, hoverColor, hoverWidth, imageRing, noImageRing } from "@tv-ui/component";
+import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, type ThemeTokens, imageRing, noImageRing, pictureHover } from "@tv-ui/component";
 import { motionOf, textOf } from "../shared/style";
 import { CardArtwork, type ArtworkLoading } from "./Artwork";
 
@@ -96,7 +96,7 @@ export function Card(props: CardProps) {
   const progress = () => Math.max(0, Math.min(1, props.item.progress ?? 0));
   const barHeight = () => Math.max(4, theme.spacing.xs / 2);
   // The card draws nothing itself (no fill, no border, so the renderer makes no quad for it): its
-  // states go to the artwork (its placeholder, then its image), which draws the ring and the hover border.
+  // states go to the artwork (its placeholder, then its image), which draws the ring and the hover look.
   const tile = {
     scale: 1,
     alpha: 1,
@@ -108,9 +108,11 @@ export function Card(props: CardProps) {
   const ring = untrack(() => props.ring) !== false;
   const frame = createMemo(() => ({
     border: noImageRing(theme),
+    alpha: 1,
     $focus: { border: ring ? imageRing(theme) : noImageRing(theme) },
-    // The hover ring hugs the picture as the focus ring does, thinner and in the hover color.
-    $hover: { border: imageRing(theme, hoverColor(theme), hoverWidth(theme)) },
+    // The picture's hover look (`pictureHover`): it fades a step, or with an outline hover theme a thinner
+    // ring in the hover color hugs it as the focus ring does. Base values above give it back.
+    $hover: pictureHover(theme),
   }));
   return (
     // Disabled, a list's arrows skip the whole card (@solidtv/solid reads the list's own child; other adapters look inside).

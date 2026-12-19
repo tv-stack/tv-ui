@@ -28,6 +28,16 @@ export const isTouch = (): boolean => !isTV() && media("(pointer: coarse)");
 export const hasTouch = (): boolean =>
   !isTV() && typeof navigator !== "undefined" && ((navigator.maxTouchPoints ?? 0) > 0 || media("(any-pointer: coarse)"));
 
+/**
+ * Whether the app starts in the pointer's mode: not a TV, and a mouse, a trackpad or a touch screen is
+ * there (any fine or coarse pointer, or touch points). Then the focus the app gives at start lands
+ * without its look (the adapter's `createFocusVisible({ pointer: true })`), and the page's input mode
+ * starts at `pointer` (`setupBrowser`), so a page opened or reloaded with a mouse or a finger never
+ * flashes a focus ring before the first event; the first key shows it. A TV (its user agent) and a
+ * browser with no pointer start with keys: the ring shows from the first frame.
+ */
+export const startsWithPointer = (): boolean => !isTV() && (media("(any-pointer: fine)") || hasTouch());
+
 /** The stage a TV or a desktop lays out to at least: the window's spare side grows it. */
 export const TV_STAGE = { width: 1920, height: 1080 };
 /** The least stage a phone or a tablet lays out to: narrower than a TV's, so its text is not tiny. */

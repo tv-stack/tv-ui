@@ -126,7 +126,8 @@ Not every app wants these, so they are subpaths an app imports, never defaults:
   extension in `add`; see the Live Texture docs page.
 - **A frosted panel** (a menu over a moving page, phones and desktops): `Backdrop` with the adapter's
   `backdrop` extension in `add` (not on a TV), and the theme's `backdrop` tokens; a left rail takes it
-  as `navRail({ backdrop: Backdrop })`. See the Backdrop docs page.
+  as `navRail({ backdrop: Backdrop })`, the fixed top bar as NavLayout's `backdrop={Backdrop}` and the phone's
+  drawer as `navDrawer({ backdrop: Backdrop })`. See the Backdrop docs page.
 - **A build for old TVs** (`@tv-ui/app/old-tv`): `plugins: [tvApp(), oldTv()]` in the Vite config of the
   build such a TV gets (Chrome 53, a 2018 TV), never of the build other devices get: it lowers the syntax
   that browser compiles over and over, after the minifier, and makes the scripts larger. A function the
