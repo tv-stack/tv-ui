@@ -436,9 +436,14 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   ring would cross the rows beside them): a Menu's and an Input edit menu's items (`hoverColor`,
   `destructiveHoverColor`, `HOVER_TINT` 12% through `hoverTint`), Tree View and Accordion rows. Pictures
   (`Card`'s artwork, the hero's thumbnails) take an `imageRing` in `hoverColor` at `hoverWidth`, tight to
-  the picture as the focus ring is. A drag handle shows `grab` over it and holds `grabbing`
-  (`host.setCursor`) while it drags (the dialog's pill strip). Spec "hover: the hover ring shows
-  outside a control the focus is not on…" in `test/features.tsx`. Never make hover move focus.
+  the picture as the focus ring is. A theme's `focus.hover` (a function from a control's fill to its hovered
+  fill; core's `hoverFill`, an opt-in import, so a pointer app without it carries none of its code: an
+  editor whose hover changes the background alone, as Reel Studio) turns the ring off: `hoverFill` tints
+  a fill (`color`) `HOVER_FILL_TINT` (0.12) through `hoverTint` toward the foreground (a clear fill becomes
+  a faint foreground), a control with no `color` gets nothing, an inner border still turns muted, pictures
+  keep their ring. A drag handle shows `grab` over it and holds `grabbing`
+  (`host.setCursor`) while it drags (the dialog's pill strip). Specs "hover: the hover ring shows
+  outside a control the focus is not on…" and "hover: under a theme with focus.hover hoverFill…" in `test/features.tsx`. Never make hover move focus.
 - A press shows like CSS's `:active`: each adapter's pointer gives the enabled focusable a press is on
   the `$active` state at once as a finger goes down or while the mouse's main button is held (focused or
   not), and takes it off at the release, a cancel (`touchcancel`, `pointercancel`, the window's blur), or
@@ -902,7 +907,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 
 - `ThemeTokens` (`packages/core/src/tokens.ts`) are semantic: `colors.primary`, `colors.surface`,
   `colors.ring`, `colors.focus`, `radius.sm`, `spacing.md`, `typography.md`, `focus.scale`,
-  `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `focus.pressAlpha`, `motion.duration`, `motion.easing`, `borderWidth`. A component reads meanings; it never adds a token field of its
+  `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `focus.hover`, `focus.pressAlpha`, `motion.duration`, `motion.easing`, `borderWidth`. A component reads meanings; it never adds a token field of its
   own. Optional tokens (`success`, `warning`, `info`, `overlay`, `caret`, `scrollBar`, `colors.pressed`, `focus.pressAlpha`) need a fallback
   in the component (see `toneColors`; the focus tokens through `packages/core/src/focus-look.ts`).
 - A frame's border (a field, a menu, a popover, a dialog, a sheet, a tooltip's key chip, a color

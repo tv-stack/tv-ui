@@ -3,6 +3,7 @@ import { createRoot } from "solid-js";
 import { mount } from "@tv-ui/adapter-test";
 import { Box, Focusable, Text, useAnnounce, useFocus, usePointer, useHost } from "./index";
 import { ThemeProvider, type ThemeTokens } from "../theme";
+import { hoverFill } from "@tv-ui/core";
 
 test("useHost throws a clear message without an adapter", () => {
   createRoot(() => expect(() => useHost()).toThrow(/no adapter/));
@@ -68,6 +69,33 @@ test("under usePointer and a theme, a Focusable's style sheet gets the hover loo
   expect(e!.props.style).toMatchObject({ $hover: { border: { width: 1, color: "#a3a3a3ff" } } });
   // An outer ring of its own (the focus ring's base) keeps its base and takes the hover ring.
   expect(f!.props.style).toMatchObject({ border: { width: 0, color: "#3b82f6ff", offset: 3 }, $hover: { border: ring } });
+});
+
+test("under a theme with focus.hover hoverFill, the hover look tints a Focusable's fill and draws no ring", async () => {
+  const theme = { colors: { mutedForeground: "#a3a3a3ff", foreground: "#ffffffff", background: "#000000ff" }, focus: { ringWidth: 4, ringOffset: 3, scale: 1, hover: hoverFill } } as unknown as ThemeTokens;
+  const { root } = await mount(() => {
+    usePointer();
+    return (
+      <ThemeProvider theme={theme}>
+        <Box>
+          <Focusable label="A" style={{ color: "#000000ff", $focus: { color: "#ffffffff" } }} />
+          <Focusable label="B" style={{ color: "#00000000" }} />
+          <Focusable label="C" style={{ alpha: 1 }} />
+          <Focusable label="E" style={{ color: "#171717ff", border: { width: 1, color: "#404040ff" } }} />
+        </Box>
+      </ThemeProvider>
+    );
+  });
+  const [a, b, c, e] = root.children;
+  // A fill moves 12% toward the foreground; no border is added, so no ring can show.
+  expect(a!.props.style).toMatchObject({ $hover: { color: "#1f1f1fff" } });
+  expect((a!.props.style as { border?: unknown }).border).toBeUndefined();
+  // A clear fill becomes a faint foreground.
+  expect(b!.props.style).toMatchObject({ $hover: { color: "#ffffff1f" } });
+  // No fill: no hover look at all.
+  expect((c!.props.style as { $hover?: unknown }).$hover).toBeUndefined();
+  // An inner frame still turns muted at its own width.
+  expect(e!.props.style).toMatchObject({ $hover: { border: { width: 1, color: "#a3a3a3ff" } } });
 });
 
 test("under usePointer and a theme, a Focusable's press look is the theme's pressAlpha of its own alpha, unless its sheet has its own `$active`", async () => {

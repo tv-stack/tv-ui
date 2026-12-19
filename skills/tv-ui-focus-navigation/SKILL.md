@@ -380,7 +380,10 @@ focus restores it. When the platform asks for reduced motion, check `useReducedM
   `$hover`, its focus look shown or hidden by the pointer. Rows in a panel (menu items, tree and accordion
   rows) give their own `$hover` fill (`hoverColor` in a Menu's or an edit menu's look, `HOVER_TINT` through
   `hoverTint`); pictures take `imageRing(theme, hoverColor(theme), hoverWidth(theme))` (`Card`, the hero's
-  thumbnails). Give a style sheet its own `$hover` to change it.
+  thumbnails). A theme with `focus.hover: hoverFill` (core, an opt-in import: an editor whose hover changes
+  the background alone) gets no ring: a fill (`color`) tints `HOVER_FILL_TINT` (0.12) through `hoverTint`
+  (a clear one a faint foreground), a control with no `color` gets nothing, an inner border still turns
+  muted, pictures keep their ring. Spec "hover: under a theme with focus.hover hoverFill…". Give a style sheet its own `$hover` to change it.
 - The press look (CSS's `:active`): each adapter's pointer gives the enabled focusable a press is on the
   `$active` state, at once as a finger goes down or while the mouse's main button is held, and takes it off
   at the release, a cancel (`touchcancel`, `pointercancel`, the window's blur) or when the press turns into a

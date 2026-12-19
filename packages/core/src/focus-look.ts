@@ -1,5 +1,5 @@
 import type { Color, ThemeTokens } from "./tokens";
-import { withAlpha } from "./color";
+import { hoverTint, withAlpha } from "./color";
 
 /** The gap between an outer focus ring and the control's edge when the theme sets none. */
 export const DEFAULT_RING_OFFSET = 3;
@@ -114,3 +114,15 @@ export const pressFill = (theme: ThemeTokens): Color => theme.colors.pressed ?? 
  */
 export const isSheer = (color: Color | number | undefined): boolean =>
   color !== undefined && (typeof color === "number" ? color & 255 : parseInt(color.slice(-2), 16)) < 255;
+
+/** How far {@link hoverFill} moves a fill toward the theme's `foreground` or `background`. */
+export const HOVER_FILL_TINT = 0.12;
+
+/**
+ * A hover look that changes the background alone, for the theme's `focus.hover`: a hovered control's
+ * fill tinted {@link HOVER_FILL_TINT} toward `colors.foreground`, or toward `colors.background` for a
+ * fill already near the foreground (`hoverTint`); a clear fill becomes a faint foreground, and a control
+ * with no fill gets no hover look. No ring is drawn.
+ */
+export const hoverFill = (fill: Color | undefined, theme: ThemeTokens): Color | undefined =>
+  fill === undefined ? undefined : hoverTint(fill, theme.colors.foreground, theme.colors.background, HOVER_FILL_TINT);

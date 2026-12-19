@@ -133,6 +133,15 @@ export interface ThemeTokens {
      * tiles (cards, posters, thumbnails) and other controls always show the ring.
      */
     buttons?: "fill" | "ring";
+    /**
+     * The pointer's hover look on a control whose style sheet has no `$hover` of its own, in place of
+     * the hover ring (`hoverRing`, the default): the fill the hovered control takes, from its own fill
+     * (`undefined` when it has none), or `undefined` for no hover look. Give core's `hoverFill` for a
+     * hover that changes the background alone and draws no ring (a desktop editor): an opt-in import,
+     * so an app without it carries none of its code. A control with its own inner border still turns
+     * that border `colors.mutedForeground`; pictures keep their hover ring; the focus look is unchanged.
+     */
+    hover?: (fill: Color | undefined, theme: ThemeTokens) => Color | undefined;
     /** Scale applied to a focused control. The kit's themes use 1 (no scale); set it above 1, such as 1.08, to make focused controls grow. */
     scale: number;
   };
