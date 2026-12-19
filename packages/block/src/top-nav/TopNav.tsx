@@ -101,11 +101,9 @@ export function TopNav(props: TopNavProps) {
           </Show>
           {tabs()}
           <Box grow={1} height={tabHeight} {...skip} />
-          <Show when={props.end}>
-            <List orientation="horizontal" gap={theme.spacing.xs} height={tabHeight}>
-              {props.end}
-            </List>
-          </Show>
+          <List orientation="horizontal" gap={theme.spacing.xs} height={tabHeight}>
+            {props.end}
+          </List>
         </List>
       </Box>
     </Show>
