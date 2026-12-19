@@ -1,5 +1,5 @@
 import { Show, createMemo, createSignal, omit, untrack, type Accessor, type Component, type Element } from "solid-js";
-import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, type ThemeTokens, hoverColor, hoverWidth, imageRing, linkHoverColor, noImageRing, type HostPointerEvent } from "@tv-ui/component";
+import { Box, Focusable, Text, useTheme, type Color, type FocusableProps, type OmitProps, type ThemeTokens, imageRing, linkHoverColor, noImageRing, pictureHover, type HostPointerEvent } from "@tv-ui/component";
 import { motionOf, textOf } from "../shared/style";
 import { CardArtwork, type ArtworkLoading } from "./Artwork";
 
@@ -126,7 +126,7 @@ export function Card(props: CardProps) {
   const opens = () => !!(props.onPress || props.href);
   const titleColor = () => (hovered() && opens() ? linkHoverColor(theme) : theme.colors.foreground);
   // The card draws nothing itself (no fill, no border, so the renderer makes no quad for it): its
-  // states go to the artwork (its placeholder, then its image), which draws the ring and the hover border.
+  // states go to the artwork (its placeholder, then its image), which draws the ring and the hover look.
   const tile = {
     scale: 1,
     alpha: 1,
@@ -138,9 +138,11 @@ export function Card(props: CardProps) {
   const ring = untrack(() => props.ring) !== false;
   const frame = createMemo(() => ({
     border: noImageRing(theme),
+    alpha: 1,
     $focus: { border: ring ? imageRing(theme) : noImageRing(theme) },
-    // The hover ring hugs the picture as the focus ring does, thinner and in the hover color.
-    $hover: { border: imageRing(theme, hoverColor(theme), hoverWidth(theme)) },
+    // The picture's hover look (`pictureHover`): it fades a step, or with an outline hover theme a thinner
+    // ring in the hover color hugs it as the focus ring does. Base values above give it back.
+    $hover: pictureHover(theme),
   }));
   const extra = untrack(() => props.children);
   const height = () => props.area?.height ?? cardHeight(theme, variant(), props.width, showText());
@@ -149,7 +151,7 @@ export function Card(props: CardProps) {
     // `textGroup`: the title and subtitle show together, never the subtitle alone while the title waits to be drawn (@tv-stack/renderer).
     <Box width={props.area?.width ?? size().width} height={height()} alpha={props.alpha} {...({ textGroup: true, get skipFocus() { return !!props.disabled; } } as object)}>
       {/* The focusable holds the title and the subtitle too, so a click or a tap on them opens the card,
-          and the mouse over them hovers it; its ring and hover border stay around the artwork. */}
+          and the mouse over them hovers it; its ring and hover look stay on the artwork. */}
       <Focusable
         style={tile}
         {...({ forwardStates: true } as object)}

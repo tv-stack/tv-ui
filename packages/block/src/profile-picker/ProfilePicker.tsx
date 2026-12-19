@@ -1,6 +1,6 @@
 import { sideInset } from "@tv-ui/core";
 import { For, Show, createMemo, createSignal } from "solid-js";
-import { Box, Focusable, List, Text, hoverColor, hoverWidth, imageRing, linkHoverColor, useTheme, useViewport, type Color } from "@tv-ui/component";
+import { Box, Focusable, List, Text, linkHoverColor, pictureHover, useTheme, useViewport, type Color } from "@tv-ui/component";
 import { imageProps, motionOf, textOf, tileStyle } from "../shared/style";
 
 export interface Profile {
@@ -57,9 +57,9 @@ export function ProfilePicker(props: ProfilePickerProps) {
   const size = () => (wide() ? (props.avatarSize ?? 200) : Math.max(48, Math.floor((room() - (count() - 1) * gap()) / count() - 2 * theme.spacing.md)));
   const selected = () => Math.max(0, props.profiles.findIndex((p) => p.id === props.selected));
   // The focusable is the whole tile, so a click or a tap on the name picks the profile too, and the
-  // mouse over the name hovers it; the ring and the hover ring stay around the avatar.
+  // mouse over the name hovers it; the ring and the hover look stay on the avatar.
   const tileHeight = (note?: string) => size() + theme.spacing.sm + textOf(theme, "md").lineHeight! + (note ? theme.spacing.sm + textOf(theme, "sm").lineHeight! : 0);
-  const ring = createMemo(() => tileStyle(theme, { radius: theme.radius.full, $hover: { border: imageRing(theme, hoverColor(theme), hoverWidth(theme)) } }));
+  const ring = createMemo(() => tileStyle(theme, { radius: theme.radius.full, $hover: pictureHover(theme) }));
   const tile = (name: string, onPress: () => void, avatar: () => { color: Color; text: string; image?: string }, note?: string) => {
     const [hovered, setHovered] = createSignal(false, { ownedWrite: true });
     return (

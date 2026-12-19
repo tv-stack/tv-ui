@@ -64,7 +64,7 @@ interface CardItem {
 
 `Artwork` props: `src`, `width`, `height` (required), `radius` (default `radius.md`; read once, and `0` draws square corners with no rounding shader, the cheapest a full-screen backdrop can be), `title` (shown on the placeholder when there is no `src`), `color` (placeholder fill, default the skeleton color) and `loading` (as `artworkLoading` on `Card`). Once its image shows, `Artwork` turns its fill transparent, so the renderer draws the image alone.
 
-A card draws its ring and its hover border on the artwork itself, the placeholder while the image loads and then the image, and lets the placeholder go once the image shows: a card with its image is one picture for the renderer to draw, which keeps a grid's scroll smooth on a TV.
+A card draws its ring and its hover look on the artwork itself, the placeholder while the image loads and then the image, and lets the placeholder go once the image shows: a card with its image is one picture for the renderer to draw, which keeps a grid's scroll smooth on a TV.
 
 ## Loading
 
@@ -107,7 +107,7 @@ import { titleMarquee } from "@tv-ui/block/card/marquee";
 
 A card's title and subtitle are part of the card: a click or a tap on them opens it, as one on the artwork does (`onPress`, then its `href` with the `links` extension), and the mouse shows the pointer cursor over them. A press that turns into a drag of the row, or a finger's swipe, opens nothing, as on the artwork: the same 6-pixel threshold for the mouse and `TOUCH_SLOP` for a finger.
 
-While the mouse is over a card that opens something (it has an `onPress` or an `href`), its title turns `linkHoverColor(theme)`: the theme's `colors.linkHover`, else `colors.ring`, its accent; it turns back when the mouse leaves. The artwork's hover ring shows as before. A finger never sets it (no color left behind after a tap), the remote's focus never changes it (focus stays the ring around the artwork, with no scale), and a card with no `onPress` and no `href` keeps its title plain. It needs the adapter's `hover` extension, on in `@tv-ui/app`'s starts; without it the title still opens the card.
+While the mouse is over a card that opens something (it has an `onPress` or an `href`), its title turns `linkHoverColor(theme)`: the theme's `colors.linkHover`, else `colors.ring`, its accent; it turns back when the mouse leaves. The artwork's hover look (its picture dims a step) shows as before. A finger never sets it (no color left behind after a tap), the remote's focus never changes it (focus stays the ring around the artwork, with no scale), and a card with no `onPress` and no `href` keeps its title plain. It needs the adapter's `hover` extension, on in `@tv-ui/app`'s starts; without it the title still opens the card.
 
 The card's focusable holds the artwork and the text under it, so a list that brings the focused card into view shows its title too; its ring and a [focus mask](/components/list) stay around the artwork. A card with its text beside the artwork passes that text as `children` and a large enough `area`:
 
@@ -165,7 +165,7 @@ Helpers: `cardSize(variant, width)` returns the artwork size, `cardHeight(theme,
 
 ## Mouse and pointer
 
-With [`usePointer`](/base/pointer) running, hovering a card shows the theme's hover look (a thin border, unlike the focus ring) and turns the title of a card that opens something `linkHoverColor(theme)`, and leaves the focus where it is; a click or a tap on the artwork, the title or the subtitle focuses and presses it, as with every Focusable. A drag or a swipe that starts on the card scrolls its row and presses nothing.
+With [`usePointer`](/base/pointer) running, hovering a card shows the theme's hover look (its picture dims a step, with no ring, unlike the focus ring) and turns the title of a card that opens something `linkHoverColor(theme)`, and leaves the focus where it is; a click or a tap on the artwork, the title or the subtitle focuses and presses it, as with every Focusable. A drag or a swipe that starts on the card scrolls its row and presses nothing.
 
 ## Accessibility
 

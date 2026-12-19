@@ -48,9 +48,12 @@ test("a poster card: focus draws the ring without scaling, Enter presses, progre
   // The placeholder, in the skeleton color (the progress bar's track shares it, without the frame).
   const placeholder = (n: TestNode) => n.find((c) => c.props.color === darkTheme.colors.secondary && c.props.style !== undefined);
   const frame = placeholder(root)!;
-  const sheet = frame.props.style as { $focus: { border: unknown } };
+  const sheet = frame.props.style as { $focus: { border: unknown }; $hover: object };
   // The ring hugs the picture: its inner edge over the picture's, no gap (imageRing).
   expect(sheet.$focus.border).toEqual({ width: darkTheme.focus.ringWidth, color: darkTheme.colors.ring, offset: -IMAGE_RING_OVERLAP });
+  // Hovered, the picture fades a step and draws no ring.
+  expect(sheet).toMatchObject({ alpha: 1, $hover: { alpha: 0.88 } });
+  expect(sheet.$hover).not.toHaveProperty("border");
   const image = root.find((n) => n.props.src === item.image)!;
   expect(image.props.style).toBe(sheet);
   // Once the image shows, the placeholder is let go: the card draws the image alone.
