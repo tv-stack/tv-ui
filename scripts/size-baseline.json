@@ -41,11 +41,11 @@
   },
   "app-solidtv": {
     "min": 64069,
-    "gzip": 23141
+    "gzip": 23181
   },
   "app-viestack": {
     "min": 82418,
-    "gzip": 30616
+    "gzip": 30658
   },
   "app-viewport": {
     "min": 28653,
