@@ -45,7 +45,7 @@ import { TitleDetail } from "@tv-ui/block/title-detail";
 | `title` | `string` | required | Up to two lines. |
 | `backdrop` | `string` | | Backdrop URL, drawn dimmed behind the page. On a narrow page: a 16:9 picture across the page's top, its lower 60% fading into `colors.background`, scrolling with the page. |
 | `poster` | `string` | | Poster URL (2:3), beside the text: 320 wide, or a quarter of the width on a narrower stage; on a narrow page 28% of its width, beside the title. Without it the text takes the full width. |
-| `meta` | `readonly (string \| Element)[]` | | Facts, joined by " · ". A fact may be an element (a rating with a star icon): the line is then a row, the facts apart by "·". |
+| `meta` | `readonly (string \| Element)[]` | | Facts, joined by " · ". A fact may be an element (a rating with a star icon): the line is then a row, the facts apart by "·". On a narrow page a line of text facts wraps beside the poster, at most two lines. |
 | `tags` | `readonly string[]` | | Genres or moods, joined by commas. |
 | `description` | `string` | | Up to four lines (eight on a narrow page), cut with an ellipsis. |
 | `descriptionLines` | `number` | `4`, `8` on a narrow page | The lines the description shows at most; `0` shows it whole. A change lays the header out again in place (a "More" button in `actions` that expands a long biography): the focus, the page's scroll and the sections stay. |

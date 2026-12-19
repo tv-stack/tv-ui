@@ -164,3 +164,12 @@ test("detailDescriptionWidth and detailDescriptionLines give the description's w
   }
   expect(detailDescriptionWidth(darkTheme, 1920, true)).toBe(1100);
 });
+
+test("on a narrow page the facts line wraps beside the poster, at most two lines, as the tags do", async () => {
+  const host = createTestHost();
+  host.viewport = () => ({ width: 960, height: 2000 });
+  const { root } = await mount(() => <TitleDetail title="A. Example" poster="p.jpg" meta={["Acting", "Born 18 December 1963 (age 63)"]} />, host);
+  const meta = [...root.walk()].find((n) => n.kind === "text" && n.text === "Acting · Born 18 December 1963 (age 63)")!;
+  expect(meta.props.width).toBeGreaterThan(0);
+  expect(meta.props.maxLines).toBe(2);
+});

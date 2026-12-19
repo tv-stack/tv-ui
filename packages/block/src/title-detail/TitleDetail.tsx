@@ -117,7 +117,10 @@ export function TitleDetail(props: TitleDetailProps) {
           </Box>
         }
       >
-        <Text {...textOf(theme, "md", muted)}>{props.meta!.join(" · ")}</Text>
+        {/* On a narrow page the line wraps beside the poster, as the tags do: a long fact (a date of birth and an age) stays on the screen. */}
+        <Text {...textOf(theme, "md", muted)} width={narrow() ? textWidth() : undefined} maxLines={narrow() ? 2 : undefined}>
+          {props.meta!.join(" · ")}
+        </Text>
       </Show>
     </Show>
   );
