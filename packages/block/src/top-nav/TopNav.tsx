@@ -22,7 +22,8 @@ export interface TopNavProps extends OmitProps<ListProps, "children" | "orientat
    * Where `end` sits: right after the tabs (`"tabs"`), or against the bar's right edge, less its side
    * inset (`"edge"`: a search and a settings button apart from the menu). Either way Right from the last
    * tab goes on to them. At the edge, focus given to the bar (`barRef`) lands on the current tab, or
-   * on the end when no tab is current (the section the end's first button opens). Default `"tabs"`.
+   * on the end when no tab is current (the section the end's first button opens), and Left from
+   * the end then lands on the last tab. Default `"tabs"`.
    */
   endAt?: "tabs" | "edge";
   /**
@@ -55,7 +56,11 @@ export function TopNav(props: TopNavProps) {
   const current = () => props.items.some((i) => i.id === props.active);
   const text = textOf(theme, "md");
   const tabHeight = lineOf(theme, "md") + 2 * theme.spacing.xs;
-  const activeIndex = () => Math.max(0, props.items.findIndex((i) => i.id === props.active));
+  // With no tab current at the edge, Left from the end lands on the last tab, the one beside it.
+  const activeIndex = () => {
+    const at = props.items.findIndex((i) => i.id === props.active);
+    return at >= 0 ? at : props.endAt === "edge" ? Math.max(0, props.items.length - 1) : 0;
+  };
   // On a phone held upright the bar keeps its tabs closer, so a menu of four or five fits the width.
   const narrow = () => isNarrow(theme, viewport().width);
   const gap = () => (narrow() ? theme.spacing.md : theme.spacing.lg);

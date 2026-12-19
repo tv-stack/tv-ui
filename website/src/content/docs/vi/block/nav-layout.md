@@ -143,7 +143,7 @@ const rail = navRail({
 - Khi trang ở đỉnh, thanh trong suốt. Khi trang đã cuộn (`onScroll` và `listState` của adapter, do extension `reveal` thêm vào), thanh có nền `colors.background`, hiện dần theo `motion` của theme, để các hàng đi qua bên dưới không lộ qua nhãn của nó. Không có các hook đó thì nền luôn hiện.
 - `backdrop={Backdrop}` (từ `@tv-ui/component/backdrop`, với extension `backdrop` của adapter) biến nền đó thành bản làm mờ của trang phía sau thanh với màu phủ của theme; khi GPU không làm mờ được thì là `surface`. Đừng dùng trên TV.
 - Chiều cao của thanh được cộng vào `start` của `scrollMargin` (với extension `scrollMargin` của adapter), để hàng có focus dừng ở dưới thanh.
-- `endAt="edge"` đặt `end` sát mép phải của thanh (trừ lề hai bên) trong một list riêng: các nút icon tách khỏi các tab. Right từ tab cuối đi tiếp tới chúng. Khi không tab nào là mục hiện tại (mục mà nút đầu tiên của `end` mở, như tìm kiếm), Up từ trang vào nút đầu tiên của `end`.
+- `endAt="edge"` đặt `end` sát mép phải của thanh (trừ lề hai bên) trong một list riêng: các nút icon tách khỏi các tab. Right từ tab cuối đi tiếp tới chúng. Khi không tab nào là mục hiện tại (mục mà nút đầu tiên của `end` mở, như tìm kiếm), Up từ trang vào nút đầu tiên của `end`, và Left từ đó vào tab cuối.
 - `fixed={false}` cho thanh như trước: hàng đầu của trang, cuộn đi cùng trang.
 
 ## Ngăn kéo trên điện thoại

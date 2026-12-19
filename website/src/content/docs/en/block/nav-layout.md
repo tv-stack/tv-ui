@@ -147,7 +147,7 @@ At the top the bar is fixed by default: it is drawn over the page, which starts 
 - While the page is at its top the bar is clear. Once it has scrolled (the adapter's `onScroll` and `listState`, which the `reveal` extension adds) the bar takes a fill, `colors.background`, over the theme's `motion`, so the rows that pass under it do not show through its labels. Without those hooks the fill always shows.
 - `backdrop={Backdrop}` (from `@tv-ui/component/backdrop`, with the adapter's `backdrop` extension) makes that fill a blur of the page behind the bar with the theme's tint; where the GPU cannot blur it is `surface`. Leave it out on a TV.
 - The bar's height is added to the start of `scrollMargin` (with the adapter's `scrollMargin` extension), so the focused row rests clear of the bar.
-- `endAt="edge"` puts `end` against the bar's right edge (less the side inset) in a list of its own: icon buttons apart from the tabs. Right from the last tab goes on to them. When no tab is current (the section the end's first button opens, a search), Up from the page lands on the end's first button.
+- `endAt="edge"` puts `end` against the bar's right edge (less the side inset) in a list of its own: icon buttons apart from the tabs. Right from the last tab goes on to them. When no tab is current (the section the end's first button opens, a search), Up from the page lands on the end's first button, and Left from it on the last tab.
 - `fixed={false}` gives the bar of before: the page's first row, scrolled away with it.
 
 ## Drawer on a phone
