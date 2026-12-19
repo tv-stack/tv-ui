@@ -424,21 +424,32 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   the pointer hides it (`focusVisible`): a focused control looks the same hovered or not (solidtv:
   `holds` and an effect on `activeElement` in `src/pointer.ts`, which also takes the look off a hovered
   node the focus comes to; tvstack: `$hover` and a forwarded hover are off while `m.focused()`). The
-  hover look is shared and is the hover ring: under a theme and once `usePointer` runs (it sets the
-  look, so an app without a pointer carries none of its code), base `Focusable`
-  (`packages/base/src/host/components.ts`) gives a style sheet without its own `$hover` core's
-  `hoverRing(theme)`: an outer ring like the focus ring (outside the box `focus.ringOffset` away,
-  corners following its radius, no room taken, nothing moved or resized), `hoverWidth` (half the focus
-  ring's, at least 1) in `hoverColor` (the optional `colors.hover` token, else `colors.foreground` at
-  `HOVER_ALPHA`, 40%), so hover and focus never look alike; its base value (width 0) takes it off
-  again. A control with its own inner border (a Select) turns that border `colors.mutedForeground` at
-  the same width instead, nothing thicker, no second border. Rows in a panel keep a faint fill (a
-  ring would cross the rows beside them): a Menu's and an Input edit menu's items (`hoverColor`,
-  `destructiveHoverColor`, `HOVER_TINT` 12% through `hoverTint`), Tree View and Accordion rows. Pictures
-  (`Card`'s artwork, the hero's thumbnails) take an `imageRing` in `hoverColor` at `hoverWidth`, tight to
-  the picture as the focus ring is. A drag handle shows `grab` over it and holds `grabbing`
-  (`host.setCursor`) while it drags (the dialog's pill strip). Spec "hover: the hover ring shows
-  outside a control the focus is not on…" in `test/features.tsx`. Never make hover move focus.
+  hover look is shared and changes the background alone: under a theme and once `usePointer` runs (it
+  sets the look, so an app without a pointer carries none of its code), base `Focusable`
+  (`packages/base/src/host/components.ts`) gives a style sheet without its own `$hover` the theme's
+  `focus.hover`, else core's `hoverFill`: the fill (`color`) tinted `HOVER_FILL_TINT` (0.12) through
+  `hoverTint` toward the foreground (toward the background for a fill near the foreground), a clear fill
+  or none a faint foreground (a control with no `color` gets a clear base to come back to). No ring or
+  border: nothing moves or resizes, a control's own border (a field's frame) stays as it is, and the tint
+  is lighter than the focus fill, so hover and focus never look alike. Buttons, chips, tabs, nav items,
+  list rows, icon buttons and fields all take it. Rows in a panel give their own faint fill the same way:
+  a Menu's and an Input edit menu's items (`hoverColor`, `destructiveHoverColor`, `HOVER_TINT` 12% through
+  `hoverTint`), Tree View and Accordion rows. Pictures dim a step (`pictureHover(theme)` in core): a
+  `Card`'s image takes the tint white moved `HOVER_FILL_TINT` toward the dark (only the image's sheet, white
+  at rest; the placeholder under it takes none), the hero's thumbnails `alpha` 0.88. The outline is opt-in:
+  `focus.hover: hoverOutline` (core, re-exported by `@tv-ui/component`; an opt-in import, so a pointer app
+  without it carries none of its code) gives `hoverRing(theme)` outside every control instead (outside the
+  box `focus.ringOffset` away, corners following its radius, `hoverWidth`, half the focus ring's, at least
+  1, in `hoverColor`: the optional `colors.hover`, else `colors.foreground` at `HOVER_ALPHA`, 40%; its base
+  value, width 0, takes it off again), a control with its own inner border (a Select) turning that border
+  `colors.mutedForeground` at the same width instead, and pictures an `imageRing` in that color and width,
+  tight to the picture (`pictureHover` reads the ring from `focus.hover`). `focus.hover` is a function
+  from a control's base look (`HoverLook`: `color`, `border`) to a `HoverStyle` (its `$hover` and the base
+  values it goes back to), merged into its sheet; `hoverOutline` holds the inner-border case, so base holds none. The focus look (tight outer ring, or the
+  focus fill, no scale) is the same either way. A drag handle shows `grab` over it and holds `grabbing`
+  (`host.setCursor`) while it drags (the dialog's pill strip). Specs "hover: by default the hover tints a
+  control's fill and draws no ring…" and "hover: under a theme with focus.hover hoverOutline…" in
+  `test/features.tsx`. Never make hover move focus.
 - A press shows like CSS's `:active`: each adapter's pointer gives the enabled focusable a press is on
   the `$active` state at once as a finger goes down or while the mouse's main button is held (focused or
   not), and takes it off at the release, a cancel (`touchcancel`, `pointercancel`, the window's blur), or
@@ -902,7 +913,7 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
 
 - `ThemeTokens` (`packages/core/src/tokens.ts`) are semantic: `colors.primary`, `colors.surface`,
   `colors.ring`, `colors.focus`, `radius.sm`, `spacing.md`, `typography.md`, `focus.scale`,
-  `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `focus.pressAlpha`, `motion.duration`, `motion.easing`, `borderWidth`. A component reads meanings; it never adds a token field of its
+  `focus.ringWidth`, `focus.ring`, `focus.ringOffset`, `focus.buttons`, `focus.hover`, `focus.pressAlpha`, `motion.duration`, `motion.easing`, `borderWidth`. A component reads meanings; it never adds a token field of its
   own. Optional tokens (`success`, `warning`, `info`, `overlay`, `caret`, `scrollBar`, `colors.pressed`, `focus.pressAlpha`) need a fallback
   in the component (see `toneColors`; the focus tokens through `packages/core/src/focus-look.ts`).
 - A frame's border (a field, a menu, a popover, a dialog, a sheet, a tooltip's key chip, a color
@@ -1203,8 +1214,8 @@ The focus model is described in the `tv-ui-focus-navigation` skill. In short:
   default `colors.ring`; `heroDotSize`, `spacing.xs` tall, on a line of their own under the actions and the
   thumbnails, at the banner's left inset, which the skeleton's bottom reads too), the thumbnails (a `List` under the actions' row, in one vertical `List` with
   it: Down from the actions, Up back; OK or a click turns to a slide; one ring each: the focused one the picture's
-  ring, the current one an `imageRing` in the accent while not focused, never both; `$hover` a thin ring in
-  `mutedForeground`), the backdrop's crossfade (at most two pictures, keyed by id: the next one loads under the shown
+  ring, the current one an `imageRing` in the accent while not focused, never both; `$hover` dims it to
+  `alpha` 0.88, or a thin ring under `focus.hover: hoverOutline`), the backdrop's crossfade (at most two pictures, keyed by id: the next one loads under the shown
   one, whole, since a renderer asks for no picture of a box at alpha 0 (@tv-stack/renderer leaves such a box
   out of its draw order); at its `loaded` the shown one's clip box goes to `alpha` 0 on a `transition` set
   when it was made (`crossfade`, default `2 * motion.duration` on `motion.easing`), and a timer that long drops it;
