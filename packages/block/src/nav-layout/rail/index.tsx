@@ -3,7 +3,7 @@
 import { For, Show, createContext, createSignal, useContext, type Accessor, type Element } from "solid-js";
 import { Box, Focusable, FocusScope, Icon, List, Text, useFocus, useReducedMotion, useTheme, type HostNode, type Motion, type ThemeTokens } from "@tv-ui/component";
 import { chevronLeft, chevronRight } from "@tv-ui/core/icons";
-import { navIcon, type NavIcon, type NavItem } from "../../shared/nav";
+import { navIcon, navIconSize, navIconStroke, type NavIcon, type NavItem } from "../../shared/nav";
 import { isBack, lineOf, motionOf, rowStyle, textOf, useRowFocus } from "../../shared/style";
 import { SIDE_NAV_WIDTH } from "../../side-nav";
 import type { NavRailFeature, NavRailSlot } from "../NavLayout";
@@ -89,7 +89,7 @@ interface RowProps {
 /**
  * A row of an open rail: the icon centered in the collapsed width, the label beside it while the rail is
  * open. Put one in NavLayout's `end` (a settings button) to look like the items: it reads the rail it
- * is in. Button-like: the theme's focus fill, the hover ring, the press fade, no scale.
+ * is in. Button-like: the theme's focus fill, the hover tint, a finger's press tint, no scale.
  */
 export function NavRailButton(props: RowProps) {
   const theme = useTheme();
@@ -121,7 +121,7 @@ export function NavRailButton(props: RowProps) {
     >
       <Box width={glyph} height={glyph} direction="row" justify="center" align="center">
         {Glyph ? (
-          <Glyph color={look.ink(idle())} size={text.fontSize!} />
+          <Glyph color={look.ink(idle())} size={navIconSize(theme)} strokeWidth={navIconStroke()} />
         ) : (
           <Text {...text} color={look.ink(idle())}>
             {props.icon as string}
@@ -169,7 +169,7 @@ function NavRail(props: { slot: NavRailSlot; options: NavRailOptions }) {
     chose: () => setChosen(true),
   };
   const toggleLabel = () => (open() ? (props.options.collapseLabel ?? "Collapse menu") : (props.options.expandLabel ?? "Expand menu"));
-  const Toggle: NavIcon = (p) => <Icon icon={open() ? chevronLeft : chevronRight} color={p.color} size={p.size} />;
+  const Toggle: NavIcon = (p) => <Icon icon={open() ? chevronLeft : chevronRight} color={p.color} size={p.size} strokeWidth={p.strokeWidth} />;
   const pageWidth = () => slot.width - SIDE_NAV_WIDTH;
   const Glass = props.options.backdrop;
   const glass = !!Glass;

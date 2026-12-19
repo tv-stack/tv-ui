@@ -1,6 +1,6 @@
 import { For, Show, createSignal, omit, type Element } from "solid-js";
 import { Box, Focusable, List, Text, useActiveNode, useHost, useTheme, useViewport, type HostNode, type ListProps, type OmitProps } from "@tv-ui/component";
-import { navIcon, type NavItem } from "../shared/nav";
+import { navIcon, navIconSize, navIconStroke, type NavItem } from "../shared/nav";
 import { lineOf, motionOf, rowStyle, textOf, useRowFocus } from "../shared/style";
 
 export type { NavIcon, NavItem } from "../shared/nav";
@@ -100,7 +100,7 @@ export function SideNav(props: SideNavProps) {
                 <Box width={4} height={glyph} radius={theme.radius.full} color={active() ? look.ink(theme.colors.foreground) : "#00000000"} />
                 <Box width={glyph} height={glyph} direction="row" justify="center" align="center">
                   {Glyph ? (
-                    <Glyph color={ink()} size={text.fontSize!} />
+                    <Glyph color={ink()} size={navIconSize(theme)} strokeWidth={navIconStroke()} />
                   ) : (
                     <Text {...text} color={ink()}>
                       {(item.icon as string | undefined) ?? item.label.slice(0, 1).toUpperCase()}

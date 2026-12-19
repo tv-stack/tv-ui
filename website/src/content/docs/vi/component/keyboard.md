@@ -177,7 +177,7 @@ import { withKeyIcons } from "@tv-ui/component/keyboard/icons";
 
 ### Tiếng Việt
 
-`vietnameseLayout` thêm các chữ ă â đ ê ô ơ ư và năm phím dấu thanh (sắc, huyền, hỏi, ngã, nặng). Gõ một từ, rồi chọn dấu: dấu được đặt lên nguyên âm theo quy tắc chính tả (`hoa` + sắc thành `hóa`, `muôn` + sắc thành `muốn`, `qua` + sắc thành `quá`), thay dấu cũ của từ, và bỏ đi khi nhấn lại, như Telex. Mỗi phím dấu chỉ hiện dấu đó trên một vòng tròn chấm (◌́ ◌̀ ◌̉ ◌̃ ◌̣: U+25CC và dấu kết hợp), nhỏ hơn chữ của các phím hành động khác một bậc trên thang chữ (`toneFontSize` trong look), và đọc tên dấu ("Sắc tone"). Phông của kit có vòng tròn chấm cùng điểm neo của các dấu trên nó, và atlas MSDF của phông đặt từng dấu lên vòng tròn, nên cả hai adapter đều vẽ dấu ở giữa phía trên vòng tròn và dấu chấm ở dưới; nếu dùng phông của riêng bạn, hãy kiểm tra nó có U+25CC.
+`vietnameseLayout` thêm các chữ ă â đ ê ô ơ ư và năm phím dấu thanh (sắc, huyền, hỏi, ngã, nặng). Gõ một từ, rồi chọn dấu: dấu được đặt lên nguyên âm theo quy tắc chính tả (`hoa` + sắc thành `hóa`, `muôn` + sắc thành `muốn`, `qua` + sắc thành `quá`), thay dấu cũ của từ, và bỏ đi khi nhấn lại, như Telex. Mỗi phím dấu chỉ hiện dấu đó trên một vòng tròn chấm (◌́ ◌̀ ◌̉ ◌̃ ◌̣: U+25CC và dấu kết hợp), lớn bằng chữ của phím chữ cái (`toneFontSize` trong look), và đọc tên dấu ("Sắc tone"). Phông của kit có vòng tròn chấm cùng điểm neo của các dấu trên nó, và atlas MSDF của phông đặt từng dấu lên vòng tròn, nên cả hai adapter đều vẽ dấu ở giữa phía trên vòng tròn và dấu chấm ở dưới; nếu dùng phông của riêng bạn, hãy kiểm tra nó có U+25CC.
 
 <tv-preview name="component/keyboard/vietnamese"></tv-preview>
 

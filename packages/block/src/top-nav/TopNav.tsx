@@ -2,7 +2,7 @@ import { For, Show, createMemo, createSignal, omit, untrack, type Element } from
 import { isNarrow, sideInset } from "@tv-ui/core";
 import { Box, Focusable, List, Text, useTheme, useViewport, type HostLayout, type HostNode, type ListProps, type OmitProps, type ThemeTokens } from "@tv-ui/component";
 import { CLEAR_PRESS, lineOf, rowStyle, textOf, useRowFocus } from "../shared/style";
-import { navIcon, type NavItem } from "../shared/nav";
+import { navButtonGap, navButtonSide, navIcon, navIconSize, navIconStroke, type NavItem } from "../shared/nav";
 
 export type { NavIcon, NavItem } from "../shared/nav";
 
@@ -75,6 +75,8 @@ export function TopNav(props: TopNavProps) {
   const gap = () => (narrow() ? theme.spacing.md : theme.spacing.lg);
   const width = () => props.width ?? viewport().width;
   const inset = () => sideInset(theme, viewport().width);
+  // The end's row: as tall as its icon buttons (a compact square around the icon on a narrow stage, shorter than the bar).
+  const endHeight = () => navButtonSide(theme, viewport().width);
   const tabs = (end?: Element) => (
     <List ref={setRef} gap={theme.spacing.xs} height={tabHeight} selected={activeIndex()} {...rest} orientation="horizontal">
       <For each={props.items}>
@@ -94,7 +96,7 @@ export function TopNav(props: TopNavProps) {
                 if (focused && props.activateOnFocus) props.onActivate?.(item.id);
               }}
             >
-              {Glyph && <Glyph color={ink()} size={text.fontSize!} />}
+              {Glyph && <Glyph color={ink()} size={navIconSize(theme)} strokeWidth={navIconStroke()} />}
               <Text {...text} color={ink()}>
                 {item.label}
               </Text>
@@ -138,15 +140,15 @@ export function TopNav(props: TopNavProps) {
           ref={(n: HostNode) => props.barRef?.(n)}
           orientation="horizontal"
           width={width() - 2 * inset() - (start() ? startWidth() + gap() : 0)}
-          height={tabHeight}
+          height={endHeight()}
           align="center"
           gap={gap()}
           selected={current() ? 0 : 2}
           scroll="none"
         >
           {tabs()}
-          <Box grow={1} height={tabHeight} {...skip} />
-          <List orientation="horizontal" gap={theme.spacing.xs} height={tabHeight}>
+          <Box grow={1} height={endHeight()} {...skip} />
+          <List orientation="horizontal" gap={navButtonGap(theme, viewport().width)} height={endHeight()}>
             {props.end}
           </List>
         </List>

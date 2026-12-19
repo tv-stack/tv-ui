@@ -6,7 +6,9 @@
 // - focus revealed again when a list around a just-given focus lays out (a row a grid makes as focus
 //   comes to it, rows that come after the focus), until it settles;
 // - an item a click (or a tap) focuses scrolls no list, even one that cuts it: the pointer's focus
-//   lands where the item shows, and only the keys (and focus given without the pointer) move a list.
+//   lands where the item shows, and only the keys (and focus given without the pointer) move a list,
+//   but in a list whose `selected` the app sets (the press chooses: genre chips, tabs) it comes into view;
+// - a list not drawn yet (laid out for the first time since the last frame) moves at once.
 // Event-driven: it runs once per focus change and per list move, never per frame on its own.
 // A held key's eased scroll starts each new leg no further than SCROLL_LAG steps behind its target
 // (`catchUp`), so on a slow TV the row never falls behind the focus and catches up as the key is let go.
@@ -151,10 +153,34 @@ export const reveal: HostAdapterExtension = (adapter) => {
     prevScrolled?.(list);
     scrolled(list);
   };
+  // Lists that took their first size since the last frame: they have not been drawn yet, so they move
+  // at once (a row made with its chosen item focused, a page loaded or reloaded on it, shows it in
+  // place on its first frame). Cleared by the next frame, and by a key: the remote's moves always ease.
+  const seen = new WeakSet<Node>();
+  const young = new Set<Node>();
+  let drawn: (() => void) | undefined;
+  k.addKeyLayer(() => void young.clear());
   k.hooks.laidOut = (list) => {
     prevLaidOut?.(list);
+    if (!seen.has(list)) {
+      seen.add(list);
+      young.add(list);
+      drawn ??= k.stage.onFrame(() => {
+        young.clear();
+        // Out of the renderer's loop over its listeners: taking one out inside it skips the next.
+        const off = drawn;
+        drawn = undefined;
+        if (off) microtask(off);
+      });
+    }
     if (fresh && contains(list, fresh)) revealNode(k, fresh, fresh === instant);
     scrolled(list);
+  };
+  const prevScroll = k.hooks.scroll;
+  k.hooks.scroll = (list, content, axis, to, step, animator) => {
+    if (!young.has(list)) return !!prevScroll?.(list, content, axis, to, step, animator);
+    content[axis] = to;
+    return true;
   };
   // A held key's scroll trails its target by at most SCROLL_LAG steps, so it catches up at once when let go.
   const prevEasing = k.hooks.easing;
@@ -164,6 +190,16 @@ export const reveal: HostAdapterExtension = (adapter) => {
   };
   k.hooks.focused = (node, byPointer, isInstant) => {
     prevFocused?.(node, byPointer, isInstant);
+    // A click or a tap in a list whose `selected` the app sets (a row of genres, filters or tabs: the
+    // press chooses) brings the item into view, as a key would; any other list stays where it shows.
+    let child = node;
+    if (byPointer && child)
+      for (let list = k.kitParent(child); list; child = list, list = k.kitParent(list)) {
+        const m = metas.get(list);
+        if (!m?.content || untrack(() => m.props.selected) === undefined || fixedSlot(m) !== null) continue;
+        const next = k.restingOffset(list, child);
+        if (next !== null) k.setOffset(list, next, true);
+      }
     clearTimeout(settle);
     fresh = byPointer || !node ? undefined : node;
     instant = isInstant && fresh ? fresh : undefined;

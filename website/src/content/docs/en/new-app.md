@@ -120,7 +120,7 @@ Each default, what it does, and how to turn it off. The adapters columns say whe
 | Wheel | The wheel and the trackpad scroll the canvas, never the page; `preventZoom: true` also blocks browser zoom on `Ctrl+wheel` for canvas zoom. | `setupBrowser` | `browser: { wheel: false }` | yes | yes |
 | DOM coexistence | Leaves the keys, the wheel and the pointer over the page's own elements to them ([DOM beside the canvas](#dom-beside-the-canvas)). | `setupBrowser`, `usePointer`, starts | Off by default; opt in with `ignoreTarget: externalTarget()` | yes | yes |
 | Pointer | The mouse, a pointer remote and a finger: hover, click, wheel. | the start | `pointer: false` | yes | yes |
-| Font | The theme's font (Roboto) loaded before the app draws: an MSDF atlas on WebGL, the web font on Canvas2D. It holds ASCII, a few punctuation marks, and the dotted circle with the five tone marks the Vietnamese keyboard's tone keys show; an app that shows other text (Vietnamese words) gives `fonts` its own. | the start, the preset | `fonts` (or `fontUrl`) for your own; `tvApp({ font: false })` | yes | yes |
+| Font | The theme's font, Geist 400 (the docs site's font, SIL Open Font License), loaded before the app draws. The web font (Canvas2D: @js-stack/renderer, the WebGL fallback) holds every Latin letter, Vietnamese with every tone included. The MSDF atlas (WebGL) holds what the app's languages draw ([Fonts](#fonts)): ASCII, the punctuation the kit draws and the Vietnamese keyboard's tone marks by default, Latin-1 for another language than English, the Vietnamese pack for Vietnamese. | the start, the preset | `fonts` (or `fontUrl`) for your own; `tvApp({ font: false })` | yes | yes |
 | Centered labels | Each text line's capitals sit in the middle of its line, so a label is centered top to bottom in its button, tag or tab, at every size, on both adapters. | the start (`solidTVRendererOptions`: `textBaselineMode: "cap"`); @js-stack/renderer draws so itself | Start @solidtv/solid's renderer yourself with another `textBaselineMode` | yes | yes |
 | Theme and frame | The theme, a box of the stage's size in the theme's background, Back. | `AppFrame`, `nav.Frame` | Pass `theme`; leave `onBack` out | yes | yes |
 | Scroll bars | Every list a block or a screen scrolls draws a bar on a desktop (drags with a press) and on a touch screen (shows while it scrolls); none on a TV. | `AppFrame` with `defaultScrollBar()` | `scrollBar={null}`; `showScrollBars={false}` hides them at runtime (`createScrollBarSetting()` keeps the user's choice) | yes | yes |
@@ -128,7 +128,7 @@ Each default, what it does, and how to turn it off. The adapters columns say whe
 | Routes for a remote | One history entry per screen: the remote's Back and the browser's Back are one step; a deep link's Back opens the route's `info.parent`; a static host's 404 page comes back through `?route=`. | `createNavigation` | Do not import `@tv-ui/app/router` | yes | yes |
 | Back everywhere | The remote's Back (webOS 461, Tizen 10009), Escape, Backspace, the browser's Back (`popstate`: its button, a phone's gesture), the mouse's back button and Alt+Left or Cmd+[ take one path: the open layer closes first, then the screen goes back; on the first screen a TV's app asks (Cancel / Exit, the focus on Cancel), then webOS's `platformBack` or Tizen's `exit` ([Back](/docs/back)). | `nav.Frame` (`@tv-ui/app/back`, `@tv-ui/app/exit-confirm`) | `createNavigation({ exit: false, backButtons: false })`; `confirmExit: false` exits unasked | yes | yes |
 | Links | A [`Link`](/base/link) with a path of the app's own goes there as a screen on the stack (`push`), so Back comes back. | `nav.Frame` (a `LinkProvider`) | Put your own `LinkProvider` inside the frame | yes | yes |
-| Focus reveal | Focus that lands far away is scrolled into view, while a click or a tap scrolls nothing (the item it focuses stays where it shows); a long grid makes only the rows near the view, a long rail only the cards; `listState` and `restoreList` let focus memory restore every list's scroll on Back. | `reveal` extension | `off: ["reveal"]` | yes | yes |
+| Focus reveal | Focus that lands far away is scrolled into view, while a click or a tap scrolls nothing (the item it focuses stays where it shows) except in a list whose `selected` the app sets, where the chosen item comes into view; a list not drawn yet lands at once; a long grid makes only the rows near the view, a long rail only the cards; `listState` and `restoreList` let focus memory restore every list's scroll on Back. | `reveal` extension | `off: ["reveal"]` | yes | yes |
 | Hover, scroll, drag | Hover looks; the wheel and the bars scroll lists; a press or a swipe drags any list that scrolls, with a bar or without one (a row of chips, a rail). | `hover`, `scroll`, `dragScroll` extensions | `off: ["hover", "scroll", "dragScroll"]` | yes | yes |
 | Nearest visible | After the pointer scrolled a list, a key into it, or an arrow along it, lands on what shows instead of scrolling back. | `nearestVisible` extension | `off: ["nearestVisible"]` | yes | yes |
 | Focus visible | The focus ring hides while the pointer is in use and comes back at the next key. On a desktop, a phone or a tablet (`startsWithPointer()`) it is hidden from the first frame, so a page opened or reloaded with a mouse or a finger never flashes the ring of the focus it gives at start; a TV shows it from the start. | `focusVisible` extension | `off: ["focusVisible"]` | yes | yes |
@@ -147,6 +147,32 @@ Under `@tv-ui/adapter-viestack`, `startVieStack` takes the same extensions from 
 An app may keep the screen it just left mounted and `hidden`, to show it again with nothing to make. Give `nav.Frame` the one shown, so the focus memory keeps and restores that screen alone: `<nav.Frame screen={() => current}>`. A screen that drops its far rows while it waits, and makes them again later, keeps their scroll with `keepLists(host, row)` from `@tv-ui/app/focus-memory`: it returns a function that puts the new row's lists back.
 
 The focus never scales: the defaults draw the theme's focus ring only. An app that wants a scale sets `focus.scale` in its theme.
+
+## Fonts
+
+The kit's text is Geist 400, the docs site's font (SIL Open Font License, its `Geist-LICENSE.txt` goes into the build beside it). The Vite preset serves its files under `fonts/` and copies them into the build, and the start loads them before the app draws:
+
+- `Geist-Regular.woff`, the web font @js-stack/renderer draws with (and @solidtv/renderer when it falls back to Canvas2D), 20 KB: every Latin letter the font has (Latin-1, Latin Extended, every Vietnamese letter with every tone), its punctuation and currency signs, and the dotted circle with the five tone marks the Vietnamese keyboard's tone keys show. The Vietnamese letters add about 2 KB to it.
+- An MSDF atlas for @solidtv/renderer's WebGL text, which draws no character the atlas leaves out. Each atlas is larger than the one before, so the start loads only the one the app's languages need:
+
+| Atlas | Holds | Texture and data |
+| --- | --- | --- |
+| `Geist-Regular` | ASCII, the kit's punctuation, the tone keys' circle and marks | 94 KB, 5 KB gzip |
+| `Geist-Regular-latin` | and Latin-1 (é ñ ü ß ¿: the Spanish and German keyboards) | 178 KB, 10 KB gzip |
+| `Geist-Regular-vi` | and every Vietnamese letter with every tone, the Vietnamese pack | 295 KB, 20 KB gzip |
+
+`startSolidTV` picks it from `languages`, the languages the app shows: the one it starts in and every one it can switch to, since a renderer loads a font's atlas once. Left out, it is the page's `<html lang>`. Vietnamese among them loads the Vietnamese pack, any other language than English the Latin-1 atlas, English alone the first. `glyphs` picks one outright:
+
+```tsx
+// An app in English and Vietnamese: the Vietnamese pack, from the start.
+const { render } = await startSolidTV({ languages: ["en", "vi"] });
+// The same, whatever the languages.
+await startSolidTV({ glyphs: "vietnamese" });
+```
+
+`startVieStack` needs neither: its web font holds every character. `glyphsFor(languages)` and `atlasFile(glyphs)` from `@tv-ui/app` give the same choice to an app that loads the font itself.
+
+An app that draws another font gives its own: `fonts: [{ url: "/fonts/My-Font" }]` (`My-Font.json`, `.png` and `.woff`) on `startSolidTV`, `fontUrl` on `startVieStack`, and the family in its theme's `typography.fontFamily`. A file of the same name in the app's `public/fonts` wins over the kit's; `tvApp({ font: false })` copies none of them. `scripts/fonts/build-font.py` builds the kit's files from the font's release.
 
 ## Phones held upright
 

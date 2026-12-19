@@ -11,6 +11,7 @@ import { ScrollBar, ScrollBarProvider, scrollBar } from "@tv-ui/base/scroll-bar"
 import { ScrollBar as StyledScrollBar } from "@tv-ui/component/scroll-bar";
 import { tabsIndicator } from "@tv-ui/base/tabs/indicator";
 import { CardGrid } from "@tv-ui/block/grid";
+import { Card } from "@tv-ui/block/card";
 import { HeroBanner } from "@tv-ui/block/hero";
 import { HeroButton } from "@tv-ui/block/hero/button";
 import { NavLayout } from "@tv-ui/block/nav-layout";
@@ -37,9 +38,9 @@ import { createNavigation, type NavigationOptions } from "@tv-ui/app/router";
 import { BackButton } from "@tv-ui/app/back-button";
 import { createRouter } from "@solidjs/router";
 import { focusMask } from "@tv-ui/component/list/focus-mask";
-import { IMAGE_RING_OVERLAP, darkTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Menu as StyledMenu, Popover as StyledPopover, Progress as StyledProgress, Select as StyledSelect, Sheet as StyledSheet, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
+import { IMAGE_RING_OVERLAP, darkTheme, lightTheme, desktopDarkTheme, Badge as StyledBadge, Dialog as StyledDialog, Menu as StyledMenu, Popover as StyledPopover, Progress as StyledProgress, Select as StyledSelect, Sheet as StyledSheet, Slider as StyledSlider, Spinner as StyledSpinner, Switch as StyledSwitch, ThemeProvider } from "@tv-ui/component";
 import { dragToClose as styledDragToClose } from "@tv-ui/component/dialog/drag";
-import { ELLIPSIS, SCROLL_LAG, boundaries, sideInset, hoverOutline, hoverRing, hoverTint, linkHoverColor, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
+import { ELLIPSIS, PRESS_DELAY, PRESS_FADE, PRESS_TAP, SCROLL_LAG, boundaries, sideInset, hoverOutline, hoverRing, hoverTint, linkHoverColor, type ScrollMargin, type TextTruncate } from "@tv-ui/core";
 import { Select as SelectField } from "@tv-ui/component";
 
 /** The address the links specs lead to. */
@@ -1611,6 +1612,82 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    /**
+     * The chip row of `chips`, as a page of genres or filters shows it: the app sets its `selected`
+     * (the chip shown), which a press on a chip changes. `made` false keeps it off the stage until it
+     * turns true (a page whose data comes after the app started).
+     */
+    const choices = (first = 0, made = true) => {
+      const refs = { list: undefined as HostNode | undefined, chips: [] as HostNode[] };
+      const [chosen, choose] = createSignal(first);
+      const [shown, show] = createSignal(made);
+      const ui = () => (
+        <Box width={1920} height={1080}>
+          <Show when={shown()}>
+            <List ref={(n) => (refs.list = n)} x={64} width={1856} height={80} gap={24} scroll="edge" selected={chosen()}>
+              {Array.from({ length: 12 }, (_, i) => (
+                <Button ref={(n) => (refs.chips[i] = n)} label={`Chip ${i}`} width={200} height={80} autofocus={i === first} onPress={() => choose(i)} />
+              ))}
+            </List>
+          </Show>
+        </Box>
+      );
+      return { refs, ui, chosen, show };
+    };
+
+    spec("reveal: a click or a tap on a chip the stage cuts, in a row whose selected the app sets (a genre, a filter), chooses it and brings it into view", async () => {
+      const { refs, ui, chosen } = choices();
+      const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
+      await a.layout();
+      await a.focus(refs.chips[0]!);
+      const m = metricsOf(a, refs.list!, "horizontal");
+      expect(m.get().offset).toBe(0);
+      // Chip 8 (1856 to 2056 on the stage) is cut at the right: a click chooses it and the row shows it whole.
+      await a.mouseMove(1880, 40);
+      await a.mouseDown(1880, 40);
+      await a.mouseUp(1880, 40);
+      expect(a.focused()).toBe("Chip 8");
+      expect(chosen()).toBe(8);
+      await a.wait(1000);
+      expect(m.get().offset).toBeGreaterThan(0);
+      expect(shownOf(a, refs.chips[8]!).start).toBeLessThanOrEqual(0.5);
+      expect(shownOf(a, refs.chips[8]!).end).toBeGreaterThanOrEqual(200 - 0.5);
+      // Chip 1, cut at the left, comes into view the same way for a tap.
+      a.host().scroll!.scrollTo(refs.list!, "horizontal", 300);
+      await a.wait(1500);
+      await a.layout();
+      expect(shownOf(a, refs.chips[1]!).start).toBeCloseTo(12, 0);
+      await a.touchStart(100, 40);
+      await a.touchEnd(100, 40);
+      expect(a.focused()).toBe("Chip 1");
+      expect(chosen()).toBe(1);
+      await a.wait(1000);
+      expect(shownOf(a, refs.chips[1]!).start).toBeLessThanOrEqual(0.5);
+      // The next key goes on from it.
+      await a.key("ArrowRight");
+      expect(a.focused()).toBe("Chip 2");
+      m.stop();
+      cleanup();
+    });
+
+    spec("reveal: a row whose selected the app sets, made with that chip focused (a page loaded or reloaded on it), shows the chip on its first frame, with no scroll animation", async () => {
+      const { refs, ui, show } = choices(10, false);
+      const a = await mount(ui, ["overlay", "focusScope", "scroll", "dragScroll", "touch"]);
+      a.ease?.();
+      await a.wait(50);
+      // The page's data comes: the row is made, chip 10 (2304 to 2504 on the stage at rest) focused.
+      show(true);
+      await a.wait(16);
+      expect(a.focused()).toBe("Chip 10");
+      const first = a.drawn(refs.chips[10]!).x;
+      expect(first).toBeGreaterThanOrEqual(-0.5);
+      expect(first + 200).toBeLessThanOrEqual(1920 + 0.5);
+      // Nothing moves after it.
+      await a.wait(500);
+      expect(a.drawn(refs.chips[10]!).x).toBeCloseTo(first, 0);
+      cleanup();
+    });
+
     spec("scroll: the wheel, a drag, its glide and a swipe's glide stop with a row's last item as far from the stage's end as its first item is from its start, as the keys do", async () => {
       const { refs, ui: row } = chips();
       // The row with its bar under it, which takes the wheel.
@@ -2053,14 +2130,16 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       return { refs, ui };
     };
 
-    spec("press: a finger down shows the press look at once on what it touches, focused or not, and lifting or a cancel takes it off", async () => {
+    spec("press: a finger that rests shows the press look a moment after it comes down (PRESS_DELAY), focused or not, and lifting or a cancel takes it off", async () => {
       const onPress = vi.fn();
       const { refs, ui } = pressRows(onPress);
       const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
       await a.layout();
       await a.focus(refs.rows[0]!);
-      // Row 1, not focused: pressed as the finger goes down, no wait.
+      // Row 1, not focused: nothing yet as the finger goes down (a swipe may be starting), then pressed.
       await a.touchStart(600, 400);
+      expect(a.active(refs.rows[1]!)).toBe(false);
+      await a.wait(PRESS_DELAY + 16);
       expect(a.active(refs.rows[1]!)).toBe(true);
       expect(a.active(refs.rows[0]!)).toBe(false);
       await a.touchEnd(600, 400);
@@ -2068,18 +2147,24 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(onPress).toHaveBeenCalledTimes(1);
       expect(a.focused()).toBe("Row 1");
       await a.wait(1500);
-      // The focused row shows the press too, over its focus look.
+      // The focused row shows the press too.
       await a.touchStart(600, 400);
+      await a.wait(PRESS_DELAY + 16);
       expect(a.active(refs.rows[1]!)).toBe(true);
-      expect(a.focusLook(refs.rows[1]!) || a.focused() === "Row 1").toBe(true);
       // The browser cancels the touch: the look goes, and nothing is pressed.
       await a.touchCancel(600, 400);
       expect(a.active(refs.rows[1]!)).toBe(false);
       expect(onPress).toHaveBeenCalledTimes(1);
+      // A quick tap (lifted before PRESS_DELAY) presses, and leaves nothing pressed after it.
+      await a.touchStart(600, 600);
+      await a.touchEnd(600, 600);
+      await a.wait(PRESS_TAP + PRESS_FADE);
+      expect(onPress).toHaveBeenCalledTimes(2);
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
       cleanup();
     });
 
-    spec("press: a finger that moves past the slop is a swipe: the press look goes, it scrolls, presses nothing and leaves no row pressed", async () => {
+    spec("press: a finger that moves past the slop is a swipe: the press look goes (or never shows), it scrolls, presses nothing and leaves no row pressed", async () => {
       const onPress = vi.fn();
       const { refs, ui } = pressRows(onPress);
       const a = await mount(ui, ["scroll", "dragScroll", "touch"]);
@@ -2087,6 +2172,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.focus(refs.rows[0]!);
       const m = metricsOf(a, refs.list!);
       await a.touchStart(600, 600);
+      await a.wait(PRESS_DELAY + 16);
       expect(a.active(refs.rows[2]!)).toBe(true);
       // A jitter within the slop keeps it.
       await a.touchMove(600, 597);
@@ -2100,6 +2186,14 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(m.get().offset).toBeGreaterThan(0);
       expect(onPress).not.toHaveBeenCalled();
       for (const row of refs.rows) expect(a.active(row)).toBe(false);
+      // A swipe that starts at once never flashes the look, during it or after it.
+      await a.touchStart(600, 600);
+      await a.touchMove(600, 560, 16);
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
+      await a.touchMove(600, 400);
+      await a.wait(PRESS_DELAY * 2);
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
+      await a.touchEnd(600, 400);
       // A finger that only stops the glide shows nothing pressed either, before or after.
       await a.touchStart(600, 600);
       await a.touchMove(600, 400);
@@ -2107,14 +2201,15 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.touchEnd(600, 200);
       await a.touchStart(600, 400);
       await a.touchEnd(600, 400);
+      await a.wait(PRESS_TAP + PRESS_FADE);
       for (const row of refs.rows) expect(a.active(row)).toBe(false);
       m.stop();
       cleanup();
     });
 
-    spec("press: a control with no fill of its own takes the press fill, and a focused one keeps its focus fill under the press", async () => {
+    spec("press: a finger's press shows the sheet's press fill, and a focused control keeps its focus fill under it", async () => {
       const refs: HostNode[] = [];
-      const sheet = { color: "#00000000", alpha: 1, $focus: { color: "#ffffffff" }, $active: { alpha: 0.5, color: "#444444ff" } } as const;
+      const sheet = { color: "#00000000", alpha: 1, $focus: { color: "#ffffffff" }, $active: { color: "#444444ff" } } as const;
       const ui = () => (
         <Box width={1920} height={1080}>
           <List x={100} y={100} gap={40}>
@@ -2128,23 +2223,56 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.focus(refs[0]!);
       // B, not focused: the press fill.
       await a.touchStart(440, 140);
+      await a.wait(PRESS_DELAY + 16);
       expect(a.active(refs[1]!)).toBe(true);
       expect(a.fill(refs[1]!)).toBe("#444444ff");
       await a.touchEnd(440, 140);
       await a.wait(1500);
       expect(a.focused()).toBe("B");
       expect(a.fill(refs[1]!)).toBe("#ffffffff");
-      // B, focused: the focus fill stays under the press (only the fade shows).
+      // B, focused: the focus fill stays under the press.
       await a.touchStart(440, 140);
+      await a.wait(PRESS_DELAY + 16);
       expect(a.active(refs[1]!)).toBe(true);
       expect(a.fill(refs[1]!)).toBe("#ffffffff");
       await a.touchEnd(440, 140);
+      await a.wait(PRESS_FADE + 50);
       expect(a.active(refs[1]!)).toBe(false);
       expect(a.fill(refs[1]!)).toBe("#ffffffff");
       cleanup();
     });
 
-    spec("press: the mouse's main button shows the press look while it is held, on the hovered control too; a drag takes it off", async () => {
+    spec("press: a finger's press darkens a card's picture under a black shade, in a dark and a light theme, and the mouse never does", async () => {
+      for (const theme of [darkTheme, lightTheme]) {
+        let card!: HostNode;
+        const ui = () => (
+          <ThemeProvider theme={theme}>
+            <Box width={1920} height={1080}>
+              <Card ref={(n: HostNode) => (card = n)} x={100} y={100} item={{ id: 1, title: "Harbor Lights" }} onPress={() => {}} />
+            </Box>
+          </ThemeProvider>
+        );
+        const a = await mount(ui, ["focusScope", "touch"]);
+        await a.layout();
+        const shadeFill = () => a.host().childNodes!(card).map((n) => a.fill(n)).find((f) => f.startsWith("#000000"));
+        expect(shadeFill()).toBe("#00000000");
+        await a.mouseMove(200, 200);
+        await a.mouseDown(200, 200);
+        await a.wait(PRESS_DELAY * 2);
+        expect(shadeFill()).toBe("#00000000");
+        await a.mouseUp(200, 200);
+        await a.wait(PRESS_FADE * 2);
+        await a.touchStart(200, 200);
+        await a.wait(PRESS_DELAY + 16);
+        expect(shadeFill()).toBe("#0000003d");
+        await a.touchEnd(200, 200);
+        await a.wait(PRESS_FADE * 2);
+        expect(shadeFill()).toBe("#00000000");
+        cleanup();
+      }
+    });
+
+    spec("press: the mouse and the remote never show the press look: a held button, a click, a drag, OK", async () => {
       const onPress = vi.fn();
       const { refs, ui } = pressRows(onPress);
       const a = await mount(ui, ["scroll", "dragScroll"]);
@@ -2152,19 +2280,23 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.focus(refs.rows[0]!);
       await a.mouseMove(600, 400);
       await a.mouseDown(600, 400);
-      expect(a.active(refs.rows[1]!)).toBe(true);
+      await a.wait(PRESS_DELAY * 3);
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
       await a.mouseUp(600, 400);
-      expect(a.active(refs.rows[1]!)).toBe(false);
+      await a.wait(PRESS_TAP);
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
       expect(onPress).toHaveBeenCalledTimes(1);
-      // A press that turns into a drag of the list: the look goes as the drag starts, and no click.
+      // OK on the remote presses the focused row and shows no press look.
+      await a.key("Enter");
+      expect(onPress).toHaveBeenCalledTimes(2);
+      for (const row of refs.rows) expect(a.active(row)).toBe(false);
+      // A press that turns into a drag of the list: nothing either, and no click.
       await a.mouseMove(600, 600);
       await a.mouseDown(600, 600);
-      expect(a.active(refs.rows[2]!)).toBe(true);
       await a.mouseDrag(600, 580);
       await a.mouseDrag(600, 450);
-      expect(a.active(refs.rows[2]!)).toBe(false);
       await a.mouseUp(600, 450);
-      expect(onPress).toHaveBeenCalledTimes(1);
+      expect(onPress).toHaveBeenCalledTimes(2);
       for (const row of refs.rows) expect(a.active(row)).toBe(false);
       cleanup();
     });
@@ -2511,6 +2643,75 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       expect(b.a.focused()).toBe("Card 2");
       cleanup();
     });
+
+    for (const by of ["wheel", "keys", "touch"] as const)
+      spec(`back button: it slides out of the way as the page beside it scrolls down (${by}), takes no press while hidden, and comes back on a scroll up and at the top`, async () => {
+        const onPress = vi.fn();
+        const refs = { list: undefined as HostNode | undefined, rows: [] as HostNode[] };
+        const a = await mount(
+          () => (
+            <Box width={1920} height={1080}>
+              <List ref={(n) => (refs.list = n)} orientation="vertical" gap={0} width={1920} height={3200} scroll="edge" scrollMargin={by === "keys" ? 100 : undefined}>
+                {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                  <Button ref={(n) => (refs.rows[i] = n)} label={`Row ${i}`} x={300} y={i * 400} width={1500} height={400} />
+                ))}
+              </List>
+              <ScrollBar target={() => refs.list} x={1904} y={0} height={1080} />
+              <BackButton onPress={onPress} show ratio={1} />
+            </Box>
+          ),
+          by === "touch" ? ["focusScope", "reveal", "scroll", "dragScroll", "touch"] : by === "keys" ? ["focusScope", "reveal", "scroll", "scrollMargin"] : ["focusScope", "reveal", "scroll", "dragScroll"],
+        );
+        await a.wait(50);
+        await a.layout();
+        let presses = 0;
+        /** Whether a press on the button's place reaches it. */
+        const shows = async () => {
+          await a.wait(400);
+          const focused = a.host().activeNode!();
+          if (by === "touch") {
+            await a.touchStart(64 + 22, 64 + 22);
+            await a.touchEnd(64 + 22, 64 + 22);
+          } else await a.click(64 + 22, 64 + 22);
+          await a.wait(50);
+          // The keys go on from the row they were on.
+          if (by === "keys" && focused) await a.focus(focused);
+          const pressed = onPress.mock.calls.length > presses;
+          presses = onPress.mock.calls.length;
+          return pressed;
+        };
+        /** Scrolls the page by `dy` (down when positive). */
+        const scroll = async (dy: number) => {
+          if (by === "wheel") await a.wheel(1000, 500, 0, dy);
+          else if (by === "touch") {
+            await a.touchStart(1000, 600);
+            for (let i = 1; i <= 10; i++) await a.touchMove(1000, 600 - (dy * i) / 10, 16);
+            await a.wait(200);
+            await a.touchEnd(1000, 600 - dy);
+          } else for (let i = 0; i < Math.abs(dy) / 400; i++) await a.key(dy > 0 ? "ArrowDown" : "ArrowUp");
+          await a.wait(100);
+        };
+        if (by === "keys") await a.focus(refs.rows[0]!);
+        else expect(await shows()).toBe(true);
+        // Down: it hides, and a press where it was reaches nothing.
+        await scroll(by === "keys" ? 1600 : 600);
+        expect(await shows()).toBe(false);
+        // A jitter down and up of a few pixels changes nothing.
+        if (by === "wheel") {
+          await scroll(4);
+          await scroll(-4);
+          expect(await shows()).toBe(false);
+        }
+        // Up a little: it comes back.
+        await scroll(by === "keys" ? -800 : -100);
+        expect(await shows()).toBe(true);
+        // Down again, then all the way to the top: it shows.
+        await scroll(by === "keys" ? 1600 : 600);
+        expect(await shows()).toBe(false);
+        await scroll(by === "keys" ? -3200 : -5000);
+        expect(await shows()).toBe(true);
+        cleanup();
+      });
 
     spec("back: the browser's Back (its button, a phone's Back gesture: popstate) closes an open dialog first and keeps the entry, then goes back a screen", async () => {
       const b = await backApp();
@@ -5847,6 +6048,11 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           ),
           () => <HeroSkeleton width={1920} height={1080} lines={1} actions={[180]} rank logo chips thumbnails={3} />,
         ],
+        // A phone held upright: the thumbnails under the buttons from the left, the dots under them.
+        "slides narrow": [
+          () => <HeroBanner width={960} height={1080} title="Title" meta={["2026"]} description="One line" actions={button()} slides={heroSlides()} thumbnails={["a.jpg", "b.jpg", "c.jpg"]} />,
+          () => <HeroSkeleton width={960} height={1080} lines={1} actions={[180]} thumbnails={3} />,
+        ],
         title: [
           () => <TitleDetail width={1920} height={1080} poster="p.jpg" title="Title" meta={["2026"]} tags={["Action"]} description="One line" credits="Somebody" actions={button()} />,
           () => <TitleDetailSkeleton width={1920} height={1080} title="Title" meta={["2026"]} tags={["Action"]} description="One line" actions={[180]} />,
@@ -5885,7 +6091,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
               <Box ref={(n: HostNode) => (places = n)}>{skeleton()}</Box>
             </Box>
           ),
-          ["focusScope", "reveal", "overlay", ...(name === "slides" ? (["image"] as const) : [])],
+          ["focusScope", "reveal", "overlay", ...(name.startsWith("slides") ? (["image"] as const) : [])],
         );
         await settle(a);
         // A string in a text is a child too, with no children and no place of its own.
@@ -5895,7 +6101,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
         };
         const rects = all(block!).map((n) => a.host().bounds!(n));
         // A column of text has no places where the test's renderer gives a wrapped text no height.
-        if ((name === "hero" || name === "slides" || name.startsWith("title")) && rects.some((r) => r.width > 0 && r.height === 0)) continue;
+        if ((name === "hero" || name.startsWith("slides") || name.startsWith("title")) && rects.some((r) => r.width > 0 && r.height === 0)) continue;
         // Its solid places: a card's picture, a key, a button. The bars stand for lines of text.
         const solid = all(places!)
           .filter((n) => !a.host().childNodes!(n)?.length)
@@ -6798,7 +7004,7 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
           <ScrollBar target={() => list} x={1904} y={0} height={1080} show="always" />
         </Box>
       );
-      const a = await mount(ui, ["focusScope", "scroll", "dragScroll", "touch"]);
+      const a = await mount(ui, ["overlay", "focusScope", "scroll", "dragScroll", "touch"]);
       await a.layout();
       expect(a.focused()).toBe("Watch now");
       const m = metricsOf(a, list!);
@@ -6866,6 +7072,80 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       await a.click(at.x, at.y);
       expect(index()).toBe(1);
       cleanup();
+    });
+
+    spec("hero slides: on a TV, a desktop or a tablet the thumbnails rest at the right end of the actions' row on the banner's bottom inset, the dots at its left on their line; on a phone held upright both go under the buttons from the left", async () => {
+      const accent = "#ff0000ff";
+      const inset = darkTheme.spacing.xl;
+      const dot = darkTheme.spacing.xs;
+      let outer: HostNode | undefined;
+      const banner = (width: number) => (
+        <Box ref={(n: HostNode) => (outer = n)} width={1920} height={1080}>
+          <HeroBanner
+            width={width}
+            height={1080}
+            title="Title"
+            description="One line"
+            slides={heroSlides()}
+            thumbnails={["t0.jpg", "t1.jpg", "t2.jpg"]}
+            accent={accent}
+            autofocus
+            actions={
+              <>
+                <HeroButton label="Watch now">Watch now</HeroButton>
+                <HeroButton label="Details" variant="secondary">
+                  Details
+                </HeroButton>
+              </>
+            }
+          />
+        </Box>
+      );
+      for (const width of [1920, 960]) {
+        const a = await mount(() => banner(width), ["focusScope", "overlay", "image"]);
+        await a.layout();
+        const host = a.host();
+        const first = host.bounds!(host.activeNode!()!);
+        expect(a.focused()).toBe("Watch now");
+        // Down from the buttons goes to the current slide's thumbnail, Right along them, Up back.
+        await a.key("ArrowDown");
+        expect(a.focused()).toBe("Slide 1 of 3, selected");
+        const t0 = host.bounds!(host.activeNode!()!);
+        await a.key("ArrowRight");
+        await a.key("ArrowRight");
+        expect(a.focused()).toBe("Slide 3 of 3, not selected");
+        const t2 = host.bounds!(host.activeNode!()!);
+        await a.key("ArrowUp");
+        expect(a.focused()).toBe("Watch now");
+        // The current dot: the accent's pill, three dots wide. A string in a text is a child too, with no place of its own.
+        const all = (node: HostNode): HostNode[] => {
+          const inside = host.childNodes!(node) as readonly HostNode[] | undefined;
+          return inside ? [node, ...inside.flatMap(all)] : [];
+        };
+        const pill = all(outer!).find((n) => {
+          const r = host.bounds!(n);
+          return r.width === 3 * dot && r.height === dot && a.fill(n) === accent;
+        });
+        expect(pill).toBeDefined();
+        const d = host.bounds!(pill!);
+        expect(t0.y).toBeGreaterThan(first.y + first.height);
+        expect(t2.y).toBe(t0.y);
+        if (width === 1920) {
+          // The last thumbnail ends at the row's right inset, the row on the banner's bottom inset, the dots at the left inset beside them.
+          expect(t2.x + t2.width).toBeCloseTo(width - inset, 0);
+          expect(t0.y + t0.height).toBeCloseTo(1080 - inset, 0);
+          expect(t0.x).toBeGreaterThan(width / 2);
+          expect(d.x).toBeCloseTo(inset, 0);
+          expect(d.y + d.height / 2).toBeCloseTo(t0.y + t0.height / 2, 0);
+        } else {
+          // From the left inset under the buttons, the dots on a line of their own under them.
+          expect(t0.x).toBeCloseTo(first.x, 0);
+          expect(d.x).toBeCloseTo(first.x, 0);
+          expect(d.y).toBeGreaterThan(t0.y + t0.height);
+          expect(d.y + d.height).toBeCloseTo(1080 - inset, 0);
+        }
+        cleanup();
+      }
     });
 
     spec("hero slides: the remote goes from the actions to the controls and down to the thumbnails; OK, a swipe and a drag turn the slide; a tap keeps the focus", async () => {

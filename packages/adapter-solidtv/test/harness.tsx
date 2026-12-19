@@ -66,6 +66,16 @@ export function layout(node: ElementNode, absX: number, absY: number): void {
       }
     }
   }
+  // The line's free space goes before, around or between the children as `justifyContent` says, as
+  // the renderer's flex places them (a line with a growing child has none left).
+  let between = 0;
+  if (node.display === "flex" && growth === 0 && main > 0 && node.justifyContent && node.justifyContent !== "flexStart") {
+    const used = kids.reduce((sum, c) => sum + ((vertical ? c.height : c.width) || 0), 0) + (node.gap ?? 0) * Math.max(0, kids.length - 1);
+    const free = Math.max(0, main - (vertical ? padTop + padBottom : padLeft + padRight) - used);
+    if (node.justifyContent === "flexEnd") offset += free;
+    else if (node.justifyContent === "center") offset += free / 2;
+    else if (node.justifyContent === "spaceBetween" && kids.length > 1) between = free / (kids.length - 1);
+  }
   for (const child of node.children) {
     if (!(child instanceof ElementNode)) continue;
     if (node.display === "flex") {
@@ -77,7 +87,7 @@ export function layout(node: ElementNode, absX: number, absY: number): void {
       const cross =
         node.alignItems === "center" && crossBox > 0 ? crossStart + (crossBox - (vertical ? child.width : child.height)) / 2 : crossStart;
       layout(child, absX + (vertical ? cross : offset), absY + (vertical ? offset : cross));
-      offset += ((vertical ? child.height : child.width) || 0) + (node.gap ?? 0);
+      offset += ((vertical ? child.height : child.width) || 0) + (node.gap ?? 0) + between;
     } else layout(child, absX + (child.x ?? 0), absY + (child.y ?? 0));
   }
 }

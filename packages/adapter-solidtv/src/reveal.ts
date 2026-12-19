@@ -15,7 +15,7 @@ import { Config, ElementNode, activeElement } from "@solidtv/solid";
 import type { HostAdapterExtension, HostListState } from "@tv-ui/base";
 import { appSelected, listHooks } from "./list-hooks";
 import { withoutAnimation } from "./instant";
-import { absOf, axisOf, isList, onScroll, orientationOf, placeOf, restOf, restingMetrics, scrolled, sizeOf, view, type ListNode } from "./view";
+import { absOf, axisOf, fixedSlot, isList, onScroll, orientationOf, placeOf, restOf, restingMetrics, scrolled, sizeOf, view, type ListNode } from "./view";
 import { catchUp, type Orientation } from "@tv-ui/core";
 
 /**
@@ -174,6 +174,19 @@ export function revealNode(node: ElementNode): void {
   }
 }
 
+/**
+ * A click or a tap in a list whose `selected` the app sets (a row of genres, filters or tabs: the
+ * press chooses) brings the item into view, as a key would; any other list stays where it shows.
+ */
+function revealChosen(node: ElementNode): void {
+  for (let child = node, list = node.parent; list; child = list, list = list.parent) {
+    if (!isList(list) || !appSelected.has(list) || fixedSlot(list) !== null) continue;
+    const o = orientationOf(list);
+    const next = restingOffset(list, child, o);
+    if (next !== null) restList(list, o, next);
+  }
+}
+
 // The node a click focused: the reveal leaves it where it shows, and no list scrolls for it, even one that cuts it.
 let pressed: ElementNode | undefined;
 /** Marks the focus the pointer is about to give `node`, which the reveal leaves alone. */
@@ -215,7 +228,7 @@ function watchFocus(): void {
         pressed = undefined;
         fresh = undefined;
         if (!(node instanceof ElementNode)) return;
-        if (skip) return;
+        if (skip) return revealChosen(node);
         fresh = node;
         if (node !== instant) instant = undefined;
         clearTimeout(settle);

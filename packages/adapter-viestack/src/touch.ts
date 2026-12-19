@@ -8,7 +8,7 @@
 // `@tv-ui/adapter-viestack/touch`. Nothing runs until the pointer starts.
 import type { Node } from "@js-stack/renderer";
 import type { HostAdapterExtension } from "@tv-ui/base";
-import { nearestWithin, TOUCH_REACH, type ReachBox } from "@tv-ui/core";
+import { createPressTiming, nearestWithin, PRESS_FADE, pressStyle, showsPress, TOUCH_REACH, type ReachBox } from "@tv-ui/core";
 import { isDrag, TOUCH_SLOP } from "@tv-ui/core/scroll-bar";
 import { internalOf, isDisabled, metas, onPointer } from "./kit";
 
@@ -87,6 +87,43 @@ export const touch: HostAdapterExtension = (adapter) => {
     return false;
   };
 
+  // A finger's (or a pen's) press shows `$active` on the focusable it is on a moment after it comes
+  // down (core's `createPressTiming`), until it lifts, is cancelled, or a drag or a swipe takes it
+  // (`cancelClick`); then its look eases out (`pressMotion`, read by the core's `styleBox`). The mouse never
+  // shows it.
+  const look = createPressTiming<Node>(
+    (node) => metas.get(node)?.setPressedOn?.(true),
+    (node) => metas.get(node)?.setPressedOn?.(false),
+  );
+  // The boxes whose press look showed at their style's last run: when it goes, its keys ease back.
+  const shown = new WeakSet<object>();
+  const ease = { duration: PRESS_FADE, easing: "ease-out" };
+  k.pressMotion = (node, active, look, transition) => {
+    const went = !active && shown.has(node) && look;
+    if (active) shown.add(node);
+    else shown.delete(node);
+    if (!went) return transition;
+    const out: Record<string, unknown> = { ...(transition as object) };
+    for (const key in look as object) out[key] = ease;
+    return out;
+  };
+  const cancelClick = k.cancelClick;
+  k.cancelClick = () => {
+    cancelClick();
+    look.cancel();
+  };
+  k.addLayer({
+    // After the layers that take a press of their own (a scroll bar's, a caught glide's), before the
+    // core's: it only watches.
+    order: 19.5,
+    down(p) {
+      look.down(k.pressableAt(p.x, p.y) ?? undefined, p.button === 0 && showsPress(p.type));
+    },
+    up(_p, canceled) {
+      if (canceled) look.cancel();
+      else look.up();
+    },
+  });
   k.addLayer({
     // First: it only watches, and the press goes on to the others.
     order: 0,
@@ -136,5 +173,5 @@ export const touch: HostAdapterExtension = (adapter) => {
       window.removeEventListener("gesturechange", onGesture, options);
     };
   });
-  return adapter;
+  return { ...adapter, pressLook: pressStyle };
 };

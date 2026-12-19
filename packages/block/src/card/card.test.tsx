@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { flush } from "solid-js";
-import { mount, type TestNode } from "@tv-ui/adapter-test";
-import { ThemeProvider, IMAGE_RING_OVERLAP, darkTheme, linkHoverColor } from "@tv-ui/component";
+import { createTestHost, mount, type TestNode } from "@tv-ui/adapter-test";
+import { ThemeProvider, IMAGE_RING_OVERLAP, darkTheme, lightTheme, linkHoverColor, pressStyle } from "@tv-ui/component";
 import { ContentRail } from "../rail";
 import { Artwork, Card, cardHeight, cardLabel, cardSize } from ".";
 import { artworkShimmer } from "./shimmer";
@@ -118,5 +118,32 @@ test("the mouse over a card turns its title the link color, only where the card 
     expect(titleOf(root).get("color")).toBe(darkTheme.colors.foreground);
     tile.click(20, 240);
     if (onSelect) expect(onSelect).toHaveBeenCalledTimes(1);
+  }
+});
+
+test("a finger's press darkens the picture under a black shade in both themes, made only with the adapter's touch extension", async () => {
+  const shades = (root: TestNode) => [...root.walk()].filter((n: TestNode) => n.kind === "box" && (n.props.style as { $active?: { color?: string } } | undefined)?.$active?.color?.startsWith("#000000"));
+  const plain = await mount(() => (
+    <ThemeProvider theme={darkTheme}>
+      <Card item={item} />
+    </ThemeProvider>
+  ));
+  expect(shades(plain.root)).toHaveLength(0);
+  for (const theme of [darkTheme, lightTheme]) {
+    const host = createTestHost();
+    host.pressLook = pressStyle;
+    const { root } = await mount(
+      () => (
+        <ThemeProvider theme={theme}>
+          <Card item={item} />
+        </ThemeProvider>
+      ),
+      host,
+    );
+    const [shade] = shades(root);
+    // Clear at rest, black at the press amount pressed, over the artwork; the card's own box takes no fill.
+    expect(shade!.props.style).toEqual({ color: "#00000000", $active: { color: "#0000003d" } });
+    expect(shade!.get("width")).toBe(240);
+    expect(focusable(root).props.style.$active).toEqual({});
   }
 });

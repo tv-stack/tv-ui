@@ -21,6 +21,7 @@ import type { Element } from "solid-js";
 import { appRoot, setupBrowser, type BrowserOptions } from "./browser";
 import { hasTouch, startsWithPointer, stage as defaultStage, type Stage } from "./stage";
 import { touchRendererOptions } from "./touch-renderer";
+import { APP_FONT } from "./font";
 
 export { PHONE_UPLOAD_BYTES, touchRendererOptions } from "./touch-renderer";
 import { globalScope } from "@tv-ui/core";
@@ -58,7 +59,7 @@ export interface VieStackStartOptions {
   theme?: { typography: { fontFamily: string }; colors: { background: string } };
   /** The stage to draw. Default this window's (`stage` from `@tv-ui/app`). */
   stage?: Stage;
-  /** The font's web font (`.woff`), loaded before the app draws: Canvas2D draws the text. Default `fonts/Roboto-Regular.woff` under `root`. */
+  /** The font's web font (`.woff`), loaded before the app draws: Canvas2D draws the text. Default the kit's font, Geist 400, `fonts/Geist-Regular.woff` under `root`: it holds every character the kit draws, the Vietnamese letters included, so this start needs no `languages`. */
   fontUrl?: string;
   /** The URL the app is served from, ending in "/": where the default font is. Default `appRoot()`. */
   root?: string;
@@ -98,7 +99,7 @@ export async function startVieStack(options: VieStackStartOptions = {}) {
   const stage = options.stage ?? defaultStage;
   const theme = options.theme ?? darkTheme;
   const family = theme.typography.fontFamily;
-  const fontUrl = options.fontUrl ?? `${options.root ?? appRoot()}fonts/Roboto-Regular.woff`;
+  const fontUrl = options.fontUrl ?? `${options.root ?? appRoot()}fonts/${APP_FONT}.woff`;
   const font = new FontFace(family, `url(${fontUrl})`);
   document.fonts.add(await font.load());
 

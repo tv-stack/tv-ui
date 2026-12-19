@@ -1,12 +1,13 @@
 // Slides for a HeroBanner: dots, a row of thumbnails, swipes and turning on by itself. Opt-in: an app
 // that shows one featured title ships none of it.
 import { For, Show, createEffect, createSignal, onCleanup, untrack, type Element } from "solid-js";
-import { imageRing, noImageRing, pictureHover, roundRadius, stateLabel, withAlpha } from "@tv-ui/core";
+import { imageRing, isNarrow, noImageRing, pictureHover, roundRadius, stateLabel, withAlpha } from "@tv-ui/core";
 import { Box, Focusable, List, useActiveNode, useFocus, useHost, useTheme, type HostNode, type HostPointerEvent } from "@tv-ui/component";
 import { Artwork } from "../../card";
 import { tileStyle } from "../../shared/style";
+import { PressShade } from "../../shared/press-shade";
 import { HeroPicture } from "../picture";
-import { heroDotSize, heroThumbSize } from "../../shared/layout";
+import { heroDotSize, heroThumbSize, heroThumbsWidth } from "../../shared/layout";
 import type { HeroSlidesContext, HeroSlidesFeature, HeroSlidesParts } from "../HeroBanner";
 
 export type { HeroSlidesContext, HeroSlidesFeature, HeroSlidesParts } from "../HeroBanner";
@@ -14,7 +15,11 @@ export type { HeroSlidesContext, HeroSlidesFeature, HeroSlidesParts } from "../H
 export interface HeroSlidesOptions {
   /** A finger's swipe (or a mouse's drag) sideways over the banner turns to the next or the previous slide. Default `true`. */
   swipe?: boolean;
-  /** One dot per slide on a line of its own under the actions and the thumbnails, the current one a long pill in the accent. Default `true`. */
+  /**
+   * One dot per slide, the current one a long pill in the accent. Default `true`. With thumbnails on a
+   * TV, a desktop or a tablet, at the banner's left inset on the thumbnails' line; on a phone held upright
+   * (and without thumbnails), on a line of their own under the actions and the thumbnails.
+   */
   dots?: boolean;
   /** What a thumbnail announces. Default "Slide 2 of 5". The current one adds ", selected". */
   label?: (index: number, count: number) => string;
@@ -87,17 +92,20 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
   );
 
   const thumb = heroThumbSize(theme);
+  // A phone held upright (`isNarrow` of the banner's width), as the `portrait` feature reads it.
+  const narrow = () => isNarrow(theme, c.width());
   const label = (i: number) => stateLabel(options.label?.(i, count()) ?? `Slide ${i + 1} of ${count()}`, i === index(), "selected");
   // One look at a time: the focus ring on the focused thumbnail, else the hover look under the pointer
   // (the thumbnail fades a step; with an outline hover theme, a thin ring), else the accent ring on the
   // current slide's. Each ring is the picture's own, tight to it, in one style sheet, so two never show together.
-  const sheet = (current: boolean) => ({ ...tileStyle(theme, { border: current ? imageRing(theme, c.accent()) : noImageRing(theme) }), $hover: pictureHover(theme) });
+  const sheet = (current: boolean) => ({ ...tileStyle(theme, { border: current ? imageRing(theme, c.accent()) : noImageRing(theme) }), $hover: pictureHover(theme), $active: {} });
   const thumbnails = () => (
-    <List align="center" gap={theme.spacing.sm} width={c.rowWidth()} height={thumb.height} selected={index()}>
+    <List align="center" gap={theme.spacing.sm} width={narrow() ? c.rowWidth() : Math.min(c.rowWidth(), heroThumbsWidth(theme, props.thumbnails?.length ?? 0))} height={thumb.height} selected={index()}>
       <For each={props.thumbnails}>
         {(src, i) => (
-          <Focusable width={thumb.width} height={thumb.height} radius={theme.radius.sm} style={sheet(i() === index())} label={label(i())} onPress={() => select(i())}>
+          <Focusable width={thumb.width} height={thumb.height} radius={theme.radius.sm} style={sheet(i() === index())} label={label(i())} onPress={() => select(i())} {...({ forwardStates: true } as object)}>
             <Artwork src={src} width={thumb.width} height={thumb.height} radius={theme.radius.sm} />
+            <PressShade width={thumb.width} height={thumb.height} radius={theme.radius.sm} />
           </Focusable>
         )}
       </For>
@@ -111,19 +119,39 @@ function slidesOf(c: HeroSlidesContext, options: HeroSlidesOptions): HeroSlidesP
       </For>
     </Box>
   );
-  // Under the actions, the thumbnails from the banner's left inset (Down goes to them), and the dots on
-  // a line of their own under everything, at the same inset: on a TV, a desktop and a phone alike, the
-  // dots never share a line with the thumbnails or the buttons.
+  // Under the actions (Down goes to the thumbnails). On a TV, a desktop or a tablet: one line as wide
+  // as the actions' row, the dots at its left inset and the thumbnails at its right end, resting on the
+  // banner's bottom inset. On a phone held upright the row is too narrow for both: the thumbnails from
+  // the left inset, and the dots on a line of their own under them.
   const actions = (row: Element): Element => (
-    <>
-      <Show when={props.thumbnails?.length} fallback={row}>
+    <Show
+      when={props.thumbnails?.length}
+      fallback={
+        <>
+          {row}
+          <Show when={options.dots ?? true}>{dots()}</Show>
+        </>
+      }
+    >
+      <Show
+        when={narrow()}
+        fallback={
+          <List orientation="vertical" gap={theme.spacing.md}>
+            {row}
+            <Box direction="row" align="center" justify={(options.dots ?? true) ? "space-between" : "end"} width={c.rowWidth()} height={thumb.height}>
+              <Show when={options.dots ?? true}>{dots()}</Show>
+              {thumbnails()}
+            </Box>
+          </List>
+        }
+      >
         <List orientation="vertical" gap={theme.spacing.md}>
           {row}
           {thumbnails()}
         </List>
+        <Show when={options.dots ?? true}>{dots()}</Show>
       </Show>
-      <Show when={options.dots ?? true}>{dots()}</Show>
-    </>
+    </Show>
   );
 
   // The backdrop: at most two pictures, the one shown and the next under it. The next one loads under
