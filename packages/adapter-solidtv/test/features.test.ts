@@ -182,14 +182,14 @@ runFeatures("solidtv", {
         flush();
       },
       mouseMove: (x, y) => pointer.move(x, y),
-      async mouseDown(x, y) {
-        pointer.mouseDown(x, y);
+      async mouseDown(x, y, time) {
+        pointer.mouseDown(x, y, {}, time);
       },
-      async mouseDrag(x, y) {
-        pointer.mouseMove(x, y);
+      async mouseDrag(x, y, time) {
+        pointer.mouseMove(x, y, time);
         await wait(32);
       },
-      mouseUp: (x, y) => pointer.mouseUp(x, y),
+      mouseUp: (x, y, time) => pointer.mouseUp(x, y, time),
       async click(x, y, options = {}) {
         const button = options.button ?? 0;
         const mouse = (type: string) =>
@@ -244,15 +244,15 @@ runFeatures("solidtv", {
         );
         await wait(600);
       },
-      async touchStart(x, y, finger) {
-        pointer.touchStart(x, y, finger);
+      async touchStart(x, y, finger, time) {
+        pointer.touchStart(x, y, finger, time);
       },
-      async touchMove(x, y, ms = 32, finger) {
-        pointer.touchMove(x, y, finger);
+      async touchMove(x, y, ms = 32, finger, time) {
+        pointer.touchMove(x, y, finger, time);
         await wait(ms);
       },
-      async touchEnd(x, y, finger) {
-        await pointer.tapEnd(x, y, finger);
+      async touchEnd(x, y, finger, time) {
+        await pointer.tapEnd(x, y, finger, time);
       },
       async touchCancel(x, y) {
         pointer.touchCancel(x, y);

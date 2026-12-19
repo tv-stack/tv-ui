@@ -172,15 +172,19 @@ away focuses the card below it, in view (the harness has a `ScrollBar` so the wh
 focus given deep inside a list that already held it moves the list's selection there.
 
 `drag-scroll.test.tsx` and `touch.test.tsx` drive presses with `mouseDown`/`mouseMove`/`mouseUp`
-and `touchStart`/`touchMove`/`touchEnd`, stub `Date.now` and `requestAnimationFrame` with one fake
-clock for the glide, and set `Config.rendererOptions.deviceLogicalPixelRatio` for a phone's small
-stage. Each of them takes an optional `finger` (a touch's `identifier`, 1 by default; `touches`
-lists every finger still down), so a spec pinches with two; the feature probes pass it on
-(`touchStart(x, y, finger)`, `touchMove(x, y, ms, finger)`, `touchEnd(x, y, finger)`) and add
-`doubleClick(x, y)`, two clicks as fast as a double click (each probe's other pointer calls wait 600 ms
-after a release). A block driven by the fingers is unit-tested on the test adapter with a stand-in
-`host.gestureTarget` that keeps the target and calls its `onDown`/`onMove`/`onUp` (the Picture
-Viewer's `picture-viewer.test.tsx`, `performance.now` mocked to `host.time`). `tapEnd(x, y)` lifts a finger and then sends the mouse events and the click a browser makes
+and `touchStart`/`touchMove`/`touchEnd`, stub `Date.now`, `performance.now` and
+`requestAnimationFrame` with one fake clock for the glide, and set
+`Config.rendererOptions.deviceLogicalPixelRatio` for a phone's small stage. Each of them takes an
+optional `finger` (a touch's `identifier`, 1 by default; `touches` lists every finger still down), so a
+spec pinches with two; the feature probes pass it on (`touchStart(x, y, finger)`, `touchMove(x, y, ms,
+finger)`, `touchEnd(x, y, finger)`) and add `doubleClick(x, y)`, two clicks as fast as a double click
+(each probe's other pointer calls wait 600 ms after a release). A drag times its samples by each event's
+own `timeStamp` (core's `eventTime`), so the harness stamps every pointer and touch event with the fake
+`performance.now` (an optional last `time` argument gives an earlier one: a touch handed over late); an
+event made with a bare `new Event` carries Node's own clock instead: stamp it too. A block driven by the
+fingers is unit-tested on the test adapter with a stand-in `host.gestureTarget` that keeps the target and
+calls its `onDown`/`onMove`/`onUp` (the Picture Viewer's `picture-viewer.test.tsx`, `performance.now`
+mocked to `host.time`). `tapEnd(x, y)` lifts a finger and then sends the mouse events and the click a browser makes
 up after a tap, unless the touchend was prevented: use it to check that a tap presses, that a swipe
 does not, and that a touch shows no hover.
 

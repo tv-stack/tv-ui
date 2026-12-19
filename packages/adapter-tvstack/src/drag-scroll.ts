@@ -12,6 +12,7 @@ import {
   canScroll,
   dragAxis,
   dragOffset,
+  eventTime, trackSample,
   inertia,
   isDrag,
   releaseVelocity,
@@ -132,7 +133,8 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
     d.follow = undefined;
   };
 
-  const up = (): boolean => {
+  /** Ends the press at `time` (the release's, on the frames' clock); returns whether it was a drag. */
+  const up = (time = performance.now()): boolean => {
     const p = press;
     const d = drag;
     press = undefined;
@@ -142,7 +144,7 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
     if (!p?.touch) k.cursor.hold();
     const lastAt = d.samples[d.samples.length - 1]?.at ?? 0;
     // The release is a sample too: a pointer that rested before it let go flings nothing.
-    d.samples.push({ time: Date.now(), at: lastAt });
+    d.samples.push({ time, at: lastAt });
     // The pointer moved one way, the content the other.
     const velocity = -releaseVelocity(d.samples);
     const { area, tau } = d;
@@ -224,11 +226,12 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
         if (!press.touch) k.cursor.hold("grabbing");
       }
       const along = drag.area.o === "vertical" ? dy : dx;
-      drag.samples.push({ time: Date.now(), at: along });
+      // When the finger was there (the event's own time, on the frames' clock): touches a phone hands
+      // over together after a long frame keep their own times, for `resample` and the fling's speed.
+      const time = eventTime(p.time, performance.now());
+      drag.samples.push({ time, at: along });
       if (drag.samples.length > 32) drag.samples.shift();
-      // The same, on the frames' clock (`performance.now`, which a frame's time is read from), for `resample`.
-      drag.track.push({ time: performance.now(), at: along });
-      if (drag.track.length > 8) drag.track.shift();
+      trackSample(drag.track, time, along, performance.now());
       // A finger's list moves on the frames, to where the finger was then; a mouse's at once (its
       // moves come on the frames' beat).
       if (press.touch) drag.follow ??= k.frames(follow(drag));
@@ -238,9 +241,9 @@ export const dragScroll: HostAdapterExtension = (adapter) => {
       }
       return true;
     },
-    up() {
+    up(p) {
       if (!press) return;
-      return up();
+      return up(eventTime(p.time, performance.now()));
     },
     wheel() {
       // A wheel takes over from a glide.

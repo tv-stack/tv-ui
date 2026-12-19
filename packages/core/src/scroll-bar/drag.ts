@@ -38,6 +38,44 @@ export function dragOffset(start: ScrollMetrics, moved: number): number {
 export interface DragSample {
   time: number;
   at: number;
+  /**
+   * How long after `time` the page got it, in milliseconds (the event's own time, `eventTime`, to the
+   * moment its handler ran): touches held back by a long frame reach the page late, together. In a
+   * drag's track ({@link trackSample}) the most any of its samples so far was.
+   */
+  late?: number;
+}
+
+/** How many of a drag's latest samples its track keeps for {@link resample}. */
+export const TRACK_SAMPLES = 8;
+
+/**
+ * Adds a sample to a drag's track, the samples {@link resample} reads each frame: the pointer at `at`,
+ * made at `time` (its event's, {@link eventTime}) and handled at `now`. The track keeps the latest
+ * {@link TRACK_SAMPLES}, and each sample the most any sample of the drag so far was late: the delay
+ * `resample` reads at only grows during a drag. A delay that went down and up again would read
+ * backwards in time for a frame, and the list would stand still, then catch up.
+ */
+export function trackSample(track: DragSample[], time: number, at: number, now: number): void {
+  const prev = track[track.length - 1];
+  track.push({ time, at, late: Math.max(now - time, (prev && prev.late) || 0) });
+  if (track.length > TRACK_SAMPLES) track.shift();
+}
+
+/** How old, in milliseconds, an event's own `timeStamp` may be for {@link eventTime} to take it. */
+export const EVENT_AGE = 1000;
+
+/**
+ * When a pointer or touch event was made, on `performance.now`'s clock (the frames'): its own
+ * `timeStamp`, which the browser sets when the finger or the mouse moved, not when the page's script
+ * got to it. A phone keeps a finger's touches while a frame's work runs (a picture's upload) and hands
+ * them over together after it: timed when they are handled, they all fall at one moment, and a drag
+ * that follows them steps unevenly (one frame short, the next twice as far, even backwards).
+ * `now` where the event has no time of its own on that clock (none, 0, an old engine's epoch time, or
+ * one past `now`).
+ */
+export function eventTime(timeStamp: number | undefined, now: number): number {
+  return timeStamp !== undefined && timeStamp > 0 && timeStamp > now - EVENT_AGE && timeStamp <= now ? timeStamp : now;
 }
 
 /**
@@ -55,8 +93,10 @@ export const RESAMPLE_AHEAD = 8;
  * frame's beat, two in one frame and none in the next, and a list moved to the newest one moves 0, 2
  * and 1 steps a frame while the finger moves 1. It reads the pointer one sample interval back (the
  * mean of the last few, at most {@link RESAMPLE_DELAY}), between the two samples around that time,
- * or past the newest at its speed for at most {@link RESAMPLE_AHEAD} ms. The times are any clock's, the
- * same for the samples and `time`. `undefined` without a sample.
+ * or past the newest at its speed for at most {@link RESAMPLE_AHEAD} ms. Samples the page got late
+ * (`late`: touches a phone hands over together after a long frame; the newest sample's) make it read
+ * that much further back, so a frame still lies between two of them. The times are any clock's, the same for the
+ * samples and `time`. `undefined` without a sample.
  */
 export function resample(samples: readonly DragSample[], time: number): number | undefined {
   const n = samples.length;
@@ -65,7 +105,8 @@ export function resample(samples: readonly DragSample[], time: number): number |
   if (n === 1) return last.at;
   // The samples' mean interval over the last few: one that comes early or late barely changes it.
   const first = samples[Math.max(0, n - 8)]!;
-  const t = time - Math.min(RESAMPLE_DELAY, (last.time - first.time) / (n - 1 - Math.max(0, n - 8)));
+  // How late the page got them (`late`, the most so far in a drag's track): touches handed over after a long frame.
+  const t = time - Math.min(RESAMPLE_DELAY, (last.late || 0) + (last.time - first.time) / (n - 1 - Math.max(0, n - 8)));
   if (t <= samples[0]!.time) return samples[0]!.at;
   let i = n - 1;
   while (i > 0 && samples[i]!.time > t) i--;

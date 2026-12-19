@@ -150,8 +150,13 @@ runFeatures("tvstack", {
     };
     await wait(0);
     adapter.flushLayout();
-    const pointer = (type: string, x: number, y: number, buttons: number, pointerType = "mouse", pointerId = 1) =>
-      canvas.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, button: 0, buttons, pointerId, pointerType, shiftKey: false }));
+    // Stamped with the time it was made (`timeStamp`, on the page's clock: the frames'), as a browser does: `time`, else now.
+    const pointer = (type: string, x: number, y: number, buttons: number, pointerType = "mouse", pointerId = 1, time?: number) =>
+      canvas.dispatchEvent(
+        Object.defineProperty(Object.assign(new Event(type, { cancelable: true }), { clientX: x, clientY: y, button: 0, buttons, pointerId, pointerType, shiftKey: false }), "timeStamp", {
+          value: time ?? performance.now(),
+        }),
+      );
     return {
       host: () => host,
       focused: () => {
@@ -220,16 +225,16 @@ runFeatures("tvstack", {
         pointer("pointermove", x, y, 0);
         await wait(600);
       },
-      async mouseDown(x, y) {
-        pointer("pointerdown", x, y, 1);
+      async mouseDown(x, y, time) {
+        pointer("pointerdown", x, y, 1, "mouse", 1, time);
         flush();
       },
-      async mouseDrag(x, y) {
-        pointer("pointermove", x, y, 1);
+      async mouseDrag(x, y, time) {
+        pointer("pointermove", x, y, 1, "mouse", 1, time);
         await wait(32);
       },
-      async mouseUp(x, y) {
-        pointer("pointerup", x, y, 0);
+      async mouseUp(x, y, time) {
+        pointer("pointerup", x, y, 0, "mouse", 1, time);
         await wait(600);
       },
       async click(x, y, options = {}) {
@@ -279,16 +284,16 @@ runFeatures("tvstack", {
         canvas.dispatchEvent(new FakeWheel(x, y, deltaX, deltaY, options));
         await wait(600);
       },
-      async touchStart(x, y, finger = 1) {
-        pointer("pointerdown", x, y, 1, "touch", finger);
+      async touchStart(x, y, finger = 1, time) {
+        pointer("pointerdown", x, y, 1, "touch", finger, time);
         flush();
       },
-      async touchMove(x, y, ms = 32, finger = 1) {
-        pointer("pointermove", x, y, 1, "touch", finger);
+      async touchMove(x, y, ms = 32, finger = 1, time) {
+        pointer("pointermove", x, y, 1, "touch", finger, time);
         await wait(ms);
       },
-      async touchEnd(x, y, finger = 1) {
-        pointer("pointerup", x, y, 0, "touch", finger);
+      async touchEnd(x, y, finger = 1, time) {
+        pointer("pointerup", x, y, 0, "touch", finger, time);
         await wait(600);
       },
       async touchCancel(x, y) {
