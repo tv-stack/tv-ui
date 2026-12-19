@@ -1,10 +1,10 @@
 import { expect, test, vi } from "vitest";
 import { createSignal, flush } from "solid-js";
 import { mount, type TestNode } from "@tv-ui/adapter-test";
-import { Box, Focusable, List } from "@tv-ui/base";
+import { Box, Focusable, List, type HostNode } from "@tv-ui/base";
 import { ThemeProvider, darkTheme, lightTheme } from "@tv-ui/component";
 import { liveTheme } from "@tv-ui/component/theme/live";
-import { BACK_BUTTON_FILL, BACK_BUTTON_HOVER, BACK_BUTTON_MIN, BackButton, backButtonRoom, backButtonSide, backOrHome, type BackNavigation } from "./back-button";
+import { BACK_BUTTON_FILL, BACK_BUTTON_HOVER, BACK_BUTTON_MIN, BACK_BUTTON_SLIDE, BackButton, backButtonRoom, backButtonSide, backOrHome, hideOnScroll, type BackNavigation, type HideOnScroll } from "./back-button";
 
 const settle = async () => {
   for (let i = 0; i < 4; i++) {
@@ -53,8 +53,9 @@ test("a round button at the side inset, at least 44 CSS pixels, black at 45% wit
   expect(b.props.width).toBe(Math.round(BACK_BUTTON_MIN / 0.4));
   expect(b.props.height).toBe(b.props.width);
   expect(b.props.radius).toBe(b.props.width / 2);
-  expect(b.props.x).toBe(64);
-  expect(b.props.y).toBe(64);
+  // In a box at the side inset, which slides it out of the way.
+  expect(b.parent!.props.x).toBe(64);
+  expect(b.parent!.props.y).toBe(64);
   expect(b.props.style.color).toBe(BACK_BUTTON_FILL);
   expect(b.props.style.$hover.color).toBe(BACK_BUTTON_HOVER);
   // The arrow is an icon, not a character.
@@ -120,4 +121,108 @@ test("backButtonRoom: where a page's first row starts clear of the button, only 
   expect(backButtonSide(darkTheme, 0.4)).toBe(110);
   // A TV: no button, the page keeps its default.
   expect(backButtonRoom(darkTheme, 1920, { show: false })).toBeUndefined();
+});
+
+test("hideOnScroll: hides after a step down past the button, shows after a step up or at the top, and a jitter changes nothing", () => {
+  const top = 120;
+  const step = 12;
+  let s: HideOnScroll = { hidden: false, from: 0 };
+  const go = (offset: number) => (s = hideOnScroll(s, offset, top, step)).hidden;
+  // Within the button's own height from the top: it stays, however far it moved.
+  expect(go(100)).toBe(false);
+  expect(go(120)).toBe(false);
+  // Past it, a step down from the highest place: it hides.
+  expect(go(131)).toBe(false);
+  expect(go(132)).toBe(true);
+  // Down further, then a jitter up and down less than a step: still hidden.
+  expect(go(400)).toBe(true);
+  expect(go(392)).toBe(true);
+  expect(go(399)).toBe(true);
+  // A step up from the lowest place (400): it shows.
+  expect(go(388)).toBe(false);
+  // A jitter down less than a step from the highest place since (388): still shown.
+  expect(go(398)).toBe(false);
+  expect(go(395)).toBe(false);
+  expect(go(400)).toBe(true);
+  // Back at the top: it shows at once.
+  expect(go(110)).toBe(false);
+});
+
+const newLists = () => ({}) as Record<"page" | "rail" | "other", TestNode>;
+
+test("the button slides up out of the stage and fades while the page beside it scrolls down, and comes back on a scroll up or at the top; hidden it takes no press", async () => {
+  const nav = navAt(1);
+  const lists = newLists();
+  const { root, host } = await mount(() => (
+    <Box width={1920} height={1080}>
+      <Box width={1920} height={1080}>
+        <List orientation="vertical" width={1920} height={1080} ref={(n: HostNode) => (lists.page = n as TestNode)}>
+          <List width={1920} height={200} ref={(n: HostNode) => (lists.rail = n as TestNode)}>
+            <Focusable label="Play" width={200} height={100} autofocus />
+          </List>
+        </List>
+        <BackButton nav={nav} show ratio={1} />
+      </Box>
+      {/* Elsewhere (a dialog's list): not the page beside the button. */}
+      <List orientation="vertical" width={400} height={400} ref={(n: HostNode) => (lists.other = n as TestNode)} />
+    </Box>
+  ));
+  await settle();
+  const b = button(root)!;
+  const box = b.parent!;
+  const { page, rail, other } = lists;
+  const side = backButtonSide(darkTheme, 1);
+  const scrollTo = async (list: TestNode, offset: number) => {
+    list.scrollOffset = offset;
+    host.notifyScroll(list);
+    await settle();
+  };
+  expect(box.props.transition.y.duration).toBe(BACK_BUTTON_SLIDE);
+  // Down within the button's height from the top, then a few pixels past it: nothing yet.
+  await scrollTo(page, 64 + side);
+  expect(box.props.y).toBe(64);
+  await scrollTo(page, 64 + side + 5);
+  expect(box.props.y).toBe(64);
+  // Down by a step: it slides up out of the stage, faded, and takes no press.
+  await scrollTo(page, 400);
+  expect(box.props.y).toBe(-side);
+  expect(box.props.alpha).toBe(0);
+  expect(b.props.disabled).toBe(true);
+  // A rail inside the page scrolling sideways moves no page: still hidden.
+  await scrollTo(rail, 300);
+  expect(box.props.y).toBe(-side);
+  // A list that is not the page beside it changes nothing.
+  await scrollTo(other, 0);
+  expect(box.props.alpha).toBe(0);
+  // Up by a step: it comes back.
+  await scrollTo(page, 380);
+  expect(box.props.y).toBe(64);
+  expect(box.props.alpha).toBe(1);
+  expect(b.props.disabled).toBe(false);
+  // Down again, then to the top: it shows.
+  await scrollTo(page, 600);
+  expect(box.props.alpha).toBe(0);
+  await scrollTo(page, 0);
+  expect(box.props.alpha).toBe(1);
+  // Under reduced motion it moves at once.
+  host.setReducedMotion(true);
+  await settle();
+  expect(box.props.transition.y.duration).toBe(0);
+});
+
+test("hideOnScroll false keeps it in place", async () => {
+  const lists = newLists();
+  const { root, host } = await mount(() => (
+    <Box width={1920} height={1080}>
+      <List orientation="vertical" width={1920} height={1080} ref={(n: HostNode) => (lists.page = n as TestNode)}>
+        <Focusable label="Play" width={200} height={100} autofocus />
+      </List>
+      <BackButton onPress={() => {}} show ratio={1} hideOnScroll={false} />
+    </Box>
+  ));
+  await settle();
+  lists.page.scrollOffset = 800;
+  host.notifyScroll(lists.page);
+  await settle();
+  expect(button(root)!.parent!.props.alpha).toBe(1);
 });

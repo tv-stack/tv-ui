@@ -136,7 +136,9 @@ Rules the OTT app follows:
   `BackButton` from `@tv-ui/app/back-button` after the page, in a box that does not scroll, with
   `nav={nav}`. It shows only where the app starts with a pointer (`startsWithPointer()`; a TV draws
   nothing), sits in no list (the remote never stops on it), and goes `backOrHome`: `nav.back()` while
-  `nav.depth() > 0`, else `nav.replace(root + home, 0)`, never out of the app. Screens with the menu
+  `nav.depth() > 0`, else `nav.replace(root + home, 0)`, never out of the app. It slides up out of the
+  stage while the page beside it scrolls down and comes back on a scroll up or at the top
+  (`hideOnScroll={false}` keeps it). Screens with the menu
   bar keep it as it is. A page whose content starts in its top left corner gets
   `top={backButtonRoom(theme, stage.width)}` (`TitleDetail`), so the button never covers it. Specs `back button:` in `test/features.tsx`; size app `app-back-button`.
 - **Start over** (`reset`, after picking a profile): `history.go(-depth)`, then replace the first

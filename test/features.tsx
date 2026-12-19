@@ -2568,6 +2568,75 @@ export function runFeatures(name: string, probe: FeatureProbe, options: { skip?:
       cleanup();
     });
 
+    for (const by of ["wheel", "keys", "touch"] as const)
+      spec(`back button: it slides out of the way as the page beside it scrolls down (${by}), takes no press while hidden, and comes back on a scroll up and at the top`, async () => {
+        const onPress = vi.fn();
+        const refs = { list: undefined as HostNode | undefined, rows: [] as HostNode[] };
+        const a = await mount(
+          () => (
+            <Box width={1920} height={1080}>
+              <List ref={(n) => (refs.list = n)} orientation="vertical" gap={0} width={1920} height={3200} scroll="edge" scrollMargin={by === "keys" ? 100 : undefined}>
+                {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                  <Button ref={(n) => (refs.rows[i] = n)} label={`Row ${i}`} x={300} y={i * 400} width={1500} height={400} />
+                ))}
+              </List>
+              <ScrollBar target={() => refs.list} x={1904} y={0} height={1080} />
+              <BackButton onPress={onPress} show ratio={1} />
+            </Box>
+          ),
+          by === "touch" ? ["focusScope", "reveal", "scroll", "dragScroll", "touch"] : by === "keys" ? ["focusScope", "reveal", "scroll", "scrollMargin"] : ["focusScope", "reveal", "scroll", "dragScroll"],
+        );
+        await a.wait(50);
+        await a.layout();
+        let presses = 0;
+        /** Whether a press on the button's place reaches it. */
+        const shows = async () => {
+          await a.wait(400);
+          const focused = a.host().activeNode!();
+          if (by === "touch") {
+            await a.touchStart(64 + 22, 64 + 22);
+            await a.touchEnd(64 + 22, 64 + 22);
+          } else await a.click(64 + 22, 64 + 22);
+          await a.wait(50);
+          // The keys go on from the row they were on.
+          if (by === "keys" && focused) await a.focus(focused);
+          const pressed = onPress.mock.calls.length > presses;
+          presses = onPress.mock.calls.length;
+          return pressed;
+        };
+        /** Scrolls the page by `dy` (down when positive). */
+        const scroll = async (dy: number) => {
+          if (by === "wheel") await a.wheel(1000, 500, 0, dy);
+          else if (by === "touch") {
+            await a.touchStart(1000, 600);
+            for (let i = 1; i <= 10; i++) await a.touchMove(1000, 600 - (dy * i) / 10, 16);
+            await a.wait(200);
+            await a.touchEnd(1000, 600 - dy);
+          } else for (let i = 0; i < Math.abs(dy) / 400; i++) await a.key(dy > 0 ? "ArrowDown" : "ArrowUp");
+          await a.wait(100);
+        };
+        if (by === "keys") await a.focus(refs.rows[0]!);
+        else expect(await shows()).toBe(true);
+        // Down: it hides, and a press where it was reaches nothing.
+        await scroll(by === "keys" ? 1600 : 600);
+        expect(await shows()).toBe(false);
+        // A jitter down and up of a few pixels changes nothing.
+        if (by === "wheel") {
+          await scroll(4);
+          await scroll(-4);
+          expect(await shows()).toBe(false);
+        }
+        // Up a little: it comes back.
+        await scroll(by === "keys" ? -800 : -100);
+        expect(await shows()).toBe(true);
+        // Down again, then all the way to the top: it shows.
+        await scroll(by === "keys" ? 1600 : 600);
+        expect(await shows()).toBe(false);
+        await scroll(by === "keys" ? -3200 : -5000);
+        expect(await shows()).toBe(true);
+        cleanup();
+      });
+
     spec("back: the browser's Back (its button, a phone's Back gesture: popstate) closes an open dialog first and keeps the entry, then goes back a screen", async () => {
       const b = await backApp();
       await b.open();
