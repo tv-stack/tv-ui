@@ -1,13 +1,13 @@
 ---
-title: "Adapter @tv-stack/renderer"
-description: Chạy tv-ui trên @tv-stack/renderer, renderer WebGL1 dạng cây node giữ sẵn cho ứng dụng TV, bằng @tv-ui/adapter-tvstack.
+title: "Adapter @js-stack/renderer"
+description: Chạy tv-ui trên @js-stack/renderer, renderer WebGL1 dạng cây node giữ sẵn cho ứng dụng TV, bằng @tv-ui/adapter-tvstack.
 group: Guide
 order: 2.5
 ---
 
-`@tv-ui/adapter-tvstack` chạy mọi component của tv-ui trên [@tv-stack/renderer](https://github.com/tv-stack/stack/tree/main/packages/renderer): một cây node giữ sẵn, vẽ bằng WebGL1 khi có thay đổi, có hàng và cột, chữ vẽ bằng Canvas2D và atlas ảnh. Component giữ nguyên props và hành vi; chỉ cách vẽ thay đổi. Adapter vượt qua cùng các bộ kiểm thử dùng chung với `@tv-ui/adapter-solidtv` ([bộ kiểm thử tương thích](/docs/adapters#viết-một-adapter) và bộ kiểm thử tính năng), trừ một bài mà renderer không vẽ được (xoay).
+`@tv-ui/adapter-tvstack` chạy mọi component của tv-ui trên [@js-stack/renderer](https://github.com/tv-stack/stack/tree/main/packages/renderer): một cây node giữ sẵn, vẽ bằng WebGL1 khi có thay đổi, có hàng và cột, chữ vẽ bằng Canvas2D và atlas ảnh. Component giữ nguyên props và hành vi; chỉ cách vẽ thay đổi. Adapter vượt qua cùng các bộ kiểm thử dùng chung với `@tv-ui/adapter-solidtv` ([bộ kiểm thử tương thích](/docs/adapters#viết-một-adapter) và bộ kiểm thử tính năng), trừ một bài mà renderer không vẽ được (xoay).
 
-![Ứng dụng ví dụ trên @tv-stack/renderer: thanh điều hướng, hero với các nút và một hàng poster](/images/adapter-tvstack/1-home.jpg)
+![Ứng dụng ví dụ trên @js-stack/renderer: thanh điều hướng, hero với các nút và một hàng poster](/images/adapter-tvstack/1-home.jpg)
 
 ## Cài đặt
 
@@ -17,10 +17,10 @@ Kit chỉ cần `solid-js`, như với mọi adapter:
 pnpm add @tv-ui/component solid-js
 ```
 
-`@tv-stack/renderer` chưa có trên npm. Trong repository này nó đến từ repository [tv-stack/stack](https://github.com/tv-stack/stack) dưới dạng git submodule (`vendor/stack`, ghim vào một commit); hai package `renderer` và `focus` của nó là package của workspace, được `pnpm build` build cùng phần còn lại. Clone bằng `git clone --recurse-submodules`, hoặc chạy `git submodule update --init` trong bản clone đã có. Ứng dụng ngoài repository này liên kết một bản checkout của tv-stack/stack theo cùng cách: thêm `packages/renderer` và `packages/focus` của nó vào pnpm workspace của ứng dụng, rồi
+`@js-stack/renderer` chưa có trên npm. Trong repository này nó đến từ repository [tv-stack/stack](https://github.com/tv-stack/stack) dưới dạng git submodule (`vendor/stack`, ghim vào một commit); hai package `renderer` và `focus` của nó là package của workspace, được `pnpm build` build cùng phần còn lại. Clone bằng `git clone --recurse-submodules`, hoặc chạy `git submodule update --init` trong bản clone đã có. Ứng dụng ngoài repository này liên kết một bản checkout của tv-stack/stack theo cùng cách: thêm `packages/renderer` và `packages/focus` của nó vào pnpm workspace của ứng dụng, rồi
 
 ```bash
-pnpm add @tv-ui/adapter-tvstack @tv-stack/renderer@workspace:* @solidjs/universal
+pnpm add @tv-ui/adapter-tvstack @js-stack/renderer@workspace:* @solidjs/universal
 ```
 
 ## Thiết lập
@@ -28,7 +28,7 @@ pnpm add @tv-ui/adapter-tvstack @tv-stack/renderer@workspace:* @solidjs/universa
 `render` của adapter tạo adapter cho một renderer, mount ứng dụng dưới `HostProvider`, và gửi phím của document (cả phím Back của remote, dưới tên `"Back"`) tới component đang có focus:
 
 ```tsx
-import { createRenderer } from "@tv-stack/renderer";
+import { createRenderer } from "@js-stack/renderer";
 import { render } from "@tv-ui/adapter-tvstack";
 import { Button, darkTheme, usePointer } from "@tv-ui/component";
 
@@ -54,7 +54,7 @@ const app = render(() => <App />, renderer);
 // app.dispose() gỡ ứng dụng và trình nghe phím.
 ```
 
-Biên dịch JSX của ứng dụng cho kit, như với mọi adapter (chế độ universal của Solid, `@tv-ui/base/jsx-runtime`). Adapter tự tạo node của renderer và điền nội dung qua `@tv-stack/renderer/solid`; ứng dụng không cần viết `<view>` nào.
+Biên dịch JSX của ứng dụng cho kit, như với mọi adapter (chế độ universal của Solid, `@tv-ui/base/jsx-runtime`). Adapter tự tạo node của renderer và điền nội dung qua `@js-stack/renderer/solid`; ứng dụng không cần viết `<view>` nào.
 
 `render` nhận tùy chọn ở tham số thứ ba:
 
@@ -74,7 +74,7 @@ Biên dịch JSX của ứng dụng cho kit, như với mọi adapter (chế đ�
 Các phần tùy chọn của hợp đồng là tiện ích (extension), mỗi tiện ích một subpath, cùng tên và cùng hành vi với tiện ích của `@tv-ui/adapter-solidtv`. Truyền những tiện ích ứng dụng dùng cho `render`:
 
 ```tsx
-import { createRenderer } from "@tv-stack/renderer";
+import { createRenderer } from "@js-stack/renderer";
 import { render } from "@tv-ui/adapter-tvstack";
 import { overlay } from "@tv-ui/adapter-tvstack/overlay";
 import { focusScope } from "@tv-ui/adapter-tvstack/focus-scope";
@@ -131,12 +131,12 @@ Hai adapter vượt qua cùng các bộ kiểm thử dùng chung: [bộ kiểm t
 | `scrollMargin` (khoảng chừa quanh hàng có focus) | `@tv-ui/adapter-solidtv/scroll-margin` | `@tv-ui/adapter-tvstack/scroll-margin` |
 | `springScroll` (phím giữ lướt đều bằng lò xo) | `@tv-ui/adapter-solidtv/spring-scroll` | `@tv-ui/adapter-tvstack/spring-scroll` |
 | `LiveTexture` (canvas, bitmap hay video trực tiếp) | `@tv-ui/adapter-solidtv/live-texture` | `@tv-ui/adapter-tvstack/live-texture` |
-| `Backdrop` (một box vẽ thành bản làm mờ của những gì phía sau nó) | `@tv-ui/adapter-solidtv/backdrop`: phần canvas dưới box được sao chép ngay chỗ box được vẽ, rồi giảm một nửa và làm mờ; chỉ sao chép và làm mờ khi các op và đỉnh trước box thay đổi | `@tv-ui/adapter-tvstack/backdrop`, dựa trên `@tv-stack/renderer/backdrop`: các quad phía sau box được vẽ lại vào một texture nhỏ, chỉ khi một trong số chúng, một layer bên dưới hoặc chính box thay đổi |
-| `setViewport` (đổi kích thước stage không tải lại), `useViewport()` reactive | `@tv-ui/adapter-solidtv/live-viewport`: các chương trình của renderer được dựng lại một lần, cho stage có kích thước thay đổi được | `@tv-ui/adapter-tvstack/live-viewport`, dựa trên `@tv-stack/renderer/resize` |
+| `Backdrop` (một box vẽ thành bản làm mờ của những gì phía sau nó) | `@tv-ui/adapter-solidtv/backdrop`: phần canvas dưới box được sao chép ngay chỗ box được vẽ, rồi giảm một nửa và làm mờ; chỉ sao chép và làm mờ khi các op và đỉnh trước box thay đổi | `@tv-ui/adapter-tvstack/backdrop`, dựa trên `@js-stack/renderer/backdrop`: các quad phía sau box được vẽ lại vào một texture nhỏ, chỉ khi một trong số chúng, một layer bên dưới hoặc chính box thay đổi |
+| `setViewport` (đổi kích thước stage không tải lại), `useViewport()` reactive | `@tv-ui/adapter-solidtv/live-viewport`: các chương trình của renderer được dựng lại một lần, cho stage có kích thước thay đổi được | `@tv-ui/adapter-tvstack/live-viewport`, dựa trên `@js-stack/renderer/resize` |
 | `setCursor`, bộ gõ cạnh con trỏ soạn thảo, `global`, `ignoreWhileEditing` và `onHoverWithin` của `FocusScope` | `@tv-ui/adapter-solidtv/desktop` | `@tv-ui/adapter-tvstack/desktop` |
 | `pointerTarget` (một box nhận con trỏ ở nơi không có focusable: vùng tiêu đề của dialog) | `@tv-ui/adapter-solidtv/pointer-target` | `@tv-ui/adapter-tvstack/pointer-target` |
 | `gestures` (một box nhận mọi ngón tay của một cú chụm, chuột và con lăn ở nơi không có focusable: Picture Viewer) | `@tv-ui/adapter-solidtv/gestures` | `@tv-ui/adapter-tvstack/gestures` |
-| `ref` | một `ElementNode` | một `Node` của @tv-stack/renderer |
+| `ref` | một `ElementNode` | một `Node` của @js-stack/renderer |
 | Props riêng của thư viện trên box của kit | của @solidtv/solid, qua declaration merging | không có, trừ ba props các block dùng (ở dưới) |
 
 Các block truyền vài props của @solidtv/solid cho box thường: `src` và `onEvent` (`loaded`, `failed`) cho ảnh của card, và `forwardStates` trên card, để ảnh của nó vẽ vòng focus. Adapter hiểu ba props này, nên các block vẽ giống như trên `@tv-ui/adapter-solidtv`. Giống ở đó, một box có `src` chỉ được vẽ bằng ảnh của nó: `color` của box là màu phủ (tint) của ảnh, không bao giờ là màu nền, nên không có gì được vẽ cho tới khi ảnh tải xong và màu skeleton của artwork hiện trong lúc tải, không phải một box trắng. Bài kiểm thử conformance "an image box paints nothing until its image is in" kiểm tra điều này trên cả hai adapter.
@@ -145,7 +145,7 @@ Card còn đặt `textGroup` trên box ngoài cùng, một prop chỉ của adap
 
 ## Thiếu sót
 
-Những gì `@tv-stack/renderer` chưa có, và adapter xử lý thế nào:
+Những gì `@js-stack/renderer` chưa có, và adapter xử lý thế nào:
 
 | Thiếu trong renderer | Trong adapter |
 | --- | --- |

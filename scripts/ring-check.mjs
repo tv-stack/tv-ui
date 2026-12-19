@@ -44,7 +44,7 @@ const AT = [0, 0.25, 0.5, 0.75];
 const hexColors = { name: "hex-colors", transform: (code, id) => (/\.(jsx?|tsx?)$/.test(id) ? { code: code.replace(/"#([0-9a-fA-F]{8})"/g, "0x$1") } : undefined) };
 
 async function bundle(name) {
-  const b = await rolldown({ input: fileURLToPath(new URL(`./ring/${name}.tsx`, import.meta.url)), plugins: [solidJsx(), ...(name === "solidtv" ? [hexColors] : [])], resolve: { alias: { "@tv-stack/renderer": fileURLToPath(new URL("../vendor/stack/packages/renderer/dist/index.js", import.meta.url)) } }, platform: "browser", logLevel: "silent", transform: { define: { "process.env.NODE_ENV": '"production"' } } });
+  const b = await rolldown({ input: fileURLToPath(new URL(`./ring/${name}.tsx`, import.meta.url)), plugins: [solidJsx(), ...(name === "solidtv" ? [hexColors] : [])], resolve: { alias: { "@js-stack/renderer": fileURLToPath(new URL("../vendor/stack/packages/renderer/dist/index.js", import.meta.url)) } }, platform: "browser", logLevel: "silent", transform: { define: { "process.env.NODE_ENV": '"production"' } } });
   const { output } = await b.generate({ format: "iife", codeSplitting: false });
   await b.close();
   return output[0].code;

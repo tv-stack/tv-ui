@@ -3,7 +3,7 @@
 // and `FocusScope`'s `global`, `ignoreWhileEditing` and `onHoverWithin` (a Tooltip that shows on
 // hover), as under adapter-solidtv. Opt-in: `render(app, renderer, { extensions: [focusScope,
 // desktop] })`, from `@tv-ui/adapter-tvstack/desktop`. It applies `focusScope` when that is not there.
-import type { Node } from "@tv-stack/renderer";
+import type { Node } from "@js-stack/renderer";
 import { desktopAdapter, toHostKey, type HostAdapterExtension } from "@tv-ui/base";
 import { focusScope } from "./focus-scope";
 import { internalOf } from "./kit";

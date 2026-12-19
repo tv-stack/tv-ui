@@ -193,7 +193,7 @@ const BLOCK_MODULE = /\/block\/dist\/(?:([^/]+)\/)?[^/]+\.js$/;
 async function measure(file) {
   const bundle = await rolldown({
     input: dir + file,
-    external: (id) => /^(solid-js|@solidjs|@solidtv|@lightningjs|@tv-stack)(\/|$)/.test(id),
+    external: (id) => /^(solid-js|@solidjs|@solidtv|@lightningjs|@tv-stack|@js-stack)(\/|$)/.test(id),
     plugins: [solidJsx()],
     logLevel: "silent",
   });
@@ -417,7 +417,7 @@ const rows = Object.entries(results).map(([name, r]) => {
   const cost = held || (!name.startsWith("plain-") && plain ? `+${r.gzip - plain.gzip} over ${vs}` : "");
   return `${name.padEnd(22)} ${String(r.min).padStart(7)} B min ${String(r.gzip).padStart(6)} B gzip   ${vsMain || cost}`;
 });
-console.log(`Bundle sizes (kit code only; solid-js, @solidtv and @tv-stack external):\n  ${rows.join("\n  ")}`);
+console.log(`Bundle sizes (kit code only; solid-js, @solidtv, @tv-stack and @js-stack external):\n  ${rows.join("\n  ")}`);
 
 if (write) {
   const out = Object.fromEntries(

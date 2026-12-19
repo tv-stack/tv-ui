@@ -6,7 +6,7 @@
 // `dragScroll`, a swipe scrolls the list under it and glides on (./drag-scroll). Opt-in, after them:
 // `render(app, renderer, { extensions: [scroll, dragScroll, touch] })`, from
 // `@tv-ui/adapter-tvstack/touch`. Nothing runs until the pointer starts.
-import type { Node } from "@tv-stack/renderer";
+import type { Node } from "@js-stack/renderer";
 import type { HostAdapterExtension } from "@tv-ui/base";
 import { nearestWithin, TOUCH_REACH, type ReachBox } from "@tv-ui/core";
 import { isDrag, TOUCH_SLOP } from "@tv-ui/core/scroll-bar";

@@ -105,7 +105,7 @@ importers:
       '@solidjs/universal':
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
-      '@tv-stack/renderer':
+      '@js-stack/renderer':
         specifier: workspace:*
         version: link:../../vendor/stack/packages/renderer
       '@tv-ui/adapter-tvstack':
@@ -184,7 +184,7 @@ importers:
       '@solidjs/universal':
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
-      '@tv-stack/renderer':
+      '@js-stack/renderer':
         specifier: workspace:*
         version: link:../../vendor/stack/packages/renderer
       '@tv-ui/component':
@@ -230,7 +230,7 @@ importers:
       '@solidtv/solid':
         specifier: 2.0.0-1
         version: 2.0.0-1(@solidjs/router@2.0.1(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5))(@solidtv/renderer@2.1.0)(solid-js@2.0.5)
-      '@tv-stack/renderer':
+      '@js-stack/renderer':
         specifier: workspace:*
         version: link:../../vendor/stack/packages/renderer
       '@tv-ui/adapter-solidtv':

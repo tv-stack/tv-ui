@@ -58,7 +58,7 @@ export function solidTVDefaults(off: readonly SolidTVDefault[] = [], pointer: bo
 /**
  * The renderer's options for `stage`, as {@link startSolidTV} sets them: the stage's size and pixel
  * ratios, and `textBaselineMode: "cap"`, which puts each text line's cap height in the middle of the
- * line, so a label is optically centered in its box (a button, a tag), as on @tv-stack/renderer.
+ * line, so a label is optically centered in its box (a button, a tag), as on @js-stack/renderer.
  */
 export function solidTVRendererOptions(stage: Stage) {
   return {

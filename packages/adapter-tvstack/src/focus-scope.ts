@@ -3,7 +3,7 @@
 // the arrows in, the stage's size, and the focused node (to give focus back). Opt-in, as under
 // adapter-solidtv: `render(app, renderer, { extensions: [overlay, focusScope] })`, from
 // `@tv-ui/adapter-tvstack/focus-scope`.
-import type { Node } from "@tv-stack/renderer";
+import type { Node } from "@js-stack/renderer";
 import type { HostAdapter, HostAdapterExtension } from "@tv-ui/base";
 import { internalOf, metas } from "./kit";
 

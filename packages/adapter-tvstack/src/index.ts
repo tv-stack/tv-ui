@@ -1,4 +1,4 @@
-// Public API of @tv-ui/adapter-tvstack: tv-ui on @tv-stack/renderer. The opt-in extensions are
+// Public API of @tv-ui/adapter-tvstack: tv-ui on @js-stack/renderer. The opt-in extensions are
 // subpaths, with adapter-solidtv's names: `@tv-ui/adapter-tvstack/overlay`, `/scroll`, ….
 import "./augment";
 

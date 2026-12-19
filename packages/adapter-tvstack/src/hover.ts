@@ -1,7 +1,7 @@
 // The hover extension: a mouse (or a TV remote's pointer) that moves over a kit Focusable without
 // pressing reaches its `onHover`, and `onHover(null)` when it leaves, as under adapter-solidtv.
 // Opt-in: `render(app, renderer, { extensions: [hover] })`, from `@tv-ui/adapter-tvstack/hover`.
-import type { Node } from "@tv-stack/renderer";
+import type { Node } from "@js-stack/renderer";
 import type { FocusableProps, HostAdapterExtension } from "@tv-ui/base";
 import { call, internalOf, metas } from "./kit";
 

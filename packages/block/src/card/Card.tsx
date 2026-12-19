@@ -116,7 +116,7 @@ export function Card(props: CardProps) {
   }));
   return (
     // Disabled, a list's arrows skip the whole card (@solidtv/solid reads the list's own child; other adapters look inside).
-    // `textGroup`: the title and subtitle show together, never the subtitle alone while the title waits to be drawn (@tv-stack/renderer).
+    // `textGroup`: the title and subtitle show together, never the subtitle alone while the title waits to be drawn (@js-stack/renderer).
     <Box direction="column" gap={theme.spacing.xs} width={size().width} alpha={props.alpha} {...({ textGroup: true, get skipFocus() { return !!props.disabled; } } as object)}>
       <Focusable
         style={tile}

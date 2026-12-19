@@ -2,8 +2,8 @@
 // `@tv-ui/adapter-tvstack/live-viewport`. `setViewport` gives the stage another size, scale or pixel
 // ratio with no page reload, and `viewport()` follows it. `createViewport` (`@tv-ui/app/viewport`)
 // calls it as the window changes; a TV app pays nothing for it.
-import { resize } from "@tv-stack/renderer/resize";
-import type { Node, Renderer } from "@tv-stack/renderer";
+import { resize } from "@js-stack/renderer/resize";
+import type { Node, Renderer } from "@js-stack/renderer";
 import { createSignal } from "solid-js";
 import type { HostAdapterExtension, ViewportScale } from "@tv-ui/base";
 import { call, internalOf, metas } from "./kit";

@@ -1,4 +1,4 @@
-// A home screen of the kit's blocks, drawn by @tv-stack/renderer: a top nav, a hero with slides,
+// A home screen of the kit's blocks, drawn by @js-stack/renderer: a top nav, a hero with slides,
 // two rails of cards, and a dialog; with `#search`, the search panel (a keyboard and a grid of
 // results); with `#grid`, a long grid of cards that makes only the rows near the view; with `#live`,
 // live canvases and a video on a stage that follows the window with no reload. Arrows, Enter
@@ -105,7 +105,7 @@ function Home() {
         <ContentRail x={inset} width={stage.width - inset} title="Continue watching" variant="landscape" items={episodes} titleMarquee={titleMarquee()} />
       </List>
       {bar()?.({ target: page, orientation: "vertical", x: 0, y: 0, width: stage.width, height: stage.height })}
-      <Dialog open={open()} onOpenChange={setOpen} title="The Glass Orchard" description="Drawn by @tv-stack/renderer." width={640}>
+      <Dialog open={open()} onOpenChange={setOpen} title="The Glass Orchard" description="Drawn by @js-stack/renderer." width={640}>
         <Button onPress={() => setOpen(false)}>Close</Button>
       </Dialog>
     </Box>
